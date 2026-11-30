@@ -9,7 +9,8 @@ import {
 /** Target: play mid RMS ≈ TARGET_LEVEL_DBFS, drum peak ≈ TARGET_LEVEL_DRUM_DBFS.
  * When gains are 0 (muted), drum peak hits the silence floor and gate PASSes.
  */
-export const PLAY_DRUM_TARGET_DRUM_MINUS_PLAY_DB = TARGET_LEVEL_DRUM_MINUS_PLAY_DB
+export const PLAY_DRUM_TARGET_DRUM_MINUS_PLAY_DB =
+  TARGET_LEVEL_DRUM_MINUS_PLAY_DB
 
 export const PLAY_DRUM_BALANCE_MIN_DB =
   PLAY_DRUM_TARGET_DRUM_MINUS_PLAY_DB - TARGET_LEVEL_DRUM_TOLERANCE_DB
@@ -102,12 +103,18 @@ export function evalplaydrumbalancegate(
       `drums ${Math.abs(delta).toFixed(1)} dB ${delta < 0 ? 'below' : 'above'} play (need ${minband}–${maxband} dB, target ${targetdb}; play ${TARGET_LEVEL_DBFS} / drum ${TARGET_LEVEL_DRUM_DBFS} dBFS)`,
     )
   }
-  if (Math.abs(metrics.playpeakdb - TARGET_LEVEL_DBFS) > TARGET_LEVEL_DRUM_TOLERANCE_DB) {
+  if (
+    Math.abs(metrics.playpeakdb - TARGET_LEVEL_DBFS) >
+    TARGET_LEVEL_DRUM_TOLERANCE_DB
+  ) {
     reasons.push(
       `play mid RMS ${metrics.playpeakdb.toFixed(1)} dBFS (need ${TARGET_LEVEL_DBFS} ±${TARGET_LEVEL_DRUM_TOLERANCE_DB})`,
     )
   }
-  if (Math.abs(metrics.drumpeakdb - TARGET_LEVEL_DRUM_DBFS) > TARGET_LEVEL_DRUM_TOLERANCE_DB) {
+  if (
+    Math.abs(metrics.drumpeakdb - TARGET_LEVEL_DRUM_DBFS) >
+    TARGET_LEVEL_DRUM_TOLERANCE_DB
+  ) {
     reasons.push(
       `drum peak ${metrics.drumpeakdb.toFixed(1)} dBFS (need ${TARGET_LEVEL_DRUM_DBFS} ±${TARGET_LEVEL_DRUM_TOLERANCE_DB})`,
     )

@@ -168,7 +168,9 @@ void zss_process(float* out, int frames, const float* tts_in) {
     g_engine.debug_dry_peak = std::fabs(dry);
 
     float comp = maincompressor(dry);
-    float postlim = g_engine.main_dcblock.Process(comp);
+    // Part A: vibrato+chorus on program path (post-comp / pre-lim).
+    float x = applyrazzlemodulation(comp);
+    float postlim = g_engine.main_dcblock.Process(x);
     if (!std::isfinite(postlim)) {
       postlim = 0.f;
     }
@@ -176,10 +178,9 @@ void zss_process(float* out, int frames, const float* tts_in) {
     if (readctrl(off_main() + kMainLimBypassIdx) <= 0.5f) {
       g_engine.main_limiter.ProcessBlock(&postlim, 1, 1.f);
     }
-    // Master after lim; razzle bed from pre-master so #vol does not scale hiss.
+    // Master after lim; Part B hiss after master so #vol does not scale bed.
     float mastered = postlim * readmastervolume();
-    float razzled = applyrazzle(postlim);
-    float final = mastered + (razzled - postlim) * kRazzleOutGain;
+    float final = mastered + applyrazzlehiss() * kRazzleOutGain;
     out[f] = clampf(final, -1.f, 1.f);
   }
 }

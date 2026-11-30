@@ -197,7 +197,7 @@ float maincompressor(float x) {
   return x * applied;
 }
 
-float applyrazzle(float input) {
+float applyrazzlemodulation(float input) {
   float vibratodepth = g_engine.razzlevibratolfo.Process() * 0.0015f;
   float vibtap = razzledelay(g_engine.razzle_vib_buf, g_engine.razzle_vib_pos,
                              512, input, 0.005f + vibratodepth);
@@ -205,16 +205,17 @@ float applyrazzle(float input) {
 
   float chorusdepth =
       g_engine.razzlechoruslfo.Process() * kRazzleChorusDepthSec;
-  float hissmod =
-      0.35f + 0.65f * (0.5f + 0.5f * g_engine.razzlehissmod.Process());
-  float hissamp = g_engine.razzlehiss.Process() * kRazzleHissGain * hissmod;
-
-  // Tone: modulated tape hiss feeds the chorus input (always-on bed, even when
-  // dry=0).
+  // Part A only: no hiss into chorus (hiss is Part B, post-master).
   float chortap =
       razzledelay(g_engine.razzle_chorus_buf, g_engine.razzle_chorus_pos, 512,
-                  vibrato + hissamp, kRazzleChorusBaseSec + chorusdepth);
+                  vibrato, kRazzleChorusBaseSec + chorusdepth);
   return vibrato + (chortap - vibrato) * kRazzleChorusWet;
+}
+
+float applyrazzlehiss() {
+  float hissmod =
+      0.35f + 0.65f * (0.5f + 0.5f * g_engine.razzlehissmod.Process());
+  return g_engine.razzlehiss.Process() * kRazzleHissGain * hissmod;
 }
 
 float readplayvolume() { return readsabbvol(0); }

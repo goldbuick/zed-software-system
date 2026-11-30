@@ -160,8 +160,8 @@ constexpr float kMainLimiterPad = 0.7f;
 /** CLI `#playvol` / `#bgvol` / `#ttsvol` / `#vol`: linear SAB → gain (mute
  * <= 0.001). Drum stem follows `#playvol` (same linear gain). */
 constexpr float kVolMuteFloor = 0.001f;
-/** End-of-chain razzle wet-diff (pre-master feed). Full bed mix; does not
- * scale with `#vol` master. */
+/** Part B (tape hiss) out gain after lim+#vol master. Does not scale with
+ * `#vol`. Part A (vibrato+chorus) is full wet on the post-comp path. */
 constexpr float kRazzleOutGain = 1.f;
 
 /**
@@ -175,11 +175,13 @@ constexpr float kScMakeupDb = 5.f;
 constexpr float kScAttackSec = 0.001f;
 constexpr float kScReleaseSec = 0.06f;
 
+/** Part A — vibrato+chorus (post-comp / pre-lim program path). */
 constexpr float kRazzleVibratoWet = 0.02f;
 constexpr float kRazzleChorusWet = 0.25f;
-constexpr float kRazzleHissGain = 0.0007f;
 constexpr float kRazzleChorusBaseSec = 0.007f;
 constexpr float kRazzleChorusDepthSec = 0.007f;
+/** Part B — tape hiss bed (post-master; scaled by kRazzleOutGain). */
+constexpr float kRazzleHissGain = 0.0007f;
 
 /** Main compressor (-24 / 4:1 / 3ms / 150ms / knee 30). Was Tone -28;
  * raised so stems keep more peak before the limiter. */
