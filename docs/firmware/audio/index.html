@@ -161,7 +161,7 @@
 <tr>
 <td><a href="#playvol"><code>#playvol</code></a></td>
 <td><span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span></td>
-<td>play volume</td>
+<td>linear play + drum stem</td>
 </tr>
 <tr>
 <td><a href="#reverb"><code>#reverb</code></a></td>
@@ -293,13 +293,13 @@
 <p><strong>Args:</strong> <code>voice</code>, <code>phrase</code></p>
 <p>Queue TTS text.</p>
 <h4 id="ttsvol"><a class="blume-heading-anchor" href="#ttsvol">#ttsvol</a></h4>
-<p><strong>Args:</strong> <code>volume</code></p>
-<p>Set TTS volume.</p>
+<p><strong>Args:</strong> <code>volume</code> (0-100, linear stem; mute near 0)</p>
+<p>Set TTS stem volume. Default <strong>90</strong>.</p>
 <p>Example:</p>
 <pre class="astro-code astro-code-themes github-dark github-dark" style="--shiki-light:#e1e4e8;--shiki-dark:#e1e4e8;--shiki-light-bg:#24292e;--shiki-dark-bg:#24292e;overflow-x:auto" tabindex="0" data-language="plaintext"><code><span class="line"><span>#ttsengine</span></span>
 <span class="line"><span>#tts default hello</span></span>
 <span class="line"><span>#ttsqueue default next line</span></span>
-<span class="line"><span>#ttsvol 0.8</span></span></code></pre>
+<span class="line"><span>#ttsvol 80</span></span></code></pre>
 <h3 id="playback"><a class="blume-heading-anchor" href="#playback">Playback</a></h3>
 <h4 id="play"><a class="blume-heading-anchor" href="#play">#play</a></h4>
 <p><strong>Args:</strong> [buffer]</p>
@@ -308,22 +308,22 @@
 <p><strong>Args:</strong> [buffer]</p>
 <p>Play background audio.</p>
 <h4 id="vol"><a class="blume-heading-anchor" href="#vol">#vol</a></h4>
-<p><strong>Args:</strong> <code>volume</code></p>
-<p>Set main volume (scales all audio).</p>
+<p><strong>Args:</strong> <code>volume</code> (0-100, linear master after compressor+limiter)</p>
+<p>Post-dynamics master. Does not scale the razzle bed. Default <strong>50</strong>. Also scales board TV with <code>#mediavol</code>.</p>
 <h4 id="playvol"><a class="blume-heading-anchor" href="#playvol">#playvol</a></h4>
-<p><strong>Args:</strong> <code>volume</code></p>
-<p>Set foreground play volume.</p>
+<p><strong>Args:</strong> <code>volume</code> (0-100, linear stem)</p>
+<p>Foreground play + drum stem. Default <strong>90</strong>. Independent of <code>#vol</code> until the master stage. Mute also mutes drums.</p>
 <h4 id="bgvol"><a class="blume-heading-anchor" href="#bgvol">#bgvol</a></h4>
-<p><strong>Args:</strong> <code>volume</code></p>
-<p>Set background playback volume.</p>
+<p><strong>Args:</strong> <code>volume</code> (0-100, linear stem)</p>
+<p>Background play stem. Default <strong>90</strong>.</p>
 <h4 id="mediavol"><a class="blume-heading-anchor" href="#mediavol">#mediavol</a></h4>
-<p><strong>Args:</strong> <code>volume</code></p>
-<p>Set board TV volume.</p>
+<p><strong>Args:</strong> <code>volume</code> (0-100)</p>
+<p>Board TV volume (<code>mediavol/100 * vol/100</code>). Default <strong>90</strong>.</p>
 <p>Example:</p>
 <pre class="astro-code astro-code-themes github-dark github-dark" style="--shiki-light:#e1e4e8;--shiki-dark:#e1e4e8;--shiki-light-bg:#24292e;--shiki-dark-bg:#24292e;overflow-x:auto" tabindex="0" data-language="plaintext"><code><span class="line"><span>#play ceg</span></span>
 <span class="line"><span>#bgplay #xyzzy</span></span>
-<span class="line"><span>#vol 0.7</span></span>
-<span class="line"><span>#mediavol 0.5</span></span></code></pre>
+<span class="line"><span>#vol 50</span></span>
+<span class="line"><span>#mediavol 90</span></span></code></pre>
 <h3 id="synthesis"><a class="blume-heading-anchor" href="#synthesis">Synthesis</a></h3>
 <h4 id="synth"><a class="blume-heading-anchor" href="#synth">#synth</a></h4>
 <p><strong>Args:</strong> [voice config…]</p>

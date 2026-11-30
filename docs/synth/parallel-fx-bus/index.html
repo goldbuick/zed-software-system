@@ -89,7 +89,7 @@
 <li>Distortion: <code>sin(dry × 3·(1+9·amt)·π)</code> foldback added after return-comp (not into the shared wet compressor)</li>
 </ul>
 <h2 id="main-bus-out-of-scope"><a class="blume-heading-anchor" href="#main-bus-out-of-scope">Main bus (out of scope)</a></h2>
-<p>Sidechain duck → master compressor → razzle → volume — unchanged downstream of <code>applyfxgroup</code>.</p>
+<p>Sidechain duck → master compressor → Part A razzle → lim → <code>#vol</code> → Part B hiss — unchanged downstream of <code>applyfxgroup</code>.</p>
 <h2 id="regression"><a class="blume-heading-anchor" href="#regression">Regression</a></h2>
 <p><code>yarn level-stability:test --filter fxmatrix</code>:</p>
 <ul>

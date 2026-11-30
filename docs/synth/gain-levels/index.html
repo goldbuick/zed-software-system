@@ -29,66 +29,68 @@
   PB --> MIX
 
   MIX --> MC[main compressor]
-  MC --> RZ[razzle]
-  RZ --> OUT[&quot;clamp +/-1&quot;]"></blume-mermaid>
-<p><code>#playvol</code> / <code>#bgvol</code> / <code>#ttsvol</code> are stem faders (SAB PLAY/BGPLAY/TTS) after <code>#vol</code> scale
-(<code>effective = trim * vol / 100</code>). <code>#vol</code> is also pushed raw on SAB VOL for the drum stem.
-Play, bg, tts, and drums share dB law <code>kBusVolDbPerDecade*log10(vol)+kBusVolOffsetDb</code> (<strong>70</strong> / <strong>-105</strong>). Doubling SAB (~<code>#vol</code> 50→100) is about <strong>+21 dB</strong>; raw <code>#vol</code> 100 ≈ <strong>+35 dB</strong>. Razzle is not a volume fader.</p>
+  MC --> PARTA[&quot;Part A vib+chorus&quot;]
+  PARTA --> LIM[limiter no makeup]
+  LIM --> MASTER[&quot;#vol master&quot;]
+  MASTER --> SUM[sum]
+  PARTB[&quot;Part B hiss x kRazzleOutGain&quot;] --> SUM
+  SUM --> OUT[&quot;clamp +/-1&quot;]"></blume-mermaid>
+<p><code>#playvol</code> / <code>#bgvol</code> / <code>#ttsvol</code> push <strong>raw</strong> linear stem trims (no <code>#vol</code> premultiply). <code>#vol</code> is a post-limiter linear master. Drum stem tracks <code>#playvol</code> (<code>readdrumvolume</code> → <code>readplayvolume</code>); relative kit level is <code>kDrumBusGain</code>. Part A (vibrato+chorus) is post-comp / pre-lim and scales with <code>#vol</code>. Part B (tape hiss) is additive after master so the bed does not scale with <code>#vol</code>.</p>
+<p><strong>Absolute targets</strong> (sweep SAB: <code>#playvol</code> 90, <code>#vol</code> 100, maincomp/SC/lim bypass): play mid-window RMS <strong>−12 dBFS</strong>; drum stem peak <strong>−10 dBFS</strong>. Per-type <code>VOICE_LEVEL_VOLUME_DB</code> and <code>kDrumBusGain</code> are the drum-like multipliers that hit those targets.</p>
 <h2 id="user-faders-sab-zss_main-0-100"><a class="blume-heading-anchor" href="#user-faders-sab-zss_main-0-100">User faders (SAB <code>zss_main</code>, 0-100)</a></h2>
-<p>Defined in <a href="../../backend/wasm/wasmmainsab.ts"><code>wasmmainsab.ts</code></a>. Mute floor: raw <code>&lt;= 0.001</code> -&gt; gain <code>0</code>.
-Play/bg/tts SAB values are <strong>effective</strong> trims: <code>bus * #vol / 100</code> (defaults: main <strong>50</strong>, bus trims <strong>90</strong> -&gt; SAB <strong>45</strong>). VOL slot is raw <code>#vol</code>.</p>
+<p>Defined in <a href="../../backend/wasm/wasmmainsab.ts"><code>wasmmainsab.ts</code></a>. Mute floor: raw <code>&lt;= 0.001</code> -&gt; gain <code>0</code>. Linear law: <code>vol / 100</code>.</p>
 <div class="blume-table-scroll" tabIndex="0"><table>
 <thead>
 <tr>
 <th>Control</th>
 <th>SAB slot</th>
-<th>Trim default</th>
-<th>dB law</th>
+<th>Default</th>
+<th>Law</th>
 <th>Notes</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>#vol</code> main</td>
-<td>VOL (6) + JS scale</td>
+<td><code>#vol</code> master</td>
+<td>VOL (6)</td>
 <td><strong>50</strong></td>
-<td>multiplies play/bg/tts trims; drum stem via <code>readdrumvolume</code>; board TV</td>
-<td>Outer master</td>
+<td>linear after lim</td>
+<td>Also scales board TV with <code>#mediavol</code></td>
 </tr>
 <tr>
 <td><code>#playvol</code></td>
 <td>PLAY (0)</td>
 <td><strong>90</strong></td>
-<td><code>60*log10(vol) - 105</code></td>
-<td>Play stem (<code>readplayvolume</code>)</td>
+<td>linear stem</td>
+<td>Play + drums (<code>readplayvolume</code> / <code>readdrumvolume</code>)</td>
 </tr>
 <tr>
 <td><code>#bgvol</code></td>
 <td>BGPLAY (1)</td>
 <td><strong>90</strong></td>
-<td>same</td>
-<td>bgplay stem</td>
+<td>linear stem</td>
+<td>bgplay</td>
 </tr>
 <tr>
 <td><code>#ttsvol</code></td>
 <td>TTS (2)</td>
 <td><strong>90</strong></td>
-<td>same</td>
-<td>TTS sample level</td>
+<td>linear stem</td>
+<td>TTS sample</td>
 </tr>
 <tr>
 <td><code>#mediavol</code></td>
 <td>(HTML video)</td>
-<td><strong>20</strong></td>
+<td><strong>90</strong></td>
 <td>linear <code>mediavol/100 * vol/100</code></td>
 <td>Board TV only</td>
 </tr>
 <tr>
 <td>Voice <code>vol</code></td>
 <td>voice cfg</td>
-<td>type table / <strong>0</strong></td>
+<td>type table</td>
 <td><code>dbtoamp(vol_db)</code></td>
-<td><code>#synth</code> type select sets <a href="../../backend/wasm/voicelevelvolume.ts"><code>VOICE_LEVEL_VOLUME_DB</code></a>; <code>#synthN vol</code> overrides</td>
+<td>Per-type mult so mid RMS ≈ <strong>−12 dBFS</strong> (<a href="../../backend/wasm/voicelevelvolume.ts"><code>voicelevelvolume.ts</code></a> / <a href="../../backend/wasm/targetlevel.ts"><code>targetlevel.ts</code></a>); <code>#synthN vol</code> overrides</td>
 </tr>
 </tbody>
 </table></div>
@@ -106,18 +108,23 @@ Play/bg/tts SAB values are <strong>effective</strong> trims: <code>bus * #vol / 
 <tbody>
 <tr>
 <td>Main limiter</td>
-<td>DaisySP <code>Limiter</code> @ 1, then <code>kMainLimiterMakeup</code> (~<strong>1.632</strong> / +4.3 dB)</td>
-<td>SoftLimit(0.7) ceiling → full scale; safety <code>clamp +/-1</code> after</td>
+<td>DaisySP <code>Limiter</code> @ 1 SoftLimit(0.7); <strong>no makeup</strong></td>
+<td>Safety <code>clamp +/-1</code> after master+Part B</td>
+</tr>
+<tr>
+<td><code>kRazzleOutGain</code></td>
+<td><strong>1.0</strong></td>
+<td>Part B hiss bed only (post-master)</td>
 </tr>
 <tr>
 <td><code>kPlayBusGain</code></td>
 <td><strong>1.000</strong></td>
-<td>Retired for live play (SAB dB law); calibrate may rewrite</td>
+<td>Retired for live play (linear SAB); calibrate may rewrite</td>
 </tr>
 <tr>
 <td><code>kDrumBusGain</code></td>
-<td><strong>1.000</strong></td>
-<td>Drum stem vs play (target drum−play <strong>−11 ±2</strong> dB; <code>ops:daisy:play-drum-balance:calibrate</code>)</td>
+<td><strong>6.980</strong></td>
+<td>Kit so drum peak ≈ <strong>−10 dBFS</strong> (gate drum−play <strong>+2 ±2</strong> dB vs play −12)</td>
 </tr>
 <tr>
 <td><code>kVoiceOutGain</code></td>
@@ -187,17 +194,17 @@ Play/bg/tts SAB values are <strong>effective</strong> trims: <code>bus * #vol / 
 <tr>
 <td><code>kRazzleVibratoWet</code></td>
 <td><strong>0.02</strong></td>
-<td>Post-comp bed</td>
+<td>Part A post-comp / pre-lim</td>
 </tr>
 <tr>
 <td><code>kRazzleChorusWet</code></td>
 <td><strong>0.25</strong></td>
-<td></td>
+<td>Part A</td>
 </tr>
 <tr>
 <td><code>kRazzleHissGain</code></td>
 <td><strong>0.0007</strong></td>
-<td>Tape hiss into the chorus. About -3 dB from the prior 0.001</td>
+<td>Part B tape hiss (post-master). About -3 dB from the prior 0.001</td>
 </tr>
 </tbody>
 </table></div>
@@ -415,7 +422,7 @@ Play/bg/tts SAB values are <strong>effective</strong> trims: <code>bus * #vol / 
 <tr>
 <td><code>kDrumGains[12]</code></td>
 <td><strong>0.05</strong> each</td>
-<td>Flat kit (−26 dB into bus before <code>kDrumBusGain</code>); stem gate target drum−play <strong>−11 ±2</strong> dB</td>
+<td>Flat kit (−26 dB into bus before <code>kDrumBusGain</code>); with bus → peak ≈ <strong>−10 dBFS</strong></td>
 </tr>
 <tr>
 <td><code>kDrumCowbellVolumeDb</code></td>
@@ -429,7 +436,7 @@ Play/bg/tts SAB values are <strong>effective</strong> trims: <code>bus * #vol / 
 </tr>
 </tbody>
 </table></div>
-<p>Native <code>k*VoiceGain</code> values above are waveform makeup inside DSP. <strong>Effective loudness vs <code>#synth square</code></strong> is normalized on type select via per-type <code>volume</code> dB in <a href="../../backend/wasm/voicelevelvolume.ts"><code>voicelevelvolume.ts</code></a> (<code>withlevelvolume</code> in <code>wasmvoiceconfig.ts</code>), written to voicecfg slot 5. Offline gate: mid-window RMS within <strong>±1.5 dB</strong> of square (comp/SC/limiter bypassed; <code>ops/lib/daisy-parity/voicelevelsweep.ts</code>). Base default remains <strong>0</strong> (<code>DEFAULT_WASM_VOICE_VOLUME_DB</code>) until a <code>#synth</code> type is selected.</p>
+<p>Native <code>k*VoiceGain</code> values above are waveform makeup inside DSP. <strong>Effective loudness</strong> is normalized on type select via per-type <code>volume</code> dB in <a href="../../backend/wasm/voicelevelvolume.ts"><code>voicelevelvolume.ts</code></a> so mid-window RMS hits <strong>−12 dBFS</strong> (<code>TARGET_LEVEL_DBFS</code>; <code>withlevelvolume</code> in <code>wasmvoiceconfig.ts</code>). Offline: <code>ops/lib/daisy-parity/voicelevelsweep.ts</code>. Base default remains <strong>0</strong> until a <code>#synth</code> type is selected.</p>
 <h2 id="web-audio-shell"><a class="blume-heading-anchor" href="#web-audio-shell">Web Audio shell</a></h2>
 <div class="blume-table-scroll" tabIndex="0"><table>
 <thead>

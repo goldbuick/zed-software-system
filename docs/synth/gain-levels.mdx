@@ -37,27 +37,30 @@ flowchart LR
   PB --> MIX
 
   MIX --> MC[main compressor]
-  MC --> RZ[razzle]
-  RZ --> OUT["clamp +/-1"]
+  MC --> PARTA["Part A vib+chorus"]
+  PARTA --> LIM[limiter no makeup]
+  LIM --> MASTER["#vol master"]
+  MASTER --> SUM[sum]
+  PARTB["Part B hiss x kRazzleOutGain"] --> SUM
+  SUM --> OUT["clamp +/-1"]
 ```
 
-`#playvol` / `#bgvol` / `#ttsvol` are stem faders (SAB PLAY/BGPLAY/TTS) after `#vol` scale
-(`effective = trim * vol / 100`). `#vol` is also pushed raw on SAB VOL for the drum stem.
-Play, bg, tts, and drums share dB law `kBusVolDbPerDecade*log10(vol)+kBusVolOffsetDb` (**70** / **-105**). Doubling SAB (~`#vol` 50→100) is about **+21 dB**; raw `#vol` 100 ≈ **+35 dB**. Razzle is not a volume fader.
+`#playvol` / `#bgvol` / `#ttsvol` push **raw** linear stem trims (no `#vol` premultiply). `#vol` is a post-limiter linear master. Drum stem tracks `#playvol` (`readdrumvolume` → `readplayvolume`); relative kit level is `kDrumBusGain`. Part A (vibrato+chorus) is post-comp / pre-lim and scales with `#vol`. Part B (tape hiss) is additive after master so the bed does not scale with `#vol`.
+
+**Absolute targets** (sweep SAB: `#playvol` 90, `#vol` 100, maincomp/SC/lim bypass): play mid-window RMS **−12 dBFS**; drum stem peak **−10 dBFS**. Per-type `VOICE_LEVEL_VOLUME_DB` and `kDrumBusGain` are the drum-like multipliers that hit those targets.
 
 ## User faders (SAB `zss_main`, 0-100)
 
-Defined in [`wasmmainsab.ts`](../../backend/wasm/wasmmainsab.ts). Mute floor: raw `<= 0.001` -> gain `0`.
-Play/bg/tts SAB values are **effective** trims: `bus * #vol / 100` (defaults: main **50**, bus trims **90** -> SAB **45**). VOL slot is raw `#vol`.
+Defined in [`wasmmainsab.ts`](../../backend/wasm/wasmmainsab.ts). Mute floor: raw `<= 0.001` -> gain `0`. Linear law: `vol / 100`.
 
-| Control | SAB slot | Trim default | dB law | Notes |
-|---------|----------|--------------|--------|-------|
-| `#vol` main | VOL (6) + JS scale | **50** | multiplies play/bg/tts trims; drum stem via `readdrumvolume`; board TV | Outer master |
-| `#playvol` | PLAY (0) | **90** | `60*log10(vol) - 105` | Play stem (`readplayvolume`) |
-| `#bgvol` | BGPLAY (1) | **90** | same | bgplay stem |
-| `#ttsvol` | TTS (2) | **90** | same | TTS sample level |
-| `#mediavol` | (HTML video) | **20** | linear `mediavol/100 * vol/100` | Board TV only |
-| Voice `vol` | voice cfg | type table / **0** | `dbtoamp(vol_db)` | `#synth` type select sets [`VOICE_LEVEL_VOLUME_DB`](../../backend/wasm/voicelevelvolume.ts); `#synthN vol` overrides |
+| Control | SAB slot | Default | Law | Notes |
+|---------|----------|---------|-----|-------|
+| `#vol` master | VOL (6) | **50** | linear after lim | Also scales board TV with `#mediavol` |
+| `#playvol` | PLAY (0) | **90** | linear stem | Play + drums (`readplayvolume` / `readdrumvolume`) |
+| `#bgvol` | BGPLAY (1) | **90** | linear stem | bgplay |
+| `#ttsvol` | TTS (2) | **90** | linear stem | TTS sample |
+| `#mediavol` | (HTML video) | **90** | linear `mediavol/100 * vol/100` | Board TV only |
+| Voice `vol` | voice cfg | type table | `dbtoamp(vol_db)` | Per-type mult so mid RMS ≈ **−12 dBFS** ([`voicelevelvolume.ts`](../../backend/wasm/voicelevelvolume.ts) / [`targetlevel.ts`](../../backend/wasm/targetlevel.ts)); `#synthN vol` overrides |
 
 CLI: [`zss/firmware/audio.ts`](../../../../firmware/audio.ts) (`#vol`, `#playvol`, `#bgvol`, `#ttsvol`, `#mediavol`).
 
@@ -67,9 +70,10 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 
 | Constant | Value | Controls |
 |----------|-------|----------|
-| Main limiter | DaisySP `Limiter` @ 1, then `kMainLimiterMakeup` (~**1.632** / +4.3 dB) | SoftLimit(0.7) ceiling → full scale; safety `clamp +/-1` after |
-| `kPlayBusGain` | **1.000** | Retired for live play (SAB dB law); calibrate may rewrite |
-| `kDrumBusGain` | **1.000** | Drum stem vs play (target drum−play **−11 ±2** dB; `ops:daisy:play-drum-balance:calibrate`) |
+| Main limiter | DaisySP `Limiter` @ 1 SoftLimit(0.7); **no makeup** | Safety `clamp +/-1` after master+Part B |
+| `kRazzleOutGain` | **1.0** | Part B hiss bed only (post-master) |
+| `kPlayBusGain` | **1.000** | Retired for live play (linear SAB); calibrate may rewrite |
+| `kDrumBusGain` | **6.980** | Kit so drum peak ≈ **−10 dBFS** (gate drum−play **+2 ±2** dB vs play −12) |
 | `kVoiceOutGain` | **0.5** (−6 dB) | Post-FX voice output (flat trim after type-level normalize) |
 | `kScMakeupDb` | **+5** | Sidechain makeup (Tone +24 buried kit; cafe ear) |
 | `kScMix` | **0.75** | Sidechain wet mix (Tone product) |
@@ -83,9 +87,9 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 | `kMainCompMix` | **1.0** | Full wet GR |
 | `kMainCompAttackSec` / `kMainCompReleaseSec` | 0.003 / 0.15 | RMS detector (Tone release 150 ms) |
 | `kMainCompGainAttackSec` / `kMainCompGainReleaseSec` | 0.008 / 0.15 | applied GR slew (release matches Tone) |
-| `kRazzleVibratoWet` | **0.02** | Post-comp bed |
-| `kRazzleChorusWet` | **0.25** | |
-| `kRazzleHissGain` | **0.0007** | Tape hiss into the chorus. About -3 dB from the prior 0.001 |
+| `kRazzleVibratoWet` | **0.02** | Part A post-comp / pre-lim |
+| `kRazzleChorusWet` | **0.25** | Part A |
+| `kRazzleHissGain` | **0.0007** | Part B tape hiss (post-master). About -3 dB from the prior 0.001 |
 
 SAB bypass / control slots: COMP_BYPASS (3), SC_BYPASS (4), SC_KEY_MUTE (5), VOL (6), LIM_BYPASS (7) for offline A/B / live listen (`?no_comp=1`, `?no_sc=1`, `?no_sc_key=1`, `?no_lim=1`).
 
@@ -141,11 +145,11 @@ out = dry + compress( (Sigma send_i * contribution_i) * kFxReturnWetTrim )
 | `kDripVoiceGain` / `kDripDettackSec` | 1.32 / 0.35 | Legacy native (`#synth drip` removed) |
 | `kBellsVoiceGain` | 0.35 | Bells mix (cafe ear trim; was 0.49) |
 | `kDrumTickTrim` / `kDrumTweetTrim` | **1.0** / **1.0** | Hi-hat extras folded into flat gains |
-| `kDrumGains[12]` | **0.05** each | Flat kit (−26 dB into bus before `kDrumBusGain`); stem gate target drum−play **−11 ±2** dB |
+| `kDrumGains[12]` | **0.05** each | Flat kit (−26 dB into bus before `kDrumBusGain`); with bus → peak ≈ **−10 dBFS** |
 | `kDrumCowbellVolumeDb` | **0** | Was +8; cowbell matches flat gains |
 | `kDrumBassVolumeDb` | **0** | Kick uses `kDrumGains[9]` only |
 
-Native `k*VoiceGain` values above are waveform makeup inside DSP. **Effective loudness vs `#synth square`** is normalized on type select via per-type `volume` dB in [`voicelevelvolume.ts`](../../backend/wasm/voicelevelvolume.ts) (`withlevelvolume` in `wasmvoiceconfig.ts`), written to voicecfg slot 5. Offline gate: mid-window RMS within **±1.5 dB** of square (comp/SC/limiter bypassed; `ops/lib/daisy-parity/voicelevelsweep.ts`). Base default remains **0** (`DEFAULT_WASM_VOICE_VOLUME_DB`) until a `#synth` type is selected.
+Native `k*VoiceGain` values above are waveform makeup inside DSP. **Effective loudness** is normalized on type select via per-type `volume` dB in [`voicelevelvolume.ts`](../../backend/wasm/voicelevelvolume.ts) so mid-window RMS hits **−12 dBFS** (`TARGET_LEVEL_DBFS`; `withlevelvolume` in `wasmvoiceconfig.ts`). Offline: `ops/lib/daisy-parity/voicelevelsweep.ts`. Base default remains **0** until a `#synth` type is selected.
 
 ## Web Audio shell
 

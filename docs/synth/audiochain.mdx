@@ -10,17 +10,15 @@ Builds the global audio routing and processing chain for the synth.
 ```
 playvolume ─────┐
                │
-bgplayvolume ──┼──► sidechaincompressor ──► mix ──► maincompressor ──► razzle ──► destination
-ttsvolume ─────┤         ▲                  │
-               │         │                  │
-drumvolume ────┴─────────┼──────────────────┘
-                         │
-drumaction ──────────────┘
-altaction (SC key) ──────┘
-hiss (in razzle) ─────────────────────────────────────────┘
+bgplayvolume ──┼──► sidechain ──► mix ──► maincomp ──► Part A (vib+chorus) ──► lim ──► #vol ──► sum ──► destination
+ttsvolume ─────┤       ▲                                                                  ▲
+               │       │                                                                  │
+drums (#playvol x kDrumBusGain) ─┴───────┼────────────────── Part B hiss x kRazzleOutGain ─┘
+                       │
+drumaction / SC key ───┘
 ```
 
-Stem faders (`readplayvolume` / `readbgplayvolume` / `readttsvolume` / `readdrumvolume`) scale each bus into the mix. `#vol` scales play/bg/tts via effective SAB trims and drums via SAB VOL. Razzle is post-compressor bed only (not a master fader).
+Stem faders are linear SAB (`vol/100`, mute `<= 0.001`). Drums track `#playvol` with relative `kDrumBusGain`. `#vol` is post-limiter linear master. Part A (vibrato+chorus) sits post-comp / pre-lim on the program path (scales with `#vol`). Part B (tape hiss) is additive after master so the bed does not scale with `#vol`.
 
 ## Components
 
@@ -46,25 +44,26 @@ Stem faders (`readplayvolume` / `readbgplayvolume` / `readttsvolume` / `readdrum
 - **Sidechain sources:** `altaction` (TTS + bgplay @ -12 dB), `drumaction` (clap+bass @ -28 dB via `kScDrumKeyDb`)
 - **Purpose:** Ducks `#play` when bg/TTS/drums hit (not bg/TTS/drum buses themselves)
 - **Tone:** `SidechainCompressor` AudioWorklet — input 0 = play, input 1 = summed key bus; clap/bass feed `drumaction` before kit bus gain; bass MembraneSynth volume +8 on that path
-- **Daisy:** `drumsout()` taps clap ungained and bass with `kScDrumBassKeyDb` (+8) into `drumsidechain`; `sidechainkey()` then applies `kScDrumKeyDb` (−28 dB). Audible kit still uses `kDrumGains` / `kDrumBassVolumeDb`. SAB slot 4 bypasses duck (`yarn sidechain:render:ab`, `?no_sc=1`). SAB slot 5 mutes the key only (`?no_sc_key=1`) — duck stays at idle makeup, no triggers. After razzle, master **Daisy Limiter** still GR the full mix (drum peaks can pull play down), then `kMainLimiterMakeup` (~+4.3 dB) restores SoftLimit(0.7) peaks toward full scale before `clamp +/-1`; SAB slot 7 / `?no_lim=1` bypasses limiter+makeup for A/B.
+- **Daisy:** `drumsout()` taps clap ungained and bass with `kScDrumBassKeyDb` (+8) into `drumsidechain`; `sidechainkey()` then applies `kScDrumKeyDb` (−28 dB). Audible kit still uses `kDrumGains` / `kDrumBassVolumeDb`. SAB slot 4 bypasses duck (`yarn sidechain:render:ab`, `?no_sc=1`). SAB slot 5 mutes the key only (`?no_sc_key=1`) — duck stays at idle makeup, no triggers. After mix+comp, **Part A** razzle modulation, then **Daisy Limiter** (SoftLimit 0.7, no makeup), then `#vol` master and **Part B** hiss (`kRazzleOutGain`) before `clamp +/-1`. SAB slot 7 / `?no_lim=1` bypasses the limiter for A/B.
 
 ### Razzle Chain
 
-- **Vibrato:** Subtle pitch modulation (0.125 Hz, wet 0.02)
-- **Chorus:** Widening effect (7 ms base delay, wet **0.25**)
-- **Tape hiss:** Pink noise modulated by oscillator, feeds chorus input (very quiet bed)
+- **Part A (post-comp / pre-lim):** Vibrato (0.125 Hz, wet 0.02) + chorus (7 ms base delay, wet **0.25**) on the program path
+- **Part B (post-master):** Tape hiss — pink noise × `kRazzleHissGain` × hiss-mod LFO, scaled by `kRazzleOutGain` (does not scale with `#vol`)
 
 Full gain chart: [gain-levels.mdx](gain-levels.mdx).
 
-### Daisy volume laws (match Tone)
+### Daisy volume laws
 
-| Bus | Tone | Daisy |
-|-----|------|-------|
-| Play stem | playvolume fader | `readplayvolume()` (`60*log10-105`, `#playvol` × `#vol`) |
-| Drums | drum bus gain | `kDrumBusGain * readdrumvolume(#vol)` |
-| bgplay / TTS | `10^((60*log10(vol)-105)/20)` | `readbgplayvolume()` / `readttsvolume()` (same law) |
+| Bus | Law |
+|-----|-----|
+| Play / bg / TTS stems | linear SAB `vol/100` (`readplayvolume` / `readbgplayvolume` / `readttsvolume`) |
+| Drums | `kDrumBusGain * readdrumvolume()` (= `#playvol`) |
+| Master | linear `#vol/100` after limiter (`readmastervolume`) |
+| Razzle Part A | `applyrazzlemodulation(comp)` on program path (scales with `#vol`) |
+| Razzle Part B | `applyrazzlehiss() * kRazzleOutGain` added after master |
 
-Boot SAB defaults: `#vol` **50**, bus trims **90** (effective **45**), TTS trim path same.
+Boot SAB defaults: `#vol` **50**, stem trims **90**, `kDrumBusGain` **6.980**, `kRazzleOutGain` **1.0**. Level targets: play mid RMS **−12 dBFS**, drum peak **−10 dBFS** (bypassed dynamics).
 
 ### Broadcast Destination
 
