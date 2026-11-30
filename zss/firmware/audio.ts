@@ -363,7 +363,7 @@ export const AUDIO_FIRMWARE = createfirmware()
     bridgemediavol(SOFTWARE, READ_CONTEXT.elementfocus, volume)
     return 0
   })
-  .command('bgvol', [ARG_TYPE.NUMBER, 'linear bgplay stem'], (_, words) => {
+  .command('bgvol', [ARG_TYPE.NUMBER, 'bgplay volume'], (_, words) => {
     const [volume] = readargs(words, 0, [ARG_TYPE.NUMBER])
     synthbgplayvolume(
       SOFTWARE,
@@ -374,7 +374,7 @@ export const AUDIO_FIRMWARE = createfirmware()
     storevolumeconfig('bgvol', volume)
     return 0
   })
-  .command('ttsvol', [ARG_TYPE.NUMBER, 'linear TTS stem'], (_, words) => {
+  .command('ttsvol', [ARG_TYPE.NUMBER, 'TTS volume'], (_, words) => {
     const [volume] = readargs(words, 0, [ARG_TYPE.NUMBER])
     synthttsvolume(
       SOFTWARE,

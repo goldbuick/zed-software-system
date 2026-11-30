@@ -153,7 +153,8 @@ constexpr float kEnvReleaseTauScale = 0.060f;
  */
 constexpr float kPlayBusGain = 1.000f;
 /** Kit vs play stem. Drums track `#playvol` via readdrumvolume() →
- * readplayvolume(). Tuned so hi-snare stem peak ≈ TARGET_LEVEL_DRUM_DBFS (−10). */
+ * readplayvolume(). Tuned so hi-snare stem peak ≈ TARGET_LEVEL_DRUM_DBFS (−10).
+ */
 constexpr float kDrumBusGain = 6.980f;
 /** DaisySP Limiter SoftLimit pad (ceiling ~0.61); no post-lim makeup. */
 constexpr float kMainLimiterPad = 0.7f;
