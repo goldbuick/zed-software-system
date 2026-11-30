@@ -44,7 +44,7 @@ title: Audio
 | [`#fcrush4`](#fcrush1-fcrush4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | crush for #tts |
 | [`#mediavol`](#mediavol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | board TV volume |
 | [`#play`](#play) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | music notes |
-| [`#playvol`](#playvol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | play volume |
+| [`#playvol`](#playvol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | linear play + drum stem |
 | [`#reverb`](#reverb) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | reverb to all 4 channels of #play |
 | [`#reverb1`](#reverb1-reverb4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for first 2 channels of #play |
 | [`#reverb2`](#reverb1-reverb4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for last 2 channels of #play |
@@ -67,7 +67,7 @@ title: Audio
 | [`#vibrato2`](#vibrato1-vibrato4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for last 2 channels of #play |
 | [`#vibrato3`](#vibrato1-vibrato4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #bgplay |
 | [`#vibrato4`](#vibrato1-vibrato4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #tts |
-| [`#vol`](#vol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | main volume |
+| [`#vol`](#vol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | linear master after dynamics |
 {/* firmware-catalog:end */}
 
 ## Command Categories
@@ -94,9 +94,9 @@ Queue TTS text.
 
 #### #ttsvol
 
-**Args:** `volume`
+**Args:** `volume` (0-100, linear stem; mute near 0)
 
-Set TTS volume.
+Set TTS stem volume. Default **90**.
 
 Example:
 
@@ -104,7 +104,7 @@ Example:
 #ttsengine
 #tts default hello
 #ttsqueue default next line
-#ttsvol 0.8
+#ttsvol 80
 ```
 
 ### Playback
@@ -123,35 +123,35 @@ Play background audio.
 
 #### #vol
 
-**Args:** `volume`
+**Args:** `volume` (0-100, linear master after compressor+limiter)
 
-Set main volume (scales all audio).
+Post-dynamics master. Does not scale the razzle bed. Default **50**. Also scales board TV with `#mediavol`.
 
 #### #playvol
 
-**Args:** `volume`
+**Args:** `volume` (0-100, linear stem)
 
-Set foreground play volume.
+Foreground play + drum stem. Default **90**. Independent of `#vol` until the master stage. Mute also mutes drums.
 
 #### #bgvol
 
-**Args:** `volume`
+**Args:** `volume` (0-100, linear stem)
 
-Set background playback volume.
+Background play stem. Default **90**.
 
 #### #mediavol
 
-**Args:** `volume`
+**Args:** `volume` (0-100)
 
-Set board TV volume.
+Board TV volume (`mediavol/100 * vol/100`). Default **90**.
 
 Example:
 
 ```
 #play ceg
 #bgplay #xyzzy
-#vol 0.7
-#mediavol 0.5
+#vol 50
+#mediavol 90
 ```
 
 ### Synthesis

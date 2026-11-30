@@ -78,7 +78,11 @@ function applyscenariomainbussab(
   engine: Awaited<ReturnType<typeof bootisolateddaisyengine>>,
   scenario: LEVEL_STABILITY_SCENARIO,
 ) {
-  if (!scenario.maincompbypass && !scenario.sidechainbypass) {
+  if (
+    !scenario.maincompbypass &&
+    !scenario.sidechainbypass &&
+    !scenario.limbypass
+  ) {
     return
   }
   pushwasmmainsab(engine, [
@@ -89,7 +93,7 @@ function applyscenariomainbussab(
     scenario.sidechainbypass ? 1 : 0,
     0,
     100,
-    0,
+    scenario.limbypass ? 1 : 0,
   ])
 }
 

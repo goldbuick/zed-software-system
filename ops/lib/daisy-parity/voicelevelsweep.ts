@@ -1,9 +1,8 @@
 /**
- * Offline loudness sweep: each `#synth` voice vs `#synth square` held RMS.
- * One-shots use a post-attack body window (not peak). No TaskDef — invoke via Playwright.
- *
- * Call `rendervoicelevelrow` once per browser page — sequential OfflineAudioContext
- * boots on the same page go silent after the first render.
+ * Offline loudness sweep: each `#synth` voice mid-window RMS vs shared
+ * TARGET_LEVEL_DBFS (−12). One-shots use a post-attack body window (not peak).
+ * No TaskDef — invoke via Playwright (one voice per page; OfflineAudioContext
+ * goes silent after the first render on the same page).
  */
 import {
   bootisolateddaisyengine,
@@ -14,15 +13,18 @@ import { defaultwasmalgoconfig } from 'zss/feature/synth/backend/wasm/wasmalgoco
 import { defaultwasmfxsab } from 'zss/feature/synth/backend/wasm/wasmfxstate'
 import {
   WASM_DEFAULT_BGPLAY_VOLUME,
-  WASM_DEFAULT_MAIN_VOLUME,
   WASM_DEFAULT_PLAY_VOLUME,
   WASM_DEFAULT_TTS_VOLUME,
-  effectivemainvolume,
   pushwasmmainsab,
 } from 'zss/feature/synth/backend/wasm/wasmmainsab'
 import { defaultwasmoscconfig } from 'zss/feature/synth/backend/wasm/wasmoscconfigsab'
 import type { WASM_REPLAY_STATE } from 'zss/feature/synth/backend/wasm/wasmreplaystate'
 import { defaultwasmvoicestate } from 'zss/feature/synth/backend/wasm/wasmvoiceconfig'
+import {
+  TARGET_LEVEL_DBFS,
+  TARGET_LEVEL_VOICE_TOLERANCE_DB,
+  volumemultidbfromrawlinear,
+} from 'zss/feature/synth/backend/wasm/targetlevel'
 import {
   invokeplay,
   parseplay,
@@ -37,8 +39,8 @@ const NOTE_ON_SEC = 0
 /** Half-note C4 — ROM play notation (see play-notation skill). */
 const NOTATION = '+hc'
 const DURATION_SEC = 1.5
-/** Plan: normalize to square within ±1.5 dB mid-window RMS. */
-export const VOICE_LEVEL_TOLERANCE_DB = 1.5
+/** @deprecated use TARGET_LEVEL_VOICE_TOLERANCE_DB */
+export const VOICE_LEVEL_TOLERANCE_DB = TARGET_LEVEL_VOICE_TOLERANCE_DB
 const SILENT_DB = -120
 /** Full-buffer RMS below this means the offline render produced no voice. */
 const MIN_VALID_RMS_DB = -70
@@ -85,16 +87,22 @@ export type VOICE_LEVEL_ROW = {
   rmsdb: number
   peakdb: number
   fullrmsdb: number
+  linear: number
   deltadb: number
   pass: boolean
   silent: boolean
 }
 
 export type VOICE_LEVEL_SWEEP = {
-  squarermsdb: number
+  targetdbfs: number
   toleranceDb: number
   rows: VOICE_LEVEL_ROW[]
   failcount: number
+}
+
+export type VOICE_LEVEL_RENDER_OPTS = {
+  /** Force voice volume 0 dB after type select (raw DSP loudness). */
+  raw?: boolean
 }
 
 function buildreplay(): WASM_REPLAY_STATE {
@@ -161,7 +169,10 @@ function windowrmsdb(
   }
 }
 
-async function rendervoicebuffer(voice: string): Promise<AudioBuffer> {
+async function rendervoicebuffer(
+  voice: string,
+  opts: VOICE_LEVEL_RENDER_OPTS = {},
+): Promise<AudioBuffer> {
   if (typeof OfflineAudioContext === 'undefined') {
     throw new Error('OfflineAudioContext not available')
   }
@@ -179,17 +190,19 @@ async function rendervoicebuffer(voice: string): Promise<AudioBuffer> {
   const synth = createdaisysynth(engine)
   synth.applyreplay(buildreplay())
   synth.setvoiceconfig(0, voice, '')
+  if (opts.raw) {
+    synth.setvoiceconfig(0, 'vol', 0)
+  }
   synth.setplayvolume(WASM_DEFAULT_PLAY_VOLUME)
-  // Effective stem levels (same as live cafe) + bypass maincomp / SC / limiter
-  // so GR and brickwall do not skew mid-window RMS vs square.
+  // Raw stem trims + unity master; bypass maincomp / SC / limiter.
   pushwasmmainsab(engine, [
-    effectivemainvolume(WASM_DEFAULT_PLAY_VOLUME),
-    effectivemainvolume(WASM_DEFAULT_BGPLAY_VOLUME),
-    effectivemainvolume(WASM_DEFAULT_TTS_VOLUME),
+    WASM_DEFAULT_PLAY_VOLUME,
+    WASM_DEFAULT_BGPLAY_VOLUME,
+    WASM_DEFAULT_TTS_VOLUME,
     1,
     1,
     0,
-    WASM_DEFAULT_MAIN_VOLUME,
+    100,
     1,
   ])
   synth.synthreplay(ticks, DURATION_SEC)
@@ -206,22 +219,17 @@ function measurevoice(
 ): { kind: 'held' | 'body'; rmsdb: number; peakdb: number } {
   const noteon = NOTE_ON_SEC
   if (BODY_WINDOW_VOICES.has(voice)) {
-    // Drip is an impulse — measure early body, not after it dies
     if (voice === 'drip') {
-      // After dettack fix: energy should remain in 0.05-0.25 s (not click-only)
       const m = windowrmsdb(samples, samplerate, noteon + 0.05, noteon + 0.25)
       return { kind: 'body', ...m }
     }
-    // Post-attack body on half-note: skip hammer/pick, before ring dies
     const m = windowrmsdb(samples, samplerate, noteon + 0.1, noteon + 0.4)
     return { kind: 'body', ...m }
   }
-  // String ensemble attack is 0.6s — measure after attack settles.
   if (voice === 'string') {
     const m = windowrmsdb(samples, samplerate, noteon + 0.75, noteon + 1.15)
     return { kind: 'held', ...m }
   }
-  // Mid half-note sustain (~0.88s at DEFAULT_BPM)
   const m = windowrmsdb(samples, samplerate, noteon + 0.25, noteon + 0.7)
   return { kind: 'held', ...m }
 }
@@ -233,15 +241,19 @@ export function voicelevelcatalog(): string[] {
 }
 
 /** Render one voice; must run alone on a fresh page. */
-export async function rendervoicelevelmetrics(voice: string): Promise<{
+export async function rendervoicelevelmetrics(
+  voice: string,
+  opts: VOICE_LEVEL_RENDER_OPTS = {},
+): Promise<{
   voice: string
   kind: 'held' | 'body'
   rmsdb: number
   peakdb: number
   fullrmsdb: number
+  linear: number
   silent: boolean
 }> {
-  const buf = await rendervoicebuffer(voice)
+  const buf = await rendervoicebuffer(voice, opts)
   const samples = buf.getChannelData(0)
   let sumsq = 0
   for (let i = 0; i < samples.length; i++) {
@@ -250,29 +262,33 @@ export async function rendervoicelevelmetrics(voice: string): Promise<{
   const fullrms = samples.length > 0 ? Math.sqrt(sumsq / samples.length) : 0
   const fullrmsdb = fullrms > 0 ? 20 * Math.log10(fullrms) : SILENT_DB
   const m = measurevoice(samples, buf.sampleRate, voice)
+  const linear = m.rmsdb > SILENT_DB + 1 ? 10 ** (m.rmsdb / 20) : 0
   return {
     voice,
     kind: m.kind,
     rmsdb: m.rmsdb,
     peakdb: m.peakdb,
     fullrmsdb,
+    linear,
     silent: fullrmsdb < MIN_VALID_RMS_DB,
   }
 }
 
 export function buildvoicelevelsweep(
-  squarermsdb: number,
   metrics: Awaited<ReturnType<typeof rendervoicelevelmetrics>>[],
+  targetdbfs = TARGET_LEVEL_DBFS,
+  toleranceDb = TARGET_LEVEL_VOICE_TOLERANCE_DB,
 ): VOICE_LEVEL_SWEEP {
   const rows: VOICE_LEVEL_ROW[] = metrics.map((m) => {
-    const deltadb = m.rmsdb - squarermsdb
-    const pass = !m.silent && Math.abs(deltadb) <= VOICE_LEVEL_TOLERANCE_DB
+    const deltadb = m.rmsdb - targetdbfs
+    const pass = !m.silent && Math.abs(deltadb) <= toleranceDb
     return {
       voice: m.voice,
       kind: m.kind,
       rmsdb: m.rmsdb,
       peakdb: m.peakdb,
       fullrmsdb: m.fullrmsdb,
+      linear: m.linear,
       deltadb,
       pass,
       silent: m.silent,
@@ -280,9 +296,23 @@ export function buildvoicelevelsweep(
   })
   rows.sort((a, b) => a.deltadb - b.deltadb)
   return {
-    squarermsdb,
-    toleranceDb: VOICE_LEVEL_TOLERANCE_DB,
+    targetdbfs,
+    toleranceDb,
     rows,
     failcount: rows.filter((r) => !r.pass).length,
   }
+}
+
+/** Per-type volume dB so raw mid RMS lands at TARGET_LEVEL_DBFS. */
+export function voicevolumedbfromrawmetrics(
+  metrics: Awaited<ReturnType<typeof rendervoicelevelmetrics>>[],
+): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const m of metrics) {
+    if (m.silent || !(m.linear > 0)) {
+      throw new Error(`voice ${m.voice}: silent or invalid raw linear`)
+    }
+    out[m.voice] = Math.round(volumemultidbfromrawlinear(m.linear) * 10) / 10
+  }
+  return out
 }

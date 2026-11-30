@@ -30,7 +30,7 @@ constexpr int kMainCompBypassIdx = 3;
 constexpr int kMainScBypassIdx = 4;
 /** 1 = mute sidechain key (duck stays wired at idle makeup; no triggers). */
 constexpr int kMainScKeyMuteIdx = 5;
-/** Raw `#vol` (0-100) for drum stem scale via readdrumvolume(). */
+/** Raw `#vol` (0-100) linear master after limiter. */
 constexpr int kMainVolIdx = 6;
 /** 1 = bypass master Daisy Limiter (debug / offline A/B). */
 constexpr int kMainLimBypassIdx = 7;
@@ -148,33 +148,21 @@ constexpr float kVoiceOutGain = 0.5f;
 constexpr float kEnvDecayTauScale = 0.700f;
 constexpr float kEnvReleaseTauScale = 0.060f;
 
-/** Retired from live play stem (play uses shared SAB dB law). Kept so
+/** Retired from live play stem (stems use linear SAB). Kept so
  * play-drum-balance:calibrate can still rewrite this symbol.
  */
 constexpr float kPlayBusGain = 1.000f;
-/** Stem-balanced vs play (play stem uses shared SAB dB law like bg/tts).
- * Mid-kit (hi snare proxy) sits near unity with play.
- */
-/** Kit vs play: was 1.618 (slammed lim), calibrate 0.84 buried kit after voice
- * level-normalize; 1.0 restores pre-calibrate cafe ear within −11 ±2 dB gate.
- */
-constexpr float kDrumBusGain = 1.000f;
-/** DaisySP Limiter catches peaks to 1, then multiplies by 0.7 and SoftLimits —
- * ceiling lands ~0.61. Makeup places that peak at full scale; output still
- * clamps +/-1. Cafe ear trial with steeper #vol law (kBusVolDbPerDecade 70). */
+/** Kit vs play stem. Drums track `#playvol` via readdrumvolume() →
+ * readplayvolume(). Tuned so hi-snare stem peak ≈ TARGET_LEVEL_DRUM_DBFS (−10). */
+constexpr float kDrumBusGain = 6.980f;
+/** DaisySP Limiter SoftLimit pad (ceiling ~0.61); no post-lim makeup. */
 constexpr float kMainLimiterPad = 0.7f;
-constexpr float kMainLimiterCaught =
-    kMainLimiterPad * (27.f + kMainLimiterPad * kMainLimiterPad) /
-    (27.f + 9.f * kMainLimiterPad * kMainLimiterPad);
-constexpr float kMainLimiterMakeup = 1.f / kMainLimiterCaught;
-/** Play / bg / tts / drum (`#vol`) share SAB dB law
- * kBusVolDbPerDecade*log10(vol)+kBusVolOffsetDb
- * (readplayvolume / readbgplayvolume / readttsvolume / readdrumvolume).
- * 70 makes #vol 50→100 ≈ +21 dB (was 60 / ~+18); vol 100 ≈ +35 dB with
- * offset -105. Boot stem SAB 45 ≈ +10.5 dB. Cafe ear trial — dial back if
- * mid/#vol 50 is too hot. */
-constexpr float kBusVolDbPerDecade = 70.f;
-constexpr float kBusVolOffsetDb = -105.f;
+/** CLI `#playvol` / `#bgvol` / `#ttsvol` / `#vol`: linear SAB → gain (mute
+ * <= 0.001). Drum stem follows `#playvol` (same linear gain). */
+constexpr float kVolMuteFloor = 0.001f;
+/** End-of-chain razzle wet-diff (pre-master feed). Full bed mix; does not
+ * scale with `#vol` master. */
+constexpr float kRazzleOutGain = 1.f;
 
 /**
  * Sidechain makeup on the play duck path. Tone product used +24 dB (with mix

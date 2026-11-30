@@ -331,7 +331,7 @@ export const AUDIO_FIRMWARE = createfirmware()
       return 0
     },
   )
-  .command('vol', [ARG_TYPE.NUMBER, 'main volume'], (_, words) => {
+  .command('vol', [ARG_TYPE.NUMBER, 'linear master after dynamics'], (_, words) => {
     const [volume] = readargs(words, 0, [ARG_TYPE.NUMBER])
     synthmainvolume(
       SOFTWARE,
@@ -343,7 +343,7 @@ export const AUDIO_FIRMWARE = createfirmware()
     storevolumeconfig('vol', volume)
     return 0
   })
-  .command('playvol', [ARG_TYPE.NUMBER, 'play volume'], (_, words) => {
+  .command('playvol', [ARG_TYPE.NUMBER, 'linear play + drum stem'], (_, words) => {
     const [volume] = readargs(words, 0, [ARG_TYPE.NUMBER])
     synthplayvolume(
       SOFTWARE,
@@ -359,7 +359,7 @@ export const AUDIO_FIRMWARE = createfirmware()
     bridgemediavol(SOFTWARE, READ_CONTEXT.elementfocus, volume)
     return 0
   })
-  .command('bgvol', [ARG_TYPE.NUMBER, 'bgplay volume'], (_, words) => {
+  .command('bgvol', [ARG_TYPE.NUMBER, 'linear bgplay stem'], (_, words) => {
     const [volume] = readargs(words, 0, [ARG_TYPE.NUMBER])
     synthbgplayvolume(
       SOFTWARE,
@@ -370,7 +370,7 @@ export const AUDIO_FIRMWARE = createfirmware()
     storevolumeconfig('bgvol', volume)
     return 0
   })
-  .command('ttsvol', [ARG_TYPE.NUMBER, 'TTS volume'], (_, words) => {
+  .command('ttsvol', [ARG_TYPE.NUMBER, 'linear TTS stem'], (_, words) => {
     const [volume] = readargs(words, 0, [ARG_TYPE.NUMBER])
     synthttsvolume(
       SOFTWARE,

@@ -98,13 +98,15 @@ float sidechaingain() { return 1.f + (g_engine.sc_gainlinear - 1.f) * kScMix; }
 
 namespace {
 
-float readsabbvol(int slot) {
-  float vol = readctrl(off_main() + slot);
-  if (vol <= 0.001f) {
+float readlinearvol(float vol) {
+  if (vol <= kVolMuteFloor) {
     return 0.f;
   }
-  return std::pow(
-      10.f, (kBusVolDbPerDecade * std::log10(vol) + kBusVolOffsetDb) / 20.f);
+  return vol / 100.f;
+}
+
+float readsabbvol(int slot) {
+  return readlinearvol(readctrl(off_main() + slot));
 }
 
 } // namespace
@@ -219,7 +221,9 @@ float readplayvolume() { return readsabbvol(0); }
 
 float readbgplayvolume() { return readsabbvol(1); }
 
-float readdrumvolume() { return readsabbvol(kMainVolIdx); }
+float readdrumvolume() { return readplayvolume(); }
+
+float readmastervolume() { return readsabbvol(kMainVolIdx); }
 
 void applypluckparams(ZssVoice& v, int cfg) {
   const float structure = readctrl(cfg + 6);

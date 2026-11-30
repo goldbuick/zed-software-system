@@ -23,4 +23,6 @@ export type LEVEL_STABILITY_SCENARIO = {
   maincompbypass?: boolean
   /** When true, bypass play-bus sidechain duck (offline A/B). */
   sidechainbypass?: boolean
+  /** When true, bypass master Daisy Limiter (offline A/B / level targets). */
+  limbypass?: boolean
 }
