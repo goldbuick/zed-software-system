@@ -35,6 +35,7 @@ using zss_daisy::processvoice;
 using zss_daisy::readbgplayvolume;
 using zss_daisy::readctrl;
 using zss_daisy::readdrumvolume;
+using zss_daisy::readmastervolume;
 using zss_daisy::readplayvolume;
 using zss_daisy::readttsvolume;
 using zss_daisy::readvibratosab;
@@ -45,9 +46,9 @@ extern "C" {
 
 void zss_init(float sample_rate) {
   std::memset(g_control, 0, sizeof(g_control));
-  g_control[off_main()] = 80.0;
-  g_control[off_main() + 1] = 70.0;
-  g_control[off_main() + 2] = 100.0;
+  g_control[off_main()] = 90.0;
+  g_control[off_main() + 1] = 90.0;
+  g_control[off_main() + 2] = 90.0;
   g_control[off_main() + kMainCompBypassIdx] = 0.0;
   g_control[off_main() + kMainScBypassIdx] = 0.0;
   g_control[off_main() + kMainScKeyMuteIdx] = 0.0;
@@ -58,11 +59,11 @@ void zss_init(float sample_rate) {
   g_engine.cached_bggain = readbgplayvolume();
   g_engine.cached_ttsgain = readttsvolume();
   g_engine.cached_drumgain = readdrumvolume();
-  g_engine.cached_playraw = 80.f;
-  g_engine.cached_bgraw = 70.f;
-  g_engine.cached_ttsraw = 100.f;
+  g_engine.cached_playraw = 90.f;
+  g_engine.cached_bgraw = 90.f;
+  g_engine.cached_ttsraw = 90.f;
   g_engine.cached_volraw = 50.f;
-  g_engine.playvolprev = 80.f;
+  g_engine.playvolprev = 90.f;
 }
 
 double* zss_control_ptr() { return g_control; }
@@ -167,16 +168,19 @@ void zss_process(float* out, int frames, const float* tts_in) {
     g_engine.debug_dry_peak = std::fabs(dry);
 
     float comp = maincompressor(dry);
-    float x = applyrazzle(comp);
-    float final = g_engine.main_dcblock.Process(x);
-    if (!std::isfinite(final)) {
-      final = 0.f;
+    // Part A: vibrato+chorus on program path (post-comp / pre-lim).
+    float x = applyrazzlemodulation(comp);
+    float postlim = g_engine.main_dcblock.Process(x);
+    if (!std::isfinite(postlim)) {
+      postlim = 0.f;
     }
-    // Peak control: Daisy Limiter (SoftLimit @ 0.7), then makeup to ~0 dBFS.
+    // Peak control: Daisy Limiter (SoftLimit @ 0.7); no makeup.
     if (readctrl(off_main() + kMainLimBypassIdx) <= 0.5f) {
-      g_engine.main_limiter.ProcessBlock(&final, 1, 1.f);
-      final *= kMainLimiterMakeup;
+      g_engine.main_limiter.ProcessBlock(&postlim, 1, 1.f);
     }
+    // Master after lim; Part B hiss after master so #vol does not scale bed.
+    float mastered = postlim * readmastervolume();
+    float final = mastered + applyrazzlehiss() * kRazzleOutGain;
     out[f] = clampf(final, -1.f, 1.f);
   }
 }

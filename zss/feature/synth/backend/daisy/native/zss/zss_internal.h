@@ -117,11 +117,13 @@ float readplayvolume();
 float readbgplayvolume();
 float readttsvolume();
 float readdrumvolume();
+float readmastervolume();
 float sidechainkey(float bg, float tts, float drumtap);
 void sidechainupdate(float signal);
 float sidechaingain();
 float maincompressor(float x);
-float applyrazzle(float input);
+float applyrazzlemodulation(float input);
+float applyrazzlehiss();
 float compressorskneedb(float dbover, float ratio, float kneedb);
 
 void initmainchain(float sr);

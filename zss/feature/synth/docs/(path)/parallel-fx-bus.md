@@ -62,7 +62,7 @@ Per-group envelope follower in `ZssFxGroup::return_comp_env`. Detector still run
 
 ## Main bus (out of scope)
 
-Sidechain duck → master compressor → razzle → volume — unchanged downstream of `applyfxgroup`.
+Sidechain duck → master compressor → Part A razzle → lim → `#vol` → Part B hiss — unchanged downstream of `applyfxgroup`.
 
 ## Regression
 

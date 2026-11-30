@@ -51,9 +51,9 @@ describe('board TV audio volume', () => {
     HTMLMediaElement.prototype.pause = jest.fn()
   })
 
-  it('defaults board TV volume below synth play trim', () => {
-    expect(MEDIAQUEUE_DEFAULT_TV_VOLUME).toBeLessThan(90)
-    expect(mediaqueuereadmediavolume()).toBe(20)
+  it('defaults board TV volume with stem trims', () => {
+    expect(MEDIAQUEUE_DEFAULT_TV_VOLUME).toBe(90)
+    expect(mediaqueuereadmediavolume()).toBe(90)
     expect(mediaqueuereadmainvolume()).toBe(50)
   })
 

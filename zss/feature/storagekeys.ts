@@ -21,6 +21,7 @@ export const CONFIG_STRING_KEYS = [
   'bgvol',
   'ttsvol',
   'mediavol',
+  'volumeconfig_rev',
 ] as const
 
 export function isconfigstringkey(name: string): boolean {

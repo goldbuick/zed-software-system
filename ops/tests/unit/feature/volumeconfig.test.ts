@@ -8,11 +8,20 @@ import {
   storagewriteconfigstring,
 } from 'zss/feature/storage'
 import {
+  VOLUME_CONFIG_REV,
+  VOLUME_DEFAULT_MEDIAVOL,
   migratevolumekeysifneeded,
+  resetvolumekeysoncerev,
   restorevolumesfromstorage,
   storevolumeconfig,
 } from 'zss/feature/synth/volumeconfig'
 import type { SynthBackend } from 'zss/feature/synth/frontend/synthbackend'
+import {
+  WASM_DEFAULT_BGPLAY_VOLUME,
+  WASM_DEFAULT_MAIN_VOLUME,
+  WASM_DEFAULT_PLAY_VOLUME,
+  WASM_DEFAULT_TTS_VOLUME,
+} from 'zss/feature/synth/backend/wasm/wasmmainsab'
 
 function mockbackend(): SynthBackend {
   return {
@@ -34,6 +43,17 @@ function mockbackend(): SynthBackend {
   }
 }
 
+function mockrevcurrent() {
+  jest
+    .mocked(storagereadconfigstring)
+    .mockImplementation(async (name: string) => {
+      if (name === 'volumeconfig_rev') {
+        return String(VOLUME_CONFIG_REV)
+      }
+      return undefined
+    })
+}
+
 describe('volume config persistence', () => {
   beforeEach(() => {
     jest.clearAllMocks()
@@ -50,10 +70,48 @@ describe('volume config persistence', () => {
     expect(storagewriteconfigstring).toHaveBeenCalledWith('ttsvol', '80')
   })
 
+  it('resetvolumekeysoncerev writes volume defaults when rev missing', async () => {
+    jest.mocked(storagereadconfigstring).mockResolvedValue(undefined)
+    await resetvolumekeysoncerev()
+    expect(storagewriteconfigstring).toHaveBeenCalledWith(
+      'vol',
+      String(WASM_DEFAULT_MAIN_VOLUME),
+    )
+    expect(storagewriteconfigstring).toHaveBeenCalledWith(
+      'playvol',
+      String(WASM_DEFAULT_PLAY_VOLUME),
+    )
+    expect(storagewriteconfigstring).toHaveBeenCalledWith(
+      'bgvol',
+      String(WASM_DEFAULT_BGPLAY_VOLUME),
+    )
+    expect(storagewriteconfigstring).toHaveBeenCalledWith(
+      'ttsvol',
+      String(WASM_DEFAULT_TTS_VOLUME),
+    )
+    expect(storagewriteconfigstring).toHaveBeenCalledWith(
+      'mediavol',
+      String(VOLUME_DEFAULT_MEDIAVOL),
+    )
+    expect(storagewriteconfigstring).toHaveBeenCalledWith(
+      'volumeconfig_rev',
+      String(VOLUME_CONFIG_REV),
+    )
+  })
+
+  it('resetvolumekeysoncerev is a no-op when rev is current', async () => {
+    mockrevcurrent()
+    await resetvolumekeysoncerev()
+    expect(storagewriteconfigstring).not.toHaveBeenCalled()
+  })
+
   it('restorevolumesfromstorage applies saved volumes to backend', async () => {
     jest
       .mocked(storagereadconfigstring)
       .mockImplementation(async (name: string) => {
+        if (name === 'volumeconfig_rev') {
+          return String(VOLUME_CONFIG_REV)
+        }
         if (name === 'vol') {
           return '40'
         }
@@ -80,6 +138,9 @@ describe('volume config persistence', () => {
     jest
       .mocked(storagereadconfigstring)
       .mockImplementation(async (name: string) => {
+        if (name === 'volumeconfig_rev') {
+          return String(VOLUME_CONFIG_REV)
+        }
         if (name === 'vol') {
           return 'not-a-number'
         }
@@ -100,6 +161,9 @@ describe('volume config persistence', () => {
     jest
       .mocked(storagereadconfigstring)
       .mockImplementation(async (name: string) => {
+        if (name === 'volumeconfig_rev') {
+          return String(VOLUME_CONFIG_REV)
+        }
         if (name === 'playvol') {
           return undefined
         }

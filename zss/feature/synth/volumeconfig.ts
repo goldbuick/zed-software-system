@@ -27,6 +27,13 @@ const VOLUME_DEFAULTS: Record<VOLUME_CONFIG_KEY, number> = {
   ttsvol: WASM_DEFAULT_TTS_VOLUME,
 }
 
+/** Bump when shipping new linear/#vol-master defaults (volume keys only). */
+export const VOLUME_CONFIG_REV = 2
+const VOLUME_CONFIG_REV_KEY = 'volumeconfig_rev'
+
+/** `#mediavol` default aligned with stem trims (see mediaqueue constants). */
+export const VOLUME_DEFAULT_MEDIAVOL = 90
+
 function parsevolumevalue(raw: string | undefined): number | undefined {
   if (raw === undefined || raw.trim() === '') {
     return undefined
@@ -38,8 +45,31 @@ function parsevolumevalue(raw: string | undefined): number | undefined {
   return volume
 }
 
+/**
+ * One-time rewrite of vol / playvol / bgvol / ttsvol / mediavol to current
+ * defaults when `volumeconfig_rev` is missing or older than VOLUME_CONFIG_REV.
+ * Does not touch FX prefs.
+ */
+export async function resetvolumekeysoncerev() {
+  const raw = await storagereadconfigstring(VOLUME_CONFIG_REV_KEY)
+  const rev = parsevolumevalue(raw)
+  if (rev !== undefined && rev >= VOLUME_CONFIG_REV) {
+    return
+  }
+  await storagewriteconfigstring('vol', String(WASM_DEFAULT_MAIN_VOLUME))
+  await storagewriteconfigstring('playvol', String(WASM_DEFAULT_PLAY_VOLUME))
+  await storagewriteconfigstring('bgvol', String(WASM_DEFAULT_BGPLAY_VOLUME))
+  await storagewriteconfigstring('ttsvol', String(WASM_DEFAULT_TTS_VOLUME))
+  await storagewriteconfigstring('mediavol', String(VOLUME_DEFAULT_MEDIAVOL))
+  await storagewriteconfigstring(
+    VOLUME_CONFIG_REV_KEY,
+    String(VOLUME_CONFIG_REV),
+  )
+}
+
 /** Old `vol` was play trim; move to `playvol` and reset `vol` to main default. */
 export async function migratevolumekeysifneeded() {
+  await resetvolumekeysoncerev()
   const playraw = await storagereadconfigstring('playvol')
   if (parsevolumevalue(playraw) !== undefined) {
     return

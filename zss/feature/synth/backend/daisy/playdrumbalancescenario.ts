@@ -44,6 +44,7 @@ export function playdrumbalanceplayscenario(): LEVEL_STABILITY_SCENARIO {
     ticks: build8nticks(notecount, PLAY_DRUM_BALANCE_PLAY_PITCH),
     maincompbypass: true,
     sidechainbypass: true,
+    limbypass: true,
   }
 }
 
@@ -57,5 +58,6 @@ export function playdrumbalancedrumscenario(): LEVEL_STABILITY_SCENARIO {
     ticks: build8nticks(notecount, PLAY_DRUM_BALANCE_DRUM_ID),
     maincompbypass: true,
     sidechainbypass: true,
+    limbypass: true,
   }
 }

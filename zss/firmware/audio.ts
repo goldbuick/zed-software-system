@@ -343,17 +343,21 @@ export const AUDIO_FIRMWARE = createfirmware()
     storevolumeconfig('vol', volume)
     return 0
   })
-  .command('playvol', [ARG_TYPE.NUMBER, 'play volume'], (_, words) => {
-    const [volume] = readargs(words, 0, [ARG_TYPE.NUMBER])
-    synthplayvolume(
-      SOFTWARE,
-      READ_CONTEXT.elementfocus,
-      READ_CONTEXT.board?.id ?? '',
-      volume,
-    )
-    storevolumeconfig('playvol', volume)
-    return 0
-  })
+  .command(
+    'playvol',
+    [ARG_TYPE.NUMBER, 'linear play + drum stem'],
+    (_, words) => {
+      const [volume] = readargs(words, 0, [ARG_TYPE.NUMBER])
+      synthplayvolume(
+        SOFTWARE,
+        READ_CONTEXT.elementfocus,
+        READ_CONTEXT.board?.id ?? '',
+        volume,
+      )
+      storevolumeconfig('playvol', volume)
+      return 0
+    },
+  )
   .command('mediavol', [ARG_TYPE.NUMBER, 'board TV volume'], (_, words) => {
     const [volume] = readargs(words, 0, [ARG_TYPE.NUMBER])
     bridgemediavol(SOFTWARE, READ_CONTEXT.elementfocus, volume)

@@ -14,7 +14,6 @@ import {
   WASM_DEFAULT_MAIN_VOLUME,
   WASM_DEFAULT_PLAY_VOLUME,
   WASM_DEFAULT_TTS_VOLUME,
-  effectivemainvolume,
   initwasmmainsab,
   pushwasmmainsab,
 } from 'zss/feature/synth/backend/wasm/wasmmainsab'
@@ -94,9 +93,9 @@ function daisymainbussabtail(): [number, number, number, number] {
 function pushdaisymainvolumes(maxi: DaisyEngine) {
   const [compbypass, scbypass, sckeymute, limbypass] = daisymainbussabtail()
   pushwasmmainsab(maxi, [
-    effectivemainvolume(daisyplayvolume, daisyvol),
-    effectivemainvolume(daisybgplayvolume, daisyvol),
-    effectivemainvolume(daisyttsvolume, daisyvol),
+    daisyplayvolume,
+    daisybgplayvolume,
+    daisyttsvolume,
     compbypass,
     scbypass,
     sckeymute,
@@ -298,9 +297,9 @@ async function bootdaisyoncontext(ctx: BaseAudioContext): Promise<DaisyEngine> {
   const [compbypass, scbypass, sckeymute, limbypass] = daisymainbussabtail()
   initwasmmainsab(
     engine,
-    effectivemainvolume(daisyplayvolume, daisyvol),
-    effectivemainvolume(daisybgplayvolume, daisyvol),
-    effectivemainvolume(daisyttsvolume, daisyvol),
+    daisyplayvolume,
+    daisybgplayvolume,
+    daisyttsvolume,
     compbypass,
     scbypass,
     sckeymute,

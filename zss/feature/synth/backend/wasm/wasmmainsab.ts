@@ -15,22 +15,26 @@ export const WASM_MAIN_IDX = {
   SC_BYPASS: 4,
   /** 1 = mute sidechain key; duck stays wired at idle makeup. */
   SC_KEY_MUTE: 5,
-  /** Raw `#vol` (0-100) for drum stem via readdrumvolume. */
+  /** Raw `#vol` (0-100) linear master after limiter (native). */
   VOL: 6,
   /** 1 = bypass master Daisy Limiter (debug / offline A/B). */
   LIM_BYPASS: 7,
 } as const
 
-/** CLI `#vol` main scale (0-100). Multiplies bus trims before SAB push. */
+/** CLI `#vol` linear master (0-100). */
 export const WASM_DEFAULT_MAIN_VOLUME = 50
-/** CLI `#playvol` trim (0-100). */
+/** CLI `#playvol` linear stem trim (0-100). */
 export const WASM_DEFAULT_PLAY_VOLUME = 90
-/** CLI `#bgvol` trim (0-100). */
+/** CLI `#bgvol` linear stem trim (0-100). */
 export const WASM_DEFAULT_BGPLAY_VOLUME = 90
-/** CLI `#ttsvol` trim (0-100). */
+/** CLI `#ttsvol` linear stem trim (0-100). */
 export const WASM_DEFAULT_TTS_VOLUME = 90
 
-/** Apply main scale to a bus trim for SAB / HTMLMediaElement gain. */
+/**
+ * Legacy helper: `trim * main / 100`. Live Daisy no longer premultiplies stems
+ * by `#vol` — prefer pushing raw trims. Kept for offline/parity callers that
+ * still want a combined level.
+ */
 export function effectivemainvolume(
   trim: number,
   main = WASM_DEFAULT_MAIN_VOLUME,
@@ -40,9 +44,9 @@ export function effectivemainvolume(
 
 export function defaultwasmmainsab(): number[] {
   return [
-    effectivemainvolume(WASM_DEFAULT_PLAY_VOLUME),
-    effectivemainvolume(WASM_DEFAULT_BGPLAY_VOLUME),
-    effectivemainvolume(WASM_DEFAULT_TTS_VOLUME),
+    WASM_DEFAULT_PLAY_VOLUME,
+    WASM_DEFAULT_BGPLAY_VOLUME,
+    WASM_DEFAULT_TTS_VOLUME,
     0,
     0,
     0,
@@ -57,9 +61,9 @@ export function pushwasmmainsab(maxi: SabEngine, sab: number[]) {
 
 export function initwasmmainsab(
   maxi: SabEngine,
-  playvolume = effectivemainvolume(WASM_DEFAULT_PLAY_VOLUME),
-  bgplayvolume = effectivemainvolume(WASM_DEFAULT_BGPLAY_VOLUME),
-  ttsvolume = effectivemainvolume(WASM_DEFAULT_TTS_VOLUME),
+  playvolume = WASM_DEFAULT_PLAY_VOLUME,
+  bgplayvolume = WASM_DEFAULT_BGPLAY_VOLUME,
+  ttsvolume = WASM_DEFAULT_TTS_VOLUME,
   compbypass = 0,
   scbypass = 0,
   sckeymute = 0,

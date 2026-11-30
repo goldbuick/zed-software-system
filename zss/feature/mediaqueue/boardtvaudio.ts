@@ -8,7 +8,10 @@ import {
   storagewriteconfigstring,
 } from 'zss/feature/storage'
 import { WASM_DEFAULT_MAIN_VOLUME } from 'zss/feature/synth/backend/wasm/wasmmainsab'
-import { readmainvolumeconfig } from 'zss/feature/synth/volumeconfig'
+import {
+  readmainvolumeconfig,
+  resetvolumekeysoncerev,
+} from 'zss/feature/synth/volumeconfig'
 import { isnumber, ispresent } from 'zss/mapping/types'
 
 let remotevideo: HTMLVideoElement | undefined
@@ -170,6 +173,7 @@ export function storemediavolconfig(volume: number) {
 }
 
 export async function restoremediavolfromstorage() {
+  await resetvolumekeysoncerev()
   const raw = await storagereadconfigstring('mediavol')
   const volume = parsemediavol(raw) ?? MEDIAQUEUE_DEFAULT_TV_VOLUME
   mediaqueuesetmediavolume(volume)
