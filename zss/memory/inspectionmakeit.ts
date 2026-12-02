@@ -1,4 +1,4 @@
-import { vmcli, vmplayermovetoboard } from 'zss/device/api'
+import { vmclearscroll, vmplayermovetoboard } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { write } from 'zss/feature/writeui'
 import { zsstexttape, zsszedlinkline } from 'zss/feature/zsstextui'
@@ -20,6 +20,7 @@ import {
   memoryreadcodepagetypeasstring,
 } from './codepageoperations'
 import { memorycreateinspectionconfig } from './inspectionconfig'
+import { memoryopencodepageeditor } from './opencodepageeditor'
 import {
   memoryreadbookbyaddress,
   memoryreadbooklist,
@@ -218,7 +219,9 @@ export function memorymakeitcommand(
       if (didcreate) {
         writeopenpage(codepage)
       }
-      vmcli(SOFTWARE, player, `#pageopen ${codepage.id}`)
+      // Direct open (no nested vmcli) then clearscroll so scroll dismiss
+      // cannot race ahead of register:editor:open.
+      memoryopencodepageeditor(player, codepage.id, { clearscroll: true })
     }
   }
 
@@ -252,6 +255,8 @@ export function memorymakeitcommand(
               y: Math.round(BOARD_HEIGHT * 0.5),
             }
             vmplayermovetoboard(SOFTWARE, player, player, codepage.id, dest)
+            // Create links use `next` so LinkHotkey skips sendclose; dismiss here.
+            vmclearscroll(SOFTWARE, player)
           }
           break
         }
@@ -338,7 +343,7 @@ export async function memorymakeitscroll(makeit: string, player: string) {
       case STAT_TYPE.OBJECT:
         out.push(
           zsszedlinkline(
-            `create hk o "" "" ${tn} ${nm}`,
+            `create hk o "" next ${tn} ${nm}`,
             `create object$CYAN @${name}`,
           ),
         )
@@ -346,7 +351,7 @@ export async function memorymakeitscroll(makeit: string, player: string) {
       case STAT_TYPE.TERRAIN:
         out.push(
           zsszedlinkline(
-            `create hk t "" "" ${tn} ${nm}`,
+            `create hk t "" next ${tn} ${nm}`,
             `create$CYAN @terrain ${name}`,
           ),
         )
@@ -354,7 +359,7 @@ export async function memorymakeitscroll(makeit: string, player: string) {
       case STAT_TYPE.BOARD:
         out.push(
           zsszedlinkline(
-            `create hk b "" "" ${tn} ${nm}`,
+            `create hk b "" next ${tn} ${nm}`,
             `create$CYAN @board ${name}`,
           ),
         )
@@ -362,7 +367,7 @@ export async function memorymakeitscroll(makeit: string, player: string) {
       case STAT_TYPE.LOADER:
         out.push(
           zsszedlinkline(
-            `create hk l "" "" ${tn} ${nm}`,
+            `create hk l "" next ${tn} ${nm}`,
             `create$CYAN @loader ${name}`,
           ),
         )
@@ -370,7 +375,7 @@ export async function memorymakeitscroll(makeit: string, player: string) {
       case STAT_TYPE.PALETTE:
         out.push(
           zsszedlinkline(
-            `create hk p "" "" ${tn} ${nm}`,
+            `create hk p "" next ${tn} ${nm}`,
             `create$CYAN @palette ${name}`,
           ),
         )
@@ -378,7 +383,7 @@ export async function memorymakeitscroll(makeit: string, player: string) {
       case STAT_TYPE.CHARSET:
         out.push(
           zsszedlinkline(
-            `create hk c "" "" ${tn} ${nm}`,
+            `create hk c "" next ${tn} ${nm}`,
             `create$CYAN @charset ${name}`,
           ),
         )
@@ -386,7 +391,7 @@ export async function memorymakeitscroll(makeit: string, player: string) {
       case STAT_TYPE.TXT:
         out.push(
           zsszedlinkline(
-            `create hk s "" "" ${tn} ${nm}`,
+            `create hk s "" next ${tn} ${nm}`,
             `create$CYAN @txt ${name}`,
           ),
         )
