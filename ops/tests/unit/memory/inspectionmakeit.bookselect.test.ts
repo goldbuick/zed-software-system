@@ -16,11 +16,15 @@ import {
   memorywritemainbook,
 } from 'zss/memory/session'
 import { resolvehyperlinksharedbridge } from 'zss/gadget/data/api'
+import { NAME } from 'zss/words/types'
 
 const scrollwritelines = jest.fn()
 const write = jest.fn()
 const vmcli = jest.fn()
 const vmplayermovetoboard = jest.fn()
+const vmclearscroll = jest.fn()
+const registereditoropen = jest.fn()
+const modemwriteinitstring = jest.fn()
 
 jest.mock('zss/feature/durable', () => ({
   durableget: jest.fn(async () => undefined),
@@ -37,9 +41,17 @@ jest.mock('zss/feature/writeui', () => ({
   write: (...args: unknown[]) => write(...args),
 }))
 
+jest.mock('zss/device/modem', () => ({
+  modemwriteinitstring: (...args: unknown[]) => modemwriteinitstring(...args),
+}))
+
 jest.mock('zss/device/api', () => ({
   vmcli: (...args: unknown[]) => vmcli(...args),
   vmplayermovetoboard: (...args: unknown[]) => vmplayermovetoboard(...args),
+  vmclearscroll: (...args: unknown[]) => vmclearscroll(...args),
+  registereditoropen: (...args: unknown[]) => registereditoropen(...args),
+  vmcodeaddress: (book: string, path: (string | undefined)[]) =>
+    `${book}:${path.filter(Boolean).join(':')}`,
 }))
 
 describe('makeit book select', () => {
@@ -50,6 +62,9 @@ describe('makeit book select', () => {
     write.mockReset()
     vmcli.mockReset()
     vmplayermovetoboard.mockReset()
+    vmclearscroll.mockReset()
+    registereditoropen.mockReset()
+    modemwriteinitstring.mockReset()
   })
 
   it('resolves create book to main when only one book', () => {
@@ -88,7 +103,7 @@ describe('makeit book select', () => {
     )
   })
 
-  it('select bridge persists book id by index', () => {
+  it('select bridge set updates create book', () => {
     const booka = memorycreatebook([])
     booka.name = 'alpha'
     const bookb = memorycreatebook([])
@@ -116,7 +131,40 @@ describe('makeit book select', () => {
 
     expect(booka.pages.some((p) => p.code.includes('@widget'))).toBe(false)
     expect(bookb.pages.some((p) => p.code.includes('@widget'))).toBe(true)
-    expect(vmcli).toHaveBeenCalled()
+    expect(vmcli).not.toHaveBeenCalled()
+    expect(registereditoropen).toHaveBeenCalled()
+    expect(vmclearscroll).toHaveBeenCalledWith(
+      expect.anything(),
+      'player1',
+    )
+    const openargs = registereditoropen.mock.calls[0]
+    expect(openargs[1]).toBe('player1')
+    expect(openargs[2]).toBe(bookb.id)
+  })
+
+  it('create does not nest vmcli pageopen', () => {
+    const book = memorycreatebook([])
+    book.name = 'only'
+    memoryresetbooks([book], book.id)
+
+    memorymakeitcommand('create', ['txt', 'notes'], 'player1')
+
+    expect(vmcli).not.toHaveBeenCalled()
+    expect(registereditoropen).toHaveBeenCalledTimes(1)
+    expect(modemwriteinitstring).toHaveBeenCalled()
+  })
+
+  it('scroll create links use next so LinkHotkey skips sendclose', async () => {
+    const book = memorycreatebook([])
+    book.name = 'only'
+    memoryresetbooks([book], book.id)
+    await memorymakeitscroll('freshname', 'player1')
+    const content = scrollwritelines.mock.calls[0][2] as string
+    expect(content).toMatch(/create hk o "" next /)
+    expect(content).toMatch(/create hk t "" next /)
+    expect(content).toMatch(/create hk b "" next /)
+    // maybenoclose slot must be the keep-open token LinkHotkey checks
+    expect(NAME('next')).toBe('next')
   })
 
   it('scroll shows book SELECT only when multiple books', async () => {

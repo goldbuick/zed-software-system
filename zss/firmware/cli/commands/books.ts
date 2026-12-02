@@ -1,11 +1,4 @@
-import {
-  apierror,
-  apilog,
-  registereditoropen,
-  vmcodeaddress,
-  vmrefscroll,
-} from 'zss/device/api'
-import { modemwriteinitstring } from 'zss/device/modem'
+import { apierror, apilog, vmrefscroll } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { terminalwritemarkdownlines } from 'zss/feature/parse/markdownterminal'
 import { terminalwritelines } from 'zss/feature/terminalwritelines'
@@ -21,13 +14,11 @@ import { FIRMWARE } from 'zss/firmware'
 import { CODEPAGE_NAME_LISTS } from 'zss/firmware/autocompleteconstants'
 import { codepagepicksuffix, vmflushop } from 'zss/firmware/cli/utils'
 import { randominteger } from 'zss/mapping/number'
-import { MAYBE, isnumber, ispresent, isstring } from 'zss/mapping/types'
-import { READ_LAYER, memoryreadelement } from 'zss/memory/boardaccess'
+import { ispresent, isstring } from 'zss/mapping/types'
 import { memoryreadboardbyaddress } from 'zss/memory/boards'
 import {
   memorydeletecodepage,
   memorylistcodepage,
-  memoryreadcodepage,
   memoryupdatebookname,
 } from 'zss/memory/bookoperations'
 import {
@@ -35,11 +26,11 @@ import {
   memoryensuremainbook,
 } from 'zss/memory/books'
 import {
-  memoryreadcodepagedata,
   memoryreadcodepagename,
   memoryreadcodepagetype,
   memoryreadcodepagetypeasstring,
 } from 'zss/memory/codepageoperations'
+import { memoryopencodepageeditor } from 'zss/memory/opencodepageeditor'
 import {
   memorymoveplayertoboard,
   memoryreopenaftertrash,
@@ -56,10 +47,8 @@ import {
   memoryreadmainbook,
 } from 'zss/memory/session'
 import {
-  BOARD_ELEMENT,
   BOARD_HEIGHT,
   BOARD_WIDTH,
-  BOOK,
   CODE_PAGE,
   CODE_PAGE_TYPE,
 } from 'zss/memory/types'
@@ -198,57 +187,18 @@ export function registerbookscommands(fw: FIRMWARE): FIRMWARE {
           ARG_TYPE.MAYBE_NUMBER_OR_NAME,
         ])
         const maybescrollto = arg2 ?? arg1
-        const maybeobject = isstring(arg1) ? arg1 : undefined
-
-        let codepage: MAYBE<CODE_PAGE> = undefined
-        let codepagebook: MAYBE<BOOK> = undefined
-        const booklist = memoryreadbooklist()
-        for (let i = 0; i < booklist.length; ++i) {
-          codepagebook = booklist[i]
-          codepage = memoryreadcodepage(codepagebook, page)
-          if (ispresent(codepage)) {
-            break
-          }
-        }
-
-        if (ispresent(codepage) && ispresent(codepagebook)) {
-          const name = memoryreadcodepagename(codepage)
-          const path = [codepage.id, maybeobject]
-
-          let type = memoryreadcodepagetypeasstring(codepage)
-
-          // read the element if it's an object
-          let element: MAYBE<BOARD_ELEMENT> = undefined
-          if (ispresent(maybeobject) && type === 'board') {
-            const board = memoryreadcodepagedata<CODE_PAGE_TYPE.BOARD>(codepage)
-            element = memoryreadelement(board, maybeobject, READ_LAYER.OBJECT)
-            if (ispresent(element)) {
-              type = 'object'
-            }
-          }
-
-          // config values
-          const code = ispresent(element) ? (element.code ?? '') : codepage.code
-
-          // write to modem
-          modemwriteinitstring(vmcodeaddress(codepagebook.id, path), code)
-
-          // open the editor
-          const title = ispresent(element)
-            ? `${memoryelementtodisplayprefix(element)}$ONCLEAR$GREEN ${element.name ?? element.kind ?? '??'} - ${codepagebook.name}`
-            : `${memorycodepagetoprefix(codepage)}$ONCLEAR$GREEN ${name} - ${codepagebook.name}`
-          const scrollline = isnumber(maybescrollto) ? maybescrollto : 0
-
-          registereditoropen(
-            SOFTWARE,
-            READ_CONTEXT.elementfocus,
-            codepagebook.id,
-            path,
-            type,
-            title,
-            scrollline,
-          )
-        } else {
+        const maybeobject = typeof arg1 === 'string' ? arg1 : undefined
+        const scrollto =
+          typeof maybescrollto === 'number' ? maybescrollto : undefined
+        const opened = memoryopencodepageeditor(
+          READ_CONTEXT.elementfocus,
+          page,
+          {
+            objectid: maybeobject,
+            scrollto,
+          },
+        )
+        if (!opened) {
           apierror(
             SOFTWARE,
             'pageopen',
