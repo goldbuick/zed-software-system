@@ -8,7 +8,7 @@ import {
   OrthographicCamera as OrthographicCameraImpl,
   Vector3,
 } from 'three'
-import { RUNTIME } from 'zss/config'
+import { FRAMING_AABB_DEBUG, RUNTIME } from 'zss/config'
 import { BoardTvSink } from 'zss/gadget/boardtvsink'
 import { LAYER_TYPE, VIEWSCALE, readgadgetcontrol } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
@@ -26,8 +26,14 @@ import {
   gadgettoexitsnap,
 } from 'zss/gadget/graphics/exitpreviewgroups'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
+import { FramingAabbDebug } from 'zss/gadget/graphics/framingaabbdebug'
 import { IsoLayer } from 'zss/gadget/graphics/isolayer'
 import { maptolayerz, maxspriteslayerz } from 'zss/gadget/graphics/layerz'
+import {
+  type NdcAxisAlignedRect,
+  projectboardtondcrect,
+  projectedtargetfocusfromcorners,
+} from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
 import {
   PANVIEW_IDLE,
   type PanView,
@@ -52,6 +58,27 @@ const ISO_SCENE_ROTATION: [number, number, number] = [
   Math.PI * -0.25,
 ]
 
+/** NDC coverage slack for iso portal offset + diamond projection. */
+const ISO_NDC_EDGE_SLACK = 0.02
+/**
+ * X cover inset scale. Converted to NDC via height/width so the side gap
+ * tracks view aspect (equal pixel margin vs a square reference).
+ */
+const ISO_X_INSET_SCALE = 0.24
+/** NDC margin: pull look-at toward player if AABB cover would eject them. */
+const ISO_PLAYER_FLOOR_MARGIN = 0.12
+/** Matches isolayer SPRITES `maptolayerz` (drawheight * 0.75). */
+function isoplayertopz(drawheight: number) {
+  return drawheight * 0.75
+}
+
+function isocoverinsetx(viewwidth: number, viewheight: number) {
+  if (viewwidth <= 0) {
+    return 0
+  }
+  return ISO_X_INSET_SCALE * (viewheight / viewwidth)
+}
+
 type GraphicsProps = {
   width: number
   height: number
@@ -67,26 +94,6 @@ function maptoscale(viewscale: VIEWSCALE): number {
     case VIEWSCALE.FAR:
       return 1
   }
-}
-
-function clampfocus(
-  focusx: number,
-  focusy: number,
-  viewscale: VIEWSCALE,
-  viewwidth: number,
-  viewheight: number,
-  drawwidth: number,
-  drawheight: number,
-) {
-  const charwidth = drawwidth * viewscale
-  const charheight = drawheight * viewscale
-  const margin = 0.5
-  const cols = Math.floor((viewwidth * 0.5) / charwidth) * margin
-  const rows = Math.floor((viewheight * 0.5) / charheight) * margin
-  return [
-    clamp(focusx, cols, BOARD_WIDTH - cols - 1),
-    clamp(focusy, rows, BOARD_HEIGHT - rows - 1),
-  ]
 }
 
 export const IsoGraphics = memo(function IsoGraphics({
@@ -113,6 +120,7 @@ export const IsoGraphics = memo(function IsoGraphics({
     null,
   )
   const depthoffield = useRef<DepthOfFieldEffect>(null)
+  const framingaabbref = useRef<NdcAxisAlignedRect | null>(null)
   const dofplayerworld = useRef(new Vector3())
   const dofcamworld = useRef(new Vector3())
   const [panview, setpanview] = useState<PanView>(PANVIEW_IDLE)
@@ -153,15 +161,46 @@ export const IsoGraphics = memo(function IsoGraphics({
     cameraref.current.updateProjectionMatrix()
     cameraref.current.updateWorldMatrix(true, false)
 
-    const [tfocusx, tfocusy] = clampfocus(
-      control.focusx,
-      control.focusy,
-      control.viewscale,
+    // Iso wall caps / pillars sit at local +Z = drawheight (see isolayer TILES).
+    const boardtopz = drawheight
+    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
+      camera: cameraref.current,
+      corner: cornerref.current,
       viewwidth,
       viewheight,
       drawwidth,
       drawheight,
-    )
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: control.focusx,
+      controlfocusy: control.focusy,
+      edgeslack: ISO_NDC_EDGE_SLACK,
+      coverinsetx: isocoverinsetx(viewwidth, viewheight),
+      playerfloormargin: ISO_PLAYER_FLOOR_MARGIN,
+      playertopz: isoplayertopz(drawheight),
+      // Do not pass xcoveragefocusy: iso X/Y couple under tilt, so X cover must
+      // be evaluated at the evolving focus Y (mid-Y "ok" can fail at SE/NW tips).
+      boardtopz,
+    })
+
+    if (FRAMING_AABB_DEBUG) {
+      const savedx = cornerref.current.position.x
+      const savedy = cornerref.current.position.y
+      const savedz = cornerref.current.position.z
+      framingaabbref.current = projectboardtondcrect(
+        cameraref.current,
+        cornerref.current,
+        tfocusx,
+        tfocusy,
+        boarddrawwidth,
+        boarddrawheight,
+        drawwidth,
+        drawheight,
+        boardtopz,
+      )
+      cornerref.current.position.set(savedx, savedy, savedz)
+      cornerref.current.updateWorldMatrix(true, true)
+    }
 
     const boardchanged = currentboard !== userdata.currentboard
     stepfocuswithboardtransition(
@@ -363,6 +402,12 @@ export const IsoGraphics = memo(function IsoGraphics({
               </>
             }
           >
+            <FramingAabbDebug
+              camera={boardcamera}
+              edgeslack={ISO_NDC_EDGE_SLACK}
+              coverinsetx={isocoverinsetx(viewwidth, viewheight)}
+              boardrectref={framingaabbref}
+            />
             <group position={[centerx, centery, -500]}>
               <group rotation={ISO_SCENE_ROTATION}>
                 <group ref={zoomref}>
