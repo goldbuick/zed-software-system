@@ -30,6 +30,10 @@ import {
 } from './boardlookup'
 import { memoryreadcodepage } from './bookoperations'
 import {
+  memoryensurecodepagecoderev,
+  memoryreadcodepagecoderev,
+} from './codepagecoderev'
+import {
   memoryreadcodepagedata,
   memoryreadcodepagestat,
 } from './codepageoperations'
@@ -44,16 +48,17 @@ import {
   CODE_PAGE,
   CODE_PAGE_TYPE,
 } from './types'
-function memorykinddataisfresh(
-  element: BOARD_ELEMENT,
-  cached: BOARD_ELEMENT,
-): boolean {
+function memorykinddataisfresh(element: BOARD_ELEMENT): boolean {
   const pageid = element.kindsourcepageid
   if (!isstring(pageid) || !pageid) {
     return false
   }
-  const page = memoryreadcodepage(memoryreadbooklist(), pageid)
-  return ispresent(page) && cached.code === page.code
+  const stamped = element.kindsourcecoderev
+  if (!isnumber(stamped)) {
+    return false
+  }
+  const rev = memoryreadcodepagecoderev(pageid)
+  return rev !== undefined && rev === stamped
 }
 
 function memoryapplykinddatafrompage(
@@ -72,6 +77,7 @@ function memoryapplykinddatafrompage(
   element.kinddata = kinddata
   element.kindsourcepageid = page.id
   element.kindsourcekind = NAME(kind)
+  element.kindsourcecoderev = memoryensurecodepagecoderev(page)
   return kinddata
 }
 
@@ -84,6 +90,7 @@ export function memoryclearelementkinddata(
   delete element.kinddata
   delete element.kindsourcepageid
   delete element.kindsourcekind
+  delete element.kindsourcecoderev
 }
 
 export function memoryreadelementkind(
@@ -97,10 +104,7 @@ export function memoryreadelementkind(
   const cached = element.kinddata
   if (ispresent(cached)) {
     const kindname = NAME(element.kind)
-    if (
-      kindname === element.kindsourcekind &&
-      memorykinddataisfresh(element, cached)
-    ) {
+    if (kindname === element.kindsourcekind && memorykinddataisfresh(element)) {
       return cached
     }
   }

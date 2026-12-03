@@ -202,6 +202,8 @@ export type BOARD = {
   drawpendingids?: Set<string> // ids created mid-tick awaiting `:drawdisplay` before dirty update
   drawdirtycells?: number[] // expanded cell indices for partial tile upload
   drawneedfull?: boolean // force full draw next tick (e.g. palette swap); cleared after dirty update
+  /** Runtime cell index -> object id for O(1) object-at-pt (not exported). */
+  objectat?: Record<number, string>
   /** Desktop media-queue helper Peer id when #media is bound to this board. */
   mediaqueuehelperpeerid?: string
   /** Now-playing marquee label for board TV (synced from helper status). */
@@ -280,6 +282,8 @@ export type BOARD_ELEMENT = {
   kindsourcepageid?: string
   /** NAME(element.kind) at resolve time; detects kind string changes without pick. */
   kindsourcekind?: string
+  /** Codepage coderev stamped when kinddata was applied; avoids codepage reads. */
+  kindsourcecoderev?: number
   /** Book timestamp of last successful `#push` displacement (once per tick). */
   pushedtick?: number
 }
@@ -294,6 +298,8 @@ export type BOOK = {
   activelist: string[]
   pages: CODE_PAGE[]
   flags: Record<string, BOOK_FLAGS>
+  /** Runtime-only content generation for autosave wire cache (not BOOK_KEYS). */
+  exportgen?: number
 }
 
 export type BOOK_FLAGS = Record<string, WORD>
@@ -301,6 +307,8 @@ export type BOOK_FLAGS = Record<string, WORD>
 export type CODE_PAGE = {
   id: string
   code: string
+  /** Runtime-only; bumps when code changes for kinddata freshness. */
+  coderev?: number
   stats?: CODE_PAGE_STATS
   board?: BOARD
   object?: BOARD_ELEMENT

@@ -52,6 +52,11 @@ import {
   memoryimportboard,
 } from './boardlifecycle'
 import { remapcodepageidsforfilenamesafety } from './bookidremap'
+import {
+  memorybumpcodepagecoderev,
+  memoryensurecodepagecoderev,
+  memoryforgetcodepagecoderev,
+} from './codepagecoderev'
 import { memoryinvalidatecodepagepickcache } from './codepagepickcache'
 import {
   memoryparsedirstatvalue,
@@ -387,7 +392,7 @@ function memorynormalizeimportedcodepage(flat: any): MAYBE<CODE_PAGE> {
       board.objects = {}
     }
   }
-  return {
+  const normalized: CODE_PAGE = {
     id: page.id,
     code: page.code,
     board: page.board,
@@ -396,6 +401,8 @@ function memorynormalizeimportedcodepage(flat: any): MAYBE<CODE_PAGE> {
     charset: page.charset,
     palette: page.palette,
   }
+  memoryensurecodepagecoderev(normalized)
+  return normalized
 }
 
 export function memoryimportcodepage(
@@ -426,6 +433,9 @@ export function memoryimportcodepage(
 export function memoryfreecodepage(codepage: MAYBE<CODE_PAGE>) {
   if (!ispresent(codepage)) {
     return
+  }
+  if (codepage.id) {
+    memoryforgetcodepagecoderev(codepage.id)
   }
   codepage.board = undefined
   codepage.object = undefined
@@ -845,6 +855,7 @@ export function memoryresetcodepagestats(
     return {}
   }
   codepage.stats = undefined
+  memorybumpcodepagecoderev(codepage)
   memoryinvalidatecodepagepickcache()
   return memoryreadcodepagestats(codepage)
 }
@@ -878,7 +889,7 @@ export function memorycreatecodepage(
   content: Partial<Omit<CODE_PAGE, 'id' | 'code'>>,
 ): CODE_PAGE {
   const { stats, board, object, terrain, charset, palette } = content
-  return {
+  const page: CODE_PAGE = {
     id: createsid(),
     code,
     stats,
@@ -888,4 +899,6 @@ export function memorycreatecodepage(
     charset,
     palette,
   }
+  memoryensurecodepagecoderev(page)
+  return page
 }

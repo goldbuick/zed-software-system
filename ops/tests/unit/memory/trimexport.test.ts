@@ -65,6 +65,10 @@ describe('trimexport', () => {
     it('returns undefined for undefined input', () => {
       expect(trimmemoryexport(undefined)).toBeUndefined()
     })
+
+    it('treats null like undefined', () => {
+      expect(trimmemoryexport({ a: null, b: 1 })).toEqual({ b: 1 })
+    })
   })
 
   describe('trimformatobject', () => {

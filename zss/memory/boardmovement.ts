@@ -11,6 +11,10 @@ import {
 } from './boardaccess'
 import { memoryboardelementisobject } from './boardelement'
 import { memorydeleteboardobject } from './boardlifecycle'
+import {
+  memorydeleteboardobjectat,
+  memorywriteboardobjectat,
+} from './boardlookup'
 import { memorycheckelementpushable, memoryreadelementstat } from './boards'
 import {
   memoryplayerblockedbyedge,
@@ -172,9 +176,10 @@ export function memorymoveboardobject(
 
   if (movingelementcollision === COLLISION.ISGHOST) {
     // skip ghost
-    // update object location
+    memorydeleteboardobjectat(board, movingelement)
     movingelement.x = dest.x
     movingelement.y = dest.y
+    memorywriteboardobjectat(board, movingelement)
     return undefined
   }
 
@@ -209,8 +214,10 @@ export function memorymoveboardobject(
   }
 
   // update object location
+  memorydeleteboardobjectat(board, movingelement)
   movingelement.x = dest.x
   movingelement.y = dest.y
+  memorywriteboardobjectat(board, movingelement)
 
   // no interaction
   return undefined

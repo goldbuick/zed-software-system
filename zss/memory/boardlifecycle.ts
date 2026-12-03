@@ -24,6 +24,7 @@ import {
   memorydeleteboardobjectnamedlookup,
   memorydeleteboardterrainnamed,
   memorywriteboardnamed,
+  memorywriteboardobjectat,
 } from './boardlookup'
 import { memoryreadelementkind, memoryreadelementstat } from './boards'
 import { memoryexportterrainelement } from './boardterrainmap'
@@ -53,6 +54,7 @@ const BOARD_RUNTIME_SKIP = {
   drawpendingids: FORMAT_SKIP,
   drawdirtycells: FORMAT_SKIP,
   drawneedfull: FORMAT_SKIP,
+  objectat: FORMAT_SKIP,
   mediaqueuehelperpeerid: FORMAT_SKIP,
   mediaqueuenowplayingtitle: FORMAT_SKIP,
 }
@@ -223,6 +225,7 @@ export function memorycreateboardobject(
   board.objects[object.id] = object
   memoryreadelementkind(object)
   memorywriteboardnamed(board, object)
+  memorywriteboardobjectat(board, object)
   const created = board.objects[object.id]
   memoryqueuedrawdisplay(board, created)
   return created

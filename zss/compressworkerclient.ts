@@ -101,6 +101,7 @@ function postcompressworker(
         op: 'serialize'
         snapshot: MEMORY_BOOKS_BUNDLE
         json?: boolean
+        usecache?: boolean
       }
     | {
         id: string
@@ -126,6 +127,7 @@ function postcompressworker(
 export async function serializesnapshotoffthread(
   snapshot: MEMORY_BOOKS_BUNDLE,
   json = false,
+  usecache = false,
 ): Promise<string> {
   const id = `c${++nextid}`
   const result = await postcompressworker({
@@ -133,6 +135,7 @@ export async function serializesnapshotoffthread(
     op: 'serialize',
     snapshot,
     json,
+    usecache,
   })
   if (typeof result !== 'string') {
     throw new Error('compress worker serialize missing result')
