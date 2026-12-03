@@ -83,10 +83,11 @@ export function Dither({
     return createTilemapBufferGeometryAttributes(width, height)
   }, [width, height, drawscale])
 
+  // R3F reconstructs bufferAttribute when args (array identity) change.
   return (
     <mesh raycast={raycast}>
       <primitive object={material} attach="material" />
-      <bufferGeometry key={`${width}x${height}@${drawscale}`}>
+      <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[position, 3]} />
         <bufferAttribute attach="attributes-uv" args={[uv, 2]} />
       </bufferGeometry>
