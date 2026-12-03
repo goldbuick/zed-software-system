@@ -4,6 +4,7 @@ import { createnameid, createsid } from 'zss/mapping/guid'
 import { MAYBE, isarray, isplainobject, ispresent } from 'zss/mapping/types'
 import { COLOR, NAME, WORD } from 'zss/words/types'
 
+import { memorymarkbookexportdirty } from './bookexportcache'
 import { remapbookidsforfilenamesafety } from './bookidremap'
 import {
   memorycodepagetypetostring,
@@ -70,6 +71,7 @@ export function memorydeletecodepage(book: MAYBE<BOOK>, address: string) {
       memoryfreecodepage(page)
       book.pages.splice(i, 1)
       memoryupdatebooktoken(book)
+      memorymarkbookexportdirty(book)
       return page
     }
   }
@@ -82,6 +84,7 @@ export function memoryclearflags(book: MAYBE<BOOK>, id: string) {
     return
   }
   book.flags[id] = {}
+  memorymarkbookexportdirty(book)
 }
 
 export function memoryreadelementdisplay(
@@ -442,6 +445,7 @@ export function memorywritecodepage(
   book.pages.push(codepage)
   memoryupdatebooktoken(book)
   memoryinvalidatecodepagepickcache()
+  memorymarkbookexportdirty(book)
   return true
 }
 
@@ -484,6 +488,7 @@ export function memoryupsertcodepage(
   existing.charset = flat.charset as typeof existing.charset
   existing.palette = flat.palette as typeof existing.palette
   memoryresetcodepagestats(existing)
+  memorymarkbookexportdirty(book)
   return true
 }
 
@@ -497,6 +502,7 @@ export function memorywriteflag(
   if (flags) {
     flags[name] = value
   }
+  memorymarkbookexportdirty(book)
   return value
 }
 

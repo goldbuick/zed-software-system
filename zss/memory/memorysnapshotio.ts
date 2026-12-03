@@ -10,6 +10,14 @@ import { ensurezstdwasm } from 'zss/feature/zstdwasm'
 import { base64urltobase64 } from 'zss/mapping/encode'
 import { MAYBE, ispresent, isstring } from 'zss/mapping/types'
 
+import {
+  memorybookexportcachepackkey,
+  memoryclearbookexportcache,
+  memoryreadcachedbookwire,
+  memoryreadcachedpackresult,
+  memorywritecachedbookwire,
+  memorywritecachedpackresult,
+} from './bookexportcache'
 import { memoryexportbook, memoryimportbook } from './bookoperations'
 import { collectflagprotectedids } from './exportidremap'
 import { packbookwirestourl } from './packbookwires'
@@ -20,6 +28,11 @@ import { BOOK } from './types'
 export type MEMORY_BOOKS_BUNDLE = {
   books: BOOK[]
   main?: string
+}
+
+export type MEMORY_SERIALIZE_OPTIONS = {
+  /** Reuse per-book wires and last pack when exportgen matches (autosave). */
+  usecache?: boolean
 }
 
 function base64tobytes(base64: string): Uint8Array {
@@ -69,9 +82,11 @@ function memoryimportbooklistfromjson(list: unknown): BOOK[] {
 export async function memoryserializesnapshot(
   snapshot: MEMORY_BOOKS_BUNDLE,
   json = false,
+  options?: MEMORY_SERIALIZE_OPTIONS,
 ): Promise<string> {
   const main = snapshot.main
   const books = snapshot.books
+  const usecache = options?.usecache === true
   if (json) {
     const jsonbooks: unknown[] = []
     for (let i = 0; i < books.length; ++i) {
@@ -85,11 +100,31 @@ export async function memoryserializesnapshot(
     return JSON.stringify({ main, books: jsonbooks })
   }
 
+  if (usecache) {
+    const packkey = memorybookexportcachepackkey(main, books)
+    const cachedpack = memoryreadcachedpackresult(packkey)
+    if (cachedpack) {
+      return cachedpack
+    }
+  } else {
+    memoryclearbookexportcache()
+  }
+
   const wires: FORMAT_OBJECT[] = []
   for (let i = 0; i < books.length; ++i) {
-    const wire = memoryexportbook(books[i], {
-      noremap: true,
-    }) as MAYBE<FORMAT_OBJECT>
+    const book = books[i]
+    let wire: MAYBE<FORMAT_OBJECT>
+    if (usecache) {
+      wire = memoryreadcachedbookwire(book)
+    }
+    if (!wire) {
+      wire = memoryexportbook(book, {
+        noremap: true,
+      }) as MAYBE<FORMAT_OBJECT>
+      if (wire && usecache) {
+        memorywritecachedbookwire(book, wire)
+      }
+    }
     if (wire) {
       wires.push(wire)
     }
@@ -101,7 +136,14 @@ export async function memoryserializesnapshot(
       protectedids.add(id)
     }
   }
-  return packbookwirestourl(main, wires, Array.from(protectedids))
+  const packed = await packbookwirestourl(main, wires, Array.from(protectedids))
+  if (usecache) {
+    memorywritecachedpackresult(
+      memorybookexportcachepackkey(main, books),
+      packed,
+    )
+  }
+  return packed
 }
 
 async function memorydecompressbookszip(content: string): Promise<BOOK[]> {

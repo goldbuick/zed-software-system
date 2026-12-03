@@ -183,4 +183,31 @@ describe('board object occupancy', () => {
     memoryensureboardready(board)
     expect(board.named).toBe(before)
   })
+
+  it('memoryensureboardready warms objectat when named already exists', () => {
+    const page = memorycreatecodepage('@crate\n', {})
+    memoryresetbooks([memorycreatebook([page])])
+
+    const board = memorycreateboard()
+    memoryinitboardnamed(board)
+    delete board.objectat
+
+    const object = memorycreateboardobjectfromkind(
+      board,
+      { x: 5, y: 6 },
+      'crate',
+    )
+    // create writes objectat; simulate loaded board with named but no index
+    delete board.objectat
+    expect(board.named).toBeDefined()
+    expect(board.objectat).toBeUndefined()
+
+    memoryensureboardready(board)
+    expect(board.objectat).toBeDefined()
+    const idx = 5 + 6 * BOARD_WIDTH
+    expect(board.objectat![idx]).toBe(object!.id)
+    expect(
+      memoryreadelement(board, { x: 5, y: 6 }, READ_LAYER.OBJECT)?.id,
+    ).toBe(object!.id)
+  })
 })

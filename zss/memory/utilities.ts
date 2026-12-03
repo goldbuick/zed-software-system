@@ -215,7 +215,10 @@ export function memoryadminmenu(
  * Browser sim: post a book snapshot to the compress worker.
  * Headless/climode and Jest call `memoryserializesnapshot` directly.
  */
-export async function memorycompressbooks(books: BOOK[]): Promise<string> {
+export async function memorycompressbooks(
+  books: BOOK[],
+  usecache = false,
+): Promise<string> {
   const snapshot: MEMORY_BOOKS_BUNDLE = {
     main: memoryreadmainbook()?.id,
     books,
@@ -223,7 +226,7 @@ export async function memorycompressbooks(books: BOOK[]): Promise<string> {
   // Keep off the utilities import graph: Jest cannot transform compressspace??worker.
   const { serializesnapshotoffthread } =
     await import('zss/compressworkerclient')
-  return serializesnapshotoffthread(snapshot)
+  return serializesnapshotoffthread(snapshot, false, usecache)
 }
 
 /**

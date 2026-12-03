@@ -9,6 +9,7 @@ import {
   forwardRef,
   useCallback,
   useImperativeHandle,
+  useRef,
   useState,
 } from 'react'
 import type { Camera } from 'three'
@@ -50,6 +51,9 @@ export const RenderTexture = /* @__PURE__ */ forwardRef<
   RenderTextureProps
 >(function RenderTexture({ children, fbo, boardcamera, ...props }, ref) {
   const [vScene] = useState(() => new THREE.Scene())
+  // Portal `events.compute` can keep a stale callback; always read the latest board camera.
+  const boardcameraref = useRef(boardcamera)
+  boardcameraref.current = boardcamera
 
   const uvcompute = useCallback(
     (event: DomEvent, state: RootState, previous?: RootState) => {
@@ -76,12 +80,12 @@ export const RenderTexture = /* @__PURE__ */ forwardRef<
       const puvy = uv.y * 2 - 1
 
       // Portal `state.camera` is often the canvas default (Engine ortho), not the board camera that
-      // draws the FBO — use `boardcamera` so unprojection matches the render frustum (mode7 perspective
-      // or board ortho).
-      const raycamera = boardcamera ?? state.camera
+      // draws the FBO — use live boardcamera so unprojection matches the render frustum (mode7
+      // perspective or board ortho). Ref avoids a stale null closure after the camera binds.
+      const raycamera = boardcameraref.current ?? state.camera
       state.raycaster.setFromCamera(state.pointer.set(puvx, puvy), raycamera)
     },
-    [boardcamera, fbo],
+    [fbo],
   )
 
   useImperativeHandle(ref, () => fbo, [fbo])

@@ -30,6 +30,7 @@ import {
 import { memoryensureboardready } from './boardlookup'
 import { memoryreadelementkind, memoryreadelementstat } from './boards'
 import { memorytickboard } from './boardtick'
+import { memorymarkbookexportdirty } from './bookexportcache'
 import {
   memoryclearflags,
   memoryreadcodepage,
@@ -279,6 +280,8 @@ export function memorytickmain(
           memoryupdatedrawdirty(board, timestamp),
         )
       }
+      // Board state mutates during tick; invalidate autosave wire cache for main.
+      memorymarkbookexportdirty(mainbook)
     }),
   )
 }

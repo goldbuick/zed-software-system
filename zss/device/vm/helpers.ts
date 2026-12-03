@@ -23,14 +23,18 @@ import { memorycompressbooks } from 'zss/memory/utilities'
 export const ZZT_BRIDGE = `$176$176$177$177$178 ZZT BRIDGE $178$177$177$176$176`
 
 /** Climode serializes in-process. The browser sim posts the snapshot to the worker. */
-async function compressurlbooks(books: BOOK[]): Promise<string> {
+async function compressurlbooks(
+  books: BOOK[],
+  usecache = false,
+): Promise<string> {
   if (getclimode()) {
     return memoryserializesnapshot(
       { main: memoryreadmainbook()?.id, books },
       true,
+      { usecache },
     )
   }
-  return memorycompressbooks(books)
+  return memorycompressbooks(books, usecache)
 }
 
 function localcalendardate(d = new Date()): string {
@@ -50,7 +54,7 @@ export async function savestate(
   if (books.length && ispresent(mainbook)) {
     const operator = memoryreadoperator()
     workstatus(vm, operator, 'compress url')
-    const compressed = await compressurlbooks(books)
+    const compressed = await compressurlbooks(books, autosave === true)
     const historylabel = `${autosave ? 'autosave ' : ''}${new Date().toISOString()} ${mainbook.name} ${compressed.length} chars`
     // Climode node storage may need books; browser hash save only needs the string.
     registersavemem(

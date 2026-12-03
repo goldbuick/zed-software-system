@@ -139,14 +139,11 @@ export function Tiles({
     return createTilemapBufferGeometryAttributes(width, height)
   }, [width, height, drawscale])
 
-  // key forces R3F to rebuild buffer attributes when cell dims / draw scale change;
-  // swapping args alone can leave a stale GPU quad after resize.
-  const geokey = `${width}x${height}@${drawscale}`
-
+  // R3F reconstructs bufferAttribute when args (array identity) change.
   return (
     <>
       <mesh raycast={skipraycast ? noraycastmesh : undefined}>
-        <bufferGeometry key={geokey}>
+        <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[position, 3]} />
           <bufferAttribute attach="attributes-uv" args={[uv, 2]} />
         </bufferGeometry>

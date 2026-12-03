@@ -154,14 +154,11 @@ export const RenderLayer = memo(function RenderLayer({
   })
   const hvw = viewwidth * 0.5
   const hvh = viewheight * 0.5
-  // Sidebar / frame shrinks width only. R3F applies planeGeometry `args` on
-  // mount; without a key, a stale wide quad keeps UV/ray X wrong until resize
-  // remounts both axes. FBO already setSize()s on width change.
-  const displaykey = `${viewwidth}x${viewheight}`
+  // FBO setSize()s when view size changes; R3F reconstructs planeGeometry when args change.
   return (
     <>
       <mesh position={[hvw, hvh, 0]}>
-        <planeGeometry key={displaykey} args={[viewwidth, viewheight]} />
+        <planeGeometry args={[viewwidth, viewheight]} />
         <meshBasicMaterial transparent>
           <RenderTexture attach="map" fbo={fbo} boardcamera={camera}>
             {children}

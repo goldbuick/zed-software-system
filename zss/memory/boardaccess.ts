@@ -102,7 +102,8 @@ function filterelementdisplay(
 }
 
 /**
- * Authoritative object-at-cell query. Scans board.objects by x/y.
+ * Authoritative object-at-cell query.
+ * Prefer board.objectat O(1); fall back to scan if index missing/stale.
  * Players win on overlap; ghosts are skipped unless includeghost is set.
  */
 function memoryreadobjectatpt(
@@ -118,6 +119,20 @@ function memoryreadobjectatpt(
     pt.y >= BOARD_HEIGHT
   ) {
     return undefined
+  }
+  const idx = pttoindex(pt, BOARD_WIDTH)
+  const indexedid = board.objectat?.[idx]
+  if (ispresent(indexedid)) {
+    const indexed = board.objects[indexedid]
+    if (
+      ispresent(indexed) &&
+      indexed.x === pt.x &&
+      indexed.y === pt.y &&
+      !ispresent(indexed.removed) &&
+      (includeghost || !memoryobjectisghost(indexed))
+    ) {
+      return indexed
+    }
   }
   const objects = Object.values(board.objects)
   let found: MAYBE<BOARD_ELEMENT>

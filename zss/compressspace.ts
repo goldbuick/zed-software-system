@@ -14,6 +14,7 @@ type SerializeRequest = {
   op: 'serialize'
   snapshot: MEMORY_BOOKS_BUNDLE
   json?: boolean
+  usecache?: boolean
 }
 
 type DeserializeRequest = {
@@ -64,12 +65,12 @@ self.onmessage = (event: MessageEvent<unknown>) => {
     return
   }
   const pending = isserializerequest(data)
-    ? memoryserializesnapshot(data.snapshot, data.json === true).then(
-        (result) => {
-          const response: SnapshotResponse = { id: data.id, result }
-          return response
-        },
-      )
+    ? memoryserializesnapshot(data.snapshot, data.json === true, {
+        usecache: data.usecache === true,
+      }).then((result) => {
+        const response: SnapshotResponse = { id: data.id, result }
+        return response
+      })
     : memorydeserializesnapshot(data.data).then((snapshot) => {
         const response: SnapshotResponse = { id: data.id, snapshot }
         return response

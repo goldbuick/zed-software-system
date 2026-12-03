@@ -6,6 +6,8 @@ import { createsid } from 'zss/mapping/guid'
 import { MAYBE, ispresent } from 'zss/mapping/types'
 import { NAME } from 'zss/words/types'
 
+import { memoryclearbookexportcache } from './bookexportcache'
+import { memoryclearcodepagecoderev } from './codepagecoderev'
 import {
   memoryfreecodepage,
   memoryreadcodepagename,
@@ -139,6 +141,8 @@ export function memoryresetbooks(books: BOOK[], maybemain?: string) {
     }
   }
   memoryinvalidatecodepagepickcache()
+  memoryclearbookexportcache()
+  memoryclearcodepagecoderev()
 }
 
 export function memorywritebook(book: BOOK) {
