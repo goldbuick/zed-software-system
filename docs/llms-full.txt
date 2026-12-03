@@ -5203,7 +5203,7 @@ A color word such as `red` goes in front of the kind. The direction can be `nort
 
 ## Save your session
 
-zed.cafe will autosave every 60 seconds, but you can also manually save.
+zed.cafe will autosave every 5 minutes, but you can also manually save.
 
 ```text
 #save
