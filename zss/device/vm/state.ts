@@ -4,7 +4,8 @@
  */
 
 export const SECOND_TIMEOUT = 16
-export const FLUSH_RATE = 60
+/** Seconds between automatic URL compress/saves from handlesecond. */
+export const FLUSH_RATE = 300
 
 export const tracking: Record<string, number> = {}
 export const trackinglastlog: Record<string, number> = {}
