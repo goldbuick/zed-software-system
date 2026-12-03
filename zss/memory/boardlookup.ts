@@ -13,7 +13,11 @@ import { BOARD, BOARD_ELEMENT, BOARD_WIDTH } from './types'
 
 // named-index utils (name -> Set of object id | terrain index)
 
-/** Maintain cell -> object id for O(1) object-at-pt. Players win on overlap. */
+/**
+ * Maintain cell -> object id for O(1) object-at-pt.
+ * Players win over non-players; the first player on a cell stays indexed when
+ * another player overlaps (matches Object.values scan order / lookup tests).
+ */
 export function memorywriteboardobjectat(
   board: MAYBE<BOARD>,
   object: MAYBE<BOARD_ELEMENT>,
@@ -32,15 +36,44 @@ export function memorywriteboardobjectat(
   }
   const idx = pttoindex({ x: object.x, y: object.y }, BOARD_WIDTH)
   const existingid = board.objectat[idx]
-  if (
-    ispresent(existingid) &&
-    existingid !== object.id &&
-    ispid(existingid) &&
-    !ispid(object.id)
-  ) {
+  if (ispresent(existingid) && existingid !== object.id && ispid(existingid)) {
+    // Keep indexed player (standing) when a non-player or another player arrives.
     return
   }
   board.objectat[idx] = object.id
+}
+
+function memoryreindexboardobjectatcell(
+  board: BOARD,
+  x: number,
+  y: number,
+): void {
+  if (!ispresent(board.objectat)) {
+    return
+  }
+  const idx = pttoindex({ x, y }, BOARD_WIDTH)
+  delete board.objectat[idx]
+  const objects = Object.values(board.objects)
+  let found: string | undefined
+  for (let i = 0; i < objects.length; ++i) {
+    const other = objects[i]
+    if (
+      other.x !== x ||
+      other.y !== y ||
+      !ispresent(other.id) ||
+      ispresent(other.removed)
+    ) {
+      continue
+    }
+    if (ispid(other.id)) {
+      board.objectat[idx] = other.id
+      return
+    }
+    found ??= other.id
+  }
+  if (ispresent(found)) {
+    board.objectat[idx] = found
+  }
 }
 
 export function memorydeleteboardobjectat(
@@ -56,9 +89,11 @@ export function memorydeleteboardobjectat(
     return
   }
   const idx = pttoindex({ x: object.x, y: object.y }, BOARD_WIDTH)
-  if (board.objectat[idx] === object.id) {
-    delete board.objectat[idx]
+  if (board.objectat[idx] !== object.id) {
+    return
   }
+  // May still have overlapping occupants (e.g. two players); re-pick.
+  memoryreindexboardobjectatcell(board, object.x, object.y)
 }
 
 export function memorywriteboardnamed(
@@ -143,6 +178,9 @@ export function memoryensureboardobjectat(board: MAYBE<BOARD>): void {
     }
     const idx = pttoindex({ x: object.x, y: object.y }, BOARD_WIDTH)
     const existingid = objectat[idx]
+    if (ispresent(existingid) && ispid(existingid)) {
+      continue
+    }
     if (!ispresent(existingid) || ispid(object.id)) {
       objectat[idx] = object.id
     }
@@ -216,7 +254,9 @@ export function memoryinitboardnamed(board: MAYBE<BOARD>) {
 
       const idx = pttoindex({ x: object.x, y: object.y }, BOARD_WIDTH)
       const existingid = objectat[idx]
-      if (!ispresent(existingid) || ispid(object.id)) {
+      if (ispresent(existingid) && ispid(existingid)) {
+        // keep first player
+      } else if (!ispresent(existingid) || ispid(object.id)) {
         objectat[idx] = object.id
       }
     }
