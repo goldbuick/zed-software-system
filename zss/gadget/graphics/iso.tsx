@@ -30,11 +30,6 @@ import { FramingAabbDebug } from 'zss/gadget/graphics/framingaabbdebug'
 import { IsoLayer } from 'zss/gadget/graphics/isolayer'
 import { maptolayerz, maxspriteslayerz } from 'zss/gadget/graphics/layerz'
 import {
-  type NdcAxisAlignedRect,
-  projectboardtondcrect,
-  projectedtargetfocusfromcorners,
-} from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
-import {
   PANVIEW_IDLE,
   type PanView,
   panviewequals,
@@ -43,6 +38,11 @@ import {
   setdofplayerworld,
   syncliveboardworldoffset,
 } from 'zss/gadget/graphics/panviewsync'
+import {
+  type NdcAxisAlignedRect,
+  projectboardtondcrect,
+  projectedtargetfocusfromcorners,
+} from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
 import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
 import { useScreenSize } from 'zss/gadget/userscreen'

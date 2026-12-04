@@ -148,6 +148,7 @@ module.exports = {
           'renderOrder',
           'depthWrite',
           'depthTest',
+          'toneMapped',
           'polygonOffset',
           'polygonOffsetFactor',
           'polygonOffsetUnits',
