@@ -121,7 +121,10 @@ function aftertickfromcontext(chip: CHIP) {
         const shared = gadgetstate(ctx.elementid)
         shared.sidebar = gadgetaddcenterpadding(queue)
       } else {
-        const player = ctx.elementfocus
+        // everytick snapshots elementfocus before chip.once()/getcase applies
+        // the touch player. Prefer live focus so join touches open+lock for the
+        // toucher, not the prior focus (often operator/host).
+        const player = READ_CONTEXT.elementfocus || ctx.elementfocus
         chip.scrolllock(player)
         const shared = gadgetstate(player)
         const kinddata = ctx.element?.kinddata
