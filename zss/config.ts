@@ -17,6 +17,8 @@ const RAYCAST_DEBUG_DOT = zssjsonbool('ZSS_DEBUG_RAYCAST_DOT')
 const RAYCAST_DEBUG_PICKSHEET = zssjsonbool('ZSS_DEBUG_RAYCAST_PICKSHEET')
 /** Flat ortho: assert board fills frustum on cropped axes (see `flatcameradevassertboardinortho`). */
 const FLAT_CAMERA_ORTHO_ASSERT = zssjsonbool('ZSS_DEBUG_FLAT_CAMERA_ORTHO')
+/** Iso/mode7: draw projected board NDC AABB + cover limits (see `FramingAabbDebug`). */
+const FRAMING_AABB_DEBUG = zssjsonbool('ZSS_DEBUG_FRAMING_AABB')
 
 /**
  * Phase 3 perf flags - default ON for safe algorithmic swaps; OFF for changes
@@ -74,6 +76,7 @@ export {
   RAYCAST_DEBUG_DOT,
   RAYCAST_DEBUG_PICKSHEET,
   FLAT_CAMERA_ORTHO_ASSERT,
+  FRAMING_AABB_DEBUG,
   PERF_SPATIAL_INDEX,
   PERF_INCREMENTAL_LAYERS,
   PERF_TILE_SUBIMAGE,

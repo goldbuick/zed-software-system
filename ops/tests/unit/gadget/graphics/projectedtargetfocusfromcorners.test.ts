@@ -1,0 +1,658 @@
+import { Group, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three'
+import {
+  MODE7_Z_FAR,
+  MODE7_Z_MID,
+  MODE7_Z_NEAR,
+} from 'zss/gadget/graphics/mode7viewscale'
+import {
+  projectboardtondcrect,
+  projectcelltondc,
+  projectedtargetfocusfromcorners,
+} from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
+import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
+
+const DRAW_W = 16
+const DRAW_H = 28
+/** Match a typical framed mode7 portal (not board-cell 60x25). */
+const VIEW_W = 2112
+const VIEW_H = 1176
+/** Sidebar shift used by Mode7Graphics centerx. */
+const MODE7_SIDEBAR_NUDGE = 332
+const MODE7_NDC_EDGE_SLACK = 0.055
+const ISO_NDC_EDGE_SLACK = 0.02
+const ISO_X_INSET_SCALE = 0.24
+const ISO_PLAYER_FLOOR_MARGIN = 0.12
+
+function isocoverinsetx(viewwidth: number, viewheight: number) {
+  if (viewwidth <= 0) {
+    return 0
+  }
+  return ISO_X_INSET_SCALE * (viewheight / viewwidth)
+}
+const MODE7_TILT_NEAR = 0.888
+const MODE7_TILT_MID = 0.777
+const MODE7_TILT_FAR = 0.444
+
+const ISO_SCENE_ROTATION: [number, number, number] = [
+  Math.PI * 0.25,
+  0,
+  Math.PI * -0.25,
+]
+
+function covershorizontal(
+  ndc: { minx: number; maxx: number },
+  edgeslack: number,
+) {
+  return ndc.minx <= -1 + edgeslack + 1e-4 && ndc.maxx >= 1 - edgeslack - 1e-4
+}
+
+/** Production mode7 Y cover: pin NDC +Y (visual near), sky on NDC -Y. */
+const MODE7_Y_COVER = { covertop: true, coverbottom: false } as const
+
+function snapaspectandproject(
+  camera: PerspectiveCamera,
+  corner: Group,
+  tfocusx: number,
+  tfocusy: number,
+) {
+  const savedaspect = camera.aspect
+  const ratio = VIEW_W / VIEW_H
+  camera.aspect = savedaspect < 0 ? -ratio : ratio
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld(true)
+  const ndc = projectboardtondcrect(
+    camera,
+    corner,
+    tfocusx,
+    tfocusy,
+    BOARD_WIDTH * DRAW_W,
+    BOARD_HEIGHT * DRAW_H,
+    DRAW_W,
+    DRAW_H,
+  )
+  camera.aspect = savedaspect
+  camera.updateProjectionMatrix()
+  return ndc
+}
+
+/** Matches mode7 portal: center offset + sidebar nudge + tilt; camera sibling in Z. */
+function buildmode7scene(
+  z: number = MODE7_Z_NEAR,
+  tiltx: number = MODE7_TILT_NEAR,
+) {
+  const camera = new PerspectiveCamera(50, -VIEW_W / VIEW_H, 0.1, 2000)
+  camera.position.set(0, 0, z)
+  camera.rotation.z = Math.PI
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld(true)
+
+  const center = new Group()
+  center.position.set(
+    VIEW_W * -0.5 + MODE7_SIDEBAR_NUDGE * -0.5,
+    VIEW_H * 0.5,
+    -1000,
+  )
+  const tilt = new Group()
+  tilt.rotation.x = tiltx
+  const corner = new Group()
+  tilt.add(corner)
+  center.add(tilt)
+  center.updateMatrixWorld(true)
+
+  return { camera, center, corner }
+}
+
+/** Iso zoom stops used in fixtures (matches iso.tsx maptoscale). */
+const ISO_SCALE_NEAR = 3
+const ISO_SCALE_MID = 1.75
+
+function setupisocameraandcorner(
+  zoomscale: number = ISO_SCALE_MID,
+  viewcols = 40,
+  viewrows = 20,
+) {
+  const drawwidth = 8
+  const drawheight = 16
+  const viewwidth = viewcols * drawwidth
+  const viewheight = viewrows * drawheight
+
+  const camera = new OrthographicCamera(
+    viewwidth * -0.5,
+    viewwidth * 0.5,
+    viewheight * -0.5,
+    viewheight * 0.5,
+    0.1,
+    2000,
+  )
+  camera.position.set(0, 0, 1000)
+  camera.updateProjectionMatrix()
+  camera.updateMatrixWorld(true)
+
+  const root = new Group()
+  const rotation = new Group()
+  rotation.rotation.set(
+    ISO_SCENE_ROTATION[0],
+    ISO_SCENE_ROTATION[1],
+    ISO_SCENE_ROTATION[2],
+  )
+  const zoom = new Group()
+  zoom.scale.setScalar(zoomscale)
+  const corner = new Group()
+  corner.position.set(-120, -80, 0)
+  zoom.add(corner)
+  rotation.add(zoom)
+  root.add(rotation)
+  root.updateMatrixWorld(true)
+
+  return {
+    camera,
+    corner,
+    viewwidth,
+    viewheight,
+    drawwidth,
+    drawheight,
+  }
+}
+
+/** Production iso framing options (AABB cover; X uses evolving Y). */
+function isoproductioninput(
+  scene: ReturnType<typeof setupisocameraandcorner>,
+  controlfocusx: number,
+  controlfocusy: number,
+) {
+  return {
+    camera: scene.camera,
+    corner: scene.corner,
+    viewwidth: scene.viewwidth,
+    viewheight: scene.viewheight,
+    drawwidth: scene.drawwidth,
+    drawheight: scene.drawheight,
+    boardwidth: BOARD_WIDTH,
+    boardheight: BOARD_HEIGHT,
+    controlfocusx,
+    controlfocusy,
+    edgeslack: ISO_NDC_EDGE_SLACK,
+    coverinsetx: isocoverinsetx(scene.viewwidth, scene.viewheight),
+    playerfloormargin: ISO_PLAYER_FLOOR_MARGIN,
+    playertopz: scene.drawheight * 0.75,
+    boardtopz: scene.drawheight,
+  }
+}
+
+describe('projectboardtondcrect', () => {
+  it('matches manual min over four projected corners', () => {
+    const { camera, corner } = buildmode7scene()
+    const boarddraww = BOARD_WIDTH * DRAW_W
+    const boarddrawh = BOARD_HEIGHT * DRAW_H
+    const focusx = BOARD_WIDTH * 0.5
+    const focusy = BOARD_HEIGHT * 0.5
+
+    const full = projectboardtondcrect(
+      camera,
+      corner,
+      focusx,
+      focusy,
+      boarddraww,
+      boarddrawh,
+      DRAW_W,
+      DRAW_H,
+    )
+
+    const flipx = camera.aspect < 0
+    const cornerslocal = [
+      new Vector3(0, 0, 0),
+      new Vector3(boarddraww, 0, 0),
+      new Vector3(0, boarddrawh, 0),
+      new Vector3(boarddraww, boarddrawh, 0),
+    ]
+    let best = Infinity
+    const v = new Vector3()
+    for (let i = 0; i < 4; i++) {
+      corner.position.set(
+        -((focusx + 0.5) * DRAW_W),
+        -((focusy + 0.5) * DRAW_H),
+        0,
+      )
+      corner.updateWorldMatrix(true, true)
+      v.copy(cornerslocal[i]).applyMatrix4(corner.matrixWorld).project(camera)
+      const nx = flipx ? -v.x : v.x
+      if (nx < best) {
+        best = nx
+      }
+    }
+    expect(full.minx).toBeCloseTo(best, 5)
+  })
+})
+
+describe('projectedtargetfocusfromcorners — mode7-like', () => {
+  it('restores camera.aspect after clamp', () => {
+    const { camera, corner } = buildmode7scene()
+    const wrongaspect = -2.2
+    camera.aspect = wrongaspect
+    camera.updateProjectionMatrix()
+    projectedtargetfocusfromcorners({
+      camera,
+      corner,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: 12,
+      controlfocusy: 8,
+      edgeslack: MODE7_NDC_EDGE_SLACK,
+      ...MODE7_Y_COVER,
+    })
+    expect(camera.aspect).toBeCloseTo(wrongaspect, 10)
+  })
+
+  it('returns finite tfocus and restores corner.position', () => {
+    const { camera, corner } = buildmode7scene()
+    corner.position.set(-33, -44, 0)
+    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
+      camera,
+      corner,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: 12,
+      controlfocusy: 8,
+      edgeslack: MODE7_NDC_EDGE_SLACK,
+      ...MODE7_Y_COVER,
+    })
+    expect(Number.isFinite(tfocusx)).toBe(true)
+    expect(Number.isFinite(tfocusy)).toBe(true)
+    expect(corner.position.x).toBeCloseTo(-33, 10)
+    expect(corner.position.y).toBeCloseTo(-44, 10)
+  })
+
+  it('clamps extreme edge focus on X; Y best-effort toward visual near (NDC top)', () => {
+    const { camera, corner } = buildmode7scene()
+    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
+      camera,
+      corner,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: 59,
+      controlfocusy: 0,
+      edgeslack: MODE7_NDC_EDGE_SLACK,
+      ...MODE7_Y_COVER,
+    })
+
+    expect(tfocusx).toBeLessThan(59)
+    expect(Number.isFinite(tfocusy)).toBe(true)
+
+    const ndc = snapaspectandproject(camera, corner, tfocusx, tfocusy)
+    const ndcctrl = snapaspectandproject(camera, corner, 59, 0)
+    // Prefer higher maxy (visual near) than the unclamped control focus.
+    expect(ndc.maxy).toBeGreaterThanOrEqual(ndcctrl.maxy - 1e-4)
+  })
+
+  it('xcoveragefocusy keeps tfocusx stable when control focus Y moves north/south', () => {
+    const { camera, corner } = buildmode7scene(MODE7_Z_MID, MODE7_TILT_MID)
+    const shared = {
+      camera,
+      corner,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: 50,
+      edgeslack: MODE7_NDC_EDGE_SLACK,
+      xcoveragefocusy: BOARD_HEIGHT * 0.5,
+      ...MODE7_Y_COVER,
+    }
+    const south = projectedtargetfocusfromcorners({
+      ...shared,
+      controlfocusy: BOARD_HEIGHT - 1,
+    })
+    const north = projectedtargetfocusfromcorners({
+      ...shared,
+      controlfocusy: 1,
+    })
+    expect(north.tfocusx).toBeCloseTo(south.tfocusx, 5)
+  })
+
+  it('MID centers Y when projected board height fits the view (flat-like)', () => {
+    const { camera, corner } = buildmode7scene(MODE7_Z_MID, MODE7_TILT_MID)
+    const { tfocusy } = projectedtargetfocusfromcorners({
+      camera,
+      corner,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: BOARD_WIDTH * 0.5,
+      controlfocusy: 3,
+      edgeslack: MODE7_NDC_EDGE_SLACK,
+      xcoveragefocusy: BOARD_HEIGHT * 0.5,
+      ...MODE7_Y_COVER,
+    })
+    // Short projected span → letterbox to board center (not follow controlfocusy).
+    expect(tfocusy).toBeCloseTo(BOARD_HEIGHT * 0.5, 5)
+  })
+
+  it('production FAR Y best-effort toward NDC top; extreme pullback centers X', () => {
+    const { camera, corner } = buildmode7scene(MODE7_Z_FAR, MODE7_TILT_FAR)
+    const far = projectedtargetfocusfromcorners({
+      camera,
+      corner,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: 3,
+      controlfocusy: 3,
+      edgeslack: MODE7_NDC_EDGE_SLACK,
+      ...MODE7_Y_COVER,
+    })
+    const farndc = snapaspectandproject(
+      camera,
+      corner,
+      far.tfocusx,
+      far.tfocusy,
+    )
+    const farctrl = snapaspectandproject(camera, corner, 3, 3)
+    expect(farndc.maxy).toBeGreaterThanOrEqual(farctrl.maxy - 1e-4)
+
+    // Stress: beyond production FAR — X cover impossible → center; Y best-effort toward top.
+    camera.position.set(0, 0, 512)
+    camera.updateMatrixWorld(true)
+    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
+      camera,
+      corner,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: 3,
+      controlfocusy: 3,
+      edgeslack: MODE7_NDC_EDGE_SLACK,
+      ...MODE7_Y_COVER,
+    })
+    expect(tfocusx).toBeCloseTo(BOARD_WIDTH * 0.5, 5)
+    const ndc = snapaspectandproject(camera, corner, tfocusx, tfocusy)
+    const ndccenter = snapaspectandproject(
+      camera,
+      corner,
+      BOARD_WIDTH * 0.5,
+      BOARD_HEIGHT * 0.5,
+    )
+    expect(ndc.maxy).toBeGreaterThanOrEqual(ndccenter.maxy - 1e-4)
+  })
+})
+
+describe('projectedtargetfocusfromcorners — iso-like', () => {
+  it('restores orthographic frustum after clamp', () => {
+    const camera = new OrthographicCamera(-9, 9, -8, 8, 0.1, 2000)
+    camera.position.set(0, 0, 1000)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld(true)
+    const entry = {
+      left: camera.left,
+      right: camera.right,
+      top: camera.top,
+      bottom: camera.bottom,
+    }
+    const corner = new Group()
+    projectedtargetfocusfromcorners({
+      camera,
+      corner,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: 12,
+      controlfocusy: 8,
+      edgeslack: ISO_NDC_EDGE_SLACK,
+    })
+    expect(camera.left).toBeCloseTo(entry.left, 10)
+    expect(camera.right).toBeCloseTo(entry.right, 10)
+    expect(camera.top).toBeCloseTo(entry.top, 10)
+    expect(camera.bottom).toBeCloseTo(entry.bottom, 10)
+  })
+
+  it('returns finite tfocus within board for typical iso ortho setup', () => {
+    const { camera, corner, viewwidth, viewheight, drawwidth, drawheight } =
+      setupisocameraandcorner()
+    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
+      camera,
+      corner,
+      viewwidth,
+      viewheight,
+      drawwidth,
+      drawheight,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: 12,
+      controlfocusy: 10,
+      edgeslack: ISO_NDC_EDGE_SLACK,
+    })
+    expect(Number.isFinite(tfocusx)).toBe(true)
+    expect(Number.isFinite(tfocusy)).toBe(true)
+    expect(tfocusx).toBeGreaterThanOrEqual(0)
+    expect(tfocusx).toBeLessThanOrEqual(BOARD_WIDTH)
+    expect(tfocusy).toBeGreaterThanOrEqual(0)
+    expect(tfocusy).toBeLessThanOrEqual(BOARD_HEIGHT)
+  })
+
+  it('empty-range path pins center without depending on flat math', () => {
+    const camera = new OrthographicCamera(-1, 1, -1, 1, 0.1, 10)
+    camera.position.set(0, 0, 1000)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld(true)
+    const corner = new Group()
+    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
+      camera,
+      corner,
+      viewwidth: 100,
+      viewheight: 100,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: 2,
+      boardheight: 2,
+      controlfocusx: 99,
+      controlfocusy: 99,
+      edgeslack: ISO_NDC_EDGE_SLACK,
+    })
+    expect(Number.isFinite(tfocusx)).toBe(true)
+    expect(Number.isFinite(tfocusy)).toBe(true)
+    expect(tfocusx).toBeCloseTo(1, 5)
+    expect(tfocusy).toBeCloseTo(1, 5)
+  })
+})
+
+describe('projectedtargetfocusfromcorners — iso AABB cover', () => {
+  function snapaabb(
+    scene: ReturnType<typeof setupisocameraandcorner>,
+    fx: number,
+    fy: number,
+  ) {
+    const { camera, corner, viewwidth, viewheight, drawwidth, drawheight } =
+      scene
+    const saved = {
+      left: camera.left,
+      right: camera.right,
+      top: camera.top,
+      bottom: camera.bottom,
+      px: corner.position.x,
+      py: corner.position.y,
+      pz: corner.position.z,
+    }
+    camera.left = viewwidth * -0.5
+    camera.right = viewwidth * 0.5
+    camera.top = viewheight * -0.5
+    camera.bottom = viewheight * 0.5
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld(true)
+    const rect = projectboardtondcrect(
+      camera,
+      corner,
+      fx,
+      fy,
+      BOARD_WIDTH * drawwidth,
+      BOARD_HEIGHT * drawheight,
+      drawwidth,
+      drawheight,
+      drawheight,
+    )
+    camera.left = saved.left
+    camera.right = saved.right
+    camera.top = saved.top
+    camera.bottom = saved.bottom
+    camera.updateProjectionMatrix()
+    corner.position.set(saved.px, saved.py, saved.pz)
+    corner.updateWorldMatrix(true, true)
+    return rect
+  }
+
+  function snapplayer(
+    scene: ReturnType<typeof setupisocameraandcorner>,
+    lookatx: number,
+    lookaty: number,
+    playerx: number,
+    playery: number,
+  ) {
+    const { camera, corner, viewwidth, viewheight, drawwidth, drawheight } =
+      scene
+    const saved = {
+      left: camera.left,
+      right: camera.right,
+      top: camera.top,
+      bottom: camera.bottom,
+      px: corner.position.x,
+      py: corner.position.y,
+      pz: corner.position.z,
+    }
+    camera.left = viewwidth * -0.5
+    camera.right = viewwidth * 0.5
+    camera.top = viewheight * -0.5
+    camera.bottom = viewheight * 0.5
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld(true)
+    const p = projectcelltondc(
+      camera,
+      corner,
+      lookatx,
+      lookaty,
+      playerx,
+      playery,
+      drawwidth,
+      drawheight,
+    )
+    camera.left = saved.left
+    camera.right = saved.right
+    camera.top = saved.top
+    camera.bottom = saved.bottom
+    camera.updateProjectionMatrix()
+    corner.position.set(saved.px, saved.py, saved.pz)
+    corner.updateWorldMatrix(true, true)
+    return p
+  }
+
+  it('near SE tip: joint focus dual-edge covers X (not mid-Y-only ok)', () => {
+    const scene = setupisocameraandcorner(ISO_SCALE_NEAR)
+    const playerx = BOARD_WIDTH - 2
+    const playery = BOARD_HEIGHT - 2
+    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners(
+      isoproductioninput(scene, playerx, playery),
+    )
+    // Must pull look-at west of the tip so board AABB reaches inset X limits.
+    expect(tfocusx).toBeLessThan(playerx - 1)
+    const ndc = snapaabb(scene, tfocusx, tfocusy)
+    const xinset = isocoverinsetx(scene.viewwidth, scene.viewheight)
+    const rightlimit = 1 - ISO_NDC_EDGE_SLACK - xinset - 1e-3
+    const leftlimit = -1 + ISO_NDC_EDGE_SLACK + xinset + 1e-3
+    expect(ndc.maxx).toBeGreaterThanOrEqual(rightlimit)
+    expect(ndc.minx).toBeLessThanOrEqual(leftlimit)
+  })
+
+  it('wide near SE tip: player floor keeps floor + sprite top inside NDC margin', () => {
+    // Aspect where AABB-only X yank ejects the player in NDC Y (~120x25).
+    const scene = setupisocameraandcorner(ISO_SCALE_NEAR, 120, 25)
+    const playerx = BOARD_WIDTH - 2
+    const playery = BOARD_HEIGHT - 2
+    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners(
+      isoproductioninput(scene, playerx, playery),
+    )
+    const limit = 1 - ISO_PLAYER_FLOOR_MARGIN + 1e-3
+    const floor = snapplayer(scene, tfocusx, tfocusy, playerx, playery)
+    expect(Math.abs(floor.x)).toBeLessThanOrEqual(limit)
+    expect(Math.abs(floor.y)).toBeLessThanOrEqual(limit)
+    const topz = scene.drawheight * 0.75
+    const { camera, corner, viewwidth, viewheight, drawwidth, drawheight } =
+      scene
+    const saved = {
+      left: camera.left,
+      right: camera.right,
+      top: camera.top,
+      bottom: camera.bottom,
+      px: corner.position.x,
+      py: corner.position.y,
+      pz: corner.position.z,
+    }
+    camera.left = viewwidth * -0.5
+    camera.right = viewwidth * 0.5
+    camera.top = viewheight * -0.5
+    camera.bottom = viewheight * 0.5
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld(true)
+    const top = projectcelltondc(
+      camera,
+      corner,
+      tfocusx,
+      tfocusy,
+      playerx,
+      playery,
+      drawwidth,
+      drawheight,
+      topz,
+    )
+    camera.left = saved.left
+    camera.right = saved.right
+    camera.top = saved.top
+    camera.bottom = saved.bottom
+    camera.updateProjectionMatrix()
+    corner.position.set(saved.px, saved.py, saved.pz)
+    corner.updateWorldMatrix(true, true)
+    expect(Math.abs(top.x)).toBeLessThanOrEqual(limit)
+    expect(Math.abs(top.y)).toBeLessThanOrEqual(limit)
+  })
+
+  it('projectcelltondc places look-at cell near NDC origin', () => {
+    const scene = setupisocameraandcorner(ISO_SCALE_MID)
+    const { camera, corner, drawwidth, drawheight } = scene
+    const fx = 20
+    const fy = 10
+    const p = projectcelltondc(
+      camera,
+      corner,
+      fx,
+      fy,
+      fx,
+      fy,
+      drawwidth,
+      drawheight,
+    )
+    expect(Math.abs(p.x)).toBeLessThan(0.35)
+    expect(Math.abs(p.y)).toBeLessThan(0.35)
+  })
+})

@@ -8,7 +8,7 @@ import {
   PerspectiveCamera as PerspectiveCameraImpl,
   Vector3,
 } from 'three'
-import { RUNTIME } from 'zss/config'
+import { FRAMING_AABB_DEBUG, RUNTIME } from 'zss/config'
 import { BoardTvSink } from 'zss/gadget/boardtvsink'
 import { LAYER_TYPE, VIEWSCALE, readgadgetcontrol } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
@@ -26,6 +26,7 @@ import {
   gadgettoexitsnap,
 } from 'zss/gadget/graphics/exitpreviewgroups'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
+import { FramingAabbDebug } from 'zss/gadget/graphics/framingaabbdebug'
 import { maptolayerz, maxspriteslayerz } from 'zss/gadget/graphics/layerz'
 import { Mode7Layer } from 'zss/gadget/graphics/mode7layer'
 import {
@@ -42,6 +43,11 @@ import {
   setdofplayerworld,
   syncliveboardworldoffset,
 } from 'zss/gadget/graphics/panviewsync'
+import {
+  type NdcAxisAlignedRect,
+  projectboardtondcrect,
+  projectedtargetfocusfromcorners,
+} from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
 import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
 import { useScreenSize } from 'zss/gadget/userscreen'
@@ -49,6 +55,9 @@ import { clamp } from 'zss/mapping/number'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 import { useShallow } from 'zustand/react/shallow'
+
+const MODE7_NDC_EDGE_SLACK_X = 0.055
+const MODE7_NDC_EDGE_SLACK_Y = 0.055
 
 type GraphicsProps = {
   width: number
@@ -79,47 +88,6 @@ function mapviewtotilt(viewscale: number) {
   }
 }
 
-function mapviewtoviewmeasure(viewscale: number) {
-  switch (viewscale as VIEWSCALE) {
-    case VIEWSCALE.NEAR:
-      return 1.2
-    default:
-    case VIEWSCALE.MID:
-      return 1.5
-    case VIEWSCALE.FAR:
-      return 1.0
-  }
-}
-
-function clampfocus(
-  focusx: number,
-  focusy: number,
-  viewscale: VIEWSCALE,
-  viewwidth: number,
-  viewheight: number,
-  drawwidth: number,
-  drawheight: number,
-) {
-  const margin = 3
-  const tiltscale = mapviewtoviewmeasure(viewscale)
-  const charwidth = drawwidth * viewscale * tiltscale
-  const charheight = drawheight * viewscale * tiltscale
-  const viewcols = Math.floor((viewwidth / charwidth) * 0.5) - margin
-  const viewrows = Math.floor((viewheight / charheight) * 0.5) - margin
-  const maxcols = Math.round(BOARD_WIDTH - viewcols)
-  const maxrows = Math.round(BOARD_HEIGHT - viewrows)
-  const shouldcenterx = BOARD_WIDTH - viewcols * 2 < 0
-  const shouldcentery = BOARD_HEIGHT - viewrows * 2 < 0
-  return [
-    shouldcenterx
-      ? Math.round(BOARD_WIDTH * 0.5)
-      : clamp(focusx, viewcols, maxcols),
-    shouldcentery
-      ? Math.round(BOARD_HEIGHT * 0.5)
-      : clamp(focusy, viewrows, maxrows),
-  ]
-}
-
 export const Mode7Graphics = memo(function Mode7Graphics({
   width,
   height,
@@ -144,6 +112,7 @@ export const Mode7Graphics = memo(function Mode7Graphics({
     null,
   )
   const depthoffield = useRef<DepthOfFieldEffect>(null)
+  const framingaabbref = useRef<NdcAxisAlignedRect | null>(null)
   const dofplayerworld = useRef(new Vector3())
   const dofcamworld = useRef(new Vector3())
   const [panview, setpanview] = useState<PanView>(PANVIEW_IDLE)
@@ -197,15 +166,42 @@ export const Mode7Graphics = memo(function Mode7Graphics({
     cameraref.current.updateMatrixWorld(true)
     cornerref.current.updateWorldMatrix(true, false)
 
-    const [tfocusx, tfocusy] = clampfocus(
-      control.focusx,
-      control.focusy,
-      control.viewscale,
+    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
+      camera: cameraref.current,
+      corner: cornerref.current,
       viewwidth,
       viewheight,
       drawwidth,
       drawheight,
-    )
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: control.focusx,
+      controlfocusy: control.focusy,
+      edgeslack: MODE7_NDC_EDGE_SLACK_X,
+      edgeslacky: 0.01, //mapviewtoedgeslacky(control.viewscale),
+      covertop: true,
+      coverbottom: false,
+      // Keep left/right insets stable while walking north/south.
+      xcoveragefocusy: BOARD_HEIGHT * 0.5,
+    })
+
+    if (FRAMING_AABB_DEBUG) {
+      const savedx = cornerref.current.position.x
+      const savedy = cornerref.current.position.y
+      const savedz = cornerref.current.position.z
+      framingaabbref.current = projectboardtondcrect(
+        cameraref.current,
+        cornerref.current,
+        tfocusx,
+        tfocusy,
+        boarddrawwidth,
+        boarddrawheight,
+        drawwidth,
+        drawheight,
+      )
+      cornerref.current.position.set(savedx, savedy, savedz)
+      cornerref.current.updateWorldMatrix(true, true)
+    }
 
     const boardchanged = currentboard !== userdata.currentboard
     stepfocuswithboardtransition(
@@ -334,6 +330,9 @@ export const Mode7Graphics = memo(function Mode7Graphics({
   useGadgetClient((state) => state.gadget.over?.length ?? 0)
   useGadgetClient((state) => state.gadget.under?.length ?? 0)
   useGadgetClient((state) => state.gadget.layers?.length ?? 0)
+  // const controlviewscale = useGadgetClient(
+  //   (state) => readgadgetcontrol(state.gadget).viewscale,
+  // )
   useGadgetClient(
     useShallow((state) => ({
       exiteast: state.gadget.exiteast,
@@ -417,6 +416,12 @@ export const Mode7Graphics = memo(function Mode7Graphics({
               </>
             }
           >
+            <FramingAabbDebug
+              camera={boardcamera}
+              edgeslack={MODE7_NDC_EDGE_SLACK_X}
+              edgeslackytop={MODE7_NDC_EDGE_SLACK_Y}
+              boardrectref={framingaabbref}
+            />
             <group position={[centerx, centery, -1000]}>
               <group ref={tiltref}>
                 <group ref={cornerref}>
