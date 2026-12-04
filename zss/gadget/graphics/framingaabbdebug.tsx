@@ -12,6 +12,10 @@ import type { NdcAxisAlignedRect } from 'zss/gadget/graphics/projectedtargetfocu
 export type FramingAabbDebugProps = {
   camera: Camera
   edgeslack: number
+  /** NDC +Y cover inset; default matches edgeslack. */
+  edgeslackytop?: number
+  /** NDC -Y cover inset; default matches edgeslackytop ?? edgeslack. */
+  edgeslackybottom?: number
   /** Match iso `coverinsetx` so magenta shows the real X cover targets. */
   coverinsetx?: number
   /** Live projected board AABB; parent updates `.current` each frame. */
@@ -25,15 +29,19 @@ export type FramingAabbDebugProps = {
 export const FramingAabbDebug = memo(function FramingAabbDebug({
   camera,
   edgeslack,
+  edgeslackytop,
+  edgeslackybottom,
   coverinsetx = 0,
   boardrectref,
 }: FramingAabbDebugProps) {
   const groupref = useRef<Group>(null)
   const boardgeoref = useRef<BufferGeometry>(null)
   const limitgeoref = useRef<BufferGeometry>(null)
+  const yslaptop = edgeslackytop ?? edgeslack
+  const yslackbottom = edgeslackybottom ?? yslaptop
   const limitrect = useMemo(
-    () => framingcoverlimits(edgeslack, coverinsetx),
-    [edgeslack, coverinsetx],
+    () => framingcoverlimits(edgeslack, coverinsetx, yslaptop, yslackbottom),
+    [edgeslack, coverinsetx, yslaptop, yslackbottom],
   )
 
   useFrame(() => {

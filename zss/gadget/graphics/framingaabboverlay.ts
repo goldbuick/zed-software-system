@@ -17,12 +17,14 @@ function cameranegativeaspect(camera: Camera) {
 export function framingcoverlimits(
   edgeslack: number,
   coverinsetx = 0,
+  edgeslackytop = edgeslack,
+  edgeslackybottom = edgeslackytop,
 ): NdcAxisAlignedRect {
   return {
     minx: -1 + edgeslack + coverinsetx + EPS,
     maxx: 1 - edgeslack - coverinsetx - EPS,
-    miny: -1 + edgeslack + EPS,
-    maxy: 1 - edgeslack - EPS,
+    miny: -1 + edgeslackybottom + EPS,
+    maxy: 1 - edgeslackytop - EPS,
   }
 }
 

@@ -35,11 +35,6 @@ import {
   MODE7_Z_NEAR,
 } from 'zss/gadget/graphics/mode7viewscale'
 import {
-  type NdcAxisAlignedRect,
-  projectboardtondcrect,
-  projectedtargetfocusfromcorners,
-} from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
-import {
   PANVIEW_IDLE,
   type PanView,
   panviewequals,
@@ -48,6 +43,11 @@ import {
   setdofplayerworld,
   syncliveboardworldoffset,
 } from 'zss/gadget/graphics/panviewsync'
+import {
+  type NdcAxisAlignedRect,
+  projectboardtondcrect,
+  projectedtargetfocusfromcorners,
+} from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
 import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
 import { useScreenSize } from 'zss/gadget/userscreen'
@@ -56,8 +56,8 @@ import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 import { useShallow } from 'zustand/react/shallow'
 
-/** NDC coverage slack for mode7 tilt + perspective (slightly wider than default). */
-const MODE7_NDC_EDGE_SLACK = 0.055
+const MODE7_NDC_EDGE_SLACK_X = 0.055
+const MODE7_NDC_EDGE_SLACK_Y = 0.055
 
 type GraphicsProps = {
   width: number
@@ -177,8 +177,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
       boardheight: BOARD_HEIGHT,
       controlfocusx: control.focusx,
       controlfocusy: control.focusy,
-      edgeslack: MODE7_NDC_EDGE_SLACK,
-      // rotation.z=PI: pin NDC +Y (visual near/bottom); sky on NDC -Y.
+      edgeslack: MODE7_NDC_EDGE_SLACK_X,
+      edgeslacky: 0.01, //mapviewtoedgeslacky(control.viewscale),
       covertop: true,
       coverbottom: false,
       // Keep left/right insets stable while walking north/south.
@@ -330,6 +330,9 @@ export const Mode7Graphics = memo(function Mode7Graphics({
   useGadgetClient((state) => state.gadget.over?.length ?? 0)
   useGadgetClient((state) => state.gadget.under?.length ?? 0)
   useGadgetClient((state) => state.gadget.layers?.length ?? 0)
+  // const controlviewscale = useGadgetClient(
+  //   (state) => readgadgetcontrol(state.gadget).viewscale,
+  // )
   useGadgetClient(
     useShallow((state) => ({
       exiteast: state.gadget.exiteast,
@@ -415,7 +418,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
           >
             <FramingAabbDebug
               camera={boardcamera}
-              edgeslack={MODE7_NDC_EDGE_SLACK}
+              edgeslack={MODE7_NDC_EDGE_SLACK_X}
+              edgeslackytop={MODE7_NDC_EDGE_SLACK_Y}
               boardrectref={framingaabbref}
             />
             <group position={[centerx, centery, -1000]}>

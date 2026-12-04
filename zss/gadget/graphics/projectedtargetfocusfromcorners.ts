@@ -331,8 +331,14 @@ export type ProjectedTargetFocusFromCornersInput = {
   boardheight: number
   controlfocusx: number
   controlfocusy: number
-  /** NDC inset vs exact ±1; default 0.045. */
+  /** NDC inset vs exact ±1 (X, and Y when Y overrides omitted); default 0.045. */
   edgeslack?: number
+  /** NDC inset on both Y cover limits; overridden by edgeslackytop/bottom. */
+  edgeslacky?: number
+  /** NDC inset on +Y cover limit only; default edgeslacky ?? edgeslack. */
+  edgeslackytop?: number
+  /** NDC inset on -Y cover limit only; default edgeslacky ?? edgeslack. */
+  edgeslackybottom?: number
   /** Letterbox when span <= avail - margin; default 0.12. */
   letterboxmargin?: number
   /**
@@ -406,6 +412,9 @@ export function projectedtargetfocusfromcorners(
     controlfocusx,
     controlfocusy,
     edgeslack = DEFAULT_NDC_EDGE_SLACK,
+    edgeslacky: edgeslackyinput,
+    edgeslackytop: edgeslackytopinput,
+    edgeslackybottom: edgeslackybottominput,
     letterboxmargin = DEFAULT_LETTERBOX_SPAN_MARGIN,
     covertop = true,
     coverbottom = true,
@@ -420,6 +429,9 @@ export function projectedtargetfocusfromcorners(
     padtop = 0,
     padbottom = 0,
   } = input
+  const edgeslacky = edgeslackyinput ?? edgeslack
+  const edgeslackytop = edgeslackytopinput ?? edgeslacky
+  const edgeslackybottom = edgeslackybottominput ?? edgeslacky
 
   const boarddrawwidth = boardwidth * drawwidth
   const boarddrawheight = boardheight * drawheight
@@ -455,8 +467,8 @@ export function projectedtargetfocusfromcorners(
   // coverinsetx softens X cover vs the view rim (side gap; less look-at yank).
   const leftlimit = -1 + mxl + edgeslack + coverinsetx + EPS
   const rightlimit = 1 - mxr - edgeslack - coverinsetx - EPS
-  const toplimit = 1 - myt - edgeslack - EPS
-  const bottomlimit = -1 + myb + edgeslack + EPS
+  const toplimit = 1 - myt - edgeslackytop - EPS
+  const bottomlimit = -1 + myb + edgeslackybottom + EPS
 
   function ndcat(fx: number, fy: number) {
     return projectboardtondcrect(
@@ -486,16 +498,40 @@ export function projectedtargetfocusfromcorners(
     )
   }
 
+  const floorminx = -1 + mxl + playerfloormargin
+  const floormaxx = 1 - mxr - playerfloormargin
+  const floorminy = -1 + myb + playerfloormargin
+  const floormaxy = 1 - myt - playerfloormargin
+
+  function ndcinside(p: { x: number; y: number }) {
+    return (
+      p.x >= floorminx &&
+      p.x <= floormaxx &&
+      p.y >= floorminy &&
+      p.y <= floormaxy
+    )
+  }
+
+  // Floor cell + sprite top (iso tilt moves +Z into NDC Y).
+  function playerinside(fx: number, fy: number) {
+    if (!ndcinside(playerndcat(fx, fy, 0))) {
+      return false
+    }
+    if (playertopz !== 0 && !ndcinside(playerndcat(fx, fy, playertopz))) {
+      return false
+    }
+    return true
+  }
+
   // X always dual-edge AABB cover (no independent letterbox). When cover is
   // impossible (board narrower than view), empty range falls back to center.
   // Y: letterbox when projected span fits; overflow clamps. One-sided Y
   // (mode7) pins the required edge; both-required empty range → center.
   const letterboxyboth = covertop && coverbottom
-  const xmeasurey =
-    xcoveragefocusy === undefined ? undefined : xcoveragefocusy
+  const xmeasurey = xcoveragefocusy ?? undefined
 
   for (let pass = 0; pass < GAUSS_SEIDEL_PASSES; pass++) {
-    const fyx = xmeasurey === undefined ? fyforx : xmeasurey
+    const fyx = xmeasurey ?? fyforx
     if (keepplayerinview) {
       const xok = (fx: number) => {
         const p = playerndcat(fx, fyx)
@@ -547,19 +583,18 @@ export function projectedtargetfocusfromcorners(
       }
       const { flo, fhi } = focusokrange(yok, boardheight)
       if (!Number.isFinite(flo) || !Number.isFinite(fhi) || flo > fhi + 1e-4) {
-        tfocusy =
-          letterboxyboth
-            ? boardcentery
-            : besteffortfocusy(
-                ndcat,
-                fx,
-                boardheight,
-                boardcentery,
-                covertop,
-                coverbottom,
-                toplimit,
-                bottomlimit,
-              )
+        tfocusy = letterboxyboth
+          ? boardcentery
+          : besteffortfocusy(
+              ndcat,
+              fx,
+              boardheight,
+              boardcentery,
+              covertop,
+              coverbottom,
+              toplimit,
+              bottomlimit,
+            )
       } else {
         tfocusy = clamp(controlfocusy, flo, fhi)
       }
@@ -570,54 +605,27 @@ export function projectedtargetfocusfromcorners(
 
   // Player hard floor: AABB look-at may eject the control cell under iso skew
   // (wide aspect + tip). Blend toward controlfocus only as far as needed.
-  if (playerfloormargin > 0) {
-    const floorminx = -1 + mxl + playerfloormargin
-    const floormaxx = 1 - mxr - playerfloormargin
-    const floorminy = -1 + myb + playerfloormargin
-    const floormaxy = 1 - myt - playerfloormargin
-
-    function ndcinside(p: { x: number; y: number }) {
-      return (
-        p.x >= floorminx &&
-        p.x <= floormaxx &&
-        p.y >= floorminy &&
-        p.y <= floormaxy
-      )
-    }
-
-    // Floor cell + sprite top (iso tilt moves +Z into NDC Y).
-    function playerinside(fx: number, fy: number) {
-      if (!ndcinside(playerndcat(fx, fy, 0))) {
-        return false
-      }
-      if (playertopz !== 0 && !ndcinside(playerndcat(fx, fy, playertopz))) {
-        return false
-      }
-      return true
-    }
-
-    if (!playerinside(tfocusx, tfocusy)) {
-      if (playerinside(controlfocusx, controlfocusy)) {
-        const aabbx = tfocusx
-        const aabby = tfocusy
-        let lo = 0
-        let hi = 1
-        for (let i = 0; i < BINARY_ITERS; i++) {
-          const mid = (lo + hi) * 0.5
-          const fx = aabbx + (controlfocusx - aabbx) * mid
-          const fy = aabby + (controlfocusy - aabby) * mid
-          if (playerinside(fx, fy)) {
-            hi = mid
-          } else {
-            lo = mid
-          }
+  if (playerfloormargin > 0 && !playerinside(tfocusx, tfocusy)) {
+    if (playerinside(controlfocusx, controlfocusy)) {
+      const aabbx = tfocusx
+      const aabby = tfocusy
+      let lo = 0
+      let hi = 1
+      for (let i = 0; i < BINARY_ITERS; i++) {
+        const mid = (lo + hi) * 0.5
+        const fx = aabbx + (controlfocusx - aabbx) * mid
+        const fy = aabby + (controlfocusy - aabby) * mid
+        if (playerinside(fx, fy)) {
+          hi = mid
+        } else {
+          lo = mid
         }
-        tfocusx = aabbx + (controlfocusx - aabbx) * hi
-        tfocusy = aabby + (controlfocusy - aabby) * hi
-      } else {
-        tfocusx = clamp(controlfocusx, 0, boardwidth)
-        tfocusy = clamp(controlfocusy, 0, boardheight)
       }
+      tfocusx = aabbx + (controlfocusx - aabbx) * hi
+      tfocusy = aabby + (controlfocusy - aabby) * hi
+    } else {
+      tfocusx = clamp(controlfocusx, 0, boardwidth)
+      tfocusy = clamp(controlfocusy, 0, boardheight)
     }
   }
 
