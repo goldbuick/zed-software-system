@@ -1,5 +1,5 @@
-@forest
-@cycle 1
+@terrain forest
+@issolid
 @isitem
 @notbreakable
 @char 176

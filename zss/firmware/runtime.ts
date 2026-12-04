@@ -20,6 +20,7 @@ import {
 } from 'zss/gadget/data/api'
 import { MAYBE, ispresent, isstring } from 'zss/mapping/types'
 import { maptostring } from 'zss/mapping/value'
+import { memoryboardelementisobject } from 'zss/memory/boardelement'
 import { memorysendtoelements } from 'zss/memory/gamesend'
 import { memoryreadoperator } from 'zss/memory/session'
 import { memoryopensessionlistscroll } from 'zss/memory/sessionlist'
@@ -225,16 +226,24 @@ export const RUNTIME_FIRMWARE = createfirmware({
       return 0
     }
 
-    gadgettext(READ_CONTEXT.elementid, text)
+    // Terrain once-shots key elementid by board index; scroll queues on the player
+    const gadgetid = memoryboardelementisobject(READ_CONTEXT.element)
+      ? READ_CONTEXT.elementid
+      : READ_CONTEXT.elementfocus
+    gadgettext(gadgetid, text)
     return 0
   })
   .command('hyperlink', ['clickable link in scroll or log'], (chip, args) => {
     const [label, ...words] = args
     const labelstr = chip.template(maptostring(label).split(' '))
     const wordsstr = chip.template(words)
+    // Terrain once-shots key elementid by board index; scroll queues on the player
+    const gadgetid = memoryboardelementisobject(READ_CONTEXT.element)
+      ? READ_CONTEXT.elementid
+      : READ_CONTEXT.elementfocus
     // need to detect maybe flags in words
     gadgethyperlink(
-      READ_CONTEXT.elementid,
+      gadgetid,
       chip.id(),
       labelstr,
       wordsstr.split(' '),

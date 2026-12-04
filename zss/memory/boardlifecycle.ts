@@ -253,7 +253,17 @@ export function memoryelementisingroup(
     case 'all':
       return true
     case 'self':
-      return element.id === self
+      if (element.id === self) {
+        return true
+      }
+      // Terrain once-shot chips key self by board index (no element.id)
+      if (isterrain && self !== '' && !element.id) {
+        return (
+          `${pttoindex({ x: element.x ?? 0, y: element.y ?? 0 }, BOARD_WIDTH)}` ===
+          self
+        )
+      }
+      return false
     case 'others':
       return element.id !== self
     case 'terrain':

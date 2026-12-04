@@ -1,4 +1,5 @@
 import { CHIP } from 'zss/chip'
+import { apilog } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { pttoindex } from 'zss/mapping/2d'
 import { createsid, ispid } from 'zss/mapping/guid'
@@ -9,13 +10,18 @@ import { SEND_META } from 'zss/words/send'
 import { NAME, PT } from 'zss/words/types'
 
 import { READ_LAYER, memorylistelement, memoryreadelement } from './boardaccess'
+import {
+  memorycodehaslabel,
+  memoryelementdrawreadid,
+} from './boarddrawqueue'
 import { memoryboardelementisobject } from './boardelement'
 import { memorysafedeleteelement } from './boardlifecycle'
-import { memoryreadelementstat } from './boards'
+import { memoryreadelementkind, memoryreadelementstat } from './boards'
 import {
   memorybootobjectchip,
   memorychipispresent,
   memorymessagechip,
+  memorytickonce,
 } from './runtime'
 import { memoryreadmainbook } from './session'
 import { BOARD, BOARD_ELEMENT, BOARD_WIDTH } from './types'
@@ -169,17 +175,18 @@ export function memorysendtoelement(
     )
   }
 
-  // send message
+  let senderidorindex = ''
+  if (ispresent(fromelement?.id)) {
+    senderidorindex = fromelement.id
+  } else {
+    senderidorindex = `${pttoindex(
+      { x: fromelement.x ?? 0, y: fromelement.y ?? 0 },
+      BOARD_WIDTH,
+    )}`
+  }
+
+  // send message to object chips
   if (ispresent(toelement?.id)) {
-    let senderidorindex = ''
-    if (ispresent(fromelement?.id)) {
-      senderidorindex = fromelement.id
-    } else {
-      senderidorindex = `${pttoindex(
-        { x: fromelement.x ?? 0, y: fromelement.y ?? 0 },
-        BOARD_WIDTH,
-      )}`
-    }
     if (!memorychipispresent(toelement.id)) {
       memorybootobjectchip(toelement)
     }
@@ -191,7 +198,35 @@ export function memorysendtoelement(
       target: `${toelement.id}:${withlabel}`,
       data: undefined,
     })
+    return
   }
+
+  // Terrain has no persistent chip id: sync once-shot for bump :touch only
+  const isterraintouch =
+    withlabel === 'touch' || withlabel === 'partytouch'
+  if (
+    !isterraintouch ||
+    !ispresent(READ_CONTEXT.book) ||
+    !ispresent(toelement.x) ||
+    !ispresent(toelement.y)
+  ) {
+    return
+  }
+  memoryreadelementkind(toelement)
+  const code = `${toelement.kinddata?.code ?? ''}\n${toelement.code ?? ''}`
+  if (!code.trim() || !memorycodehaslabel(code, withlabel)) {
+    return
+  }
+  const chipid = `${memoryelementdrawreadid(toelement)}_touch`
+  memorytickonce(
+    READ_CONTEXT.book,
+    READ_CONTEXT.board,
+    toelement,
+    code,
+    chipid,
+    withlabel,
+    { sender: senderidorindex, player: withplayer },
+  )
 }
 
 export function memorysendtoelements(
@@ -242,6 +277,19 @@ export function memorysendtoelements(
         break
       }
       case 'self':
+        // Terrain once-shots have no persistent object chip to message
+        if (
+          ispresent(READ_CONTEXT.element) &&
+          !memoryboardelementisobject(READ_CONTEXT.element)
+        ) {
+          chip.set('didfail', 1)
+          apilog(
+            SOFTWARE,
+            READ_CONTEXT.elementfocus,
+            'send self needs an object',
+          )
+          break
+        }
         // check if we are sending shot / bombed to a breakable
         if (READ_CONTEXT.elementid !== chip.id()) {
           // detect messages from run & runwith

@@ -1,5 +1,5 @@
 import { CHIP } from 'zss/chip'
-import { gadgetclientgotofade } from 'zss/device/api'
+import { apilog, gadgetclientgotofade } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { resolveplayergotodestpt } from 'zss/device/vm/handlers/playergotoboard'
 import { boardbuild } from 'zss/feature/boardbuild'
@@ -389,6 +389,16 @@ function commanddupe(chip: CHIP, words: WORD[], arg?: WORD): 0 | 1 {
   return 0
 }
 
+/** Object-only self commands: fail loud on terrain once-shots. */
+function firmwareneedsobject(chip: CHIP, command: string): boolean {
+  if (memoryboardelementisobject(READ_CONTEXT.element)) {
+    return false
+  }
+  chip.set('didfail', 1)
+  apilog(SOFTWARE, READ_CONTEXT.elementfocus, `${command} needs an object`)
+  return true
+}
+
 export const BOARD_FIRMWARE = createfirmware()
   .command(
     'build',
@@ -397,12 +407,15 @@ export const BOARD_FIRMWARE = createfirmware()
       ARG_TYPE.MAYBE_STRING,
       'create board and link to stat. optional source board.',
     ],
-    (_chip, words) => {
+    (chip, words) => {
       if (
         !ispresent(READ_CONTEXT.book) ||
         !ispresent(READ_CONTEXT.board) ||
         !ispresent(READ_CONTEXT.element)
       ) {
+        return 0
+      }
+      if (firmwareneedsobject(chip, 'build')) {
         return 0
       }
 
@@ -494,12 +507,15 @@ export const BOARD_FIRMWARE = createfirmware()
   .command(
     'transport',
     [ARG_TYPE.STRING, 'element across board with transporter logic'],
-    (_, words) => {
+    (chip, words) => {
       if (
         !ispresent(READ_CONTEXT.book) ||
         !ispresent(READ_CONTEXT.board) ||
         !ispresent(READ_CONTEXT.element)
       ) {
+        return 0
+      }
+      if (firmwareneedsobject(chip, 'transport')) {
         return 0
       }
 
