@@ -178,29 +178,35 @@ export function memorymoveplayertoboard(
   }
 
   // Edge entry: push along pushdir, refuse if still blocked, arrival touch.
-  let maybeobject = memorycheckblockedboardobject(
+  let maybeblocked = memorycheckblockedboardobject(
     destboard,
     COLLISION.ISWALK,
     dest,
     true,
   )
-  const touchtarget = memoryboardelementisobject(maybeobject)
-    ? maybeobject
+  const objecttarget = memoryboardelementisobject(maybeblocked)
+    ? maybeblocked
     : undefined
-  const isitem = !!memoryreadelementstat(touchtarget, 'item')
+  const terraintarget =
+    ispresent(maybeblocked) &&
+    !memoryboardelementisobject(maybeblocked) &&
+    maybeblocked.kind !== 'edge'
+      ? maybeblocked
+      : undefined
+  const isitem = !!memoryreadelementstat(objecttarget ?? terraintarget, 'item')
 
   // push pushable non-item objects along the entry direction
-  if (ispresent(touchtarget) && !isitem) {
+  if (ispresent(objecttarget) && !isitem) {
     const pusherpt = {
       x: dest.x - pushdir.x,
       y: dest.y - pushdir.y,
     }
-    if (memorycheckelementpushable(pusherpt, touchtarget)) {
-      memorymoveobject(book, destboard, touchtarget, {
+    if (memorycheckelementpushable(pusherpt, objecttarget)) {
+      memorymoveobject(book, destboard, objecttarget, {
         x: dest.x + pushdir.x,
         y: dest.y + pushdir.y,
       })
-      maybeobject = memorycheckblockedboardobject(
+      maybeblocked = memorycheckblockedboardobject(
         destboard,
         COLLISION.ISWALK,
         dest,
@@ -209,14 +215,34 @@ export function memorymoveplayertoboard(
     }
   }
 
-  // blocked by terrain or a non-item object that did not move
-  const blocked = ispresent(maybeobject) && !isitem
-  if (!blocked) {
-    placeplayerondest()
+  // Terrain :touch is sync (may #die); recheck before place
+  if (ispresent(terraintarget)) {
+    memorysendtoelement(element, terraintarget, 'touch')
+    maybeblocked = memorycheckblockedboardobject(
+      destboard,
+      COLLISION.ISWALK,
+      dest,
+      true,
+    )
   }
 
-  if (ispresent(touchtarget)) {
-    memorysendtoelement(element, touchtarget, 'touch')
+  const stillitem = !!memoryreadelementstat(maybeblocked, 'item')
+  // blocked by terrain or a non-item object that did not move
+  const blocked = ispresent(maybeblocked) && !stillitem
+  if (!blocked) {
+    placeplayerondest()
+    const destterrain = memoryreadelement(destboard, dest, READ_LAYER.TERRAIN)
+    if (ispresent(destterrain)) {
+      memorysendtoelement(
+        element,
+        { ...destterrain, x: dest.x, y: dest.y },
+        'touch',
+      )
+    }
+  }
+
+  if (ispresent(objecttarget)) {
+    memorysendtoelement(element, objecttarget, 'touch')
   }
   return !blocked
 }

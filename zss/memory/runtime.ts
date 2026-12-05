@@ -393,6 +393,7 @@ export function memorytickonce(
   code: string,
   id: string,
   label: string,
+  meta?: { sender?: string; player?: string },
 ) {
   if (!ispresent(book) || !ispresent(board) || !ispresent(element)) {
     return
@@ -402,15 +403,20 @@ export function memorytickonce(
   READ_CONTEXT.book = book
   READ_CONTEXT.board = board
   READ_CONTEXT.element = element
-  READ_CONTEXT.elementid = element.id ?? ''
-  READ_CONTEXT.elementisplayer = ispid(READ_CONTEXT.elementid)
+  READ_CONTEXT.timestamp = book.timestamp
+  // Terrain once-shots use board-index ids so #change self / gadget queues can key the cell
+  READ_CONTEXT.elementid = element.id ?? memoryelementdrawreadid(element)
+  READ_CONTEXT.elementisplayer = ispid(element.id ?? '')
   const playerfromelement = READ_CONTEXT.element.player ?? memoryreadoperator()
-  READ_CONTEXT.elementfocus = READ_CONTEXT.elementisplayer
-    ? READ_CONTEXT.elementid
-    : playerfromelement
+  const playerfrommeta = isstring(meta?.player) ? meta.player : ''
+  READ_CONTEXT.elementfocus = playerfrommeta
+    ? playerfrommeta
+    : READ_CONTEXT.elementisplayer
+      ? (element.id ?? '')
+      : playerfromelement
 
   const itemname = NAME(element.name ?? element.kinddata?.name ?? '')
-  os.once(id, DRIVER_TYPE.RUNTIME, itemname, code, label)
+  os.once(id, DRIVER_TYPE.RUNTIME, itemname, code, label, meta)
 
   objectKeys(OLD_CONTEXT).forEach((key) => {
     // @ts-expect-error dont bother me

@@ -306,6 +306,13 @@ export function memorymoveobject(
     }
   }
 
+  if (elementisplayer && !ispresent(blocked)) {
+    const destterrain = memoryreadelement(board, dest, READ_LAYER.TERRAIN)
+    if (ispresent(destterrain)) {
+      memorysendtoelement(element, { ...destterrain, x: dest.x, y: dest.y }, 'touch')
+    }
+  }
+
   // we are allowed to move!
   return ispresent(blocked) === false
 }

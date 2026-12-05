@@ -3,3 +3,6 @@
 @char 176
 @color blblue
 @bg ltgrey
+:touch
+#bgplay t+c+c
+$ticker Your way is blocked by water.

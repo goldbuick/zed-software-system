@@ -36,6 +36,7 @@ export type OS = {
     name: string,
     code: string,
     label: string,
+    meta?: { sender?: string; player?: string },
   ) => void
   message: MESSAGE_FUNC
 }
@@ -160,7 +161,7 @@ export function createos() {
       // boot and tick it
       return !!os.boot(id, driver, name, code)?.tick(cycle)
     },
-    once(id, driver, name, code, label) {
+    once(id, driver, name, code, label, meta) {
       // boot and run once
       const chip = os.boot(id, driver, name, code)
       if (ispresent(chip)) {
@@ -169,8 +170,8 @@ export function createos() {
             id: createsid(),
             session: '',
             target: label,
-            sender: id,
-            player: '',
+            sender: isstring(meta?.sender) ? meta.sender : id,
+            player: isstring(meta?.player) ? meta.player : '',
             data: '',
           })
         }

@@ -11,18 +11,22 @@ import { memoryreadidorindex } from './boardaccess'
 import { BOARD, BOARD_ELEMENT } from './types'
 
 const DRAW_LABEL = 'drawdisplay'
-const DRAWHASCACHE: Record<string, boolean> = {}
+const LABELHASCACHE: Record<string, boolean> = {}
+
+export function memorycodehaslabel(code: string, label: string) {
+  const nlabel = NAME(label)
+  const key = `${nlabel}:${code}`
+  if (ispresent(LABELHASCACHE[key])) {
+    return LABELHASCACHE[key]
+  }
+  const labels = compilescript('labelpass', code).labels ?? {}
+  const result = ispresent(labels[nlabel])
+  LABELHASCACHE[key] = result
+  return result
+}
 
 export function memorycodehasdrawdisplay(code: string) {
-  const drawlabel = NAME(DRAW_LABEL)
-  const key = `${drawlabel}:${code}`
-  if (ispresent(DRAWHASCACHE[key])) {
-    return DRAWHASCACHE[key]
-  }
-  const labels = compilescript('drawpass', code).labels ?? {}
-  const result = ispresent(labels[drawlabel])
-  DRAWHASCACHE[key] = result
-  return result
+  return memorycodehaslabel(code, DRAW_LABEL)
 }
 
 export function memoryelementdrawreadid(element: BOARD_ELEMENT) {

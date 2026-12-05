@@ -1,5 +1,6 @@
 import { CHIP } from 'zss/chip'
 import {
+  apilog,
   registerstickysession,
   registerstickyuser,
   registerstickyvoice,
@@ -29,7 +30,10 @@ import {
   memoryreadelement,
 } from 'zss/memory/boardaccess'
 import { memoryevaldir } from 'zss/memory/boarddirection'
-import { memoryapplyboardelementcolor } from 'zss/memory/boardelement'
+import {
+  memoryapplyboardelementcolor,
+  memoryboardelementisobject,
+} from 'zss/memory/boardelement'
 import { memorysafedeleteelement } from 'zss/memory/boardlifecycle'
 import {
   memorydeleteboardobjectnamedlookup,
@@ -83,6 +87,16 @@ import {
 } from 'zss/words/remoteattr'
 import { parsesend } from 'zss/words/send'
 import { ARG_TYPE, COLOR, NAME, PT, WORD } from 'zss/words/types'
+
+/** Object-only self commands: fail loud on terrain once-shots. */
+function firmwareneedsobject(chip: CHIP, command: string): boolean {
+  if (memoryboardelementisobject(READ_CONTEXT.element)) {
+    return false
+  }
+  chip.set('didfail', 1)
+  apilog(SOFTWARE, READ_CONTEXT.elementfocus, `${command} needs an object`)
+  return true
+}
 
 const STANDARD_STAT_NAMES = new Set([
   // display
@@ -966,6 +980,9 @@ export const ELEMENT_FIRMWARE = createfirmware({
     'morph',
     [ARG_TYPE.KIND, 'change kind in place, drop code and kinddata'],
     (chip, words) => {
+      if (firmwareneedsobject(chip, 'morph')) {
+        return 0
+      }
       const [kind] = readargs(words, 0, [ARG_TYPE.KIND])
       const ok = memorymorphboardobject(
         READ_CONTEXT.board,
@@ -988,7 +1005,10 @@ export const ELEMENT_FIRMWARE = createfirmware({
   .command(
     'bind',
     [ARG_TYPE.NAME, 'kind and instance code from named element'],
-    (_, words) => {
+    (chip, words) => {
+      if (firmwareneedsobject(chip, 'bind')) {
+        return 0
+      }
       const self = READ_CONTEXT.element
       const [name] = readargs(words, 0, [ARG_TYPE.NAME])
       const elements = memorylistelement(READ_CONTEXT.board, { name })
@@ -1110,6 +1130,9 @@ export const ELEMENT_FIRMWARE = createfirmware({
     },
   )
   .command('go', [ARG_TYPE.DIR, 'element in direction'], (chip, words) => {
+    if (firmwareneedsobject(chip, 'go')) {
+      return 1
+    }
     if (ispresent(READ_CONTEXT.element)) {
       // attempt to move
       const [dest] = readargs(words, 0, [ARG_TYPE.DIR])
@@ -1163,6 +1186,10 @@ export const ELEMENT_FIRMWARE = createfirmware({
       if (ispresent(name1) && ispresent(name2)) {
         chip.set(name1, dx)
         chip.set(name2, dy)
+        return 0
+      }
+
+      if (firmwareneedsobject(chip, 'walk')) {
         return 0
       }
 
