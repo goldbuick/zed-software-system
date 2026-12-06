@@ -2,7 +2,6 @@ import { Note } from 'tonal'
 import { apierror } from 'zss/device/api'
 import { registerreadplayer } from 'zss/device/registerplayer'
 import { SOFTWARE } from 'zss/device/session'
-import type { SabEngine } from 'zss/feature/synth/backend/sabengine'
 import { isofflineaudiocontext } from 'zss/feature/synth/backend/audiocontextutil'
 import { gateoffstillactive } from 'zss/feature/synth/backend/notegate'
 import {
@@ -25,6 +24,7 @@ import {
   playpatternendtime,
   resolveplaystarttime,
 } from 'zss/feature/synth/backend/playstart'
+import type { SabEngine } from 'zss/feature/synth/backend/sabengine'
 import {
   initwasmsabchannels,
   pushwasmsabvalues,

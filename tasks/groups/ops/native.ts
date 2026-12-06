@@ -6,8 +6,7 @@ import { def, handler } from '../../helpers'
 import type { TaskContext, TaskDef } from '../../types'
 
 const DAISY_DIR = 'zss/feature/synth/backend/native/zss'
-const DAISY_WRAPPER =
-  'zss/feature/synth/backend/native/zss_daisy_synth.cpp'
+const DAISY_WRAPPER = 'zss/feature/synth/backend/native/zss_daisy_synth.cpp'
 const IGNORE_FILE = '.clang-format-ignore'
 
 function loadignore(root: string): string[] {

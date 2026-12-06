@@ -1,12 +1,12 @@
 import { apierror } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
-import type { SabEngine } from 'zss/feature/synth/backend/sabengine'
 import {
   getunlockedaudiocontext,
   setliveaudiocontext,
 } from 'zss/feature/synth/backend/audiocontextunlock'
 import { isofflineaudiocontext } from 'zss/feature/synth/backend/audiocontextutil'
 import { ensurewasmcoep } from 'zss/feature/synth/backend/coopcoep'
+import type { SabEngine } from 'zss/feature/synth/backend/sabengine'
 import { initwasmfxsab } from 'zss/feature/synth/backend/wasmfxstate'
 import { wirewasmmainchain } from 'zss/feature/synth/backend/wasmmainchain'
 import {

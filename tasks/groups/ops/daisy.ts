@@ -732,8 +732,7 @@ async function rundaisyrunlevelstability(ctx: TaskContext): Promise<number> {
       LEVEL_STABILITY_MIX_BALANCE_PAIRS,
       LEVEL_STABILITY_SCENARIOS,
       filterlevelstabilityscenarios,
-    } =
-      await import('zss/feature/synth/backend/levelstabilityscenarios.ts')
+    } = await import('zss/feature/synth/backend/levelstabilityscenarios.ts')
     const { formatmixbalanceline } =
       await import('zss/feature/synth/backend/compressormetrics.ts')
     const {
@@ -1391,8 +1390,7 @@ async function rundaisyrunpitchstability(ctx: TaskContext): Promise<number> {
       PITCH_STABILITY_SCENARIO_ID,
       pitchstabilityattacktimes,
       pitchstabilityscenario,
-    } =
-      await import('zss/feature/synth/backend/pitchstabilityscenario.ts')
+    } = await import('zss/feature/synth/backend/pitchstabilityscenario.ts')
     /**
      * Offline render for pitch-stability scenario → WAV + pitch metrics JSON.
      *
@@ -1674,8 +1672,7 @@ async function rundaisyrunplaydrumbalancerender(
       PLAY_DRUM_BALANCE_SCENARIO_ID,
       playdrumbalancedrumscenario,
       playdrumbalanceplayscenario,
-    } =
-      await import('zss/feature/synth/backend/playdrumbalancescenario.ts')
+    } = await import('zss/feature/synth/backend/playdrumbalancescenario.ts')
     /**
      * Offline play vs drum balance stems → WAV + JSON.
      *
@@ -2550,9 +2547,7 @@ export const OPS_DAISY_TASKS: TaskDef[] = [
   }),
   def('ops:daisy:adsr-parity:jest', {
     description: 'Jest adsrenvcurve tests (internal)',
-    run: jestexec(
-      'ops/tests/unit/feature/synth/backend/adsrenvcurve.test.ts',
-    ),
+    run: jestexec('ops/tests/unit/feature/synth/backend/adsrenvcurve.test.ts'),
   }),
   def('ops:daisy:fx-bus-metrics:test', {
     description: 'FX bus metrics offline test',

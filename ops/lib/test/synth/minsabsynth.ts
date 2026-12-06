@@ -1,6 +1,6 @@
 import { Note } from 'tonal'
-import type { SabEngine } from 'zss/feature/synth/backend/sabengine'
 import { playpatternendtime } from 'zss/feature/synth/backend/playstart'
+import type { SabEngine } from 'zss/feature/synth/backend/sabengine'
 import {
   initwasmsabchannels,
   pushwasmsabvalues,

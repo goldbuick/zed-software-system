@@ -1,5 +1,4 @@
 import { contextBridge, ipcRenderer } from 'electron'
-
 import type {
   MQ_BRIDGE,
   MQ_DEV_BRIDGE,

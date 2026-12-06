@@ -1,5 +1,4 @@
 import { contextBridge, ipcRenderer } from 'electron'
-
 import type {
   MS_BRIDGE,
   MS_DEV_BRIDGE,
