@@ -75,8 +75,6 @@ export function memoryexportboardelement(
         pushable: boardelement.pushable,
         collision: boardelement.collision,
         breakable: boardelement.breakable,
-        tickertext: boardelement.tickertext,
-        tickertime: boardelement.tickertime,
         p1: boardelement.p1,
         p2: boardelement.p2,
         p3: boardelement.p3,
@@ -134,6 +132,8 @@ export function memoryexportboardelement(
       ...BOARD_ELEMENT_RUNTIME_SKIP,
       lx: FORMAT_SKIP,
       ly: FORMAT_SKIP,
+      tickertext: FORMAT_SKIP,
+      tickertime: FORMAT_SKIP,
       ...(options?.omitcode ? { code: FORMAT_SKIP } : {}),
       stopped: FORMAT_SKIP,
       bucket: FORMAT_SKIP,
@@ -147,6 +147,8 @@ export function memoryexportboardelement(
     lx: FORMAT_SKIP,
     ly: FORMAT_SKIP,
     code: FORMAT_SKIP,
+    tickertext: FORMAT_SKIP,
+    tickertime: FORMAT_SKIP,
     ...BOARD_ELEMENT_RUNTIME_SKIP,
     stopped: FORMAT_SKIP,
     removed: FORMAT_SKIP,
@@ -166,6 +168,8 @@ export function memoryimportboardelement(
     const element = { ...(boardelemententry as Record<string, unknown>) }
     delete element.lx
     delete element.ly
+    delete element.tickertext
+    delete element.tickertime
     return element as BOARD_ELEMENT
   }
   const element = unformatobject<BOARD_ELEMENT>(
@@ -175,6 +179,8 @@ export function memoryimportboardelement(
   if (ispresent(element)) {
     delete (element as Record<string, unknown>).lx
     delete (element as Record<string, unknown>).ly
+    delete (element as Record<string, unknown>).tickertext
+    delete (element as Record<string, unknown>).tickertime
   }
   return element
 }

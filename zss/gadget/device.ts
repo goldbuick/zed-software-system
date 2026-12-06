@@ -19,9 +19,6 @@ export type DEVICE_DATA = {
   insetrows: number
   islowrez: boolean
   islandscape: boolean
-  sidebaropen: boolean
-  /** Touch sidebar PanelSlide exit in progress; right column stays until done. */
-  sidebarclosing: boolean
   keyboardalt: boolean
   keyboardctrl: boolean
   keyboardshift: boolean
@@ -44,8 +41,6 @@ export const useDeviceData = create<DEVICE_DATA>(() => ({
   insetrows: 1,
   islowrez: false,
   islandscape: true,
-  sidebaropen: true,
-  sidebarclosing: false,
   keyboardalt: false,
   keyboardctrl: false,
   keyboardshift: false,

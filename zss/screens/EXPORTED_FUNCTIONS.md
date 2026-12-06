@@ -429,22 +429,23 @@ See **`editor/syntax-highlighting.md`** for how colored syntax highlighting is i
 
 ## 8. TouchUI Components
 
-Portrait-only: dock below game, optional stats band above it. Touch devices in landscape get the rotate screen.
-Modes: `portrait-dock` | `portrait-sidebartoggle`.
-Minimal action keys: esc / ? / c (chat). Full `KeyboardGame` removed.
+Portrait-only two-column chrome: left 20-col sidebar in the dock band (play), right dock with two-row action keys + sticks. Play sticks stack SHOOT above MOVE; editor open forces full-width dock and side-by-side MOVE|SHOOT. Landscape touch gets the rotate screen.
+Mode: `portrait-dock`.
 
 ### `touchui/component.tsx`
 
 - **`TouchUIProps`** (type)
-  - Props: width, height, mode
+  - Props: width, height, showactionrow, sticklayout
 
 - **`TouchUI(props: TouchUIProps)`**
-  - Touch control chrome for one reserved region
+  - Touch control chrome for the reserved dock region
 
 ### `touchui/layout.ts`
 
-- Dock / sidebar size constants
-- **`readtouchscreenlayout(args)`** - pure game rows + dock size/row for the portrait touch layout (used by `UserScreen`)
+- Dock / sidebar size constants (`TOUCH_SIDEBAR_COLS`, `PORTRAIT_DOCK_STICK_TOP`, `MIN_TOUCH_DOCK_COLS`)
+- **`readtouchscreenlayout(args)`** - game rows + dockx/dockcols/sidebarcols + sticklayout (used by `UserScreen`)
+- **`readportraitsidebarlayout(args)`** - single left column sized to dockrows
+- **`actionrowpitch` / `actionrowwidth`** - fit two-row action keys into dock width
 
 ### `touchui/rotateportrait.tsx`
 
@@ -454,12 +455,12 @@ Minimal action keys: esc / ? / c (chat). Full `KeyboardGame` removed.
 ### `touchui/elements.tsx`
 
 - **`Elements(props: ElementsProps)`**
-  - Chrome only (dock / sidebar toggle / action row); sticks via StickOverlay
-  - Props: mode, width, height
+  - Dock labels + ActionRow; sticks via TouchPadOverlay
+  - Props: width, height, showactionrow, sticklayout
 
 ### `touchui/actionrow.tsx`
 
-- **`ActionRow`** — esc / ? / c buttons
+- **`ActionRow`** — two-row keys (play / terminal / editor sets)
 
 ### `touchui/stickoverlay.tsx`
 

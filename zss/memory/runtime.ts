@@ -232,7 +232,8 @@ export function memorytickmain(
           }
         }
 
-        // update pass
+        // update pass — tick run order is Object.values insertion order
+        // (RoZZT Stats[]); statindex is that walk position for cycle phase.
         if (!isnumber(board.currenttick)) {
           board.currenttick = randominteger(0, 99)
         }
@@ -361,15 +362,6 @@ export function memorytickobject(
   const id = object.id ?? ''
   const itemname = NAME(object.name ?? object.kinddata?.name ?? '')
   os.tick(id, DRIVER_TYPE.RUNTIME, cycle, itemname, code)
-
-  // clear ticker
-  if (isnumber(object?.tickertime)) {
-    // clear ticker text after X number of ticks
-    if (READ_CONTEXT.timestamp - object.tickertime > TICK_FPS * 5) {
-      object.tickertime = 0
-      object.tickertext = ''
-    }
-  }
 
   // clear used input
   if (READ_CONTEXT.elementisplayer) {

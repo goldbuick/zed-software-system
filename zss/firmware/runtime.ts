@@ -21,6 +21,7 @@ import {
 import { MAYBE, ispresent, isstring } from 'zss/mapping/types'
 import { maptostring } from 'zss/mapping/value'
 import { memoryboardelementisobject } from 'zss/memory/boardelement'
+import { memorysettickerfromelement } from 'zss/memory/boardtickers'
 import { memorysendtoelements } from 'zss/memory/gamesend'
 import { memoryreadoperator } from 'zss/memory/session'
 import { memoryopensessionlistscroll } from 'zss/memory/sessionlist'
@@ -113,8 +114,12 @@ function aftertickfromcontext(chip: CHIP) {
           const shared = gadgetstate(ctx.elementid)
           shared.sidebar = []
         } else {
-          ctx.element.tickertext = ticker
-          ctx.element.tickertime = READ_CONTEXT.timestamp
+          memorysettickerfromelement(
+            ctx.board,
+            ctx.element,
+            ticker,
+            READ_CONTEXT.timestamp,
+          )
         }
       }
     } else if (queue.length > 1) {
@@ -217,8 +222,12 @@ export const RUNTIME_FIRMWARE = createfirmware({
 
     const tickertext = hasticker(text)
     if (ispresent(tickertext) && ispresent(READ_CONTEXT.element)) {
-      READ_CONTEXT.element.tickertext = tickertext
-      READ_CONTEXT.element.tickertime = READ_CONTEXT.timestamp
+      memorysettickerfromelement(
+        READ_CONTEXT.board,
+        READ_CONTEXT.element,
+        tickertext,
+        READ_CONTEXT.timestamp,
+      )
       diverted = true
     }
 

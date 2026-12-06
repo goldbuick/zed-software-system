@@ -60,10 +60,10 @@
       },
       {
         "id": "sid_9ngkEYy4xfnx",
-        "code": "@terrain water\n@isswimable\n@char 176\n@color blblue\n@bg ltgrey",
+        "code": "@terrain water\n@isswimable\n@char 176\n@color blblue\n@bg ltgrey\n#end\n:touch\n#bgplay t+c+c\n$ticker Your way is blocked by water.",
         "terrain": {
           "id": "sid_9ngkEYy4xfnx",
-          "code": "@terrain water\n@isswimable\n@char 176\n@color blblue\n@bg ltgrey",
+          "code": "@terrain water\n@isswimable\n@char 176\n@color blblue\n@bg ltgrey\n#end\n:touch\n#bgplay t+c+c\n$ticker Your way is blocked by water.",
           "name": "water",
           "char": 176,
           "color": 42,
@@ -111,10 +111,10 @@
       },
       {
         "id": "sid_tbJbT1ZZVyBb",
-        "code": "@terrain fake\n@iswalkable\n@char 178",
+        "code": "@terrain fake\n@iswalkable\n@char 178\n#end\n:touch\n#give fakenote do\n $ticker Fake wall - secret passage!\n#done",
         "terrain": {
           "id": "sid_tbJbT1ZZVyBb",
-          "code": "@terrain fake\n@iswalkable\n@char 178",
+          "code": "@terrain fake\n@iswalkable\n@char 178\n#end\n:touch\n#give fakenote do\n $ticker Fake wall - secret passage!\n#done",
           "name": "fake",
           "char": 178,
           "collision": 0

@@ -106,9 +106,9 @@ describe('PERF_INCREMENTAL_LAYERS regression', () => {
       'player',
       'pid_player',
     )
-    const player = board.objects.pid_player!
-    player.tickertext = 'hello tape'
-    player.tickertime = 1
+    board.tickers = {
+      pid_player: { text: 'hello tape', tickertime: 1 },
+    }
 
     memoryupdatedrawdirty(board, 1)
     let layers = memoryreadgadgetlayers('flat', board)

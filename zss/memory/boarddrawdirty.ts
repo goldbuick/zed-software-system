@@ -41,7 +41,6 @@ function memoryelementdrawfingerprint(element: BOARD_ELEMENT) {
     element.lightsteps ?? '',
     element.lightx ?? '',
     element.lighty ?? '',
-    element.tickertext ?? '',
     element.removed ?? '',
     element.kind ?? '',
     element.code ?? '',

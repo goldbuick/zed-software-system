@@ -1,39 +1,69 @@
+import { useTape } from 'zss/gadget/data/zustandstores'
 import { resettiles } from 'zss/gadget/tiles'
 import { useWriteText } from 'zss/gadget/writetext'
-import { tokenizeandwritetextformat } from 'zss/words/textformat'
+import {
+  WRITE_TEXT_CONTEXT,
+  tokenizeandwritetextformat,
+} from 'zss/words/textformat'
 import { COLOR } from 'zss/words/types'
 
 import { ActionRow } from './actionrow'
-import { ACTION_ROW_WIDTH } from './layout'
+import {
+  STICK_REGION,
+  TOUCH_STICK_LAYOUT,
+  readstickregions,
+} from './layout'
 
 type ElementsProps = {
   width: number
+  height: number
   showactionrow?: boolean
+  sticklayout?: TOUCH_STICK_LAYOUT
 }
 
 const FG = COLOR.WHITE
 const BG = COLOR.DKPURPLE
 
-export function Elements({ width, showactionrow = true }: ElementsProps) {
+function writeverticallabel(
+  context: WRITE_TEXT_CONTEXT,
+  region: STICK_REGION,
+  text: string,
+) {
+  const starty =
+    region.pady + Math.max(0, Math.floor((region.padrows - text.length) * 0.5))
+  for (let i = 0; i < text.length; ++i) {
+    context.x = region.labelx
+    context.y = starty + i
+    tokenizeandwritetextformat(`$white${text[i]}`, context, false)
+  }
+}
+
+export function Elements({
+  width,
+  height,
+  showactionrow = true,
+  sticklayout = 'stacked',
+}: ElementsProps) {
   const context = useWriteText()
+  // Subscribe so ActionRow mode changes re-run this parent and clear tiles
+  // before keys redraw (ActionRow-only re-renders left ghost glyphs).
+  useTape((state) => state.editor.open)
+  useTape((state) => state.terminal.open)
   resettiles(context, 32, FG, BG)
 
-  const mid = Math.floor(width * 0.5)
-  context.x = Math.max(0, Math.floor(mid * 0.5) - 2)
-  context.y = 4
-  tokenizeandwritetextformat(`$whiteMOVE`, context, false)
-  context.x = mid + Math.max(0, Math.floor(mid * 0.5) - 2)
-  context.y = 4
-  tokenizeandwritetextformat(`$whiteSHOOT`, context, false)
+  const regions = readstickregions({
+    dockcols: width,
+    dockrows: height,
+    sticklayout,
+  })
+  if (regions) {
+    writeverticallabel(context, regions.shoot, 'SHOOT')
+    writeverticallabel(context, regions.move, 'MOVE')
+  }
 
   if (!showactionrow) {
     return null
   }
 
-  return (
-    <ActionRow
-      x={Math.max(0, Math.floor((width - ACTION_ROW_WIDTH) * 0.5))}
-      y={0}
-    />
-  )
+  return <ActionRow width={width} y={0} />
 }

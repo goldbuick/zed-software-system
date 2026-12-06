@@ -1,3 +1,4 @@
+import type { TICKER } from 'zss/gadget/data/types'
 import { cleartickreadcontextall } from 'zss/firmware/runtime'
 import { READ_LAYER, memoryreadelement } from 'zss/memory/boardaccess'
 import {
@@ -17,6 +18,7 @@ import {
   memoryreadcodepagedata,
 } from 'zss/memory/codepageoperations'
 import { memorymoveplayertoboard } from 'zss/memory/playermanagement'
+import { memoryappendboardtickers } from 'zss/memory/rendering'
 import { memoryhaltallchips } from 'zss/memory/runtime'
 import {
   memoryresetbooks,
@@ -35,9 +37,13 @@ const FOREST = `@terrain forest
 @isitem
 @notbreakable
 @char 176
+@color black
+@bg dkgreen
 #end
 :touch
+#bgplay ta
 #give forestnote do
+ $ticker A path is cleared through the forest.
 #done
 #die
 `
@@ -63,6 +69,7 @@ const WATER_TOUCH = `@terrain water
 #end
 :touch
 #give waternote 1
+$ticker Your way is blocked by water.
 #end
 `
 
@@ -72,6 +79,7 @@ const FAKE_TOUCH = `@terrain fake
 #end
 :touch
 #give fakenote do
+ $ticker Fake wall - secret passage!
 #done
 `
 
@@ -122,6 +130,20 @@ describe('terrain :touch delivery', () => {
     expect(player.y).toBe(dest.y)
     const flags = memoryreadflags(book, 'pid_hero')
     expect(flags.forestnote).toBeTruthy()
+    // $ticker survives #die on board.tickers
+    expect(board.tickers?.[String(idx)]?.text).toBe(
+      'A path is cleared through the forest.',
+    )
+    const tickers: TICKER[] = []
+    memoryappendboardtickers(board, tickers)
+    expect(tickers).toEqual([
+      {
+        id: String(idx),
+        text: expect.stringContaining('A path is cleared through the forest.'),
+        tickertime: book.timestamp,
+      },
+    ])
+    expect(tickers[0].text).toContain('$CYAN')
   })
 
   it('runs :touch on solid terrain without clearing when no #die', () => {
@@ -164,6 +186,22 @@ describe('terrain :touch delivery', () => {
     expect(player.x).toBe(dest.x)
     expect(player.y).toBe(dest.y)
     expect(memoryreadflags(book, 'pid_hero').fakenote).toBeTruthy()
+    // $ticker lands on board.tickers keyed by terrain index
+    expect(board.tickers?.[String(idx)]?.text).toBe(
+      'Fake wall - secret passage!',
+    )
+    expect(board.tickers?.[String(idx)]?.tickertime).toBe(book.timestamp)
+    expect(board.tickers?.pid_hero).toBeUndefined()
+    const tickers: TICKER[] = []
+    memoryappendboardtickers(board, tickers)
+    expect(tickers).toEqual([
+      {
+        id: String(idx),
+        text: expect.stringContaining('Fake wall - secret passage!'),
+        tickertime: book.timestamp,
+      },
+    ])
+    expect(tickers[0].text).toContain('$CYAN')
   })
 
   it('runs :touch on swimable terrain bump without moving the player', () => {
@@ -186,6 +224,20 @@ describe('terrain :touch delivery', () => {
     expect(player.x).toBe(6)
     expect(player.y).toBe(4)
     expect(memoryreadflags(book, 'pid_hero').waternote).toBe(1)
+    expect(board.tickers?.[String(idx)]?.text).toBe(
+      'Your way is blocked by water.',
+    )
+    expect(board.tickers?.[String(idx)]?.tickertime).toBe(book.timestamp)
+    expect(board.tickers?.pid_hero).toBeUndefined()
+    const tickers: TICKER[] = []
+    memoryappendboardtickers(board, tickers)
+    expect(tickers).toEqual([
+      {
+        id: String(idx),
+        text: expect.stringContaining('Your way is blocked by water.'),
+        tickertime: book.timestamp,
+      },
+    ])
   })
 
   it('no-ops when terrain has no :touch label', () => {

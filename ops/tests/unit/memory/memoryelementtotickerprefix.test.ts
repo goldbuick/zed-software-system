@@ -41,9 +41,24 @@ describe('memoryelementtotickerprefix', () => {
     mockedmemoryreadflags.mockReturnValue({})
   })
 
-  it('returns empty string when element has no id', () => {
-    const el = baseelement({ id: undefined })
+  it('returns empty string for player without id', () => {
+    const el = baseelement({ id: undefined, kind: 'player' })
     expect(memoryelementtotickerprefix(el)).toBe('')
+  })
+
+  it('still prefixes terrain without id (board-index tickers)', () => {
+    const el = baseelement({
+      id: undefined,
+      kind: 'fake',
+      name: 'fake',
+      char: 178,
+    })
+    Object.assign(el, {
+      kinddata: { id: 'fake', name: 'fake', char: 178 },
+    })
+    const prefix = memoryelementtotickerprefix(el)
+    expect(prefix).toContain('$CYAN fake:$WHITE ')
+    expect(prefix).toMatch(/\$\d+/)
   })
 
   it('uses element displayname when non-empty', () => {

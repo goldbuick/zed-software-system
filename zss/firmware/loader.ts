@@ -24,6 +24,7 @@ import { ispresent } from 'zss/mapping/types'
 import { maptostring } from 'zss/mapping/value'
 import { READ_LAYER, memoryreadelement } from 'zss/memory/boardaccess'
 import { memoryreadboardbyaddress } from 'zss/memory/boards'
+import { memorysettickerfromelement } from 'zss/memory/boardtickers'
 import { memorysendtoelements } from 'zss/memory/gamesend'
 import { memoryloadercontent, memoryloaderformat } from 'zss/memory/loader'
 import {
@@ -183,8 +184,12 @@ const LOADER_BASE = createfirmware({
 
     const tickertext = hasticker(text)
     if (ispresent(tickertext) && ispresent(READ_CONTEXT.element)) {
-      READ_CONTEXT.element.tickertext = tickertext
-      READ_CONTEXT.element.tickertime = READ_CONTEXT.timestamp
+      memorysettickerfromelement(
+        READ_CONTEXT.board,
+        READ_CONTEXT.element,
+        tickertext,
+        READ_CONTEXT.timestamp,
+      )
       diverted = true
     }
 

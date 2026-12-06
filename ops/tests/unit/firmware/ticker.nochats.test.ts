@@ -6,6 +6,7 @@ import { gadgetcheckqueue } from 'zss/gadget/data/api'
 import { memoryreadflags } from 'zss/memory/bookoperations'
 import { memorycanruncommand } from 'zss/memory/permissions'
 import { READ_CONTEXT } from 'zss/words/reader'
+import { CATEGORY } from 'zss/words/types'
 
 jest.mock('zss/device/api', () => ({
   ...jest.requireActual('zss/device/api'),
@@ -48,27 +49,56 @@ describe('ticker without chat', () => {
     READ_CONTEXT.element = {
       id: 'obj1',
       name: 'votetracker',
+      category: CATEGORY.ISOBJECT,
     } as typeof READ_CONTEXT.element
     READ_CONTEXT.elementid = 'obj1'
     READ_CONTEXT.elementisplayer = false
     READ_CONTEXT.elementfocus = 'player1'
   })
 
-  it('runtime $ticker #text sets tickertext and does not emit chat', () => {
+  it('runtime $ticker #text sets board.tickers and does not emit chat', () => {
     const handler = RUNTIME_FIRMWARE.getcommand('text')
     expect(handler).toBeDefined()
     handler!(chip, ['$ticker', 'hello', 'bubble'])
-    expect(READ_CONTEXT.element?.tickertext).toBe('hello bubble')
-    expect(READ_CONTEXT.element?.tickertime).toBe(42)
+    expect(READ_CONTEXT.board?.tickers?.obj1).toEqual({
+      text: 'hello bubble',
+      tickertime: 42,
+      name: 'votetracker',
+    })
     expect(apichat).not.toHaveBeenCalled()
   })
 
-  it('aftertick single-line queue sets tickertext and does not emit chat', () => {
+  it('runtime $ticker from terrain once-shot lands on board.tickers by index', () => {
+    READ_CONTEXT.element = {
+      name: 'water',
+      category: CATEGORY.ISTERRAIN,
+      x: 1,
+      y: 1,
+    } as typeof READ_CONTEXT.element
+    READ_CONTEXT.elementid = '61'
+    READ_CONTEXT.elementisplayer = false
+    READ_CONTEXT.elementfocus = 'player1'
+
+    const handler = RUNTIME_FIRMWARE.getcommand('text')
+    expect(handler).toBeDefined()
+    handler!(chip, ['$ticker', 'blocked', 'by', 'water'])
+    expect(READ_CONTEXT.board?.tickers?.['61']).toEqual({
+      text: 'blocked by water',
+      tickertime: 42,
+      name: 'water',
+    })
+    expect(apichat).not.toHaveBeenCalled()
+  })
+
+  it('aftertick single-line queue sets board.tickers and does not emit chat', () => {
     jest.mocked(gadgetcheckqueue).mockReturnValueOnce(['vote update'])
     RUNTIME_FIRMWARE.everytick(chip)
     RUNTIME_FIRMWARE.aftertick(chip)
-    expect(READ_CONTEXT.element?.tickertext).toBe('vote update')
-    expect(READ_CONTEXT.element?.tickertime).toBe(42)
+    expect(READ_CONTEXT.board?.tickers?.obj1).toEqual({
+      text: 'vote update',
+      tickertime: 42,
+      name: 'votetracker',
+    })
     expect(apichat).not.toHaveBeenCalled()
   })
 
@@ -87,8 +117,12 @@ describe('ticker without chat', () => {
     expect(handler).toBeDefined()
     handler!(chip, ['hello', 'world'])
 
-    expect(READ_CONTEXT.element?.tickertext).toBe('hello world')
-    expect(READ_CONTEXT.element?.tickertime).toBe(42)
+    expect(READ_CONTEXT.board?.tickers?.pid_player1).toEqual({
+      text: 'hello world',
+      tickertime: 42,
+      name: 'player',
+      kind: 'player',
+    })
     expect(apichat).toHaveBeenCalledWith(
       expect.anything(),
       'pid_player1',
@@ -170,7 +204,7 @@ describe('ticker without chat', () => {
     expect(chip.command).toHaveBeenCalledWith('media', url)
     expect(apichat).not.toHaveBeenCalled()
     expect(vmloader).not.toHaveBeenCalled()
-    expect(READ_CONTEXT.element?.tickertext).toBeUndefined()
+    expect(READ_CONTEXT.board?.tickers?.pid_player1).toBeUndefined()
   })
 
   it('player non-allowlisted URL still chats', () => {

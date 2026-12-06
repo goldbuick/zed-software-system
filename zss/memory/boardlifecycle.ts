@@ -57,6 +57,7 @@ const BOARD_RUNTIME_SKIP = {
   objectat: FORMAT_SKIP,
   mediaqueuehelperpeerid: FORMAT_SKIP,
   mediaqueuenowplayingtitle: FORMAT_SKIP,
+  tickers: FORMAT_SKIP,
 }
 
 function createempty() {
@@ -454,6 +455,7 @@ export function memorysafedeleteelement(
     }
     memoryreadelementkind(element)
     memorydeleteboardterrainnamed(board, element)
+    // board.tickers survives yoink; no die-stash needed
     board.terrain[element.x + element.y * BOARD_WIDTH] = undefined
     delete board.distmaps
   }

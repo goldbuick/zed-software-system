@@ -20,6 +20,7 @@ import {
   memoryreadelementdisplay,
   memoryreadflags,
 } from 'zss/memory/bookoperations'
+import { memorysettickerfromelement } from 'zss/memory/boardtickers'
 import { memorysendtoelements } from 'zss/memory/gamesend'
 import { memorycanruncommand } from 'zss/memory/permissions'
 import { memoryelementtologprefix } from 'zss/memory/rendering'
@@ -117,8 +118,12 @@ export function registersendcommands(fw: FIRMWARE): FIRMWARE {
         ispresent(READ_CONTEXT.element) &&
         READ_CONTEXT.elementisplayer
       ) {
-        READ_CONTEXT.element.tickertext = tickertext
-        READ_CONTEXT.element.tickertime = READ_CONTEXT.timestamp
+        memorysettickerfromelement(
+          READ_CONTEXT.board,
+          READ_CONTEXT.element,
+          tickertext,
+          READ_CONTEXT.timestamp,
+        )
         diverted = true
       }
 
@@ -136,8 +141,12 @@ export function registersendcommands(fw: FIRMWARE): FIRMWARE {
       }
 
       if (ispresent(READ_CONTEXT.element) && READ_CONTEXT.elementisplayer) {
-        READ_CONTEXT.element.tickertext = ticker
-        READ_CONTEXT.element.tickertime = READ_CONTEXT.timestamp
+        memorysettickerfromelement(
+          READ_CONTEXT.board,
+          READ_CONTEXT.element,
+          ticker,
+          READ_CONTEXT.timestamp,
+        )
         apichat(
           SOFTWARE,
           READ_CONTEXT.elementid,

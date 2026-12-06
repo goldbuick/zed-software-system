@@ -1,6 +1,5 @@
-import { createsid, ispid } from 'zss/mapping/guid'
+import { createsid } from 'zss/mapping/guid'
 import { MAYBE, ispresent } from 'zss/mapping/types'
-import { COLLISION } from 'zss/words/types'
 
 import { memoryreadidorindex } from './boardaccess'
 import { memorycodehasdrawdisplay } from './boarddrawqueue'
@@ -90,7 +89,7 @@ export function memorytickboard(
     addelementrun(terrain, CODE_PAGE_TYPE.TERRAIN, 'draw')
   }
 
-  // scan objects
+  // RoZZT Stats[] order: Object.values insertion order (create appends, delete shifts).
   const allobjects = Object.values(board.objects)
   for (let i = 0; i < allobjects.length; ++i) {
     const object = allobjects[i]
@@ -100,36 +99,7 @@ export function memorytickboard(
     addelementrun(object, CODE_PAGE_TYPE.OBJECT, 'draw')
   }
 
-  const objects = allobjects
-  const otherlist: BOARD_ELEMENT[] = []
-  const ghostlist: BOARD_ELEMENT[] = []
-  const playerlist: BOARD_ELEMENT[] = []
-  const bulletwaterlist: BOARD_ELEMENT[] = []
-
-  for (let i = 0; i < objects.length; ++i) {
-    const el = objects[i]
-    if (ispid(el.id)) {
-      playerlist.push(el)
-    } else {
-      switch (memoryreadelementstat(el, 'collision')) {
-        case COLLISION.ISSWIM:
-        case COLLISION.ISBULLET:
-          bulletwaterlist.push(el)
-          break
-        case COLLISION.ISGHOST:
-          ghostlist.push(el)
-          break
-        default:
-          otherlist.push(el)
-          break
-      }
-    }
-  }
-
-  processlist(bulletwaterlist)
-  processlist(playerlist)
-  processlist(otherlist)
-  processlist(ghostlist)
+  processlist(allobjects)
 
   const stopids = memorycleanupboard(board, timestamp)
   for (let i = 0; i < stopids.length; ++i) {

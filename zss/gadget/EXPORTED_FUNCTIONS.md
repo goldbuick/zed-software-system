@@ -131,7 +131,7 @@ Core hooks and state management utilities for tiles, dither, media, and device d
 - `TILES_MEDIA_SOURCE` - `'board' | 'ui'` selector for Tiles / UnicodeOverlay
 
 ### Device Data
-- `useDeviceData` - Zustand store for device configuration (active, saferows, insetcols, insetrows, islowrez, islandscape, sidebaropen, keyboard modifiers, showtouchcontrols, checknumbers, wordlist)
+- `useDeviceData` - Zustand store for device configuration (active, saferows, insetcols, insetrows, islowrez, islandscape, keyboard modifiers, showtouchcontrols, checknumbers, wordlist)
 
 ### Types
 - `DEVICE_DATA` - Type for device configuration state

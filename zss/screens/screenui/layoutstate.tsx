@@ -1,17 +1,26 @@
 import { createContext, useContext, useEffect, useMemo } from 'react'
 import { PANEL_ITEM } from 'zss/gadget/data/types'
 import { useEqual } from 'zss/gadget/data/useequal'
-import { useGadgetClient } from 'zss/gadget/data/zustandstores'
+import { useGadgetClient, useTape } from 'zss/gadget/data/zustandstores'
 import { useDeviceData } from 'zss/gadget/device'
 import { useScreenSize } from 'zss/gadget/userscreen'
 import { clamp } from 'zss/mapping/number'
-import { TOUCH_SIDEBAR_COLS } from 'zss/screens/touchui/layout'
-import { useShallow } from 'zustand/react/shallow'
+import {
+  TOUCH_SIDEBAR_COLS,
+  readportraitsidebarlayout,
+} from 'zss/screens/touchui/layout'
 
 export enum RECT_TYPE {
   PANEL,
   SCROLL,
   FRAMED,
+}
+
+export type SIDEBAR_COLUMNS = {
+  count: number
+  insetx: number
+  width: number
+  rows: number
 }
 
 export type RECT = {
@@ -22,6 +31,8 @@ export type RECT = {
   width: number
   height: number
   text: PANEL_ITEM[]
+  /** Portrait touch: single column inside the dock band. */
+  columns?: SIDEBAR_COLUMNS
 }
 
 const SIDEBAR_SIZE = TOUCH_SIDEBAR_COLS
@@ -33,6 +44,8 @@ export type ScreenChromeLayout = {
   scroll: PANEL_ITEM[]
   hasscroll: boolean
   isscrollempty: boolean
+  /** Board / framed frame used for ticker and scroll centering. */
+  frame: RECT
 }
 
 export const ScreenUILayoutContext = createContext<ScreenChromeLayout | null>(
@@ -48,13 +61,8 @@ export function useScreenChromeLayout(
   sethasscroll: (v: boolean) => void,
 ): ScreenChromeLayout | null {
   const screensize = useScreenSize()
-  const { sidebaropen, sidebarclosing, showtouchcontrols } = useDeviceData(
-    useShallow((state) => ({
-      sidebaropen: state.sidebaropen,
-      sidebarclosing: state.sidebarclosing,
-      showtouchcontrols: state.showtouchcontrols,
-    })),
-  )
+  const showtouchcontrols = useDeviceData((state) => state.showtouchcontrols)
+  const editoropen = useTape((state) => state.editor.open)
 
   const scroll = useGadgetClient(useEqual((state) => state.gadget.scroll ?? []))
   const isscrollempty = scroll.length === 0
@@ -85,22 +93,46 @@ export function useScreenChromeLayout(
 
     const rects: RECT[] = []
 
-    if (
-      sidebar.length &&
-      (!showtouchcontrols || sidebaropen || sidebarclosing)
-    ) {
-      // Desktop always; touch only while open or closing (full-width reclaim when closed).
-      const rect = {
-        name: 'sidebar',
-        type: RECT_TYPE.PANEL,
-        x: frame.x + frame.width - SIDEBAR_SIZE,
-        y: frame.y,
-        width: SIDEBAR_SIZE,
-        height: frame.height,
-        text: sidebar,
+    if (sidebar.length) {
+      if (showtouchcontrols) {
+        // Editor open: no sidebar column (full-width dock). Play: left dock band.
+        if (!editoropen && screensize.sidebarcols > 0) {
+          const portrait = readportraitsidebarlayout({
+            dockrows: screensize.dockrows,
+            linecount: sidebar.length,
+            sidebarcols: screensize.sidebarcols,
+          })
+          if (portrait.sidebarrows > 0) {
+            rects.push({
+              name: 'sidebar',
+              type: RECT_TYPE.PANEL,
+              x: screensize.sidebarx,
+              y: screensize.rows,
+              width: portrait.sidebarcols,
+              height: portrait.sidebarrows,
+              text: sidebar,
+              columns: {
+                count: 1,
+                insetx: 0,
+                width: portrait.sidebarcols,
+                rows: portrait.sidebarrows,
+              },
+            })
+          }
+        }
+      } else {
+        const rect: RECT = {
+          name: 'sidebar',
+          type: RECT_TYPE.PANEL,
+          x: frame.x + frame.width - SIDEBAR_SIZE,
+          y: frame.y,
+          width: SIDEBAR_SIZE,
+          height: frame.height,
+          text: sidebar,
+        }
+        frame.width -= SIDEBAR_SIZE
+        rects.push(rect)
       }
-      frame.width -= SIDEBAR_SIZE
-      rects.push(rect)
     }
 
     const scrollrect: RECT = {
@@ -125,15 +157,15 @@ export function useScreenChromeLayout(
       scroll,
       hasscroll,
       isscrollempty,
+      frame,
     }
   }, [
+    editoropen,
     hasscroll,
     isscrollempty,
     screensize,
     scroll,
     showtouchcontrols,
     sidebar,
-    sidebaropen,
-    sidebarclosing,
   ])
 }

@@ -86,7 +86,8 @@ function createmanager(
 }
 
 /**
- * DOM dual touchpads (MOVE left / SHOOT right) above the WebGL canvas.
+ * DOM dual touchpads above the WebGL canvas.
+ * Play: SHOOT above MOVE (stacked). Editor: MOVE left / SHOOT right.
  * Joystick visuals/input via nipplejs; merge path stays stickinputs.
  */
 export function TouchPadOverlay() {

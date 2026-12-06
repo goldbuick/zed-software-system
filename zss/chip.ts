@@ -570,7 +570,8 @@ export function createchip(
     READ_CONTEXT.words = args
     const commandinvoke = firmwaregetcommand(driver, command)
     if (!ispresent(commandinvoke)) {
-      if (command !== 'send') {
+      // Avoid recurse-to-death when shortsend itself is missing (init race)
+      if (command !== 'send' && command !== 'shortsend') {
         return invokecommand('shortsend', [command, ...args])
       }
       return 0

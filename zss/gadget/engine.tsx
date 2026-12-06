@@ -138,22 +138,16 @@ export function Engine() {
     (gputier.tier > 2 || gputier.gpu?.includes('apple gpu')) &&
     !gputier.isMobile
 
-  // update device config + touch sidebar defaults
+  // update device config
   useEffect(() => {
-    useDeviceData.setState((state) => {
-      // Touch: stats always open (portrait push). Desktop: open.
-      const sidebaropen = true
-      return {
-        ...state,
-        islowrez,
-        islandscape,
-        showtouchcontrols,
-        crtactive: !!shouldcrt,
-        usemobiletextcapture,
-        sidebaropen,
-        sidebarclosing: false,
-      }
-    })
+    useDeviceData.setState((state) => ({
+      ...state,
+      islowrez,
+      islandscape,
+      showtouchcontrols,
+      crtactive: !!shouldcrt,
+      usemobiletextcapture,
+    }))
   }, [
     islowrez,
     islandscape,
