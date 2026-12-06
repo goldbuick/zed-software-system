@@ -5,7 +5,7 @@ description: Daisy voice, FX, drum, and main-chain implementation map.
 
 How the DaisySP synth implements voices, FX, drums, and the main chain.
 
-Related: [audiochain.md](audiochain.md), [drums.md](drums.md), [parallel-fx-bus.md](parallel-fx-bus.md), [CUTOVER.md](../../backend/daisy/CUTOVER.md). Player-facing param teaching: [voices](/synth/voices), [effects](/synth/effects).
+Related: [audiochain.md](audiochain.md), [drums.md](drums.md), [parallel-fx-bus.md](parallel-fx-bus.md), [CUTOVER.md](../../backend/CUTOVER.md). Player-facing param teaching: [voices](/synth/voices), [effects](/synth/effects).
 
 ## Runtime
 
@@ -17,7 +17,7 @@ flowchart LR
   synthCmd --> sab --> daisy
 ```
 
-Playback boots through [`createsynthbackend`](../../backend/synthbackendfactory.ts), which only starts Daisy. DSP is C++ under [`native/zss/`](../../backend/daisy/native/zss/) with the WASM API in [`zss_daisy_synth.cpp`](../../backend/daisy/native/zss_daisy_synth.cpp) and the worklet in [`daisyengine.ts`](../../backend/daisy/daisyengine.ts). Shared SAB helpers live in [`backend/wasm/`](../../backend/wasm/).
+Playback boots through [`createsynthbackend`](../../backend/bootdaisysynth.ts), which only starts Daisy. DSP is C++ under [`native/zss/`](../../backend/native/zss/) with the WASM API in [`zss_daisy_synth.cpp`](../../backend/native/zss_daisy_synth.cpp) and the worklet in [`daisyengine.ts`](../../backend/daisyengine.ts). Shared SAB helpers live in [`backend/`](../../backend/).
 
 **DaisySP modules in use:** `Oscillator`, `Adsr` (doot/sparkle/algo operators only), `Decimator`, `Overdrive`, `Svf`, `Phasor`, `DelayLine`, `Chorus`, `WhiteNoise`, `DcBlock`, `OnePole`, `Autowah`, `StringVoice` (`#synth pluck` strike), `ModalVoice` (bells), and `SyntheticBassDrum` (tom). Bass is a custom membrane. **`#synth env`** on play voices uses **`ZssLinearEnv`** (linear ADSR, note-on reset), not DaisySP `Adsr`. Envelope checks are `yarn task run ops:daisy:adsr-parity:test` (Jest `adsrenvcurve`). **`#synth string`** uses the SOS ensemble (saws + `Svf`/`OnePole`). **Voice FX** are parallel sends in `applyfxgroup()` ([parallel-fx-bus.md](parallel-fx-bus.md)). **Main compressor** is a Tone-shaped knee in `maincompressor()`. **Sidechain duck** is a custom power-domain envelope on the play bus. **`#reverb`** uses DaisySP-LGPL **ReverbSc** plus predelay and `tanh(wet × kReverbPostGain)`.
 
@@ -25,7 +25,7 @@ Playback boots through [`createsynthbackend`](../../backend/synthbackendfactory.
 
 ## Table 1 — Voice types (`SOURCE_TYPE`)
 
-Enum: [`shared/sourcetype.ts`](../../shared/sourcetype.ts). Dispatch: `VoiceType` in [`zss_daisy_synth.cpp`](../../backend/daisy/native/zss_daisy_synth.cpp).
+Enum: [`shared/sourcetype.ts`](../../shared/sourcetype.ts). Dispatch: `VoiceType` in [`zss_daisy_synth.cpp`](../../backend/native/zss_daisy_synth.cpp).
 
 | ZSS name | Enum | DaisySP | Closest [DaisySP feature](https://github.com/electro-smith/DaisySP#-features) | Key files |
 |----------|------|---------|-------------------------------------------------------------------------------|-----------|
@@ -49,7 +49,7 @@ Enum: [`shared/sourcetype.ts`](../../shared/sourcetype.ts). Dispatch: `VoiceType
 
 **Removed named types** (not selectable): `drip`, `panpipe`, `epiano`, `timpani`, `viola`, `nylon`, and `drawbar` as a voice (`drawbar` remains a `#synth tonewheel` param). Allowlist: [`voiceconfig/validation.ts`](../../voiceconfig/validation.ts).
 
-**SYNTH sub-modes** ([`wasmosctype.ts`](../../backend/wasm/wasmosctype.ts)): basic waves, pulse/PWM, AM, FM, fat.
+**SYNTH sub-modes** ([`wasmosctype.ts`](../../backend/wasmosctype.ts)): basic waves, pulse/PWM, AM, FM, fat.
 
 ---
 
@@ -67,7 +67,7 @@ Parallel wet sends. Vibrato is pitch modulation, not a wet send. See [parallel-f
 | `distortion` | `distort` | `Overdrive` | cpp |
 | `autowah` | — | `Autowah` | cpp |
 
-**Bus layout:** 4 groups via [`voicefxgroup.ts`](../../voicefxgroup.ts). SAB: [`wasmfxstate.ts`](../../backend/wasm/wasmfxstate.ts).
+**Bus layout:** 4 groups via [`voicefxgroup.ts`](../../voicefxgroup.ts). SAB: [`wasmfxstate.ts`](../../backend/wasmfxstate.ts).
 
 ---
 
@@ -80,13 +80,13 @@ Parallel wet sends. Vibrato is pitch modulation, not a wet send. See [parallel-f
 | Razzle | Master character | Manual vibrato delay + `Chorus` + hiss | cpp |
 | Output safety | Peak control | `Limiter` | cpp `zss_process()` |
 | DC block | Master out | `DcBlock` | cpp `zss_process()` |
-| Master trim | Level staging | **-10 dB trim**, 0 makeup (no comp); play **Tone volumetodb(20)**; drum **play × 1.35** | [`zss_daisy_synth.cpp`](../../backend/daisy/native/zss_daisy_synth.cpp) |
+| Master trim | Level staging | **-10 dB trim**, 0 makeup (no comp); play **Tone volumetodb(20)**; drum **play × 1.35** | [`zss_daisy_synth.cpp`](../../backend/native/zss_daisy_synth.cpp) |
 
 **Main compressor params:** threshold −28 dB, ratio 4:1, attack 3 ms, release 150 ms, knee 30 dB, applied GR slew 8 ms / 150 ms (Tone product).
 
 **Sidechain params:** threshold −42 dB (power domain), ratio 5:1, attack 5 ms, release 60 ms, mix 0.75, makeup **+24 dB** (Tone product); bg/TTS send −12 dB, drum send **−28 dB** (`kScDrumKeyDb`).
 
-**FX bus gain:** per-send linear gain from [`wasmfxstate.ts`](../../backend/wasm/wasmfxstate.ts) (`on` → 50). Echo/reverb use send×wet; **`wet_sum`** × 1.4 then the return compressor before `dry + wet_sum`. Offline matrix: `yarn task run ops:daisy:level-stability:test:fxmatrix`.
+**FX bus gain:** per-send linear gain from [`wasmfxstate.ts`](../../backend/wasmfxstate.ts) (`on` → 50). Echo/reverb use send×wet; **`wet_sum`** × 1.4 then the return compressor before `dry + wet_sum`. Offline matrix: `yarn task run ops:daisy:level-stability:test:fxmatrix`.
 
 ```mermaid
 flowchart LR
@@ -153,10 +153,10 @@ flowchart LR
 
 | Topic | Path |
 |-------|------|
-| Voice types | [`shared/sourcetype.ts`](../../shared/sourcetype.ts), [`zss_daisy_synth.cpp`](../../backend/daisy/native/zss_daisy_synth.cpp) |
-| FX | [`zss_daisy_synth.cpp`](../../backend/daisy/native/zss_daisy_synth.cpp), [`wasmfxstate.ts`](../../backend/wasm/wasmfxstate.ts) |
-| Master | [`zss_daisy_synth.cpp`](../../backend/daisy/native/zss_daisy_synth.cpp) |
-| Drums | [`zss_drums.cpp`](../../backend/daisy/native/zss/zss_drums.cpp) |
-| Build | [`build-daisy.sh`](../../backend/daisy/native/build-daisy.sh) |
-| Backend factory | [`synthbackendfactory.ts`](../../backend/synthbackendfactory.ts) |
+| Voice types | [`shared/sourcetype.ts`](../../shared/sourcetype.ts), [`zss_daisy_synth.cpp`](../../backend/native/zss_daisy_synth.cpp) |
+| FX | [`zss_daisy_synth.cpp`](../../backend/native/zss_daisy_synth.cpp), [`wasmfxstate.ts`](../../backend/wasmfxstate.ts) |
+| Master | [`zss_daisy_synth.cpp`](../../backend/native/zss_daisy_synth.cpp) |
+| Drums | [`zss_drums.cpp`](../../backend/native/zss/zss_drums.cpp) |
+| Build | [`build-daisy.sh`](../../backend/native/build-daisy.sh) |
+| Backend boot | [`bootdaisysynth.ts`](../../backend/bootdaisysynth.ts) |
 | Firmware | [`firmware/audio.ts`](../../../../firmware/audio.ts) |

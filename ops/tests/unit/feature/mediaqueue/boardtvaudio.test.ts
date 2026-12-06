@@ -20,7 +20,7 @@ import {
   restoremediavolfromstorage,
   storemediavolconfig,
 } from 'zss/feature/mediaqueue/boardtvaudio'
-import { WASM_DEFAULT_MAIN_VOLUME } from 'zss/feature/synth/backend/wasm/wasmmainsab'
+import { WASM_DEFAULT_MAIN_VOLUME } from 'zss/feature/synth/backend/wasmmainsab'
 import {
   storagereadconfigstring,
   storagewriteconfigstring,

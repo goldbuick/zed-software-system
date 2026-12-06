@@ -63,11 +63,15 @@ Full gain chart: [gain-levels.mdx](gain-levels.mdx).
 | Razzle Part A | `applyrazzlemodulation(comp)` on program path (scales with `#vol`) |
 | Razzle Part B | `applyrazzlehiss() * kRazzleOutGain` added after master |
 
-Boot SAB defaults: `#vol` **50**, stem trims **90**, `kDrumBusGain` **6.980**, `kRazzleOutGain` **1.0**. Level targets: play mid RMS **−12 dBFS**, drum peak **−10 dBFS** (bypassed dynamics).
+Boot SAB defaults: `#vol` **50**, stem trims **90**, `kDrumBusGain` **6.980**, `kRazzleOutGain` **0.1**. Level targets: play mid RMS **−12 dBFS**, drum peak **−10 dBFS** (bypassed dynamics).
+
+### Web Audio output Gain
+
+Live cafe only (not OfflineAudioContext): after the Daisy worklet, a fixed Web Audio `GainNode` at `WASM_WEBAUDIO_OUTPUT_GAIN` (**2**) feeds `AudioContext.destination`. Separate from WASM `#vol`.
 
 ### Broadcast Destination
 
-When not in offline mode, `broadcastdestination` is a `MediaStreamAudioDestinationNode` for screen sharing or recording the synth output.
+When not in offline mode, `broadcastdestination` is a `MediaStreamAudioDestinationNode` for screen sharing or recording the synth output. It taps **after** the Web Audio output Gain so capture matches speaker level.
 
 ## Exports
 

@@ -1,42 +1,42 @@
 import { Note } from 'tonal'
-import type { SabEngine } from 'zss/feature/synth/backend/shared/sabengine'
-import { playpatternendtime } from 'zss/feature/synth/backend/wasm/playstart'
+import type { SabEngine } from 'zss/feature/synth/backend/sabengine'
+import { playpatternendtime } from 'zss/feature/synth/backend/playstart'
 import {
   initwasmsabchannels,
   pushwasmsabvalues,
-} from 'zss/feature/synth/backend/wasm/sabpush'
+} from 'zss/feature/synth/backend/sabpush'
 import {
   defaultwasmalgoconfig,
   pushwasmalgoconfigsab,
-} from 'zss/feature/synth/backend/wasm/wasmalgoconfigsab'
+} from 'zss/feature/synth/backend/wasmalgoconfigsab'
 import {
   defaultwasmfxsab,
   initwasmfxsab,
   pushwasmfxsab,
-} from 'zss/feature/synth/backend/wasm/wasmfxstate'
-import { initwasmvoicesab } from 'zss/feature/synth/backend/wasm/wasminitsab'
+} from 'zss/feature/synth/backend/wasmfxstate'
+import { initwasmvoicesab } from 'zss/feature/synth/backend/wasminitsab'
 import {
   defaultwasmoscconfig,
   pushwasmoscconfigsab,
-} from 'zss/feature/synth/backend/wasm/wasmoscconfigsab'
-import { createwasmplayscheduler } from 'zss/feature/synth/backend/wasm/wasmplayscheduler'
+} from 'zss/feature/synth/backend/wasmoscconfigsab'
+import { createwasmplayscheduler } from 'zss/feature/synth/backend/wasmplayscheduler'
 import {
   WASM_DRUMS_SAB,
   WASM_DRUM_COUNT,
   WASM_VOICES_SAB,
   WASM_VOICE_STRIDE,
-} from 'zss/feature/synth/backend/wasm/wasmsabchannels'
+} from 'zss/feature/synth/backend/wasmsabchannels'
 import {
   defaultwasmvibratosab,
   initwasmvibratosab,
   pushwasmvibratogroup,
-} from 'zss/feature/synth/backend/wasm/wasmvibratosab'
-import { pushwasmvoicecfgsab } from 'zss/feature/synth/backend/wasm/wasmvoicecfgsab'
+} from 'zss/feature/synth/backend/wasmvibratosab'
+import { pushwasmvoicecfgsab } from 'zss/feature/synth/backend/wasmvoicecfgsab'
 import {
   applywasmvoiceconfig,
   defaultwasmvoicestate,
   wasmvoicestatetosab,
-} from 'zss/feature/synth/backend/wasm/wasmvoiceconfig'
+} from 'zss/feature/synth/backend/wasmvoiceconfig'
 import {
   invokeplay,
   parseplay,

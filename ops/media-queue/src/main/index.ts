@@ -12,8 +12,8 @@ import {
   protocol,
 } from 'electron'
 
-import type { MQ_EMIT, MQ_INVOKE_COMMAND, MQ_INVOKE_MAP } from '../shared/ipc'
-import { mqqueuedefault, mqqueueparsedisk } from '../shared/queue'
+import type { MQ_EMIT, MQ_INVOKE_COMMAND, MQ_INVOKE_MAP } from 'zss/feature/synth/backend/ipc'
+import { mqqueuedefault, mqqueueparsedisk } from 'zss/feature/synth/backend/queue'
 
 import { DownloadManager } from './lib/download'
 import { resolvemqpeerid } from './lib/peerid'

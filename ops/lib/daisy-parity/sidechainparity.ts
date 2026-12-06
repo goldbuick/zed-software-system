@@ -1,7 +1,7 @@
 import {
   type LEVEL_STABILITY_METRICS,
   analyzelevelstability,
-} from 'zss/feature/synth/backend/wasm/levelstabilitymetrics'
+} from 'zss/feature/synth/backend/levelstabilitymetrics'
 
 import { type PARITY_AUDIO_METRICS, audiopowermetrics } from './paritymetrics'
 

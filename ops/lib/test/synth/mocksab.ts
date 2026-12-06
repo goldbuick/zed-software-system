@@ -1,8 +1,8 @@
-import type { SabEngine } from 'zss/feature/synth/backend/shared/sabengine'
+import type { SabEngine } from 'zss/feature/synth/backend/sabengine'
 import {
   resetwasmsabregistry,
   wasmsabsnapshot,
-} from 'zss/feature/synth/backend/wasm/sabpush'
+} from 'zss/feature/synth/backend/sabpush'
 
 export function createmocksabengine() {
   resetwasmsabregistry()

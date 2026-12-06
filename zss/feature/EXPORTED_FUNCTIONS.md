@@ -157,7 +157,7 @@ Functions for parsing various file formats and converting them to internal repre
 
 ## Audio Synthesis
 
-**Files:** `synth/index.ts`, `synth/frontend/synthbackend.ts`, `synth/backend/daisy/*`, `synth/backend/wasm/*`, `synth/playnotation.ts`, `synth/synthdefaults.ts`, `synth/voicefxgroup.ts`, `synth/mp3.ts`
+**Files:** `synth/index.ts`, `synth/frontend/synthbackend.ts`, `synth/backend/*`, `synth/backend/*`, `synth/playnotation.ts`, `synth/synthdefaults.ts`, `synth/voicefxgroup.ts`, `synth/mp3.ts`
 
 DaisySP WASM backend with engine-agnostic front-end (`SynthBackend` interface). Legacy Tone.js and Maximilian code are under `synth/archive/`.
 

@@ -7,8 +7,8 @@ import {
   type MS_DESTINATIONS_DISK,
   msdestinationsanitize,
   msdestinationsdefault,
-} from '../shared/destinations'
-import type { MS_EMIT, MS_INVOKE_COMMAND, MS_INVOKE_MAP } from '../shared/ipc'
+} from 'zss/feature/synth/backend/destinations'
+import type { MS_EMIT, MS_INVOKE_COMMAND, MS_INVOKE_MAP } from 'zss/feature/synth/backend/ipc'
 
 import { type MS_ERTMP_JOB, startertmpjob, stopertmpjob } from './lib/ertmp'
 import { resolvefmpegpath } from './lib/ffmpegpath'

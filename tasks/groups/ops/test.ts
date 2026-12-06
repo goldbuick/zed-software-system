@@ -23,8 +23,8 @@ const BARREL_FILES = [
   'zss/gadget/data/state.ts',
   'zss/feature/lang/index.ts',
   'zss/feature/synth/index.ts',
-  'zss/feature/synth/backend/wasm/index.ts',
-  'zss/feature/synth/backend/daisy/index.ts',
+  'zss/feature/synth/backend/index.ts',
+  'zss/feature/synth/backend/index.ts',
   'zss/screens/screenui/component.tsx',
 ]
 

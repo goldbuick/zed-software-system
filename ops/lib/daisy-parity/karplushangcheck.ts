@@ -5,18 +5,18 @@
 import {
   bootisolateddaisyengine,
   startisolateddaisydsp,
-} from 'zss/feature/synth/backend/daisy/daisyengine'
-import { createdaisysynth } from 'zss/feature/synth/backend/daisy/daisysynth'
-import { defaultwasmalgoconfig } from 'zss/feature/synth/backend/wasm/wasmalgoconfigsab'
-import { defaultwasmfxsab } from 'zss/feature/synth/backend/wasm/wasmfxstate'
+} from 'zss/feature/synth/backend/daisyengine'
+import { createdaisysynth } from 'zss/feature/synth/backend/daisysynth'
+import { defaultwasmalgoconfig } from 'zss/feature/synth/backend/wasmalgoconfigsab'
+import { defaultwasmfxsab } from 'zss/feature/synth/backend/wasmfxstate'
 import {
   WASM_DEFAULT_BGPLAY_VOLUME,
   WASM_DEFAULT_PLAY_VOLUME,
   WASM_DEFAULT_TTS_VOLUME,
-} from 'zss/feature/synth/backend/wasm/wasmmainsab'
-import { defaultwasmoscconfig } from 'zss/feature/synth/backend/wasm/wasmoscconfigsab'
-import type { WASM_REPLAY_STATE } from 'zss/feature/synth/backend/wasm/wasmreplaystate'
-import { defaultwasmvoicestate } from 'zss/feature/synth/backend/wasm/wasmvoiceconfig'
+} from 'zss/feature/synth/backend/wasmmainsab'
+import { defaultwasmoscconfig } from 'zss/feature/synth/backend/wasmoscconfigsab'
+import type { WASM_REPLAY_STATE } from 'zss/feature/synth/backend/wasmreplaystate'
+import { defaultwasmvoicestate } from 'zss/feature/synth/backend/wasmvoiceconfig'
 import { invokeplay, parseplay } from 'zss/feature/synth/playnotation'
 
 const SAMPLERATE = 44100

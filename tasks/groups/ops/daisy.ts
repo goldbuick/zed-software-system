@@ -14,7 +14,7 @@ async function rundaisybundledaisyprocessor(ctx: TaskContext): Promise<number> {
     const fs = (await import('node:fs')).default
     const path = (await import('node:path')).default
     const { formatdaisyworkletsablayout } =
-      await import('zss/feature/synth/backend/daisy/daisycontrol')
+      await import('zss/feature/synth/backend/daisycontrol')
     /**
      * Bundle Emscripten glue + DaisyProcessor into a classic AudioWorklet script.
      * Injects SAB layout from daisycontrol.ts so worklet offsets stay aligned with C++.
@@ -26,7 +26,7 @@ async function rundaisybundledaisyprocessor(ctx: TaskContext): Promise<number> {
     const gluepath = path.join(outdir, 'zss_daisy.js')
     const workletpath = path.join(
       root,
-      'zss/feature/synth/backend/daisy/daisy-processor.worklet.js',
+      'zss/feature/synth/backend/daisy-processor.worklet.js',
     )
     const outpath = path.join(outdir, 'daisy-processor.js')
 
@@ -76,7 +76,7 @@ async function rundaisybundledaisyprocessor(ctx: TaskContext): Promise<number> {
 
     const buildidpath = path.join(
       root,
-      'zss/feature/synth/backend/daisy/daisybuildid.ts',
+      'zss/feature/synth/backend/daisybuildid.ts',
     )
     const buildid = String(Math.floor(Date.now() / 1000))
     fs.writeFileSync(
@@ -107,9 +107,9 @@ async function rundaisycalibrateplaydrumbalance(
       PLAY_DRUM_BALANCE_METRICS,
       PLAY_DRUM_TARGET_DRUM_MINUS_PLAY_DB,
       evalplaydrumbalancegate,
-    } = await import('zss/feature/synth/backend/daisy/playdrumbalance.ts')
+    } = await import('zss/feature/synth/backend/playdrumbalance.ts')
     const { PLAY_DRUM_BALANCE_SCENARIO_ID } =
-      await import('zss/feature/synth/backend/daisy/playdrumbalancescenario.ts')
+      await import('zss/feature/synth/backend/playdrumbalancescenario.ts')
     /**
      * Grid-search kDrumBusGain / kPlayBusGain for play-drum balance gate.
      *
@@ -122,7 +122,7 @@ async function rundaisycalibrateplaydrumbalance(
     const PROJECT = ctx.root
     const CONFIG_PATH = path.join(
       PROJECT,
-      'zss/feature/synth/backend/daisy/native/zss/zss_config.h',
+      'zss/feature/synth/backend/native/zss/zss_config.h',
     )
     const BALANCE_JSON = path.join(
       RENDERS_FIXTURES_DIR,
@@ -410,7 +410,7 @@ export async function rundaisyregensosvoicefixtures(
       RENDERS_FIXTURES_DIR,
     } = await loaddaisyparityruntime()
     const { SOS_VOICE_PATCHES } =
-      await import('zss/feature/synth/backend/daisy/sosvoicepatches.ts')
+      await import('zss/feature/synth/backend/sosvoicepatches.ts')
     const ROOT = ctx.root
     const PROJECT = ctx.root
     const OUT = path.join(
@@ -503,10 +503,7 @@ async function rundaisyrundaisyregression(ctx: TaskContext): Promise<number> {
 
     const SKIP_PLAYWRIGHT = ctx.args.includes('--skip-playwright')
 
-    const JEST_PATHS = [
-      'ops/tests/unit/feature/synth/backend/daisy',
-      'ops/tests/unit/feature/synth/backend/wasm/adsrenvcurve.test.ts',
-    ]
+    const JEST_PATHS = ['ops/tests/unit/feature/synth/backend']
 
     const SOS_VOICE_GATE = 'yarn task run ops:daisy:sos-voices:test'
 
@@ -623,11 +620,11 @@ async function rundaisyrunfxbusmetrics(ctx: TaskContext): Promise<number> {
       RENDERS_FIXTURES_DIR,
     } = await loaddaisyparityruntime()
     const { computefxbusmetrics, formatfxbusmetricsline, isfxbussoloscenario } =
-      await import('zss/feature/synth/backend/daisy/fxbusmetrics')
+      await import('zss/feature/synth/backend/fxbusmetrics')
     const { FX_MATRIX_COMPARE_BASELINE } =
-      await import('zss/feature/synth/backend/daisy/fxlevelscenarios')
+      await import('zss/feature/synth/backend/fxlevelscenarios')
     const { filterlevelstabilityscenarios } =
-      await import('zss/feature/synth/backend/daisy/levelstabilityscenarios')
+      await import('zss/feature/synth/backend/levelstabilityscenarios')
     /**
      * FX bus wet-lift report via Playwright offline render (needs OfflineAudioContext).
      *
@@ -721,13 +718,13 @@ async function rundaisyrunlevelstability(ctx: TaskContext): Promise<number> {
       RENDERS_FIXTURES_DIR,
     } = await loaddaisyparityruntime()
     const { computefxbusmetrics, formatfxbusmetricsline, isfxbussoloscenario } =
-      await import('zss/feature/synth/backend/daisy/fxbusmetrics')
+      await import('zss/feature/synth/backend/fxbusmetrics')
     const {
       FX_MATRIX_COMPARE_BASELINE,
       FX_MATRIX_MIN_SOLO_DISTORT_PEAK_LIFT_DB,
       FX_MATRIX_MIN_SOLO_PEAK_VS_DRY_DB,
       FX_MATRIX_PEAK_DELTA_MAX_DB,
-    } = await import('zss/feature/synth/backend/daisy/fxlevelscenarios')
+    } = await import('zss/feature/synth/backend/fxlevelscenarios')
     const {
       LEVEL_STABILITY_COMPARE_PAIRS,
       LEVEL_STABILITY_MIN_FX_PEAKRANGE_INCREASE_DB,
@@ -736,16 +733,16 @@ async function rundaisyrunlevelstability(ctx: TaskContext): Promise<number> {
       LEVEL_STABILITY_SCENARIOS,
       filterlevelstabilityscenarios,
     } =
-      await import('zss/feature/synth/backend/daisy/levelstabilityscenarios.ts')
+      await import('zss/feature/synth/backend/levelstabilityscenarios.ts')
     const { formatmixbalanceline } =
-      await import('zss/feature/synth/backend/wasm/compressormetrics.ts')
+      await import('zss/feature/synth/backend/compressormetrics.ts')
     const {
       LEVEL_STABILITY_METRICS,
       comparelevelstability,
       diagnoselevelstability,
       formatlevelstabilityline,
       formatwindowcompareplot,
-    } = await import('zss/feature/synth/backend/wasm/levelstabilitymetrics.ts')
+    } = await import('zss/feature/synth/backend/levelstabilitymetrics.ts')
     /**
      * Offline Daisy level-stability harness (Playwright + Vite, mirrors parity regen).
      *
@@ -1108,9 +1105,9 @@ async function rundaisyrunnotepopgates(ctx: TaskContext): Promise<number> {
       NOTEPOP_RENDER_METRICS,
       evalnotepopgates,
       formatnotepopgatereport,
-    } = await import('zss/feature/synth/backend/daisy/notepopgates.ts')
+    } = await import('zss/feature/synth/backend/notepopgates.ts')
     const { NOTEPOP_SCENARIO_ID, notepopmeta } =
-      await import('zss/feature/synth/backend/daisy/notepopscenario.ts')
+      await import('zss/feature/synth/backend/notepopscenario.ts')
     /**
      * Objective pass/fail gates for notepop comp-on vs comp-off renders.
      *
@@ -1170,7 +1167,7 @@ async function rundaisyrunnotepoprender(ctx: TaskContext): Promise<number> {
       RENDERS_FIXTURES_DIR,
     } = await loaddaisyparityruntime()
     const { notepopmeta, notepopscenario } =
-      await import('zss/feature/synth/backend/daisy/notepopscenario.ts')
+      await import('zss/feature/synth/backend/notepopscenario.ts')
     /**
      * Offline render of the note-pop repro → WAV + metrics report.
      *
@@ -1218,9 +1215,9 @@ async function rundaisyrunnotepoprender(ctx: TaskContext): Promise<number> {
     ): Promise<SONG_RENDER_PAYLOAD> {
       return page.evaluate(async (bypass) => {
         const { renderdaisysongpayload } =
-          await import('/zss/feature/synth/backend/daisy/daisysongrender.ts')
+          await import('/zss/feature/synth/backend/daisysongrender.ts')
         const { notepopscenario } =
-          await import('/zss/feature/synth/backend/daisy/notepopscenario.ts')
+          await import('/zss/feature/synth/backend/notepopscenario.ts')
         const scenario = {
           ...notepopscenario(),
           maincompbypass: bypass,
@@ -1323,9 +1320,9 @@ async function rundaisyrunpitchstabilitygates(
       PITCH_STABILITY_METRICS,
       evalpitchstabilitygate,
       formatpitchstabilityreport,
-    } = await import('zss/feature/synth/backend/daisy/pitchstability.ts')
+    } = await import('zss/feature/synth/backend/pitchstability.ts')
     const { PITCH_STABILITY_SCENARIO_ID } =
-      await import('zss/feature/synth/backend/daisy/pitchstabilityscenario.ts')
+      await import('zss/feature/synth/backend/pitchstabilityscenario.ts')
     /**
      * Pass/fail gate for pitch-stability offline render.
      *
@@ -1388,14 +1385,14 @@ async function rundaisyrunpitchstability(ctx: TaskContext): Promise<number> {
       analyzepitchstability,
       evalpitchstabilitygate,
       formatpitchstabilityreport,
-    } = await import('zss/feature/synth/backend/daisy/pitchstability.ts')
+    } = await import('zss/feature/synth/backend/pitchstability.ts')
     const {
       PITCH_STABILITY_EXPECTED_PITCH,
       PITCH_STABILITY_SCENARIO_ID,
       pitchstabilityattacktimes,
       pitchstabilityscenario,
     } =
-      await import('zss/feature/synth/backend/daisy/pitchstabilityscenario.ts')
+      await import('zss/feature/synth/backend/pitchstabilityscenario.ts')
     /**
      * Offline render for pitch-stability scenario → WAV + pitch metrics JSON.
      *
@@ -1428,16 +1425,16 @@ async function rundaisyrunpitchstability(ctx: TaskContext): Promise<number> {
     ): Promise<{ samples: Float32Array; samplerate: number; report: string }> {
       return page.evaluate(async () => {
         const { renderdaisysongpayload } =
-          await import('/zss/feature/synth/backend/daisy/daisysongrender.ts')
+          await import('/zss/feature/synth/backend/daisysongrender.ts')
         const { pitchstabilityscenario } =
-          await import('/zss/feature/synth/backend/daisy/pitchstabilityscenario.ts')
+          await import('/zss/feature/synth/backend/pitchstabilityscenario.ts')
         const {
           analyzepitchstability,
           evalpitchstabilitygate,
           formatpitchstabilityreport,
-        } = await import('/zss/feature/synth/backend/daisy/pitchstability.ts')
+        } = await import('/zss/feature/synth/backend/pitchstability.ts')
         const { pitchstabilityattacktimes, PITCH_STABILITY_EXPECTED_PITCH } =
-          await import('/zss/feature/synth/backend/daisy/pitchstabilityscenario.ts')
+          await import('/zss/feature/synth/backend/pitchstabilityscenario.ts')
 
         console.warn('[pitch-stability] booting daisy wasm…')
         const scenario = pitchstabilityscenario()
@@ -1606,9 +1603,9 @@ async function rundaisyrunplaydrumbalancegates(
       PLAY_DRUM_BALANCE_METRICS,
       evalplaydrumbalancegate,
       formatplaydrumbalancereport,
-    } = await import('zss/feature/synth/backend/daisy/playdrumbalance.ts')
+    } = await import('zss/feature/synth/backend/playdrumbalance.ts')
     const { PLAY_DRUM_BALANCE_SCENARIO_ID } =
-      await import('zss/feature/synth/backend/daisy/playdrumbalancescenario.ts')
+      await import('zss/feature/synth/backend/playdrumbalancescenario.ts')
     /**
      * Pass/fail gate for play vs drum balance render.
      *
@@ -1672,13 +1669,13 @@ async function rundaisyrunplaydrumbalancerender(
       analyzeplaydrumbalance,
       evalplaydrumbalancegate,
       formatplaydrumbalancereport,
-    } = await import('zss/feature/synth/backend/daisy/playdrumbalance.ts')
+    } = await import('zss/feature/synth/backend/playdrumbalance.ts')
     const {
       PLAY_DRUM_BALANCE_SCENARIO_ID,
       playdrumbalancedrumscenario,
       playdrumbalanceplayscenario,
     } =
-      await import('zss/feature/synth/backend/daisy/playdrumbalancescenario.ts')
+      await import('zss/feature/synth/backend/playdrumbalancescenario.ts')
     /**
      * Offline play vs drum balance stems → WAV + JSON.
      *
@@ -1731,9 +1728,9 @@ async function rundaisyrunplaydrumbalancerender(
     ): Promise<{ samples: Float32Array; samplerate: number; meta: object }> {
       return page.evaluate(async (which) => {
         const { renderdaisysongpayload } =
-          await import('/zss/feature/synth/backend/daisy/daisysongrender.ts')
+          await import('/zss/feature/synth/backend/daisysongrender.ts')
         const { playdrumbalanceplayscenario, playdrumbalancedrumscenario } =
-          await import('/zss/feature/synth/backend/daisy/playdrumbalancescenario.ts')
+          await import('/zss/feature/synth/backend/playdrumbalancescenario.ts')
         const scenario =
           which === 'play'
             ? playdrumbalanceplayscenario()
@@ -1867,7 +1864,7 @@ async function rundaisyrunsidechainrender(ctx: TaskContext): Promise<number> {
       RENDERS_FIXTURES_DIR,
     } = await loaddaisyparityruntime()
     const { SIDECHAIN_SCENARIO_ID, sidechainabscenario } =
-      await import('zss/feature/synth/backend/daisy/sidechainscenario.ts')
+      await import('zss/feature/synth/backend/sidechainscenario.ts')
     /**
      * Offline A/B render for play-bus sidechain duck (duck-bg-stab scenario).
      *
@@ -1915,9 +1912,9 @@ async function rundaisyrunsidechainrender(ctx: TaskContext): Promise<number> {
     ): Promise<SONG_RENDER_PAYLOAD> {
       return page.evaluate(async (bypass) => {
         const { renderdaisysongpayload } =
-          await import('/zss/feature/synth/backend/daisy/daisysongrender.ts')
+          await import('/zss/feature/synth/backend/daisysongrender.ts')
         const { sidechainabscenario } =
-          await import('/zss/feature/synth/backend/daisy/sidechainscenario.ts')
+          await import('/zss/feature/synth/backend/sidechainscenario.ts')
         const scenario = {
           ...sidechainabscenario(),
           sidechainbypass: bypass,
@@ -2062,7 +2059,7 @@ async function rundaisyrunsongofflinerender(ctx: TaskContext): Promise<number> {
 
     function resolvesongpasses(): SONG_PASS[] {
       if (songid === 'dynamics-vet') {
-        const mod = '/zss/feature/synth/backend/daisy/dynamicsvettingsong.ts'
+        const mod = '/zss/feature/synth/backend/dynamicsvettingsong.ts'
         if (ab) {
           return [
             { modulepath: mod, scenarioexport: 'dynamicsvetfullscenario' },
@@ -2080,7 +2077,7 @@ async function rundaisyrunsongofflinerender(ctx: TaskContext): Promise<number> {
       }
       return [
         {
-          modulepath: '/zss/feature/synth/backend/daisy/levelissuesong.ts',
+          modulepath: '/zss/feature/synth/backend/levelissuesong.ts',
           scenarioexport: 'levelissuescenario',
           metaexport: 'levelissuesongmeta',
         },
@@ -2120,7 +2117,7 @@ async function rundaisyrunsongofflinerender(ctx: TaskContext): Promise<number> {
             () =>
               page.evaluate(async (spec) => {
                 const { renderdaisysongpayload } =
-                  await import('/zss/feature/synth/backend/daisy/daisysongrender.ts')
+                  await import('/zss/feature/synth/backend/daisysongrender.ts')
                 const mod = await import(spec.modulepath)
                 const scenario = mod[spec.scenarioexport]()
                 const songmeta = spec.metaexport
@@ -2194,7 +2191,7 @@ async function rundaisyrunsosvoicegates(ctx: TaskContext): Promise<number> {
     const { evalsosvoicegate } =
       await import('ops/lib/daisy-parity/sosvoicegate')
     const { SOS_VOICE_PATCHES } =
-      await import('zss/feature/synth/backend/daisy/sosvoicepatches.ts')
+      await import('zss/feature/synth/backend/sosvoicepatches.ts')
     const ROOT = ctx.root
     const PROJECT = ctx.root
     const FIXTURE_PATH = path.join(
@@ -2307,7 +2304,7 @@ async function rundaisyrunvoiceisolationrender(
       levelissuescenario,
       levelissuevoicerolesummary,
       levelissuevoicescenario,
-    } = await import('zss/feature/synth/backend/daisy/levelissuesong.ts')
+    } = await import('zss/feature/synth/backend/levelissuesong.ts')
     /**
      * Per-voice offline renders for level-issue song → compare peak behavior by lane.
      *
@@ -2413,11 +2410,11 @@ async function rundaisyrunvoiceisolationrender(
           const payload = await page.evaluate(
             async ({ scenarioid, windowms }) => {
               const { renderdaisylevelscenario } =
-                await import('/zss/feature/synth/backend/daisy/daisylevelrender.ts')
+                await import('/zss/feature/synth/backend/daisylevelrender.ts')
               const { levelissuescenario, levelissuevoicescenario } =
-                await import('/zss/feature/synth/backend/daisy/levelissuesong.ts')
+                await import('/zss/feature/synth/backend/levelissuesong.ts')
               const { analyzelevelstability } =
-                await import('/zss/feature/synth/backend/wasm/levelstabilitymetrics.ts')
+                await import('/zss/feature/synth/backend/levelstabilitymetrics.ts')
 
               let scenario
               if (scenarioid === 'level-issue-song') {
@@ -2522,7 +2519,7 @@ async function rundaisyrunvoiceisolationrender(
 export const OPS_DAISY_TASKS: TaskDef[] = [
   def('ops:daisy:build', {
     description: 'Build Daisy WASM native synth',
-    run: shell('sh zss/feature/synth/backend/daisy/native/build-daisy.sh'),
+    run: shell('sh zss/feature/synth/backend/native/build-daisy.sh'),
   }),
   def('ops:daisy:bundle:processor', {
     description: 'Bundle daisy audio worklet processor',
@@ -2554,7 +2551,7 @@ export const OPS_DAISY_TASKS: TaskDef[] = [
   def('ops:daisy:adsr-parity:jest', {
     description: 'Jest adsrenvcurve tests (internal)',
     run: jestexec(
-      'ops/tests/unit/feature/synth/backend/wasm/adsrenvcurve.test.ts',
+      'ops/tests/unit/feature/synth/backend/adsrenvcurve.test.ts',
     ),
   }),
   def('ops:daisy:fx-bus-metrics:test', {

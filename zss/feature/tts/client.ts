@@ -14,7 +14,7 @@ import { storagereadconfigstring } from 'zss/feature/storage'
 import {
   getliveaudiocontext,
   unlockaudiocontext,
-} from 'zss/feature/synth/backend/wasm/audiocontextunlock'
+} from 'zss/feature/synth/backend/audiocontextunlock'
 import { type TTS_ENGINE, normalizettsengine } from 'zss/feature/tts/engine'
 import { createsid } from 'zss/mapping/guid'
 import { waitfor } from 'zss/mapping/tick'

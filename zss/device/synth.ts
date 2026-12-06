@@ -1,11 +1,11 @@
 import { createdevice } from 'zss/device'
 import { doasync } from 'zss/device/doasync'
 import { mediaqueueresumeaudio } from 'zss/feature/mediaqueue/boardtvaudio'
-import { createsynthbackend } from 'zss/feature/synth/backend/synthbackendfactory'
+import { createsynthbackend } from 'zss/feature/synth/backend/bootdaisysynth'
 import {
   getliveaudiocontext,
   unlockaudiocontext,
-} from 'zss/feature/synth/backend/wasm/audiocontextunlock'
+} from 'zss/feature/synth/backend/audiocontextunlock'
 import { applyboardstate } from 'zss/feature/synth/frontend/applyboardstate'
 import {
   type FXNAME,

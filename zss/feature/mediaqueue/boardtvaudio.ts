@@ -7,7 +7,7 @@ import {
   storagereadconfigstring,
   storagewriteconfigstring,
 } from 'zss/feature/storage'
-import { WASM_DEFAULT_MAIN_VOLUME } from 'zss/feature/synth/backend/wasm/wasmmainsab'
+import { WASM_DEFAULT_MAIN_VOLUME } from 'zss/feature/synth/backend/wasmmainsab'
 import {
   readmainvolumeconfig,
   resetvolumekeysoncerev,

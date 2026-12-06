@@ -5,7 +5,7 @@ import { enableaudio } from 'zss/device/synth'
 import {
   clearwasmcoepserviceworkers,
   ensurewasmcoep,
-} from 'zss/feature/synth/backend/wasm/coopcoep'
+} from 'zss/feature/synth/backend/coopcoep'
 import { useDeviceData } from 'zss/gadget/device'
 import { Engine } from 'zss/gadget/engine'
 

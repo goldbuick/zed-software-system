@@ -3,7 +3,7 @@ import path from 'node:path'
 
 export const DAISY_NATIVE_DIR = path.join(
   process.cwd(),
-  'zss/feature/synth/backend/daisy/native',
+  'zss/feature/synth/backend/native',
 )
 
 export const DAISY_WATCH_POLL_MS = 2000

@@ -13,7 +13,7 @@ jest.mock('zss/feature/storage', () => ({
   storagereadconfigstring: jest.fn(),
 }))
 
-jest.mock('zss/feature/synth/backend/wasm/audiocontextunlock', () => ({
+jest.mock('zss/feature/synth/backend/audiocontextunlock', () => ({
   getliveaudiocontext: jest.fn(() => ({
     decodeAudioData: jest.fn(async () => ({ duration: 1 })),
   })),

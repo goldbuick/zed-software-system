@@ -17,14 +17,14 @@ import type {
   MQ_PROBE_BATCH_ENTRY,
   MQ_PROBE_META,
   MQ_PROBE_PROGRESS,
-} from '../../shared/ipc'
-import { MQ_MAX_DURATION_SEC, MQ_PREP_CONCURRENCY } from '../../shared/queue'
+} from 'zss/feature/synth/backend/ipc'
+import { MQ_MAX_DURATION_SEC, MQ_PREP_CONCURRENCY } from 'zss/feature/synth/backend/queue'
 import {
   mqismusicyoutubeurl,
   mqparseplaylistflatstdout,
   mqparseprobebatchstdout,
   mqurlwantscookies,
-} from '../../shared/urlnormalize'
+} from 'zss/feature/synth/backend/urlnormalize'
 
 import { ffmpegdir, resolvedeno, resolveffmpeg, resolveytdlp } from './bins'
 

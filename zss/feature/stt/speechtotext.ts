@@ -3,7 +3,7 @@ import { STT_IDLE_DISPOSE_MS } from 'zss/feature/stt/sttpreset'
 import {
   getliveaudiocontext,
   unlockaudiocontext,
-} from 'zss/feature/synth/backend/wasm/audiocontextunlock'
+} from 'zss/feature/synth/backend/audiocontextunlock'
 import type { MAYBE } from 'zss/mapping/types'
 
 const AUDIO_BUFFER_SIZE = 4096

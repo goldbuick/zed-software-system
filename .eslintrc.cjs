@@ -252,7 +252,7 @@ module.exports = {
       },
     },
     {
-      files: ['zss/feature/synth/backend/wasm/**/*.ts'],
+      files: ['zss/feature/synth/backend/**/*.ts'],
       globals: {
         sampleRate: 'readonly',
       },

@@ -6,7 +6,7 @@ import type {
   MQ_EVENT_NAME,
   MQ_INVOKE_COMMAND,
   MQ_INVOKE_MAP,
-} from '../shared/ipc'
+} from 'zss/feature/synth/backend/ipc'
 
 function listen(
   event: MQ_EVENT_NAME,

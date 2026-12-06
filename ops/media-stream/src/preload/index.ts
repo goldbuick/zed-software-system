@@ -6,7 +6,7 @@ import type {
   MS_EVENT_NAME,
   MS_INVOKE_COMMAND,
   MS_INVOKE_MAP,
-} from '../shared/ipc'
+} from 'zss/feature/synth/backend/ipc'
 
 function listen(
   event: MS_EVENT_NAME,
