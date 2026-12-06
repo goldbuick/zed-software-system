@@ -61,7 +61,8 @@ export function SpriteMeshes({
     const imageRows = Math.round(imageHeight / padheight)
     material.uniforms.palette.value = palette
     material.uniforms.map.value = charset
-    material.uniforms.dpr.value = scale
+    // Point size is in device pixels; scale (e.g. iso 1.25) stacks on canvas dpr.
+    material.uniforms.dpr.value = viewport.dpr * scale
     material.uniforms.screenwidth.value = viewport.width
     material.uniforms.screenheight.value = viewport.height
     material.uniforms.rows.value = imageRows - 1
@@ -83,6 +84,7 @@ export function SpriteMeshes({
     imageHeight,
     viewport.width,
     viewport.height,
+    viewport.dpr,
     scale,
   ])
 

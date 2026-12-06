@@ -113,6 +113,8 @@ export function readtouchscreenlayout(args: {
   hassidebar?: boolean
   /** Editor open forces full-width dock + side-by-side sticks. */
   editoropen?: boolean
+  /** Which column holds the stats sidebar when split (default right). */
+  sidebarside?: 'left' | 'right'
 }): TOUCH_SCREEN_LAYOUT {
   const {
     totalcols,
@@ -121,6 +123,7 @@ export function readtouchscreenlayout(args: {
     showtouchcontrols,
     hassidebar = false,
     editoropen = false,
+    sidebarside = 'right',
   } = args
   if (!showtouchcontrols) {
     return {
@@ -155,14 +158,16 @@ export function readtouchscreenlayout(args: {
     hassidebar &&
     totalcols >= TOUCH_SIDEBAR_COLS + MIN_TOUCH_DOCK_COLS
   const sidebarcols = cansplit ? TOUCH_SIDEBAR_COLS : 0
-  // Touch/buttons left, sidebar right
   const dockcols = totalcols - sidebarcols
+  // sidebarside right: touch dock left, sidebar right (default).
+  // sidebarside left: sidebar left, touch dock right.
+  const sidebarleft = sidebarcols > 0 && sidebarside === 'left'
   return {
     rows,
-    dockx: 0,
+    dockx: sidebarleft ? sidebarcols : 0,
     dockcols,
     sidebarcols,
-    sidebarx: sidebarcols > 0 ? dockcols : 0,
+    sidebarx: sidebarcols > 0 ? (sidebarleft ? 0 : dockcols) : 0,
     dockrows,
     dockrow: rows,
     showdockui: true,

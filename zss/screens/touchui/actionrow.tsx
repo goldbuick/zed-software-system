@@ -1,6 +1,7 @@
 import { registerterminalopen, registerterminalquickopen } from 'zss/device/api'
 import { registerreadplayer } from 'zss/device/registerplayer'
 import { SOFTWARE } from 'zss/device/session'
+import { toggletouchsidebarside } from 'zss/feature/touchsidebarside'
 import { INPUT } from 'zss/gadget/data/types'
 import { useTape } from 'zss/gadget/data/zustandstores'
 import { inputdown, inputup, triggerhotkey } from 'zss/gadget/userinput'
@@ -132,6 +133,10 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
     ]
     row2 = [
       {
+        letters: 'side',
+        onToggle: () => toggletouchsidebarside(),
+      },
+      {
         letters: 'save',
         onToggle: () => triggerhotkey('s', { ctrl: true }),
       },
@@ -175,6 +180,10 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
       },
     ]
     row2 = [
+      {
+        letters: 'side',
+        onToggle: () => toggletouchsidebarside(),
+      },
       {
         letters: 'save',
         onToggle: () => triggerhotkey('s', { ctrl: true }),

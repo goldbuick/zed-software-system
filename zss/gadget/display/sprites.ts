@@ -330,10 +330,10 @@ const billboardsMaterial = new ShaderMaterial({
       // transform to screenspace 
       gl_Position = projectionMatrix * mvPosition;
 
-      // this handles things being scaled
+      // this handles things being scaled; dpr converts to device pixels
       float fov = 2.0 * atan(1.0 / projectionMatrix[1][1]) * 180.0 / PI;
       float heightOfNearPlane = screenheight / (2.0 * tan(0.5 * fov * PI / 180.0));
-      gl_PointSize = (heightOfNearPlane * pointSize.y) / gl_Position.w;
+      gl_PointSize = (heightOfNearPlane * pointSize.y * dpr) / gl_Position.w;
     }
   `,
   // fragment shader

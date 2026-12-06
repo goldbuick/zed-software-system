@@ -69,10 +69,11 @@ type UserScreenProps = PropsWithChildren<any>
 export function UserScreen({ children }: UserScreenProps) {
   const { viewport } = useThree()
   const { width: viewwidth, height: viewheight } = viewport.getCurrentViewport()
-  const { saferows, showtouchcontrols } = useDeviceData(
+  const { saferows, showtouchcontrols, touchsidebarside } = useDeviceData(
     useShallow((state) => ({
       saferows: state.saferows,
       showtouchcontrols: state.showtouchcontrols,
+      touchsidebarside: state.touchsidebarside,
     })),
   )
   const editoropen = useTape((state) => state.editor.open)
@@ -108,6 +109,7 @@ export function UserScreen({ children }: UserScreenProps) {
     showtouchcontrols,
     hassidebar,
     editoropen,
+    sidebarside: touchsidebarside,
   })
   const docky = dockrow * ch
   const dockleftpx = dockx * cw

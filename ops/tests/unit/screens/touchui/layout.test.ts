@@ -74,6 +74,22 @@ describe('readtouchscreenlayout', () => {
     expect(layout.sticklayout).toBe('sidebyside')
   })
 
+  it('splits sidebar left and touch right when sidebarside is left', () => {
+    const layout = readtouchscreenlayout({
+      ...BASE,
+      totalcols: 48,
+      totalrows: 70,
+      saferows: 70,
+      hassidebar: true,
+      sidebarside: 'left',
+    })
+    expect(layout.sidebarcols).toBe(TOUCH_SIDEBAR_COLS)
+    expect(layout.dockcols).toBe(48 - TOUCH_SIDEBAR_COLS)
+    expect(layout.dockx).toBe(TOUCH_SIDEBAR_COLS)
+    expect(layout.sidebarx).toBe(0)
+    expect(layout.sticklayout).toBe('sidebyside')
+  })
+
   it('keeps full-width dock when too narrow to split', () => {
     const totalcols = TOUCH_SIDEBAR_COLS + MIN_TOUCH_DOCK_COLS - 1
     const layout = readtouchscreenlayout({
