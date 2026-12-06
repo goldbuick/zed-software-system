@@ -1,5 +1,5 @@
 import { useTape } from 'zss/gadget/data/zustandstores'
-import { resettiles } from 'zss/gadget/tiles'
+import { resettiles, writetile } from 'zss/gadget/tiles'
 import { useWriteText } from 'zss/gadget/writetext'
 import {
   WRITE_TEXT_CONTEXT,
@@ -23,6 +23,8 @@ type ElementsProps = {
 
 const FG = COLOR.WHITE
 const BG = COLOR.DKPURPLE
+/** Light shade behind the SHOOT stick pad. */
+const SHOOT_PAD_CHAR = 176
 
 function writeverticallabel(
   context: WRITE_TEXT_CONTEXT,
@@ -35,6 +37,18 @@ function writeverticallabel(
     context.x = region.labelx
     context.y = starty + i
     tokenizeandwritetextformat(`$white${text[i]}`, context, false)
+  }
+}
+
+function fillshootpad(context: WRITE_TEXT_CONTEXT, region: STICK_REGION) {
+  for (let y = 0; y < region.padrows; ++y) {
+    for (let x = 0; x < region.padcols; ++x) {
+      writetile(context, context.width, context.height, region.padx + x, region.pady + y, {
+        char: SHOOT_PAD_CHAR,
+        color: FG,
+        bg: BG,
+      })
+    }
   }
 }
 
@@ -57,6 +71,7 @@ export function Elements({
     sticklayout,
   })
   if (regions) {
+    fillshootpad(context, regions.shoot)
     writeverticallabel(context, regions.shoot, 'SHOOT')
     writeverticallabel(context, regions.move, 'MOVE')
   }
