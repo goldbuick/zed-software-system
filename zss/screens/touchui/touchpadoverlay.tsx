@@ -21,8 +21,6 @@ type PadLayout = {
   shootzone: TOUCHPAD_ZONE
   movesize: number
   shootsize: number
-  moveposition: { left: string; top: string }
-  shootposition: { left: string; top: string }
 }
 
 /**
@@ -50,8 +48,6 @@ function buildpadlayout(pads: TOUCHPADS): PadLayout {
     shootzone: pads.shoot,
     movesize: basesizefor(pads.move),
     shootsize: basesizefor(pads.shoot),
-    moveposition: { left: '50%', top: '50%' },
-    shootposition: { left: '50%', top: '50%' },
   }
 }
 
@@ -64,29 +60,30 @@ function layoutkey(layout: PadLayout | null) {
     zonekey(layout.shootzone),
     layout.movesize,
     layout.shootsize,
-    layout.moveposition.left,
-    layout.moveposition.top,
-    layout.shootposition.left,
-    layout.shootposition.top,
   ].join('|')
 }
 
-function createmanager(
-  zoneel: HTMLDivElement,
-  size: number,
-  position: { left: string; top: string },
-): Manager {
+function createmanager(zoneel: HTMLDivElement, size: number): Manager {
   return nipplejs.create({
     zone: zoneel,
-    mode: 'static',
-    position,
+    // First-touch center inside the zone (not a fixed mid-zone rest stick).
+    mode: 'dynamic',
     size,
     shape: 'square',
-    restOpacity: 0.85,
+    // Faster destroy after release so quick swipes do not stack visible sticks.
+    fadeTime: 100,
     // Fallback if CSS misses; cafe/index.css owns .joystick .back/.front.
     color: { front: '#ccc', back: '#2a002a' },
     dynamicPage: true,
   })
+}
+
+function touchidentifiers(event: TouchEvent): Set<number> {
+  const ids = new Set<number>()
+  for (let i = 0; i < event.touches.length; ++i) {
+    ids.add(event.touches[i].identifier)
+  }
+  return ids
 }
 
 /**
@@ -115,6 +112,10 @@ export function TouchPadOverlay() {
   const rightsnap = useRef<number | null>(null)
   const leftactive = useRef(false)
   const rightactive = useRef(false)
+  /** Touch/pointer id bound to MOVE; set on nipple `attached` (after start). */
+  const lefttouchid = useRef<number | null>(null)
+  /** Touch/pointer id bound to SHOOT. */
+  const righttouchid = useRef<number | null>(null)
 
   const padlayout = layoutkey(layout)
 
@@ -126,6 +127,8 @@ export function TouchPadOverlay() {
       rightsnap.current = null
       leftactive.current = false
       rightactive.current = false
+      lefttouchid.current = null
+      righttouchid.current = null
       handlestickmergesreset()
       handlestickdirsmerged(null, null, false)
       return
@@ -147,16 +150,8 @@ export function TouchPadOverlay() {
     window.addEventListener('gesturechange', blocknative, touchopts)
     window.addEventListener('gestureend', blocknative, touchopts)
 
-    const movemanager = createmanager(
-      moveel,
-      layout.movesize,
-      layout.moveposition,
-    )
-    const shootmanager = createmanager(
-      shootel,
-      layout.shootsize,
-      layout.shootposition,
-    )
+    const movemanager = createmanager(moveel, layout.movesize)
+    const shootmanager = createmanager(shootel, layout.shootsize)
 
     function applymerged() {
       handlestickdirsmerged(
@@ -166,7 +161,35 @@ export function TouchPadOverlay() {
       )
     }
 
+    function releaseleft() {
+      if (!leftactive.current && leftsnap.current === null) {
+        lefttouchid.current = null
+        return
+      }
+      leftsnap.current = null
+      leftactive.current = false
+      lefttouchid.current = null
+      applymerged()
+    }
+
+    function releaseright() {
+      if (!rightactive.current && rightsnap.current === null) {
+        righttouchid.current = null
+        return
+      }
+      rightsnap.current = null
+      rightactive.current = false
+      righttouchid.current = null
+      applymerged()
+    }
+
     movemanager.on('start', () => {
+      leftactive.current = true
+      applymerged()
+    })
+    // Identifier is assigned after start(); attached is the reliable bind.
+    movemanager.on('attached', (evt) => {
+      lefttouchid.current = evt.data.identifier
       leftactive.current = true
       applymerged()
     })
@@ -178,12 +201,18 @@ export function TouchPadOverlay() {
       applymerged()
     })
     movemanager.on('end', () => {
-      leftsnap.current = null
-      leftactive.current = false
-      applymerged()
+      releaseleft()
+    })
+    movemanager.on('removed', () => {
+      releaseleft()
     })
 
     shootmanager.on('start', () => {
+      rightactive.current = true
+      applymerged()
+    })
+    shootmanager.on('attached', (evt) => {
+      righttouchid.current = evt.data.identifier
       rightactive.current = true
       applymerged()
     })
@@ -195,10 +224,49 @@ export function TouchPadOverlay() {
       applymerged()
     })
     shootmanager.on('end', () => {
-      rightsnap.current = null
-      rightactive.current = false
-      applymerged()
+      releaseright()
     })
+    shootmanager.on('removed', () => {
+      releaseright()
+    })
+
+    // Missed nipple `end` (quick swipes / lost touch): clear when that id is gone.
+    // Only match known ids — null id means attached has not fired yet; do not
+    // clear on the other finger's lift.
+    function synctouchrelease(event: TouchEvent) {
+      const live = touchidentifiers(event)
+      if (live.size === 0) {
+        releaseleft()
+        releaseright()
+        return
+      }
+      const leftid = lefttouchid.current
+      if (leftid !== null && !live.has(leftid)) {
+        releaseleft()
+      }
+      const rightid = righttouchid.current
+      if (rightid !== null && !live.has(rightid)) {
+        releaseright()
+      }
+    }
+
+    function syncpointerrelease(event: PointerEvent) {
+      if (event.pointerType === 'mouse' && event.buttons !== 0) {
+        return
+      }
+      const id = event.pointerId
+      if (lefttouchid.current === id) {
+        releaseleft()
+      }
+      if (righttouchid.current === id) {
+        releaseright()
+      }
+    }
+
+    window.addEventListener('touchend', synctouchrelease)
+    window.addEventListener('touchcancel', synctouchrelease)
+    window.addEventListener('pointerup', syncpointerrelease)
+    window.addEventListener('pointercancel', syncpointerrelease)
 
     return () => {
       moveel.removeEventListener('touchstart', blocknative)
@@ -208,12 +276,18 @@ export function TouchPadOverlay() {
       window.removeEventListener('gesturestart', blocknative)
       window.removeEventListener('gesturechange', blocknative)
       window.removeEventListener('gestureend', blocknative)
+      window.removeEventListener('touchend', synctouchrelease)
+      window.removeEventListener('touchcancel', synctouchrelease)
+      window.removeEventListener('pointerup', syncpointerrelease)
+      window.removeEventListener('pointercancel', syncpointerrelease)
       movemanager.destroy()
       shootmanager.destroy()
       leftsnap.current = null
       rightsnap.current = null
       leftactive.current = false
       rightactive.current = false
+      lefttouchid.current = null
+      righttouchid.current = null
       handlestickmergesreset()
       handlestickdirsmerged(null, null, false)
     }

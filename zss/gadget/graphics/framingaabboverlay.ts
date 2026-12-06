@@ -66,6 +66,42 @@ export function syncndcrectlinegeometry(
   geo.computeBoundingSphere()
 }
 
+/**
+ * Plus-shaped marker at raw NDC (`Vector3.project` output, no aspect flip),
+ * mapped into `parent` local space. 4 points as 2 line segments.
+ */
+export function syncndccrossgeometry(
+  camera: Camera,
+  parent: Object3D,
+  geo: BufferGeometry,
+  nx: number,
+  ny: number,
+  size: number,
+) {
+  const points: [number, number][] = [
+    [nx - size, ny],
+    [nx + size, ny],
+    [nx, ny - size],
+    [nx, ny + size],
+  ]
+  let attr = geo.getAttribute('position') as BufferAttribute | undefined
+  if (!attr || attr.count < 4) {
+    attr = new BufferAttribute(new Float32Array(12), 3)
+    geo.setAttribute('position', attr)
+  }
+  const arr = attr.array as Float32Array
+  for (let i = 0; i < 4; i++) {
+    _world.set(points[i][0], points[i][1], 0.5).unproject(camera)
+    parent.worldToLocal(_world)
+    const o = i * 3
+    arr[o] = _world.x
+    arr[o + 1] = _world.y
+    arr[o + 2] = _world.z
+  }
+  attr.needsUpdate = true
+  geo.computeBoundingSphere()
+}
+
 export function syncframingaabblines(
   camera: Camera,
   parent: Object3D,

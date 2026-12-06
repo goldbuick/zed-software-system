@@ -320,6 +320,64 @@ function besteffortfocusy(
   return bestfy
 }
 
+/**
+ * Focus Y when projected board height fits the view.
+ *
+ * Dual-edge (iso): pick fy so AABB midpoint matches the cover mid — under tilt,
+ * `boardcentery` alone parks the board high in NDC.
+ * One-sided (mode7): clamp control focus into the fy range that covers the
+ * required edge(s). That pins visual-near just enough to kill mid-float, without
+ * besteffort yanking look-at to the board rim (which clips the near edge).
+ */
+function letterboxfocusy(
+  ndcat: (fx: number, fy: number) => NdcAxisAlignedRect,
+  fx: number,
+  boardheight: number,
+  boardcentery: number,
+  controlfocusy: number,
+  covertop: boolean,
+  coverbottom: boolean,
+  toplimit: number,
+  bottomlimit: number,
+): number {
+  if (covertop && coverbottom) {
+    const targetmid = (toplimit + bottomlimit) * 0.5
+    let bestfy = boardcentery
+    let bestscore = Infinity
+    for (let i = 0; i <= RANGE_PROBE_SAMPLES; i++) {
+      const fy = (boardheight * i) / RANGE_PROBE_SAMPLES
+      const b = ndcat(fx, fy)
+      const mid = (b.miny + b.maxy) * 0.5
+      const score = Math.abs(mid - targetmid)
+      if (score < bestscore) {
+        bestscore = score
+        bestfy = fy
+      }
+    }
+    return bestfy
+  }
+  const yok = (fy: number) => {
+    const b = ndcat(fx, fy)
+    const topok = !covertop || b.maxy >= toplimit
+    const bottomok = !coverbottom || b.miny <= bottomlimit
+    return topok && bottomok
+  }
+  const { flo, fhi } = focusokrange(yok, boardheight)
+  if (!Number.isFinite(flo) || !Number.isFinite(fhi) || flo > fhi + 1e-4) {
+    return besteffortfocusy(
+      ndcat,
+      fx,
+      boardheight,
+      boardcentery,
+      covertop,
+      coverbottom,
+      toplimit,
+      bottomlimit,
+    )
+  }
+  return clamp(controlfocusy, flo, fhi)
+}
+
 export type ProjectedTargetFocusFromCornersInput = {
   camera: Camera
   corner: Group
@@ -562,7 +620,17 @@ export function projectedtargetfocusfromcorners(
     const byfit = ndcat(fx, boardcentery)
     const spany = byfit.maxy - byfit.miny
     if (spany <= availy - letterboxmargin) {
-      tfocusy = boardcentery
+      tfocusy = letterboxfocusy(
+        ndcat,
+        fx,
+        boardheight,
+        boardcentery,
+        controlfocusy,
+        covertop,
+        coverbottom,
+        toplimit,
+        bottomlimit,
+      )
     } else if (keepplayerinview) {
       const yok = (fy: number) => {
         const p = playerndcat(fx, fy)

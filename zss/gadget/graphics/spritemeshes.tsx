@@ -27,6 +27,12 @@ type SpritesProps = {
   scale?: number
   withbillboards?: boolean
   limit?: number
+  /**
+   * Portal view size in CSS/world pixels (mode7 RenderLayer). Billboards size
+   * against the FBO (`view * dpr`), not the full canvas viewport.
+   */
+  viewwidth?: number
+  viewheight?: number
 }
 
 export function SpriteMeshes({
@@ -34,6 +40,8 @@ export function SpriteMeshes({
   scale = 1,
   withbillboards = false,
   limit = BOARD_SIZE,
+  viewwidth,
+  viewheight,
 }: SpritesProps) {
   const { viewport } = useThree()
   const palette = useMedia((state) => state.palettedata)
@@ -63,8 +71,21 @@ export function SpriteMeshes({
     material.uniforms.map.value = charset
     // Point size is in device pixels; scale (e.g. iso 1.25) stacks on canvas dpr.
     material.uniforms.dpr.value = viewport.dpr * scale
-    material.uniforms.screenwidth.value = viewport.width
-    material.uniforms.screenheight.value = viewport.height
+    // Billboards: RT is view*dpr (see RenderLayer / EffectComposer). Canvas
+    // viewport.height is the full window and made dpr=1 sprites half-size vs tiles.
+    if (
+      withbillboards &&
+      viewwidth !== undefined &&
+      viewheight !== undefined &&
+      viewwidth > 0 &&
+      viewheight > 0
+    ) {
+      material.uniforms.screenwidth.value = viewwidth * viewport.dpr
+      material.uniforms.screenheight.value = viewheight * viewport.dpr
+    } else {
+      material.uniforms.screenwidth.value = viewport.width
+      material.uniforms.screenheight.value = viewport.height
+    }
     material.uniforms.rows.value = imageRows - 1
     material.uniforms.step.value.x = padwidth
     material.uniforms.step.value.y = padheight
@@ -86,6 +107,9 @@ export function SpriteMeshes({
     viewport.height,
     viewport.dpr,
     scale,
+    withbillboards,
+    viewwidth,
+    viewheight,
   ])
 
   const [buffer, setbuffer] = useState<BufferGeometry>()
