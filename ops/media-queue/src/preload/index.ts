@@ -1,11 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
+
 import type {
   MQ_BRIDGE,
   MQ_DEV_BRIDGE,
   MQ_EVENT_NAME,
   MQ_INVOKE_COMMAND,
   MQ_INVOKE_MAP,
-} from 'zss/feature/synth/backend/ipc'
+} from '../shared/ipc'
 
 function listen(
   event: MQ_EVENT_NAME,

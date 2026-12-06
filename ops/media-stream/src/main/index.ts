@@ -2,16 +2,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { BrowserWindow, app, clipboard, ipcMain, nativeImage } from 'electron'
+
 import {
   type MS_DESTINATIONS_DISK,
   msdestinationsanitize,
   msdestinationsdefault,
-} from 'zss/feature/synth/backend/destinations'
-import type {
-  MS_EMIT,
-  MS_INVOKE_COMMAND,
-  MS_INVOKE_MAP,
-} from 'zss/feature/synth/backend/ipc'
+} from '../shared/destinations'
+import type { MS_EMIT, MS_INVOKE_COMMAND, MS_INVOKE_MAP } from '../shared/ipc'
 
 import { type MS_ERTMP_JOB, startertmpjob, stopertmpjob } from './lib/ertmp'
 import { resolvefmpegpath } from './lib/ffmpegpath'

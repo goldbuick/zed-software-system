@@ -1,11 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
+
 import type {
   MS_BRIDGE,
   MS_DEV_BRIDGE,
   MS_EVENT_NAME,
   MS_INVOKE_COMMAND,
   MS_INVOKE_MAP,
-} from 'zss/feature/synth/backend/ipc'
+} from '../shared/ipc'
 
 function listen(
   event: MS_EVENT_NAME,

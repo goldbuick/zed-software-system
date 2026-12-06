@@ -26,7 +26,8 @@ function angulardistance(a: number, b: number): number {
  */
 export function snapstickdegrees(deg: number): number {
   const normalized = modpositive(deg, 360)
-  let nearestdiag = STICK_DIAGONAL_CENTERS[0]
+  let nearestdiag: (typeof STICK_DIAGONAL_CENTERS)[number] =
+    STICK_DIAGONAL_CENTERS[0]
   let mindiagdist = angulardistance(normalized, nearestdiag)
   for (let i = 1; i < STICK_DIAGONAL_CENTERS.length; ++i) {
     const center = STICK_DIAGONAL_CENTERS[i]
