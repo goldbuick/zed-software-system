@@ -80,6 +80,10 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
         onToggle: () => triggerhotkey('z', { ctrl: true }),
       },
       {
+        letters: 'save',
+        onToggle: () => triggerhotkey('s', { ctrl: true }),
+      },
+      {
         letters: 'play',
         onToggle: () => triggerhotkey('p', { ctrl: true }),
       },
@@ -128,17 +132,12 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
     ]
     row2 = [
       {
-        letters: 'pgup',
-        onToggle: () => {
-          inputdown(0, INPUT.ALT)
-          inputdown(0, INPUT.MOVE_UP)
-          inputup(0, INPUT.MOVE_UP)
-          inputup(0, INPUT.ALT)
-        },
-      },
-      {
         letters: 'save',
         onToggle: () => triggerhotkey('s', { ctrl: true }),
+      },
+      {
+        letters: 'play',
+        onToggle: () => triggerhotkey('p', { ctrl: true }),
       },
       {
         letters: 'enter',
@@ -165,16 +164,20 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
         },
       },
       {
+        letters: 'c',
+        onToggle: () => {
+          registerterminalquickopen(SOFTWARE, player, '')
+        },
+      },
+      {
         letters: '?',
         onToggle: () => registerterminalopen(SOFTWARE, player),
       },
     ]
     row2 = [
       {
-        letters: 'c',
-        onToggle: () => {
-          registerterminalquickopen(SOFTWARE, player, '')
-        },
+        letters: 'save',
+        onToggle: () => triggerhotkey('s', { ctrl: true }),
       },
       {
         letters: 'play',

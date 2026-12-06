@@ -60,7 +60,16 @@ canvas {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  -webkit-user-drag: none;
   pointer-events: auto;
+}
+
+.touchpad-zone * {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
 }
 
 /* CRT tile pads — nipplejs 1.0.4 uses .joystick (not .nipple) */

@@ -5,10 +5,14 @@ import {
   type TOUCHPAD_ZONE,
   useDeviceData,
 } from 'zss/gadget/device'
-import { modpositive, snap } from 'zss/mapping/number'
+import { modpositive } from 'zss/mapping/number'
 import { useShallow } from 'zustand/react/shallow'
 
-import { handlestickdirsmerged, handlestickmergesreset } from './stickinputs'
+import {
+  handlestickdirsmerged,
+  handlestickmergesreset,
+  snapstickdegrees,
+} from './stickinputs'
 
 type Manager = ReturnType<typeof nipplejs.create>
 
@@ -25,11 +29,11 @@ type PadLayout = {
  * Map nipplejs degrees (0=right, 90=up) to stickinputs degrees (0=left, 90=up).
  */
 function snapfromnippleangle(degree: number, force: number): number | null {
-  if (force < 0.15) {
+  if (force < 0.3) {
     return null
   }
   const stickdeg = modpositive(180 - degree, 360)
-  return modpositive(snap(stickdeg, 45), 360)
+  return snapstickdegrees(stickdeg)
 }
 
 function zonekey(zone: TOUCHPAD_ZONE) {
@@ -129,6 +133,20 @@ export function TouchPadOverlay() {
 
     handlestickmergesreset()
 
+    // iOS: CSS touch-action alone does not stop hold-to-zoom / pinch when two
+    // sticks are down. Block native gestures on the zones (non-passive).
+    function blocknative(event: Event) {
+      event.preventDefault()
+    }
+    const touchopts: AddEventListenerOptions = { passive: false }
+    moveel.addEventListener('touchstart', blocknative, touchopts)
+    shootel.addEventListener('touchstart', blocknative, touchopts)
+    moveel.addEventListener('touchmove', blocknative, touchopts)
+    shootel.addEventListener('touchmove', blocknative, touchopts)
+    window.addEventListener('gesturestart', blocknative, touchopts)
+    window.addEventListener('gesturechange', blocknative, touchopts)
+    window.addEventListener('gestureend', blocknative, touchopts)
+
     const movemanager = createmanager(
       moveel,
       layout.movesize,
@@ -183,6 +201,13 @@ export function TouchPadOverlay() {
     })
 
     return () => {
+      moveel.removeEventListener('touchstart', blocknative)
+      shootel.removeEventListener('touchstart', blocknative)
+      moveel.removeEventListener('touchmove', blocknative)
+      shootel.removeEventListener('touchmove', blocknative)
+      window.removeEventListener('gesturestart', blocknative)
+      window.removeEventListener('gesturechange', blocknative)
+      window.removeEventListener('gestureend', blocknative)
       movemanager.destroy()
       shootmanager.destroy()
       leftsnap.current = null

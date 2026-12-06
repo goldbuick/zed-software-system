@@ -56,7 +56,7 @@ describe('readtouchscreenlayout', () => {
     expect(layout.dockrow).toBe(layout.rows)
     expect(layout.showdockui).toBe(true)
     expect(layout.showactionrow).toBe(true)
-    expect(layout.sticklayout).toBe('stacked')
+    expect(layout.sticklayout).toBe('sidebyside')
   })
 
   it('splits touch left and sidebar right when hassidebar', () => {
@@ -71,7 +71,7 @@ describe('readtouchscreenlayout', () => {
     expect(layout.dockx).toBe(0)
     expect(layout.dockcols).toBe(48 - TOUCH_SIDEBAR_COLS)
     expect(layout.sidebarx).toBe(48 - TOUCH_SIDEBAR_COLS)
-    expect(layout.sticklayout).toBe('stacked')
+    expect(layout.sticklayout).toBe('sidebyside')
   })
 
   it('keeps full-width dock when too narrow to split', () => {
@@ -116,6 +116,31 @@ describe('readtouchscreenlayout', () => {
     expect(layout.rows).toBe(40)
     expect(layout.dockrow).toBe(40)
     expect(layout.showdockui).toBe(true)
+    expect(layout.showactionrow).toBe(false)
+  })
+
+  it('matches keyboard height even when shorter than the default dock', () => {
+    const layout = readtouchscreenlayout({
+      ...BASE,
+      totalcols: 40,
+      totalrows: 70,
+      saferows: 55,
+    })
+    expect(layout.dockrows).toBe(15)
+    expect(layout.rows).toBe(55)
+    expect(layout.showactionrow).toBe(false)
+  })
+
+  it('hides sidebar split while soft keyboard is open', () => {
+    const layout = readtouchscreenlayout({
+      ...BASE,
+      totalcols: 48,
+      totalrows: 70,
+      saferows: 40,
+      hassidebar: true,
+    })
+    expect(layout.sidebarcols).toBe(0)
+    expect(layout.dockcols).toBe(48)
     expect(layout.showactionrow).toBe(false)
   })
 

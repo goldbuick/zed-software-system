@@ -10,10 +10,7 @@ import { SEND_META } from 'zss/words/send'
 import { NAME, PT } from 'zss/words/types'
 
 import { READ_LAYER, memorylistelement, memoryreadelement } from './boardaccess'
-import {
-  memorycodehaslabel,
-  memoryelementdrawreadid,
-} from './boarddrawqueue'
+import { memorycodehaslabel, memoryelementdrawreadid } from './boarddrawqueue'
 import { memoryboardelementisobject } from './boardelement'
 import { memorysafedeleteelement } from './boardlifecycle'
 import { memoryreadelementkind, memoryreadelementstat } from './boards'
@@ -202,8 +199,7 @@ export function memorysendtoelement(
   }
 
   // Terrain has no persistent chip id: sync once-shot for bump :touch only
-  const isterraintouch =
-    withlabel === 'touch' || withlabel === 'partytouch'
+  const isterraintouch = withlabel === 'touch' || withlabel === 'partytouch'
   if (
     !isterraintouch ||
     !ispresent(READ_CONTEXT.book) ||

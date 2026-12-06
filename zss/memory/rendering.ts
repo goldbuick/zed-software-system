@@ -28,10 +28,6 @@ import { COLLISION, COLOR, DIR, NAME, PT } from 'zss/words/types'
 import { READ_LAYER, memoryreadelement } from './boardaccess'
 import { memorycornerexitboardids } from './boardcornerexits'
 import { memorydepth2exitboardids } from './boarddepth2exits'
-import {
-  memoryexpireboardtickers,
-  memorytickerelementkey,
-} from './boardtickers'
 import { memoryboardlightingapplyobject } from './boardlighting'
 import { memoryensureboardready } from './boardlookup'
 import {
@@ -41,6 +37,10 @@ import {
   memoryreadoverboard,
   memoryreadunderboard,
 } from './boards'
+import {
+  memoryexpireboardtickers,
+  memorytickerelementkey,
+} from './boardtickers'
 import { memoryupdateboardvisuals } from './boardvisuals'
 import { memoryreadelementdisplay, memoryreadflags } from './bookoperations'
 import {

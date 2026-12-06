@@ -4,12 +4,7 @@ import { MAYBE, isnumber, ispresent, isstring } from 'zss/mapping/types'
 
 import { memoryreadidorindex } from './boardaccess'
 import { memoryboardelementisobject } from './boardelement'
-import {
-  BOARD,
-  BOARD_ELEMENT,
-  BOARD_TICKER,
-  BOARD_WIDTH,
-} from './types'
+import { BOARD, BOARD_ELEMENT, BOARD_TICKER, BOARD_WIDTH } from './types'
 
 export type BOARD_TICKER_DISPLAY = {
   name?: string

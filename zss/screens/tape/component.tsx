@@ -18,6 +18,7 @@ import {
   useGadgetClient,
   useTape,
 } from 'zss/gadget/data/zustandstores'
+import { useDeviceData } from 'zss/gadget/device'
 import { ShadeBoxDither } from 'zss/gadget/graphics/dither'
 import { UserFocus, UserHotkey } from 'zss/gadget/userinput'
 import { useScreenSize } from 'zss/gadget/userscreen'
@@ -186,6 +187,7 @@ export function TapeComponent() {
   const hasboard = useGadgetClient(
     (state) => (state.gadget.layers?.length ?? 0) > 0,
   )
+  const showtouchcontrols = useDeviceData((state) => state.showtouchcontrols)
 
   // Terminal and editor each own a PanelSlide with separate layoutby geoms.
   // Hide the CLI while the editor is fully open; allow it to enter while the
@@ -197,9 +199,12 @@ export function TapeComponent() {
   const terminallayout = hasboard
     ? tapelayoutslotforterminal(layoutby, terminalmode)
     : TAPE_DISPLAY.FULL
-  const editorlayout = hasboard
-    ? tapelayoutslotforeditor(layoutby)
-    : TAPE_DISPLAY.FULL
+  // Touch dock already claims the lower band; TOP/BOTTOM would leave a dead
+  // board strip between the tape and the dock.
+  const editorlayout =
+    !hasboard || showtouchcontrols
+      ? TAPE_DISPLAY.FULL
+      : tapelayoutslotforeditor(layoutby)
 
   const terminallivegeom = readtapegeom(
     terminallayout,

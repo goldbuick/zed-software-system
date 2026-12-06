@@ -1,5 +1,3 @@
-import { clamp } from 'zss/mapping/number'
-
 /** Bottom control band height in portrait (chars). */
 export const PORTRAIT_TOUCH_DOCK_ROWS = 25
 
@@ -20,7 +18,6 @@ export const PORTRAIT_SIDEBAR_ROWS = 12
  * Was 5 for a single action row.
  */
 export const PORTRAIT_DOCK_STICK_TOP = 8
-
 
 /**
  * Vertical pitch between action key rows (chars).
@@ -144,9 +141,16 @@ export function readtouchscreenlayout(args: {
   const mindock = editoropen
     ? PORTRAIT_EDITOR_DOCK_ROWS
     : PORTRAIT_TOUCH_DOCK_ROWS
-  const dockrows = clamp(keyboardrows, mindock, maxdock)
+  // Soft keyboard open: dock height tracks keyboard exactly (do not inflate to
+  // mindock — that left a tall purple band above the keys). Closed: default dock.
+  const dockrows =
+    keyboardrows > 0
+      ? Math.min(keyboardrows, maxdock)
+      : Math.min(mindock, maxdock)
   const rows = totalrows - dockrows
+  // Soft keyboard: no sidebar split (same gate as ActionRow).
   const cansplit =
+    keyboardrows === 0 &&
     !editoropen &&
     hassidebar &&
     totalcols >= TOUCH_SIDEBAR_COLS + MIN_TOUCH_DOCK_COLS
@@ -163,7 +167,8 @@ export function readtouchscreenlayout(args: {
     dockrow: rows,
     showdockui: true,
     showactionrow: keyboardrows === 0,
-    sticklayout: editoropen ? 'sidebyside' : 'stacked',
+    // Play + editor both use side-by-side for now (evaluate vs stacked).
+    sticklayout: 'sidebyside',
   }
 }
 

@@ -16,11 +16,11 @@ import { chattextcontainsslur } from 'zss/feature/slurfilter'
 import { FIRMWARE } from 'zss/firmware'
 import { ispresent, isstring } from 'zss/mapping/types'
 import { maptostring } from 'zss/mapping/value'
+import { memorysettickerfromelement } from 'zss/memory/boardtickers'
 import {
   memoryreadelementdisplay,
   memoryreadflags,
 } from 'zss/memory/bookoperations'
-import { memorysettickerfromelement } from 'zss/memory/boardtickers'
 import { memorysendtoelements } from 'zss/memory/gamesend'
 import { memorycanruncommand } from 'zss/memory/permissions'
 import { memoryelementtologprefix } from 'zss/memory/rendering'

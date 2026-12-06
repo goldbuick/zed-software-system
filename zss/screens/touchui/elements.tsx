@@ -8,11 +8,7 @@ import {
 import { COLOR } from 'zss/words/types'
 
 import { ActionRow } from './actionrow'
-import {
-  STICK_REGION,
-  TOUCH_STICK_LAYOUT,
-  readstickregions,
-} from './layout'
+import { STICK_REGION, TOUCH_STICK_LAYOUT, readstickregions } from './layout'
 
 type ElementsProps = {
   width: number
@@ -43,11 +39,18 @@ function writeverticallabel(
 function fillshootpad(context: WRITE_TEXT_CONTEXT, region: STICK_REGION) {
   for (let y = 0; y < region.padrows; ++y) {
     for (let x = 0; x < region.padcols; ++x) {
-      writetile(context, context.width, context.height, region.padx + x, region.pady + y, {
-        char: SHOOT_PAD_CHAR,
-        color: FG,
-        bg: BG,
-      })
+      writetile(
+        context,
+        context.width,
+        context.height,
+        region.padx + x,
+        region.pady + y,
+        {
+          char: SHOOT_PAD_CHAR,
+          color: FG,
+          bg: BG,
+        },
+      )
     }
   }
 }
@@ -71,7 +74,10 @@ export function Elements({
     sticklayout,
   })
   if (regions) {
-    fillshootpad(context, regions.shoot)
+    // Soft keyboard: skip shoot-pad dither (plain dock bg); keep labels.
+    if (showactionrow) {
+      fillshootpad(context, regions.shoot)
+    }
     writeverticallabel(context, regions.shoot, 'SHOOT')
     writeverticallabel(context, regions.move, 'MOVE')
   }
