@@ -1,4 +1,4 @@
-import { bridgequeuepanel } from 'zss/device/api'
+import { apierror, bridgequeuepanel } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import {
   mediapayloadwithmanage,
@@ -17,6 +17,7 @@ const QUEUE_RESERVED = new Set([
   'stop',
   'approve',
   'reject',
+  'attach',
 ])
 
 function queueboardpayload(player: string, data?: Record<string, unknown>) {
@@ -28,13 +29,13 @@ function queueboardpayload(player: string, data?: Record<string, unknown>) {
   })
 }
 
-/** `#queue` admin menu; `#queue <peerid>` binds helper; `#queue skip|clear|stop|limit` admin. */
+/** `#queue` attaches board TV to bound mediapipe; `#queue stop` unattaches; admin. */
 export function registerqueuecommands(fw: FIRMWARE): FIRMWARE {
   return fw.command(
     'queue',
     [
       ARG_TYPE.MAYBE_NAME,
-      'Media queue admin menu, bind helper, or manage queue',
+      'Attach board TV to mediapipe, or manage the queue',
     ],
     (_, words) => {
       const [first, iii] = readargs(words, 0, [ARG_TYPE.MAYBE_NAME])
@@ -43,7 +44,12 @@ export function registerqueuecommands(fw: FIRMWARE): FIRMWARE {
         if (!mediarequiremanageonvm(player, 'queue')) {
           return 0
         }
-        bridgequeuepanel(SOFTWARE, player, 'menu', queueboardpayload(player))
+        const board = memoryreadplayerboard(player)
+        bridgequeuepanel(SOFTWARE, player, 'attach', {
+          ...mediapayloadwithmanage(player),
+          boardid: board?.id ?? '',
+          boardname: board?.name ?? '',
+        })
         return 0
       }
       const cmd = NAME(String(first))
@@ -80,20 +86,28 @@ export function registerqueuecommands(fw: FIRMWARE): FIRMWARE {
         )
         return 0
       }
+      if (cmd === 'attach') {
+        if (!mediarequiremanageonvm(player, 'queue')) {
+          return 0
+        }
+        const board = memoryreadplayerboard(player)
+        bridgequeuepanel(SOFTWARE, player, 'attach', {
+          ...mediapayloadwithmanage(player),
+          boardid: board?.id ?? '',
+          boardname: board?.name ?? '',
+        })
+        return 0
+      }
       if (QUEUE_RESERVED.has(cmd)) {
         bridgequeuepanel(SOFTWARE, player, cmd, queueboardpayload(player))
         return 0
       }
-      if (!mediarequiremanageonvm(player, 'queue')) {
-        return 0
-      }
-      const board = memoryreadplayerboard(player)
-      bridgequeuepanel(SOFTWARE, player, 'bind', {
-        ...mediapayloadwithmanage(player),
-        peerid: String(first),
-        boardid: board?.id ?? '',
-        boardname: board?.name ?? '',
-      })
+      apierror(
+        SOFTWARE,
+        player,
+        'queue',
+        'usage: #queue | #queue stop|skip|clear|limit|approve|reject',
+      )
       return 0
     },
     { byposition: [[...QUEUE_ACTION_KEYWORDS]] },

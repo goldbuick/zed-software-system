@@ -32,7 +32,7 @@ function collapsewhitespace(value: string): string {
   return value.trim().replace(/\s+/g, ' ')
 }
 
-/** Hosts that turn a bare chat-line URL into `#media` (exact or subdomain). */
+/** Hosts that turn a bare chat-line URL into `#watch` (exact or subdomain). */
 export const MEDIA_QUEUE_CHAT_HOSTS = [
   'youtube.com',
   'youtu.be',
@@ -57,7 +57,7 @@ function mediaischathost(hostname: string): boolean {
   return false
 }
 
-/** True when a #media arg should queue a URL (not bind a helper peer id). */
+/** True when a #watch arg should queue a URL. */
 export function mediaisqueueurl(raw: string): boolean {
   const trimmed = raw.trim()
   if (!trimmed) {
@@ -76,7 +76,7 @@ export function mediaisqueueurl(raw: string): boolean {
 
 /**
  * True when the whole trimmed message is one http(s) URL on an allowlisted host.
- * Used for chat → `#media` shortcut; explicit `#media` still uses mediaisqueueurl.
+ * Used for chat → `#watch <url>` shortcut.
  */
 export function mediaischatqueueurl(raw: string): boolean {
   const trimmed = raw.trim()

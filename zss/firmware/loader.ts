@@ -228,7 +228,7 @@ const LOADER_BASE = createfirmware({
   .command('readjson', ['JSON data'], loaderjson)
   .command('readbin', ['binary data'], loaderbinary)
   .command(
-    'media',
+    'watch',
     [ARG_TYPE.NAME, ARG_TYPE.NAME, 'submit URL as display name'],
     loadermedia,
   )

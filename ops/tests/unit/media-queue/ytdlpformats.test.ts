@@ -10,7 +10,7 @@ import {
   probebatchtimeoutms,
   probeerrormessage,
   ytdlpformattriesforurl,
-} from 'ops/media-queue/src/main/lib/download'
+} from 'ops/mediapipe/src/main/lib/download'
 
 const PROBE_BATCH_CTX = {
   ytdlp: '/bin/yt-dlp',

@@ -44,13 +44,13 @@ export function mediareadboardhelperpeerid(player: string): string {
 }
 
 /**
- * `#media` queue is the helper on the current board runtime.
+ * `#watch` queue is the mediapipe helper on the current board runtime.
  * Other boards have no field, so this fails off the bound board.
  */
 export function mediarequireboardhelper(player: string): string {
   const helperpeerid = mediareadboardhelperpeerid(player)
   if (!helperpeerid) {
-    apierror(SOFTWARE, player, 'media', 'not on a board with media')
+    apierror(SOFTWARE, player, 'watch', 'use #queue first to bind the board TV')
     return ''
   }
   return helperpeerid

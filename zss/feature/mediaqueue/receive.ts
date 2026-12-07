@@ -38,6 +38,20 @@ import {
   mediaqueuereadperplayerlimit,
 } from 'zss/feature/mediaqueue/queue'
 import {
+  mediapipeconnopen,
+  mediapiperegisterboundlistener,
+  mediapiperegisterqueuelisteners,
+  mediapipesend,
+} from 'zss/feature/mediapipe/host'
+import {
+  ismediapipepeerid,
+  type MEDIAPIPE_MESSAGE,
+} from 'zss/feature/mediapipe/protocol'
+import {
+  mediapipereadboundpeerid,
+  mediapipeisbound,
+} from 'zss/feature/mediapipe/session'
+import {
   netterminaldataconnect,
   netterminalregisterpeeropenhandler,
   readnetworkpeerid,
@@ -50,8 +64,55 @@ const HELPER_RECONNECT_MS = 1000
 const helperconnections = new Map<string, DataConnection>()
 let helperreconnecttimer: ReturnType<typeof setTimeout> | undefined
 
+function usemediapipecontrol(peerid: string): boolean {
+  const trimmed = peerid.trim()
+  if (!trimmed || !ismediapipepeerid(trimmed)) {
+    return false
+  }
+  return (
+    mediapipeisbound() &&
+    mediapipereadboundpeerid() === trimmed &&
+    mediapipeconnopen()
+  )
+}
+
+function tomediapipequeuemessage(
+  message: MEDIAQUEUE_MESSAGE,
+): MEDIAPIPE_MESSAGE | undefined {
+  switch (message.type) {
+    case 'mediaqueue:add':
+      return {
+        type: 'mediapipe:queue:add',
+        url: message.url,
+        player: message.player,
+        name: message.name,
+      }
+    case 'mediaqueue:skip':
+      return { type: 'mediapipe:queue:skip' }
+    case 'mediaqueue:clear':
+      return { type: 'mediapipe:queue:clear' }
+    case 'mediaqueue:setlimit':
+      return { type: 'mediapipe:queue:setlimit', limit: message.limit }
+    case 'mediaqueue:approve':
+      return { type: 'mediapipe:queue:approve', index: message.index }
+    case 'mediaqueue:reject':
+      return { type: 'mediapipe:queue:reject', index: message.index }
+    case 'mediaqueue:requestcall':
+      return { type: 'mediapipe:queue:requestcall' }
+    default:
+      return undefined
+  }
+}
+
 function sendtohelper(peerid: string, message: MEDIAQUEUE_MESSAGE) {
   const trimmed = peerid.trim()
+  if (usemediapipecontrol(trimmed)) {
+    const mapped = tomediapipequeuemessage(message)
+    if (mapped) {
+      mediapipesend(mapped)
+    }
+    return
+  }
   const conn = helperconnections.get(trimmed)
   if (!ispresent(conn) || !conn.open) {
     return
@@ -63,6 +124,16 @@ function helperdatalinkup(peerid: string): boolean {
   const trimmed = peerid.trim()
   if (!trimmed) {
     return false
+  }
+  if (usemediapipecontrol(trimmed)) {
+    return true
+  }
+  if (ismediapipepeerid(trimmed) && mediapipeisbound()) {
+    return (
+      mediapipereadboundpeerid() === trimmed &&
+      mediaqueuehelperconnected(trimmed) &&
+      mediapipeconnopen()
+    )
   }
   const conn = helperconnections.get(trimmed)
   return mediaqueuehelperconnected(trimmed) && ispresent(conn) && conn.open
@@ -92,6 +163,63 @@ export function mediaqueuesendtohelper(
   sendtohelper(trimmed, message)
   return true
 }
+
+function wiremediapipelisteners() {
+  mediapiperegisterqueuelisteners({
+    onsnapshot: (msg) => {
+      const peerid = mediapipereadboundpeerid()
+      if (!peerid) {
+        return
+      }
+      handlehelperdata(peerid, {
+        type: 'mediaqueue:queuesnapshot',
+        urls: msg.urls,
+        names: msg.names,
+        titles: msg.titles,
+        submittedats: msg.submittedats,
+        index: msg.index,
+        limit: msg.limit,
+        pendingurls: msg.pendingurls,
+        pendingnames: msg.pendingnames,
+        pendingtitles: msg.pendingtitles,
+        pendingdurations: msg.pendingdurations,
+        playedurls: msg.playedurls,
+        playednames: msg.playednames,
+        playedtitles: msg.playedtitles,
+        playedsubmittedats: msg.playedsubmittedats,
+      })
+    },
+    onstatus: (msg) => {
+      const peerid = mediapipereadboundpeerid()
+      if (!peerid) {
+        return
+      }
+      handlehelperdata(peerid, {
+        type: 'mediaqueue:status',
+        status: msg.status,
+        detail: msg.detail,
+        player: msg.player,
+      })
+    },
+  })
+  mediapiperegisterboundlistener({
+    onbound: (peerid) => {
+      mediaqueuesethelperconnected(peerid, true)
+      if (mediaqueuereadboardsforhelper(peerid).length > 0) {
+        mediaqueuerequesthelpercall(peerid)
+        mediaqueueretryplayerconnect()
+      }
+    },
+    onclose: () => {
+      const peerid = mediapipereadboundpeerid()
+      if (peerid) {
+        mediaqueuesethelperconnected(peerid, false)
+      }
+    },
+  })
+}
+
+wiremediapipelisteners()
 
 function mediaqueuerequesthelpercall(peerid: string) {
   sendtohelper(peerid, { type: 'mediaqueue:requestcall' })
@@ -243,7 +371,7 @@ function handlequeuestatus(
       )
       return
     }
-    apitoast(SOFTWARE, toastplayer, 'usage: #media <url>')
+    apitoast(SOFTWARE, toastplayer, 'usage: #watch <url>')
     return
   }
   if (status === 'queue-pending') {
@@ -353,6 +481,12 @@ function closehelperconnection(peerid: string) {
   if (!trimmed) {
     return
   }
+  // Session #media DataConnection stays open; board unattach only clears local flags.
+  if (ismediapipepeerid(trimmed) && mediapipereadboundpeerid() === trimmed) {
+    mediaqueuesethelperconnected(trimmed, false)
+    mediaqueueclearhelpersnapshot(trimmed)
+    return
+  }
   const conn = helperconnections.get(trimmed)
   helperconnections.delete(trimmed)
   mediaqueuesethelperconnected(trimmed, false)
@@ -380,6 +514,10 @@ function mediaqueuereconnecthelpers() {
   }
   for (const helper of peers) {
     if (helperdatalinkup(helper)) {
+      continue
+    }
+    if (ismediapipepeerid(helper)) {
+      ensurehelperconnection(helper)
       continue
     }
     const conn = netterminaldataconnect(helper)
@@ -459,6 +597,18 @@ function ensurehelperconnection(peerid: string): MAYBE<DataConnection> {
   if (!trimmed) {
     return undefined
   }
+  if (ismediapipepeerid(trimmed)) {
+    if (
+      mediapipeisbound() &&
+      mediapipereadboundpeerid() === trimmed &&
+      mediapipeconnopen()
+    ) {
+      mediaqueuesethelperconnected(trimmed, true)
+      mediaqueuerequesthelpercall(trimmed)
+      return undefined
+    }
+    return undefined
+  }
   if (helperdatalinkup(trimmed)) {
     return helperconnections.get(trimmed)
   }
@@ -507,6 +657,28 @@ function openorreusehelper(
     mediaqueueconnectifonboard(peerid, boardid)
     return
   }
+  if (ismediapipepeerid(peerid)) {
+    if (!mediapipeisbound() || mediapipereadboundpeerid() !== peerid) {
+      apierror(
+        SOFTWARE,
+        player,
+        'queue',
+        'use #media <peerid> first to bind mediapipe',
+      )
+      mediaqueueclearboardhelper(boardid)
+      syncboardhelperlayer(player, boardid, undefined)
+      if (!mediaqueuehasanybind()) {
+        mediaqueueclearlistenstate()
+      }
+      return
+    }
+    apilog(SOFTWARE, player, 'waiting for mediapipe DataConnection')
+    ensurehelperconnection(peerid)
+    if (helperdatalinkup(peerid)) {
+      mediaqueueconnectifonboard(peerid, boardid)
+    }
+    return
+  }
   apilog(
     SOFTWARE,
     player,
@@ -541,8 +713,17 @@ export function mediaqueuelisten(
     apierror(
       SOFTWARE,
       player,
-      'media',
-      'enter the helper peer id from the Media Queue app first',
+      'queue',
+      'use #media <peerid> first to bind mediapipe',
+    )
+    return
+  }
+  if (!ismediapipepeerid(trimmed)) {
+    apierror(
+      SOFTWARE,
+      player,
+      'queue',
+      'use #media <mp_peerid> first; board TV uses the bound mediapipe peer',
     )
     return
   }
@@ -569,7 +750,6 @@ export function mediaqueuelisten(
         player,
         `media already listening to helper ${trimmed} on board ${label}`,
       )
-      mediaqueueretryplayerconnect()
       return
     }
     apilog(

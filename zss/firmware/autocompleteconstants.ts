@@ -111,7 +111,15 @@ export const TTS_FISH_MODEL_KEYWORDS = [
 
 export const BROADCAST_HEAD_KEYWORDS = [
   'stop',
-  'stream',
+  'start',
+  'status',
+  'twitch',
+  'youtube',
+  'tiktok',
+  'custom',
+  'enhanced',
+  'dualformat',
+  'crop',
   'whip',
   'ivs-ll',
   'ivs-rt',
@@ -124,7 +132,10 @@ export const QUEUE_ACTION_KEYWORDS = [
   'stop',
   'approve',
   'reject',
+  'attach',
 ] as const
+
+export const BROADCAST_ONOFF_KEYWORDS = ['on', 'off'] as const
 
 export const BROADCAST_WHIP_ALIASES = ['twitch', 'ivs'] as const
 

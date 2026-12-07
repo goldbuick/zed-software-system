@@ -1,0 +1,55 @@
+# Zed Cafe Mediapipe
+
+Local **headless Electron** helper for zed.cafe: **media queue** (yt-dlp + board-TV fan-out) and **RTMP egress** (Twitch enhanced / custom destinations) on one `mp_` PeerJS peer. No operator window -- configure via cafe `#cli`.
+
+Design context: [`ops/docs/local-media-helpers.mdx`](../docs/local-media-helpers.mdx)
+
+## Product contract
+
+| Plane | Transport |
+|-------|-----------|
+| Control | PeerJS `DataConnection`, protocol `mediapipe/v1` |
+| Queue media | PeerJS `MediaConnection` (`purpose: boardtv`) |
+| Live broadcast capture | PeerJS `MediaConnection` from cafe (`purpose: broadcast`) |
+| Signaling | `terminal.zed.cafe` |
+
+Cafe CLI:
+
+1. `#media <mp_peerid>` -- bind session; bare `#media` opens companion menu
+2. `#media cookies [off|chrome|safari|firefox]` / `#media clear` -- yt-dlp cookies + download cache
+3. `#queue` -- attach board TV; `#queue stop` unattaches
+4. `#watch` / `#watch <url>` -- list / submit
+5. `#broadcast twitch|custom|…` then `#broadcast start` -- cafe-initiated golive
+
+## Build
+
+```bash
+yarn task run mediapipe:dev
+# or
+cd ops/mediapipe && yarn start
+```
+
+Packaged builds: `yarn task run mediapipe:build:desktop` (outputs under `ops/mediapipe/dist/`).
+
+## Env
+
+| Env | Purpose |
+|-----|---------|
+| `MP_PEER_ID` | Force PeerJS id (`mp_` prefix applied if missing) |
+| `MP_PEER_ID_FILE` | Write advertised peer id when signaling opens |
+| `MP_NETID_FILE` | Sticky seed file (default: userData `mp-netid`) |
+| `MQ_COOKIES_BROWSER` | Boot cookies browser (`chrome` / `safari` / `firefox` / empty off); cafe `#media cookies` overrides after bind |
+| `MP_DESTINATIONS_FILE` | RTMP destination store (default: userData `destinations.json`) |
+
+The helper always runs with a hidden `BrowserWindow` (`backgroundThrottling: false`). On peer open it logs and copies `#media <peerid>` to the clipboard.
+
+## Compatibility
+
+`#broadcast status` / tape: `twitch enhanced: H only; dualformat+enhanced unsupported; board-TV on live bus only`
+
+- Enhanced + board-TV demux: yes (Live bus)
+- Enhanced + Dual Format on Twitch: phase 2 (unsupported)
+
+## Rust port
+
+Proposed plan: [`design-mediapipe-rust-port.md`](../docs/design-mediapipe-rust-port.md).

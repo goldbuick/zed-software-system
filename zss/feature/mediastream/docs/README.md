@@ -1,16 +1,9 @@
----
-title: Media Stream companion
-description: Multi-destination Electron streaming companion (Twitch eRTMP, YouTube, TikTok)
----
+# mediastream (removed)
 
-# Media Stream
+Standalone `ms_` media-stream companion was **hard-dropped**. Use **mediapipe** (`mp_`):
 
-Cafe binds the companion with `#broadcast stream <peerid>` (or `#broadcast ms_…`). Destinations, Dual Format crop drag, and Start live in the Electron app under [`ops/media-stream/`](../../../../ops/media-stream/README.md).
+- App: [`ops/mediapipe/`](../../../../ops/mediapipe/README.md)
+- Cafe: [`zss/feature/mediapipe/`](../../mediapipe/)
+- Docs: [`ops/docs/local-media-helpers.mdx`](../../../../ops/docs/local-media-helpers.mdx)
 
-| Concern | Owner |
-|---------|--------|
-| Bind / stop | cafe `#broadcast stream` / `#broadcast stop` |
-| Keys, Enhanced, Dual Format, crop | media-stream UI |
-| Capture push | cafe on companion `golive` |
-
-WHIP in-tab broadcast and media-stream are mutually exclusive.
+Bind with `#media <mp_peerid>`, configure and start with `#broadcast twitch|custom|…` / `#broadcast start`.

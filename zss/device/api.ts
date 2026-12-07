@@ -192,13 +192,14 @@ export function bridgestreamstop(device: DEVICELIKE, player: string) {
   device.emit(player, 'bridge:streamstop', undefined)
 }
 
-/** Bind media-stream Electron companion (main-thread PeerJS). */
-export function bridgemediastreambind(
+/** Mediapipe companion RPCs (bind / stream dest / encode / golive) on host MAIN. */
+export function bridgemediapipe(
   device: DEVICELIKE,
   player: string,
-  peerid: string,
+  path: string,
+  data?: unknown,
 ) {
-  device.emit(player, 'bridge:mediastreambind', peerid)
+  device.emit(player, 'bridge:mediapipe', { path, data })
 }
 
 export function bridgetab(device: DEVICELIKE, player: string, hidden: boolean) {

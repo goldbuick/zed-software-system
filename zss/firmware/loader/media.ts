@@ -8,14 +8,14 @@ import { memoryreadoperator } from 'zss/memory/session'
 import { readargs, readargsuntilend } from 'zss/words/reader'
 import { ARG_TYPE } from 'zss/words/types'
 
-const MEDIA_LOADER_USAGE = 'usage: #media <name> <url>'
+const WATCH_LOADER_USAGE = 'usage: #watch <name> <url>'
 
-/** Loader-only `#media <name> <url>` — submit with explicit queue display name. */
+/** Loader-only `#watch <name> <url>` — submit with explicit queue display name. */
 export const loadermedia: FIRMWARE_COMMAND = (_chip, words) => {
   const player = memoryreadoperator()
   const [name, iii] = readargs(words, 0, [ARG_TYPE.MAYBE_NAME])
   if (!name) {
-    apierror(SOFTWARE, player, 'media', MEDIA_LOADER_USAGE)
+    apierror(SOFTWARE, player, 'watch', WATCH_LOADER_USAGE)
     return 0
   }
   const [urlwords] = readargsuntilend(words, iii, ARG_TYPE.NUMBER_OR_STRING)
@@ -23,10 +23,10 @@ export const loadermedia: FIRMWARE_COMMAND = (_chip, words) => {
     ? urlwords.join(' ')
     : String(urlwords ?? '')
   if (!url.trim() || !mediaisqueueurl(url)) {
-    apierror(SOFTWARE, player, 'media', MEDIA_LOADER_USAGE)
+    apierror(SOFTWARE, player, 'watch', WATCH_LOADER_USAGE)
     return 0
   }
-  if (!memorycanruncommand(player, 'media')) {
+  if (!memorycanruncommand(player, 'watch') && !memorycanruncommand(player, 'media')) {
     return 0
   }
   mediasubmiturl(player, { url, displayname: String(name) })

@@ -4,7 +4,7 @@ import {
   bridgechatsay,
   bridgechatstart,
   bridgechatstop,
-  bridgemediastreambind,
+  bridgemediapipe,
   bridgestart,
   bridgestatus,
   bridgestreamstart,
@@ -30,11 +30,11 @@ import {
   resolvewhipendpoint,
 } from 'zss/feature/broadcast/webbroadcastwhipaliases'
 import { showbroadcastmenu } from 'zss/feature/broadcastmenu'
-import { ismediastreampeerid } from 'zss/feature/mediastream/protocol'
 import { FIRMWARE } from 'zss/firmware'
 import {
   BRIDGE_SUBCOMMANDS,
   BROADCAST_HEAD_KEYWORDS,
+  BROADCAST_ONOFF_KEYWORDS,
   BROADCAST_WHIP_ALIASES,
   CHAT_FEED_KINDS,
   CHAT_HEAD_KEYWORDS,
@@ -289,7 +289,7 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
       'broadcast',
       [
         ARG_TYPE.MAYBE_NAME,
-        'stream broadcast menu, stop, whip, or media-stream bind (operator only)',
+        'mediapipe RTMP, whip, or IVS broadcast (operator only)',
       ],
       (_, words) => {
         const [first, endpoint, bearer] = readargs(words, 0, [
@@ -307,21 +307,102 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
           bridgestreamstop(SOFTWARE, player)
           return 0
         }
-        if (head === 'stream') {
-          if (endpoint) {
-            bridgemediastreambind(SOFTWARE, player, String(endpoint))
-          } else {
+        if (head === 'start') {
+          bridgemediapipe(SOFTWARE, player, 'golive')
+          return 0
+        }
+        if (head === 'status') {
+          bridgemediapipe(SOFTWARE, player, 'status')
+          return 0
+        }
+        if (head === 'enhanced' || head === 'dualformat') {
+          const flag = NAME(String(endpoint ?? ''))
+          if (flag !== 'on' && flag !== 'off') {
             apierror(
               SOFTWARE,
               player,
               'broadcast',
-              'usage: broadcast stream <peerid>',
+              `usage: #broadcast ${head} on|off`,
             )
+            return 0
           }
+          bridgemediapipe(SOFTWARE, player, 'encode', {
+            [head]: flag === 'on',
+          })
           return 0
         }
-        if (ismediastreampeerid(String(first))) {
-          bridgemediastreambind(SOFTWARE, player, String(first))
+        if (head === 'crop') {
+          const crop = Number(endpoint)
+          if (!Number.isFinite(crop) || crop < 0 || crop > 1) {
+            apierror(
+              SOFTWARE,
+              player,
+              'broadcast',
+              'usage: #broadcast crop <0..1>',
+            )
+            return 0
+          }
+          bridgemediapipe(SOFTWARE, player, 'encode', { cropoffsetx: crop })
+          return 0
+        }
+        if (head === 'twitch') {
+          if (!endpoint) {
+            apierror(
+              SOFTWARE,
+              player,
+              'broadcast',
+              'usage: #broadcast twitch <streamkey>',
+            )
+            return 0
+          }
+          bridgemediapipe(SOFTWARE, player, 'destset', {
+            id: 'twitch',
+            kind: 'twitch',
+            label: 'Twitch',
+            rtmpurl: 'rtmp://live.twitch.tv/app',
+            streamkey: String(endpoint),
+            enabled: true,
+          })
+          return 0
+        }
+        if (head === 'youtube' || head === 'tiktok') {
+          if (!endpoint || !bearer) {
+            apierror(
+              SOFTWARE,
+              player,
+              'broadcast',
+              `usage: #broadcast ${head} <rtmp-url> <streamkey>`,
+            )
+            return 0
+          }
+          bridgemediapipe(SOFTWARE, player, 'destset', {
+            id: head,
+            kind: head,
+            label: head === 'youtube' ? 'YouTube' : 'TikTok',
+            rtmpurl: String(endpoint),
+            streamkey: String(bearer),
+            enabled: true,
+          })
+          return 0
+        }
+        if (head === 'custom') {
+          if (!endpoint || !bearer) {
+            apierror(
+              SOFTWARE,
+              player,
+              'broadcast',
+              'usage: #broadcast custom <rtmp-url> <streamkey>',
+            )
+            return 0
+          }
+          bridgemediapipe(SOFTWARE, player, 'destset', {
+            id: 'custom',
+            kind: 'custom',
+            label: 'Custom RTMP',
+            rtmpurl: String(endpoint),
+            streamkey: String(bearer),
+            enabled: true,
+          })
           return 0
         }
         if (head === 'ivs-ll') {
@@ -381,15 +462,17 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
               `usage: broadcast whip <endpoint|${listwhipendpointaliases().join('|')}> <bearer>`,
             )
           }
-        } else {
-          bridgestreamstart(SOFTWARE, player, String(first))
+          return 0
         }
+        bridgestreamstart(SOFTWARE, player, String(first))
         return 0
       },
       {
         byposition: [[...BROADCAST_HEAD_KEYWORDS]],
         whenfirst: {
           whip: [[], [...BROADCAST_WHIP_ALIASES]],
+          enhanced: [[...BROADCAST_ONOFF_KEYWORDS]],
+          dualformat: [[...BROADCAST_ONOFF_KEYWORDS]],
         },
       },
     )

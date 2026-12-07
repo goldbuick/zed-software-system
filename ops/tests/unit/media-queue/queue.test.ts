@@ -23,7 +23,7 @@ import {
   mqqueuedurationforallow,
   mqqueuereaddisk,
   mqqueueshortformallowsduplicate,
-} from 'ops/media-queue/src/shared/queue'
+} from 'ops/mediapipe/src/shared/queue'
 import {
   mqismusicyoutubeurl,
   mqparseplaylistflatstdout,
@@ -32,7 +32,7 @@ import {
   mqqueuenormalizeurl,
   mqurlisplaylistcontainer,
   mqurlwantscookies,
-} from 'ops/media-queue/src/shared/urlnormalize'
+} from 'ops/mediapipe/src/shared/urlnormalize'
 
 describe('helper queue owner', () => {
   it('adds urls for a player and plays fifo front', () => {

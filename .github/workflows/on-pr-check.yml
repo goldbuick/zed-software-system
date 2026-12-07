@@ -16,10 +16,8 @@ jobs:
           - ops:lint
           - ops:test
           - ops:native:lint
-          - mediaqueue:lint
-          - mediaqueue:test
-          - mediastream:lint
-          - mediastream:test
+          - mediapipe:lint
+          - mediapipe:test
     steps:
       - name: checkout
         uses: actions/checkout@v5

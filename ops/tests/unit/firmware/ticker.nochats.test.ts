@@ -188,7 +188,7 @@ describe('ticker without chat', () => {
     )
   })
 
-  it('player bare allowlisted URL issues #media and skips chat', () => {
+  it('player bare allowlisted URL issues #watch and skips chat', () => {
     READ_CONTEXT.elementisplayer = true
     READ_CONTEXT.elementid = 'pid_player1'
     READ_CONTEXT.element = {
@@ -201,7 +201,7 @@ describe('ticker without chat', () => {
     expect(handler).toBeDefined()
     handler!(chip, [url])
 
-    expect(chip.command).toHaveBeenCalledWith('media', url)
+    expect(chip.command).toHaveBeenCalledWith('watch', url)
     expect(apichat).not.toHaveBeenCalled()
     expect(vmloader).not.toHaveBeenCalled()
     expect(READ_CONTEXT.board?.tickers?.pid_player1).toBeUndefined()
@@ -234,7 +234,7 @@ describe('ticker without chat', () => {
     )
   })
 
-  it('player allowlisted URL chats when media permission denied', () => {
+  it('player allowlisted URL chats when watch permission denied', () => {
     READ_CONTEXT.elementisplayer = true
     READ_CONTEXT.elementid = 'pid_player1'
     READ_CONTEXT.element = {

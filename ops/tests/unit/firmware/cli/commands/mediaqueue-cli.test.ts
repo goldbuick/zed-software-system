@@ -1,21 +1,20 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-describe('media.ts CLI split', () => {
-  it('routes menu and URL submit only through bridgemediapanel', () => {
+describe('media.ts CLI', () => {
+  it('binds peers and routes menu/cookies/clear through bridgemediapipe', () => {
     const src = readFileSync(
       join(process.cwd(), 'zss/firmware/cli/commands/media.ts'),
       'utf8',
     )
-    expect(src).toContain('bridgemediapanel')
+    expect(src).toContain('bridgemediapipe')
+    expect(src).toContain("'bind'")
     expect(src).toContain("'menu'")
-    expect(src).toContain("'playlist'")
-    expect(src).toContain('mediaisqueueurl')
-    expect(src).toContain('mediasubmiturl')
+    expect(src).toContain("'cookies'")
+    expect(src).toContain("'clear'")
+    expect(src).toContain("'status'")
     expect(src).not.toContain('bridgequeuepanel')
-    expect(src).not.toContain("'bind'")
-    expect(src).not.toContain("'skip'")
-    expect(src).not.toContain("'add' === cmd")
+    expect(src).not.toContain('bridgemediapanel')
   })
 
   it('mediasubmiturl owns the add path', () => {
@@ -23,21 +22,20 @@ describe('media.ts CLI split', () => {
       join(process.cwd(), 'zss/feature/mediaqueue/mediasubmit.ts'),
       'utf8',
     )
-    expect(src).toContain("bridgemediapanel")
+    expect(src).toContain('bridgemediapanel')
     expect(src).toContain("'add'")
     expect(src).toContain('mediapayloadwithboardhelper')
   })
 })
 
 describe('queue.ts CLI', () => {
-  it('routes menu, bind, and admin paths through bridgequeuepanel', () => {
+  it('routes attach and admin paths through bridgequeuepanel', () => {
     const src = readFileSync(
       join(process.cwd(), 'zss/firmware/cli/commands/queue.ts'),
       'utf8',
     )
     expect(src).toContain('bridgequeuepanel')
-    expect(src).toContain("'menu'")
-    expect(src).toContain("'bind'")
+    expect(src).toContain("'attach'")
     expect(src).toContain("'skip'")
     expect(src).toContain("'clear'")
     expect(src).toContain("'stop'")
@@ -51,18 +49,18 @@ describe('queue.ts CLI', () => {
 })
 
 describe('panel.ts split', () => {
-  it('documents queue-first bind and media URL usage strings', () => {
+  it('documents queue attach and watch submit paths', () => {
     const src = readFileSync(
       join(process.cwd(), 'zss/feature/mediaqueue/panel.ts'),
       'utf8',
     )
     expect(src).toContain('handlequeuepanel')
-    expect(src).toContain('use #queue <peerid> first')
-    expect(src).toContain('usage: #media <url>')
+    expect(src).toContain('use #queue first to bind the board TV')
+    expect(src).toContain('usage: #watch <url>')
     expect(src).toContain('showqueuemenu')
     expect(src).toContain('mediaqueue:approve')
     expect(src).toContain('registercopy')
-    expect(src).toContain('media requested:')
+    expect(src).toContain('watch requested:')
     expect(src).not.toContain('workstatus')
     expect(src).not.toContain('usage: #media add')
     expect(src).not.toContain('usage: #media limit')

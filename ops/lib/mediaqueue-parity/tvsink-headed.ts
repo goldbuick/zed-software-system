@@ -503,7 +503,7 @@ function unregisterhelperpid(pid: number | undefined) {
 function helperelectronbin(root: string): string {
   return path.join(
     root,
-    'ops/media-queue/node_modules/.bin',
+    'ops/mediapipe/node_modules/.bin',
     process.platform === 'win32' ? 'electron.cmd' : 'electron',
   )
 }
@@ -779,7 +779,7 @@ async function runflow(ctx: HeadedPlaywrightContext) {
     killlastheadedhelper()
 
     console.log('stage=spawn_helper')
-    const helpercwd = path.join(ctx.root, 'ops/media-queue')
+    const helpercwd = path.join(ctx.root, 'ops/mediapipe')
     const helperenv = { ...process.env }
     delete helperenv.ELECTRON_RUN_AS_NODE
     helperenv.MQ_PEER_ID_FILE = peeridfile

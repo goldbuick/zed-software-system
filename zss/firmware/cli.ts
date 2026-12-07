@@ -11,6 +11,7 @@ import { registerpermissionscommands } from 'zss/firmware/cli/commands/permissio
 import { registerqueuecommands } from 'zss/firmware/cli/commands/queue'
 import { registersendcommands } from 'zss/firmware/cli/commands/send'
 import { registerstatecommands } from 'zss/firmware/cli/commands/state'
+import { registerwatchcommands } from 'zss/firmware/cli/commands/watch'
 import { registerzztcommands } from 'zss/firmware/cli/commands/zzt'
 
 const REGISTER_COMMANDS = [
@@ -22,6 +23,7 @@ const REGISTER_COMMANDS = [
   registerzztcommands,
   registermultiplayercommands,
   registermediacommands,
+  registerwatchcommands,
   registerqueuecommands,
   registerpermissionscommands,
   registerinputcommands,

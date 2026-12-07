@@ -1,77 +1,108 @@
 ---
-title: Local media helpers on Electron
+title: Local mediapipe helper on Electron
 ---
 
-**Purpose:** Ship cafe's **media-queue** and **media-stream** helpers as local **Electron** desktop apps. Cafe stays a website; helpers ship as local binaries on GitHub Releases.
+**Purpose:** Ship cafe's **mediapipe** companion as a local **Electron** desktop app (queue playback + RTMP egress on one PeerJS peer). Cafe stays a website; the helper ships as a local binary on GitHub Releases.
 
-**Status:** Electron is the desktop stack for both helpers. Media-queue + cafe `#media` / `#queue` / board TV live under [`ops/media-queue/`](../media-queue/README.md). Media-stream multi-destination broadcast lives under [`ops/media-stream/`](../media-stream/README.md) and [`zss/feature/mediastream/`](../../zss/feature/mediastream/docs/README.md).
+**Status:** Single app under [`ops/mediapipe/`](../mediapipe/README.md). Cafe feature under [`zss/feature/mediapipe/`](../../zss/feature/mediapipe/). Standalone `ops/media-queue` (`mq_`) and `ops/media-stream` (`ms_`) were hard-dropped.
 
 ## Product shape
 
-| Helper | Job | Cafe side |
-|--------|-----|-----------|
-| **Media queue** (Electron) | yt-dlp download + local playback; answers player `MediaConnection`s | `#media` queue list; `#queue` admin menu; **board TV** sink |
-| **Media stream** (Electron) | Twitch eRTMP + YouTube/TikTok RTMP; Dual Format crop; live/VOD buses | `#broadcast stream <peerid>`; `#broadcast stop`; capture push on Start |
-
-The helpers ship as Electron apps on GitHub Releases (`v*` tags).
+| Surface | Job |
+|---------|-----|
+| **Mediapipe** (Electron) | yt-dlp + queue playback; board TV `MediaConnection`; Twitch eRTMP + YouTube/TikTok/custom RTMP; Dual Format crop; live/VOD audio buses |
+| **Cafe `#media`** | Bind / companion menu; `#media cookies` / `#media clear` for helper settings |
+| **Cafe `#queue`** | Admin: attach / unattach board TV sink; skip / clear / limit / approve |
+| **Cafe `#watch`** | Queue list / URL submit (needs `#media` + board `#queue` attach) |
+| **Cafe `#broadcast`** | Mediapipe dest/encode/start (needs `#media`); WHIP/IVS stay in-tab ungated |
 
 ```mermaid
 flowchart TB
-  subgraph cafe [zed.cafe browser]
-    CLI["#media / #queue / #broadcast stream"]
-    Peer["PeerJS peer on terminal.zed.cafe"]
-    TV["Board TV MediaStream sink"]
-    Cap["Broadcast capture push"]
+  subgraph cafe [zed.cafe]
+    Media["#media mp_id"]
+    QueueCmd["#queue attach board TV"]
+    Watch["#watch list / url"]
+    Bcast["#broadcast mediapipe path"]
+    Cap[canvas captureStream]
+    TV[board TV sink]
   end
-
-  subgraph helpers [Electron local apps]
-    MQ["Media queue: yt-dlp + video.captureStream"]
-    MS["Media stream: compositors + FFmpeg RTMP/eRTMP"]
+  subgraph app [Electron mediapipe]
+    Peer[single Peer mp_]
+    Queue[queue playback]
+    Egress[ffmpeg RTMP / eRTMP]
   end
-
-  CLI -->|queue RPCs DataConnection| MQ
-  MQ -->|MediaConnection per player on board| Peer
-  Peer --> TV
-  CLI -->|bind DataConnection| MS
-  Cap -->|MediaConnection A/V| MS
-  MS -->|RTMP / eRTMP| Platforms["Twitch / YouTube / TikTok"]
+  Media -->|one DataConnection| Peer
+  QueueCmd -->|board helper + TV| Peer
+  Watch -->|queue RPCs| Peer
+  Bcast -->|stream RPCs| Peer
+  TV -->|"purpose boardtv"| Peer
+  Cap -->|"purpose broadcast"| Peer
+  Peer --> Queue
+  Peer --> Egress
 ```
 
-## Why Electron
+## Operator flow
 
-- **Chromium** provides `HTMLVideoElement.captureStream()` for media-queue WebRTC (WKWebView on Tauri macOS does not).
-- Playback path: download MP4 → `<video>.play()` → `video.captureStream()` → PeerJS.
+1. Launch mediapipe (`yarn task run mediapipe:dev`) -- helper is always headless; it echoes and clipboard-copies `#media <mp_id>`.
+2. Paste/run that in cafe `#cli`.
+3. Optional: `#media cookies firefox` (or chrome/safari/off) if YouTube needs browser cookies; `#media clear` to wipe the download cache.
+4. `#queue` -- attach board TV / queue to the current board.
+5. `#watch` / `#watch <url>` -- list / submit.
+6. `#queue skip|…` -- admin; `#queue stop` -- unattach board TV (session `#media` stays).
+7. `#broadcast twitch <key>` / `custom <url> <key>` / `enhanced on` / `start` -- cafe-initiated golive.
 
-## Media-queue helper
+Gate copy (ASCII tape):
 
-1. Register a Peer on `terminal.zed.cafe` (same PeerServer as [`netterminal.ts`](../../zss/feature/netterminal.ts)).
-2. Cafe `#media <url>` and `#queue` admin commands are RPCs over a **DataConnection** (control plane). The helper owns the FIFO and per-player limit in `userData/queue.json`. `#queue <peerid>` bind writes the helper peer id onto the bound board as a synced gadget MEDIA layer (`text/mediaqueue-helper`). After a signaling drop, cafe re-dials the helper data connection and player `MediaConnection`s; the helper does not stop playback when the control plane closes.
-3. On queue advance **in the helper**, it runs **yt-dlp** into a local cache file, plays it in Chromium, and publishes **`video.captureStream()`** to each player tab that calls the helper via **`MediaConnection`** (host admin and joins use the same path).
-4. Leaving the bound board tears down the player call and board TV sink (video + speaker audio).
+- Missing `#media`: `use #media <peerid> first to bind mediapipe`
+- Missing board `#queue`: `use #queue first to bind the board TV`
+
+## Walkthrough: Altstream (custom RTMP)
+
+Altstream is RTMP-only (no WHIP). Use mediapipe **custom** destination.
+
+1. Start mediapipe — clipboard `#media <mp_id>`; run in cafe.
+2. From Altstream Stream Settings: RTMP server URL + stream key.
+3. `#broadcast custom <rtmp-url> <streamkey>` (key never printed to tape).
+4. `#broadcast start` → golive → ffmpeg classic RTMP to Altstream.
+5. `#broadcast stop` when done.
+
+## Walkthrough: Twitch eRTMP (Enhanced)
+
+1. Start mediapipe — `#media <mp_id>` in cafe.
+2. `#broadcast twitch <streamkey>`
+3. `#broadcast enhanced on` (default path uses eRTMP when Twitch config fetch works).
+4. Optional Dual Format on **classic** RTMP dests: `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left … 1=right).
+5. `#broadcast start` → `startertmpjob` when enhanced; classic `rtmp://live.twitch.tv/app/<key>` if config fetch fails.
+6. `#broadcast stop`.
+
+Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe).
+
+## Compatibility matrix
+
+| Feature combo | mediapipe v1 |
+|---------------|--------------|
+| Twitch + Enhanced (eRTMP) | Supported — `#broadcast twitch` + `enhanced on` |
+| Dual Format (H + 9:16 V) | Supported for classic RTMP dests (YouTube / TikTok / custom / Twitch with `enhanced off`) |
+| Twitch Enhanced + Dual Format together | **Phase 2** — unsupported until native multitrack FLV mux |
+| Board-TV out of VOD | Supported — Live = synth+TV; VOD = synth only |
+| Enhanced + board-TV demux (no Dual Format) | Supported |
+
+`#broadcast status` prints: `twitch enhanced: H only; dualformat+enhanced unsupported; board-TV on live bus only`
 
 ## Build / dev
 
 ```bash
-yarn task run mediaqueue:build:desktop
-yarn task run mediaqueue:dev
-yarn task run mediastream:build:desktop
-yarn task run mediastream:dev
+yarn task run mediapipe:build:desktop
+yarn task run mediapipe:dev
 ```
 
-Installers land under `ops/media-queue/dist/` and `ops/media-stream/dist/` (electron-builder).
+Always headless (hidden `BrowserWindow`, `backgroundThrottling: false`). Optional boot cookies via `MQ_COOKIES_BROWSER`; peer id file via `MP_PEER_ID_FILE`.
 
-## Explicitly out
-
-| Approach | Why out |
-|----------|---------|
-| WHEP / tape overlay / Chromium sidecar | Wrong UX for board TV; PeerJS is the cafe clique |
-| Cloudflare Worker / yt-dlp | Cannot run PeerJS media in a Worker |
-| Cafe itself as a desktop app | Product stays https://zed.cafe |
-| Canvas re-capture on macOS | Replaced by Electron `video.captureStream()` |
+Installers land under `ops/mediapipe/dist/` (electron-builder).
 
 ## Related
 
-- Media queue: [`ops/media-queue/`](../media-queue/README.md)
-- Media stream: [`ops/media-stream/`](../media-stream/README.md)
+- Mediapipe app: [`ops/mediapipe/`](../mediapipe/README.md)
+- Protocol: [`zss/feature/mediapipe/protocol.ts`](../../zss/feature/mediapipe/protocol.ts)
 - PeerJS baseline: [`zss/feature/docs/netterminal.md`](../../zss/feature/docs/netterminal.md)
 - Windows signing: [`desktop-signing.md`](desktop-signing.md)

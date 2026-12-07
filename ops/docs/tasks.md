@@ -245,27 +245,14 @@ Nested shorthand: `yarn task <group> <segment> …` (e.g. `yarn task cafe dev`).
 | `yarn task run ops:zns:docs:publish` | Publish zss/rom/refscroll/*.md to docs ZNS namespace (ZNS_EMAIL + ZNS_TOKEN from shell or cafe/.env.local; --dry-run) | `deploy` | — | — |
 
 
-## mediaqueue
+## mediapipe
 
 | Task | Description | Tags | Deps | Env |
 |------|-------------|------|------|-----|
-| `yarn task run mediaqueue:build` | Install media-queue Electron helper deps | `deploy` | — | — |
-| `yarn task run mediaqueue:build:desktop` | Build media-queue desktop installers (Electron) for current host OS | `deploy` | `mediaqueue:build` | — |
-| `yarn task run mediaqueue:build:desktop:mac` | Build media-queue macOS dmg (Electron) | `deploy` | `mediaqueue:build` | — |
-| `yarn task run mediaqueue:build:desktop:win` | Build media-queue Windows nsis installer (Electron) | `deploy` | `mediaqueue:build` | — |
-| `yarn task run mediaqueue:dev` | Run media-queue Electron helper in dev mode | `dev` | `mediaqueue:build` | — |
-| `yarn task run mediaqueue:lint` | ESLint + typecheck media-queue Electron helper | `ci` | `mediaqueue:build` | — |
-| `yarn task run mediaqueue:test` | Run media-queue prep-cache unit checks | `ci` | `mediaqueue:build` | — |
-
-
-## mediastream
-
-| Task | Description | Tags | Deps | Env |
-|------|-------------|------|------|-----|
-| `yarn task run mediastream:build` | Install media-stream Electron companion deps | `deploy` | — | — |
-| `yarn task run mediastream:build:desktop` | Build media-stream desktop installers (Electron) for current host OS | `deploy` | `mediastream:build` | — |
-| `yarn task run mediastream:build:desktop:mac` | Build media-stream macOS dmg (Electron) | `deploy` | `mediastream:build` | — |
-| `yarn task run mediastream:build:desktop:win` | Build media-stream Windows nsis installer (Electron) | `deploy` | `mediastream:build` | — |
-| `yarn task run mediastream:dev` | Run media-stream Electron companion in dev mode | `dev` | `mediastream:build` | — |
-| `yarn task run mediastream:lint` | ESLint + typecheck media-stream Electron companion | `ci` | `mediastream:build` | — |
-| `yarn task run mediastream:test` | Run media-stream sanitize / bus unit checks | `ci` | `mediastream:build` | — |
+| `yarn task run mediapipe:build` | Install mediapipe Electron helper deps | `deploy` | — | — |
+| `yarn task run mediapipe:build:desktop` | Build mediapipe desktop installers (Electron) for current host OS | `deploy` | `mediapipe:build` | — |
+| `yarn task run mediapipe:build:desktop:mac` | Build mediapipe macOS dmg (Electron) | `deploy` | `mediapipe:build` | — |
+| `yarn task run mediapipe:build:desktop:win` | Build mediapipe Windows nsis installer (Electron) | `deploy` | `mediapipe:build` | — |
+| `yarn task run mediapipe:dev` | Run mediapipe Electron helper in headless dev mode | `dev` | `mediapipe:build` | — |
+| `yarn task run mediapipe:lint` | ESLint + typecheck mediapipe Electron helper | `ci` | `mediapipe:build` | — |
+| `yarn task run mediapipe:test` | Run mediapipe prep-cache unit checks | `ci` | `mediapipe:build` | — |

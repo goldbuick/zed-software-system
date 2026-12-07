@@ -13,7 +13,7 @@ export const BOARD_TV_ROWS = 15
 
 /**
  * Helper compositor / visualizer canvas matches default DRAW_CHAR_SCALE.
- * Keep ops/media-queue/ui/tvcanvas.ts in lockstep (40x15 cells -> 640x420).
+ * Keep ops/mediapipe/ui/tvcanvas.ts in lockstep (40x15 cells -> 640x420).
  */
 export const BOARD_TV_COMPOSITOR_SCALE = 2
 export const BOARD_TV_COMPOSITOR_WIDTH =

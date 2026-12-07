@@ -10,7 +10,7 @@ export type MEDIA_SUBMIT_OPTIONS = {
 }
 
 /**
- * VM-thread `#media` URL submit. Builds board-helper payload and emits
+ * VM-thread `#watch` URL submit. Builds board-helper payload and emits
  * `bridge:mediapanel` add. Optional displayname overrides player flag name.
  * Returns false when url invalid or board has no helper (apierror already fired).
  */
@@ -20,7 +20,7 @@ export function mediasubmiturl(
 ): boolean {
   const url = isstring(options.url) ? options.url.trim() : ''
   if (!mediaisqueueurl(url)) {
-    apierror(SOFTWARE, player, 'media', 'usage: #media <url>')
+    apierror(SOFTWARE, player, 'watch', 'usage: #watch <url>')
     return false
   }
   const data: Record<string, unknown> = { url }

@@ -15,7 +15,7 @@ For the player-facing list of every `#command`, see [All commands](/firmware#all
 | [`loader/text.ts`](../loader/text.ts) | `#readline` | Line cursor + regex capture |
 | [`loader/json.ts`](../loader/json.ts) | `#readjson` | JMESPath query into a stat |
 | [`loader/binary.ts`](../loader/binary.ts) | `#readbin` | Typed binary reads |
-| [`loader/media.ts`](../loader/media.ts) | `#media` | Submit URL to board TV helper |
+| [`loader/media.ts`](../loader/media.ts) | `#watch` | Submit URL to board TV helper |
 | [`loader/mediaqueueflags.ts`](../loader/mediaqueueflags.ts) | (get hooks) | `mediaqueue` / `medialist` flag lines |
 
 ## Flags / stats
@@ -65,8 +65,7 @@ Availability depends on loader format:
 | [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | chat bridge: twitch / feeds (operator only) |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
 | [`#hyperlink`](#hyperlink) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | clickable link in scroll or log |
-| [`#media`](#media) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Board TV media queue list or URL submit |
-| [`#queue`](#queue) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Media queue admin menu, bind helper, or manage queue |
+| [`#queue`](#queue) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Attach board TV to mediapipe, or manage the queue |
 | [`#readbin`](#readbin) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | binary data |
 | [`#readjson`](#readjson) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | JSON data |
 | [`#readline`](#readline) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | text data |
@@ -75,6 +74,7 @@ Availability depends on loader format:
 | [`#stat`](#stat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | text in a scroll window |
 | [`#text`](#text) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | text on element or in sidebar |
 | [`#userinput`](#userinput) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | user input actions (up/down/left/right/etc) |
+| [`#watch`](#watch) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Board TV media queue list or URL submit |
 | [`#withboard`](#withboard) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | to target board by id, name, or stat |
 | [`#withobject`](#withobject) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | to target object id |
 | [`#withplayerboard`](#withplayerboard) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | cycle active player board (tracking shuffle) |
@@ -158,17 +158,17 @@ Example:
 
 ### Media queue
 
-#### #media
+#### #watch
 
 **Args:** `<name> <url>`
 
-Submit URL to the board TV helper with explicit queue display name (operator + `speaker` / `media` permission). Prefer `#withplayerboard` or `#withboard` first so the helper resolves from loader targeting. Empty name sanitizes to `player`.
+Submit URL to the board TV helper with explicit queue display name (operator + `speaker` / `watch` or `media` permission). Needs session `#media` bind and board `#queue` attach. Prefer `#withplayerboard` or `#withboard` first so the helper resolves from loader targeting. Empty name sanitizes to `player`.
 
 #### #queue
 
 **Args:** (same as CLI `#queue`)
 
-Media queue admin. Runs as the operator (`elementfocus`), so the loader script has to decide who may call it.
+Attach board TV / admin. Runs as the operator (`elementfocus`), so the loader script has to decide who may call it.
 
 #### #chat
 
@@ -180,7 +180,7 @@ Example:
 
 ```
 #withplayerboard
-#media player https://example.com/clip.mp4
+#watch player https://example.com/clip.mp4
 #chat say queue updated
 ```
 
@@ -286,6 +286,6 @@ Example:
 - `withobject` enables `#oneof chatuser … #withobject chatuser #goup '` patterns for chat-driven object behavior
 - `#withplayerboard` picks among **active** players (activelist + object on board), cycling each pid once through a shuffled `ids` queue under `withplayerboard_tracking` (same pattern as `@pick shuffle`); then sets that player's board. Does not set player focus — use `#withobject` for that
 - `#withboard` / `#withplayerboard` / `#withobject` set board and object **targeting** on `READ_CONTEXT`; `memorytickloaders` in [`zss/memory/runtime.ts`](../../memory/runtime.ts) persists those five fields per loader chip id across ticks (not whole `READ_CONTEXT`, not across separate loader invocations)
-- Loader `#media <name> <url>` uses `READ_CONTEXT.board` when set (via `#withboard` / `#withplayerboard`), otherwise the operator's player board, for helper resolution
+- Loader `#watch <name> <url>` uses `READ_CONTEXT.board` when set (via `#withboard` / `#withplayerboard`), otherwise the operator's player board, for helper resolution
 - Loader context overrides runtime behavior for messaging/UI
 - `endgame` is no-op in loaders to avoid ending session during import

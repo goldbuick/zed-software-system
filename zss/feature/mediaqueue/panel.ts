@@ -8,6 +8,7 @@ import {
   mediaqueueislistening,
   mediaqueuereadhelperforboard,
 } from 'zss/feature/mediaqueue/listenstate'
+import { mediapipereadboundpeerid, mediapipeisbound } from 'zss/feature/mediapipe/session'
 import {
   mediareadcanmanagefrompayload,
   mediareaddisplaynamefrompayload,
@@ -109,11 +110,16 @@ function resolveboardhelper(
   const boardid = readboardidfrompayload(message)
   const helper = mediaqueuereadhelperforboard(boardid)
   if (!boardid || !helper) {
-    apierror(SOFTWARE, player, noun, 'use #queue <peerid> on this board first')
+    apierror(SOFTWARE, player, noun, 'use #queue first to bind the board TV')
     return ''
   }
   if (!mediaqueuehelperdatalinkup(helper)) {
-    apierror(SOFTWARE, player, noun, 'helper not connected')
+    apierror(
+      SOFTWARE,
+      player,
+      noun,
+      'use #media <peerid> first to bind mediapipe',
+    )
     return ''
   }
   return helper
@@ -122,11 +128,16 @@ function resolveboardhelper(
 function requirepayloadhelper(player: string, message: MESSAGE): string {
   const helperpeerid = mediareadhelperpeeridfrompayload(message.data)
   if (!helperpeerid) {
-    apierror(SOFTWARE, player, 'media', 'not on a board with media')
+    apierror(SOFTWARE, player, 'watch', 'use #queue first to bind the board TV')
     return ''
   }
   if (!mediaqueueislistening() || !mediaqueuehelperdatalinkup(helperpeerid)) {
-    apierror(SOFTWARE, player, 'media', 'use #queue <peerid> first')
+    apierror(
+      SOFTWARE,
+      player,
+      'watch',
+      'use #media <peerid> first to bind mediapipe',
+    )
     return ''
   }
   return helperpeerid
@@ -140,7 +151,18 @@ function mediabind(
 ): void {
   const trimmed = peerid.trim()
   if (!trimmed) {
-    apierror(SOFTWARE, player, 'queue', 'need a helper peer id')
+    apierror(
+      SOFTWARE,
+      player,
+      'queue',
+      'use #media <peerid> first to bind mediapipe',
+    )
+    return
+  }
+  // Already attached: open admin menu only. Do not reconnect / tear down the TV sink.
+  const existing = mediaqueuereadhelperforboard(boardid)
+  if (existing === trimmed && mediaqueuehelperdatalinkup(trimmed)) {
+    showqueuemenu(player, trimmed)
     return
   }
   doasync(SOFTWARE, player, async () => {
@@ -175,7 +197,7 @@ export function handlemediapanel(
     case 'add': {
       const url = readurlfrompayload(message)
       if (!url) {
-        apierror(SOFTWARE, player, 'media', 'usage: #media <url>')
+        apierror(SOFTWARE, player, 'watch', 'usage: #watch <url>')
         return
       }
       const helper = requirepayloadhelper(player, message)
@@ -184,7 +206,7 @@ export function handlemediapanel(
       }
       const displayname = mediareaddisplaynamefrompayload(message.data)
       if (!displayname) {
-        apierror(SOFTWARE, player, 'media', 'submitter name missing')
+        apierror(SOFTWARE, player, 'watch', 'submitter name missing')
         return
       }
       const sent = mediaqueuesendtohelper(
@@ -197,7 +219,7 @@ export function handlemediapanel(
         helper,
       )
       if (sent) {
-        apitoast(SOFTWARE, player, `media requested: ${url}`)
+        apitoast(SOFTWARE, player, `watch requested: ${url}`)
       }
       break
     }
@@ -239,16 +261,27 @@ export function handlequeuepanel(
       showqueuemenu(player, helper)
       break
     }
+    case 'attach':
     case 'bind': {
       if (!requiremanage(player, message)) {
+        return
+      }
+      if (!mediapipeisbound()) {
+        apierror(
+          SOFTWARE,
+          player,
+          'queue',
+          'use #media <peerid> first to bind mediapipe',
+        )
         return
       }
       const payload = message.data as
         | { peerid?: unknown; boardid?: unknown; boardname?: unknown }
         | undefined
-      const peerid = isstring(payload?.peerid)
-        ? payload.peerid.trim()
-        : readpeeridfrompayload(message)
+      const peerid =
+        mediapipereadboundpeerid() ||
+        (isstring(payload?.peerid) ? payload.peerid.trim() : '') ||
+        readpeeridfrompayload(message)
       const boardid = isstring(payload?.boardid) ? payload.boardid.trim() : ''
       const boardname = isstring(payload?.boardname)
         ? payload.boardname.trim()

@@ -1,5 +1,7 @@
 /** PeerJS MediaConnection metadata for board-room fan-out. */
 
+import { MEDIAPIPE_CALL_PURPOSE } from 'zss/feature/mediapipe/protocol'
+
 export const MEDIAQUEUE_CALL_KIND = 'mediaqueue'
 
 export type MEDIAQUEUE_CALL_SOURCE = 'helper' | 'room' | 'player'
@@ -7,6 +9,7 @@ export type MEDIAQUEUE_CALL_SOURCE = 'helper' | 'room' | 'player'
 export type MEDIAQUEUE_CALL_METADATA = {
   kind: typeof MEDIAQUEUE_CALL_KIND
   source: MEDIAQUEUE_CALL_SOURCE
+  purpose: typeof MEDIAPIPE_CALL_PURPOSE.BOARDTV
 }
 
 export function ismediaqueuecallmetadata(
@@ -26,5 +29,9 @@ export function ismediaqueuecallmetadata(
 export function mediaqueuecallmetadata(
   source: MEDIAQUEUE_CALL_SOURCE,
 ): MEDIAQUEUE_CALL_METADATA {
-  return { kind: MEDIAQUEUE_CALL_KIND, source }
+  return {
+    kind: MEDIAQUEUE_CALL_KIND,
+    source,
+    purpose: MEDIAPIPE_CALL_PURPOSE.BOARDTV,
+  }
 }

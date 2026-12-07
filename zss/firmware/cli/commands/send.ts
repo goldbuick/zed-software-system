@@ -134,9 +134,9 @@ export function registersendcommands(fw: FIRMWARE): FIRMWARE {
       if (
         READ_CONTEXT.elementisplayer &&
         mediaischatqueueurl(ticker) &&
-        memorycanruncommand(READ_CONTEXT.elementfocus, 'media')
+        memorycanruncommand(READ_CONTEXT.elementfocus, 'watch')
       ) {
-        chip.command('media', ticker)
+        chip.command('watch', ticker)
         return 0
       }
 
