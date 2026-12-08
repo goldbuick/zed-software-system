@@ -70,6 +70,7 @@ export function showmediamenu(player: string, boardid = '') {
     ])
   }
   rows.push(...zsstexttablelines(statusrows))
+
   // actions
   rows.push(zsszedlinkline('media cookies chrome', 'Use chrome cookies'))
   rows.push(zsszedlinkline('media cookies firefox', 'Use firefox cookies'))

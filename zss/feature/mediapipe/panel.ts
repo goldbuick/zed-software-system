@@ -159,10 +159,9 @@ function mediabind(
     )
     return
   }
-  // Already attached: open media menu only. Do not reconnect / tear down the TV sink.
+  // Already attached: do not reconnect / tear down the TV sink.
   const existing = mediaqueuereadhelperforboard(boardid)
   if (existing === trimmed && mediaqueuehelperdatalinkup(trimmed)) {
-    showmediamenu(player, boardid)
     return
   }
   doasync(SOFTWARE, player, async () => {
@@ -173,7 +172,6 @@ function mediabind(
       return
     }
     mediaqueuelisten(player, trimmed, boardid, boardname)
-    showmediamenu(player, boardid)
   })
 }
 
@@ -361,7 +359,6 @@ export function handlequeuepanel(
       }
       mediaqueuestop(player, boardid)
       write(SOFTWARE, player, 'tv off')
-      showmediamenu(player, boardid)
       break
     }
     default:
