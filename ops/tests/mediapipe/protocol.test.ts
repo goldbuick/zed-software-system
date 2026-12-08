@@ -2,7 +2,6 @@ import { readbroadcastactive, setbroadcastactive } from 'zss/feature/broadcast/b
 import {
   ismediapipepeerid,
   withmpprefix,
-  MEDIAPIPE_COMPAT_BLURB,
   MEDIAPIPE_PEER_PREFIX,
   ismediapipemessage,
 } from 'zss/feature/mediapipe/protocol'
@@ -22,10 +21,6 @@ describe('mediapipe protocol', () => {
     expect(withmpprefix('abc')).toBe('mp_abc')
     expect(withmpprefix('mp_xyz')).toBe('mp_xyz')
     expect(MEDIAPIPE_PEER_PREFIX).toBe('mp_')
-  })
-
-  it('exposes ASCII compat blurb', () => {
-    expect(MEDIAPIPE_COMPAT_BLURB.includes('dualformat+enhanced')).toBe(true)
   })
 
   it('accepts settings message types', () => {

@@ -7,11 +7,13 @@ import {
   broadcastconfigreadenhanced,
   broadcastconfigtablerows,
 } from 'zss/feature/broadcast/broadcastconfig'
-import { mediapipereadstreaming } from 'zss/feature/mediapipe/session'
+import {
+  mediapipeisbound,
+  mediapipereadstreaming,
+} from 'zss/feature/mediapipe/session'
 import { terminalwritelines } from 'zss/feature/terminalwritelines'
 import {
   zssheaderlines,
-  zsstextline,
   zsstexttablelines,
   zsstexttape,
   zsszedlinkline,
@@ -22,9 +24,11 @@ export function showbroadcastmenu(player: string) {
   const intablive = readbroadcastactive()
   const mediapipelive = mediapipereadstreaming()
   const live = intablive || mediapipelive
+  const mediabound = mediapipeisbound()
   const rows: string[] = [...zssheaderlines('BROADCAST')]
   const hastransport = broadcastconfighastransport()
-  if (hastransport) {
+
+  if (mediabound || hastransport) {
     rows.push(
       ...zsstexttablelines(
         broadcastconfigtablerows({
@@ -33,29 +37,50 @@ export function showbroadcastmenu(player: string) {
         }),
       ),
     )
-  }
-
-  rows.push(
-    zsstextline(
-      '$GRAYset dest: #broadcast twitch|youtube|tiktok|custom|whip|ivs-ll|ivs-rt ...',
-    ),
-  )
-
-  if (hastransport && !intablive) {
-    const nextenhanced = broadcastconfigreadenhanced() ? 'off' : 'on'
-    const nextdual = broadcastconfigreaddualformat() ? 'off' : 'on'
-    rows.push(
-      zsszedlinkline(
-        `broadcast enhanced ${nextenhanced}`,
-        `Enhanced $green${nextenhanced}`,
-      ),
-    )
-    rows.push(
-      zsszedlinkline(
-        `broadcast dualformat ${nextdual}`,
-        `Dual format $green${nextdual}`,
-      ),
-    )
+    if (!intablive && mediabound) {
+      const hasenhanced = broadcastconfigreadenhanced()
+      const hasdualformat = broadcastconfigreaddualformat()
+      const nextenhanced = hasenhanced ? 'off' : 'on'
+      const nextdual = hasdualformat ? 'off' : 'on'
+      if (hasenhanced && hasdualformat) {
+        rows.push('$YELLOW dualformat+enhanced unsupported -- turn one off')
+      } else if (hasenhanced) {
+        rows.push('$GRAY twitch enhanced: landscape H only')
+      }
+      if (hasdualformat) {
+        rows.push(
+          'use $green#broadcast crop <ratio> to position vertical slice',
+        )
+      }
+      if (!mediapipelive) {
+        rows.push(
+          'use $green#broadcast bitrate <kbps> / $green#broadcast fps <n>',
+        )
+      }
+      rows.push('$purpleboard TV audio omitted from VODs')
+      rows.push(
+        zsszedlinkline(
+          `broadcast enhanced ${nextenhanced}`,
+          `Turn enhanced $${nextenhanced === 'on' ? 'green' : 'red'}${nextenhanced}`,
+        ),
+      )
+      rows.push(
+        zsszedlinkline(
+          `broadcast dualformat ${nextdual}`,
+          `Turn dual format $${nextdual === 'on' ? 'green' : 'red'}${nextdual}`,
+        ),
+      )
+    }
+  } else {
+    rows.push('to use #broadcast, use the following commands')
+    rows.push('$green#broadcast whip <endpoint|twitch|...> <bearer>')
+    rows.push('$green#broadcast ivs-ll <stream-key>')
+    rows.push('$green#broadcast ivs-rt <participant-token>')
+    rows.push('these services need a $green#media connection')
+    rows.push('$green#broadcast twitch <streamkey>')
+    rows.push('$green#broadcast youtube <rtmp-url> <streamkey>')
+    rows.push('$green#broadcast tiktok <rtmp-url> <streamkey>')
+    rows.push('$green#broadcast custom <rtmp-url> <streamkey>')
   }
 
   if (live) {

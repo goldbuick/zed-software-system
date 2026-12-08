@@ -106,6 +106,19 @@ async function readlocalurl(shorturl: string) {
   return await durableget<string>(shorturl)
 }
 
+/**
+ * Local short-ids from human-id() are lowercase letters only. Real base64url
+ * save payloads almost always include uppercase, digits, "-", or "_". When IDB
+ * does not expand a short-id, do not feed the id into atob/deserialize.
+ */
+export function isunresolvedlocalshortid(hash: string): boolean {
+  const trimmed = String(hash || '').trim()
+  if (trimmed.length < 8 || trimmed.length > 96) {
+    return false
+  }
+  return /^[a-z]+$/.test(trimmed)
+}
+
 /** Hash fragment for a content URL. Desktop browsers store a short-id in local IDB when over 2048 chars. */
 export async function contenttohashfragment(
   compressed: string,
@@ -149,6 +162,15 @@ export async function storagereadcontent(
       maybefullurlcontent.length > urlcontent.length
     ) {
       return maybefullurlcontent
+    }
+    if (isunresolvedlocalshortid(urlcontent)) {
+      apierror(
+        SOFTWARE,
+        player,
+        'content',
+        'short url not found in this browser -- open the original save or use #share again',
+      )
+      return ''
     }
     return urlcontent
   }

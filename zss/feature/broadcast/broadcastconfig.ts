@@ -1,8 +1,15 @@
 /** Last-known single broadcast path (host MAIN). Never stores stream keys. */
 
+import { DEFAULT_STREAM_CONFIG } from 'zss/feature/broadcast/webbroadcastconstants'
+
 type DEST_KIND = 'twitch' | 'youtube' | 'tiktok' | 'custom' | ''
 
 type INTAB_KIND = '' | 'whip' | 'ivs-ll' | 'ivs-rt'
+
+const ENCODE_FPS_MIN = 15
+const ENCODE_FPS_MAX = 60
+const ENCODE_BITRATEK_MIN = 500
+const ENCODE_BITRATEK_MAX = 8000
 
 let destkind: DEST_KIND = ''
 let destlabel = ''
@@ -11,15 +18,32 @@ let destkeyset = false
 let enhanced = true
 let dualformat = false
 let cropoffsetx = 0.5
+let fps = DEFAULT_STREAM_CONFIG.maxFramerate
+let bitratek = DEFAULT_STREAM_CONFIG.maxBitrate
+let observedwidth = 0
+let observedheight = 0
 let intabkind: INTAB_KIND = ''
 let intaburl = ''
 let intabkeyset = false
+
+function clampfps(value: number): number {
+  return Math.min(ENCODE_FPS_MAX, Math.max(ENCODE_FPS_MIN, Math.round(value)))
+}
+
+function clampbitratek(value: number): number {
+  return Math.min(
+    ENCODE_BITRATEK_MAX,
+    Math.max(ENCODE_BITRATEK_MIN, Math.round(value)),
+  )
+}
 
 export function broadcastconfigapplydest(dest: {
   kind: string
   label?: string
   rtmpurl?: string
   streamkey?: string
+  /** When set (helper status), overrides streamkey presence without sending the key. */
+  keyset?: boolean
 }): void {
   const kind = String(dest.kind || '')
     .trim()
@@ -36,17 +60,31 @@ export function broadcastconfigapplydest(dest: {
   }
   destlabel = String((dest.label ?? destkind) || '').trim()
   desturl = String(dest.rtmpurl ?? '').trim()
-  destkeyset = String(dest.streamkey ?? '').trim().length > 0
+  if (dest.keyset !== undefined) {
+    destkeyset = !!dest.keyset
+  } else {
+    destkeyset = String(dest.streamkey ?? '').trim().length > 0
+  }
   // Single path: mediapipe dest replaces any prior in-tab snapshot display.
   intabkind = ''
   intaburl = ''
   intabkeyset = false
 }
 
+/** Clear mediapipe dest snapshot (helper reports no enabled dest). */
+export function broadcastconfigcleardest(): void {
+  destkind = ''
+  destlabel = ''
+  desturl = ''
+  destkeyset = false
+}
+
 export function broadcastconfigapplyencode(encode: {
   enhanced?: boolean
   dualformat?: boolean
   cropoffsetx?: number
+  fps?: number
+  bitratek?: number
 }): void {
   if (encode.enhanced !== undefined) {
     enhanced = !!encode.enhanced
@@ -57,6 +95,38 @@ export function broadcastconfigapplyencode(encode: {
   if (encode.cropoffsetx !== undefined && Number.isFinite(encode.cropoffsetx)) {
     cropoffsetx = Math.min(1, Math.max(0, Number(encode.cropoffsetx)))
   }
+  if (encode.fps !== undefined && Number.isFinite(encode.fps)) {
+    fps = clampfps(Number(encode.fps))
+  }
+  if (encode.bitratek !== undefined && Number.isFinite(encode.bitratek)) {
+    bitratek = clampbitratek(Number(encode.bitratek))
+  }
+}
+
+/** Observed compositor/ffmpeg size from helper status (not a pref). */
+export function broadcastconfigapplyobservedsize(size: {
+  width?: number
+  height?: number
+}): void {
+  if (
+    typeof size.width === 'number' &&
+    Number.isFinite(size.width) &&
+    size.width > 0
+  ) {
+    observedwidth = Math.round(size.width)
+  }
+  if (
+    typeof size.height === 'number' &&
+    Number.isFinite(size.height) &&
+    size.height > 0
+  ) {
+    observedheight = Math.round(size.height)
+  }
+}
+
+export function broadcastconfigclearobservedsize(): void {
+  observedwidth = 0
+  observedheight = 0
 }
 
 export function broadcastconfigapplyintab(opts: {
@@ -81,6 +151,14 @@ export function broadcastconfigreadenhanced(): boolean {
 
 export function broadcastconfigreaddualformat(): boolean {
   return dualformat
+}
+
+export function broadcastconfigreadfps(): number {
+  return fps
+}
+
+export function broadcastconfigreadbitratek(): number {
+  return bitratek
 }
 
 export function broadcastconfighasmediapipedest(): boolean {
@@ -136,6 +214,11 @@ export function broadcastconfigtablerows(opts: {
     rows.push(['enhanced', onoff(enhanced)])
     rows.push(['dualformat', onoff(dualformat)])
     rows.push(['crop', String(cropoffsetx)])
+    rows.push(['bitrate', `${bitratek}k`])
+    rows.push(['fps', String(fps)])
+    if (observedwidth > 0 && observedheight > 0) {
+      rows.push(['size', `${observedwidth}x${observedheight}`])
+    }
   }
   return rows
 }

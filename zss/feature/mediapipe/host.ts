@@ -6,14 +6,19 @@ import { readbroadcastactive } from 'zss/feature/broadcast/broadcastactive'
 import {
   broadcastconfigapplydest,
   broadcastconfigapplyencode,
+  broadcastconfigapplyobservedsize,
+  broadcastconfigcleardest,
+  broadcastconfigclearobservedsize,
 } from 'zss/feature/broadcast/broadcastconfig'
+import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
+import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
 import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
 import {
   MEDIAPIPE_CALL_PURPOSE,
-  MEDIAPIPE_COMPAT_BLURB,
   MEDIAPIPE_DEFAULT_CAPABILITIES,
   MEDIAPIPE_PROTOCOL,
   type MEDIAPIPE_MESSAGE,
+  type MEDIAPIPE_STREAM_STATUS,
   ismediapipemessage,
   withmpprefix,
 } from 'zss/feature/mediapipe/protocol'
@@ -26,7 +31,6 @@ import {
   mediapipewritesettings,
   mediapipereadstreaming,
 } from 'zss/feature/mediapipe/session'
-import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
 import {
   netterminaldataconnect,
   netterminalmediacall,
@@ -39,6 +43,53 @@ let capturecall: MAYBE<MediaConnection>
 let capturestream: MAYBE<MediaStream>
 let listenplayer = ''
 let menuboardid = ''
+let broadcastmenupending = false
+
+function applyhelperstreamstatus(raw: MEDIAPIPE_STREAM_STATUS): void {
+  mediapipewritestreaming(!!raw.streaming)
+  broadcastconfigapplyencode({
+    enhanced: raw.enhanced,
+    dualformat: raw.dualformat,
+    cropoffsetx: raw.cropoffsetx,
+    fps: raw.fps,
+    bitratek: raw.bitratek,
+  })
+  if (raw.width || raw.height) {
+    broadcastconfigapplyobservedsize({
+      width: raw.width,
+      height: raw.height,
+    })
+  } else if (!raw.streaming) {
+    broadcastconfigclearobservedsize()
+  }
+  const dests = Array.isArray(raw.destinations) ? raw.destinations : []
+  let enabled:
+    | {
+        id: string
+        label: string
+        kind: string
+        enabled: boolean
+        keyset?: boolean
+        rtmpurl?: string
+      }
+    | undefined
+  for (let i = 0; i < dests.length; ++i) {
+    if (dests[i]?.enabled) {
+      enabled = dests[i]
+      break
+    }
+  }
+  if (enabled) {
+    broadcastconfigapplydest({
+      kind: enabled.kind,
+      label: enabled.label,
+      rtmpurl: enabled.rtmpurl,
+      keyset: enabled.keyset === true,
+    })
+  } else {
+    broadcastconfigcleardest()
+  }
+}
 
 const GATE_MEDIA =
   'use #media <peerid> first to bind mediapipe'
@@ -154,14 +205,13 @@ function handlemessage(raw: unknown) {
     }
   }
   if (raw.type === 'mediapipe:stream:status') {
-    mediapipewritestreaming(!!raw.streaming)
+    applyhelperstreamstatus(raw)
     if (!raw.streaming) {
       teardowncapture()
     }
-    if (raw.compat) {
-      apilog(SOFTWARE, listenplayer, raw.compat)
-    } else if (raw.streaming) {
-      apilog(SOFTWARE, listenplayer, MEDIAPIPE_COMPAT_BLURB)
+    if (broadcastmenupending) {
+      broadcastmenupending = false
+      showbroadcastmenu(listenplayer)
     }
   }
   if (raw.type === 'mediapipe:stream:stop') {
@@ -335,6 +385,17 @@ export function mediapipemenu(player: string, boardid = ''): void {
   showmediamenu(player, menuboardid)
 }
 
+/** Open #broadcast menu; when #media is bound, refresh from helper stream status first. */
+export function mediapipebroadcastmenu(player: string): void {
+  listenplayer = player
+  if (mediapipeisbound() && mediapipeconnopen()) {
+    broadcastmenupending = true
+    sendtoapp({ type: 'mediapipe:stream:destlist' })
+    return
+  }
+  showbroadcastmenu(player)
+}
+
 export function mediapipesetcookies(player: string, browser: string): void {
   if (!mediapipegatemedia(player)) {
     return
@@ -387,9 +448,23 @@ export function mediapipesetencode(
     enhanced?: boolean
     dualformat?: boolean
     cropoffsetx?: number
+    fps?: number
+    bitratek?: number
   },
 ): void {
   if (!mediapipegatemedia(player)) {
+    return
+  }
+  if (
+    (encode.fps !== undefined || encode.bitratek !== undefined) &&
+    mediapipereadstreaming()
+  ) {
+    apierror(
+      SOFTWARE,
+      player,
+      'broadcast',
+      'stop broadcast before changing bitrate|fps',
+    )
     return
   }
   listenplayer = player
@@ -404,6 +479,12 @@ export function mediapipesetencode(
   }
   if (encode.cropoffsetx !== undefined) {
     parts.push(`crop ${encode.cropoffsetx}`)
+  }
+  if (encode.fps !== undefined) {
+    parts.push(`fps ${encode.fps}`)
+  }
+  if (encode.bitratek !== undefined) {
+    parts.push(`bitrate ${encode.bitratek}`)
   }
   apilog(SOFTWARE, player, `mediapipe encode ${parts.join(' ')}`.trim())
 }

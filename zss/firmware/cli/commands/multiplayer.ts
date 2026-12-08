@@ -345,6 +345,38 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
           bridgemediapipe(SOFTWARE, player, 'encode', { cropoffsetx: crop })
           return 0
         }
+        if (head === 'bitrate') {
+          const kbps = Number(endpoint)
+          if (!Number.isFinite(kbps) || kbps < 500 || kbps > 8000) {
+            apierror(
+              SOFTWARE,
+              player,
+              'broadcast',
+              'usage: #broadcast bitrate <500..8000>',
+            )
+            return 0
+          }
+          bridgemediapipe(SOFTWARE, player, 'encode', {
+            bitratek: Math.round(kbps),
+          })
+          return 0
+        }
+        if (head === 'fps') {
+          const rate = Number(endpoint)
+          if (!Number.isFinite(rate) || rate < 15 || rate > 60) {
+            apierror(
+              SOFTWARE,
+              player,
+              'broadcast',
+              'usage: #broadcast fps <15..60>',
+            )
+            return 0
+          }
+          bridgemediapipe(SOFTWARE, player, 'encode', {
+            fps: Math.round(rate),
+          })
+          return 0
+        }
         if (head === 'twitch') {
           if (!endpoint) {
             apierror(

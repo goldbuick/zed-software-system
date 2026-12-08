@@ -120,6 +120,8 @@ export const BROADCAST_HEAD_KEYWORDS = [
   'enhanced',
   'dualformat',
   'crop',
+  'bitrate',
+  'fps',
   'whip',
   'ivs-ll',
   'ivs-rt',

@@ -27,9 +27,10 @@ import { resolvemediapipepeerid } from './lib/peerid'
 import { type MS_RTMP_JOB, startrtmpjob, stoprtmpjob } from './lib/rtmpegress'
 
 const APP_NAME = 'Zed Cafe Mediapipe'
-const STREAM_FPS = 30
-const H_WIDTH = 1920
-const H_HEIGHT = 1080
+const FALLBACK_WIDTH = 1280
+const FALLBACK_HEIGHT = 720
+const FALLBACK_FPS = 30
+const FALLBACK_BITRATEK = 3500
 
 const MAIN_WINDOW_WIDTH = 64
 const MAIN_WINDOW_HEIGHT = 64
@@ -102,7 +103,37 @@ function stopegressinternal(): void {
   emitto('mp_streaming', { streaming: false })
 }
 
-async function startegressinternal(): Promise<{ ok: boolean; error?: string }> {
+function evenpositive(value: unknown, fallback: number): number {
+  const n = Math.round(Number(value))
+  if (!Number.isFinite(n) || n < 2) {
+    return fallback
+  }
+  return n % 2 === 0 ? n : n - 1
+}
+
+function clampfps(value: unknown): number {
+  const n = Math.round(Number(value))
+  if (!Number.isFinite(n)) {
+    return FALLBACK_FPS
+  }
+  return Math.min(60, Math.max(15, n))
+}
+
+function clampbitratek(value: unknown): number {
+  const n = Math.round(Number(value))
+  if (!Number.isFinite(n)) {
+    return FALLBACK_BITRATEK
+  }
+  return Math.min(8000, Math.max(500, n))
+}
+
+async function startegressinternal(args: {
+  width?: number
+  height?: number
+  fps?: number
+  bitratek?: number
+  dualformat?: boolean
+}): Promise<{ ok: boolean; error?: string }> {
   stopegressinternal()
   const disk = readdestinations()
   const enabled = disk.destinations.filter((d) => d.enabled && d.streamkey)
@@ -117,18 +148,26 @@ async function startegressinternal(): Promise<{ ok: boolean; error?: string }> {
   }
   const dest = enabled[0]
   const ffmpeg = resolvefmpegpath()
+  const width = evenpositive(args.width, FALLBACK_WIDTH)
+  const height = evenpositive(args.height, FALLBACK_HEIGHT)
+  const fps = clampfps(args.fps ?? disk.encode.fps)
+  const bitratek = clampbitratek(args.bitratek ?? disk.encode.bitratek)
+  const dualformat =
+    typeof args.dualformat === 'boolean'
+      ? args.dualformat
+      : disk.encode.dualformat
   try {
     if (dest.kind === 'twitch') {
       ertmpjob = await startertmpjob({
         ffmpeg,
         streamkey: dest.streamkey,
-        width: H_WIDTH,
-        height: H_HEIGHT,
-        vwidth: 1080,
-        vheight: 1920,
-        fps: STREAM_FPS,
-        dualformat: disk.encode.dualformat,
-        bitratek: 6000,
+        width,
+        height,
+        vwidth: height,
+        vheight: width,
+        fps,
+        dualformat,
+        bitratek,
       })
       ertmpjob.process.on('exit', (code) => {
         if (streaming) {
@@ -152,10 +191,10 @@ async function startegressinternal(): Promise<{ ok: boolean; error?: string }> {
         ffmpeg,
         rtmpurl: dest.rtmpurl,
         streamkey: dest.streamkey,
-        width: H_WIDTH,
-        height: H_HEIGHT,
-        fps: STREAM_FPS,
-        bitratek: 4500,
+        width,
+        height,
+        fps,
+        bitratek,
       })
       job.process.on('exit', (code) => {
         if (streaming) {
@@ -474,7 +513,19 @@ function wireipc(): void {
 
   handleinvoke('ffmpeg_path', () => ({ path: resolvefmpegpath() }))
 
-  handleinvoke('start_egress', async () => startegressinternal())
+  handleinvoke('start_egress', async (args) =>
+    startegressinternal(
+      args && typeof args === 'object'
+        ? (args as {
+            width?: number
+            height?: number
+            fps?: number
+            bitratek?: number
+            dualformat?: boolean
+          })
+        : {},
+    ),
+  )
 
   handleinvoke('stop_egress', () => {
     stopegressinternal()

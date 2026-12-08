@@ -29,7 +29,6 @@ import {
   broadcastconfigapplyintab,
   broadcastconfigclearintab,
 } from 'zss/feature/broadcast/broadcastconfig'
-import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
 import {
   createwebbroadcastclient,
   parsebroadcaststartpayload,
@@ -58,6 +57,7 @@ import {
 import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
 import {
   mediapipebind,
+  mediapipebroadcastmenu,
   mediapipecleardownloads,
   mediapipegolive,
   mediapipemenu,
@@ -824,7 +824,7 @@ const bridge = createdevice('bridge', [], (message) => {
       }
       break
     case 'broadcastmenu':
-      showbroadcastmenu(message.player)
+      mediapipebroadcastmenu(message.player)
       break
     case 'mediapipe': {
       const payload = message.data as
@@ -900,6 +900,8 @@ const bridge = createdevice('bridge', [], (message) => {
                   enhanced?: boolean
                   dualformat?: boolean
                   cropoffsetx?: number
+                  fps?: number
+                  bitratek?: number
                 },
               )
             }

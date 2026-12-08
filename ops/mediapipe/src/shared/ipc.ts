@@ -209,7 +209,13 @@ export type MQ_INVOKE_MAP = {
     result: { path: string }
   }
   start_egress: {
-    args: Record<string, never> | void
+    args: {
+      width: number
+      height: number
+      fps: number
+      bitratek: number
+      dualformat?: boolean
+    }
     result: { ok: boolean; error?: string }
   }
   stop_egress: {

@@ -21,11 +21,10 @@ import {
 } from '../src/shared/urlnormalize'
 
 import { createaudiobuses } from './audiobuses'
-import { createcompositor, hcanvasheight, hcanvaswidth } from './compositor'
+import { createcompositor } from './compositor'
 import { mppeerserveroptions } from './peerserver'
 import {
   MEDIAPIPE_CALL_PURPOSE,
-  MEDIAPIPE_COMPAT_BLURB,
   MEDIAPIPE_DEFAULT_CAPABILITIES,
   MEDIAPIPE_PROTOCOL,
   type MEDIAPIPE_STREAM_DEST,
@@ -172,6 +171,9 @@ let cafecapturevideo: HTMLVideoElement | null = null
 let streamdisk: MS_DESTINATIONS_DISK | null = null
 let rtmpstreaming = false
 let streamframetimer: number | null = null
+/** Observed egress canvas size (read-only status fields). */
+let streamjobwidth = 0
+let streamjobheight = 0
 
 function mqdevconfig(): MQ_DEV_CONFIG | null {
   return typeof window.mqdev === 'object' && window.mqdev ? window.mqdev : null
@@ -1512,13 +1514,18 @@ function streamstatusmessage(streaming: boolean, status: string) {
     enhanced: streamdisk.encode.enhanced,
     dualformat: streamdisk.encode.dualformat,
     cropoffsetx: streamdisk.encode.cropoffsetx,
+    fps: streamdisk.encode.fps,
+    bitratek: streamdisk.encode.bitratek,
+    width: streamjobwidth > 0 ? streamjobwidth : undefined,
+    height: streamjobheight > 0 ? streamjobheight : undefined,
     destinations: streamdisk.destinations.map((d) => ({
       id: d.id,
       label: d.label,
       kind: d.kind,
       enabled: d.enabled,
+      keyset: String(d.streamkey || '').trim().length > 0,
+      rtmpurl: d.rtmpurl,
     })),
-    compat: streaming ? MEDIAPIPE_COMPAT_BLURB : undefined,
   })
 }
 
@@ -1536,14 +1543,14 @@ function pushbroadcastframe() {
   if (cafecapturevideo && cafecapturevideo.readyState >= 2) {
     broadcastcompositor.draw(
       cafecapturevideo,
-      cafecapturevideo.videoWidth || 1280,
-      cafecapturevideo.videoHeight || 720,
+      cafecapturevideo.videoWidth || broadcastcompositor.hcanvas.width,
+      cafecapturevideo.videoHeight || broadcastcompositor.hcanvas.height,
     )
   } else {
     broadcastcompositor.draw(
       broadcastworkh,
-      hcanvaswidth(),
-      hcanvasheight(),
+      broadcastcompositor.hcanvas.width,
+      broadcastcompositor.hcanvas.height,
     )
   }
   const image = broadcastcompositor.readhrgba()
@@ -1557,9 +1564,35 @@ function pushbroadcastframe() {
   })
 }
 
-function startstreamframeloop() {
+function startstreamframeloop(fps: number) {
   stopstreamframeloop()
-  streamframetimer = window.setInterval(pushbroadcastframe, 1000 / 15)
+  const rate = Number.isFinite(fps) && fps > 0 ? fps : 30
+  streamframetimer = window.setInterval(pushbroadcastframe, 1000 / rate)
+}
+
+function evenpositive(value: number, fallback: number): number {
+  const n = Math.round(Number(value))
+  if (!Number.isFinite(n) || n < 2) {
+    return fallback
+  }
+  return n % 2 === 0 ? n : n - 1
+}
+
+function resolvecapturesize(): {
+  width: number
+  height: number
+  usedfallback: boolean
+} {
+  const vw = cafecapturevideo?.videoWidth ?? 0
+  const vh = cafecapturevideo?.videoHeight ?? 0
+  if (vw >= 2 && vh >= 2) {
+    return {
+      width: evenpositive(vw, 1280),
+      height: evenpositive(vh, 720),
+      usedfallback: false,
+    }
+  }
+  return { width: 1280, height: 720, usedfallback: true }
 }
 
 async function ensurestreamdisk(): Promise<MS_DESTINATIONS_DISK> {
@@ -1673,21 +1706,38 @@ function wirebroadcastcall(call: MediaConnection) {
 }
 
 async function startstreamgolive() {
-  await ensurestreamdisk()
-  const result = await invoke('start_egress', {})
+  const disk = await ensurestreamdisk()
+  const size = resolvecapturesize()
+  broadcastcompositor.resize(size.width, size.height)
+  streamjobwidth = size.width
+  streamjobheight = size.height
+  const result = await invoke('start_egress', {
+    width: size.width,
+    height: size.height,
+    fps: disk.encode.fps,
+    bitratek: disk.encode.bitratek,
+    dualformat: disk.encode.dualformat,
+  })
   if (!result.ok) {
+    streamjobwidth = 0
+    streamjobheight = 0
     streamstatusmessage(false, result.error || 'start failed')
     return
   }
   rtmpstreaming = true
-  startstreamframeloop()
-  streamstatusmessage(true, 'streaming')
+  startstreamframeloop(disk.encode.fps)
+  const detail = size.usedfallback
+    ? `streaming ${size.width}x${size.height} (capture size fallback)`
+    : 'streaming'
+  streamstatusmessage(true, detail)
 }
 
 async function stopstreamgolive() {
   rtmpstreaming = false
   stopstreamframeloop()
   await invoke('stop_egress', {})
+  streamjobwidth = 0
+  streamjobheight = 0
   streamstatusmessage(false, 'stopped')
 }
 
@@ -2151,22 +2201,8 @@ function handlecafemessage(data: unknown) {
       break
     }
     case 'mediapipe:stream:destlist': {
-      void ensurestreamdisk().then((disk) => {
+      void ensurestreamdisk().then(() => {
         streamstatusmessage(rtmpstreaming, rtmpstreaming ? 'streaming' : 'idle')
-        send({
-          type: 'mediapipe:stream:status',
-          status: rtmpstreaming ? 'streaming' : 'idle',
-          streaming: rtmpstreaming,
-          enhanced: disk.encode.enhanced,
-          dualformat: disk.encode.dualformat,
-          cropoffsetx: disk.encode.cropoffsetx,
-          destinations: disk.destinations.map((d) => ({
-            id: d.id,
-            label: d.label,
-            kind: d.kind,
-            enabled: d.enabled,
-          })),
-        })
       })
       break
     }
@@ -2177,6 +2213,8 @@ function handlecafemessage(data: unknown) {
           enhanced?: boolean
           dualformat?: boolean
           cropoffsetx?: number
+          fps?: number
+          bitratek?: number
         }
         if (typeof raw.enhanced === 'boolean') {
           disk.encode.enhanced = raw.enhanced
@@ -2188,7 +2226,20 @@ function handlecafemessage(data: unknown) {
           disk.encode.cropoffsetx = Math.min(1, Math.max(0, raw.cropoffsetx))
           broadcastcompositor.cropoffsetx = disk.encode.cropoffsetx
         }
+        if (typeof raw.fps === 'number' && Number.isFinite(raw.fps)) {
+          disk.encode.fps = Math.min(60, Math.max(15, Math.round(raw.fps)))
+        }
+        if (typeof raw.bitratek === 'number' && Number.isFinite(raw.bitratek)) {
+          disk.encode.bitratek = Math.min(
+            8000,
+            Math.max(500, Math.round(raw.bitratek)),
+          )
+        }
         await invoke('write_destinations', { disk })
+        streamstatusmessage(
+          rtmpstreaming,
+          rtmpstreaming ? 'streaming' : 'encode updated',
+        )
       })()
       break
     }

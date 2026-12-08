@@ -19,7 +19,7 @@ Cafe CLI:
 2. `#media cookies [off|chrome|safari|firefox]` / `#media clearcache` -- yt-dlp cookies + download cache
 3. `#media attach` -- turn board TV on; `#media stop` turns it off
 4. `#watch` / `#watch <url>` -- list / submit
-5. `#broadcast twitch|custom|…` then `#broadcast start` -- one active dest (setting another replaces it)
+5. `#broadcast twitch|custom|…` then `#broadcast bitrate|fps` (defaults 3500k / 30; size from cafe capture) then `#broadcast start` -- one active dest (setting another replaces it)
 
 ## Build
 
@@ -45,7 +45,7 @@ The helper always runs with a hidden `BrowserWindow` (`backgroundThrottling: fal
 
 ## Compatibility
 
-`#broadcast status` / tape: `twitch enhanced: H only; dualformat+enhanced unsupported; board-TV on live bus only`
+`#broadcast` menu shows state-aware notes (enhanced H-only, dualformat+enhanced unsupported, board-TV on live bus only).
 
 - Enhanced + board-TV demux: yes (Live bus)
 - Enhanced + Dual Format on Twitch: phase 2 (unsupported)

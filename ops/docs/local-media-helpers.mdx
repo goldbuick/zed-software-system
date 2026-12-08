@@ -71,8 +71,9 @@ Altstream is RTMP-only (no WHIP). Use mediapipe **custom** destination.
 2. `#broadcast twitch <streamkey>`
 3. `#broadcast enhanced on` (default path uses eRTMP when Twitch config fetch works).
 4. Optional Dual Format on **classic** RTMP (same dest, not multi-platform): `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left … 1=right).
-5. `#broadcast start` → `startertmpjob` when enhanced; classic `rtmp://live.twitch.tv/app/<key>` if config fetch fails. Only one enabled dest is started.
-6. `#broadcast stop`.
+5. Optional encode prefs (WHIP-aligned defaults **3500 kbps** / **30 fps**): `#broadcast bitrate 3500`, `#broadcast fps 30`. Resolution follows cafe canvas capture at golive (not a config field). Stop the stream before changing bitrate/fps.
+6. `#broadcast start` → `startertmpjob` when enhanced; classic `rtmp://live.twitch.tv/app/<key>` if config fetch fails. Frame loop matches encode fps (avoids pause from under-feeding ffmpeg). Only one enabled dest is started.
+7. `#broadcast stop`.
 
 Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Setting a new mediapipe dest disables any previously enabled dest (single path).
 
@@ -87,7 +88,7 @@ Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Settin
 | Board-TV out of VOD | Supported — Live = synth+TV; VOD = synth only |
 | Enhanced + board-TV demux (no Dual Format) | Supported |
 
-`#broadcast status` prints: `twitch enhanced: H only; dualformat+enhanced unsupported; board-TV on live bus only`
+`#broadcast` menu shows these as state-aware notes (not a tape blurb on golive): enhanced H-only, dualformat+enhanced unsupported, board-TV on live bus only.
 
 ## Build / dev
 

@@ -123,6 +123,8 @@ export type MEDIAPIPE_STREAM_ENCODE = {
   enhanced?: boolean
   dualformat?: boolean
   cropoffsetx?: number
+  fps?: number
+  bitratek?: number
 }
 
 export type MEDIAPIPE_STREAM_GOLIVE = {
@@ -140,13 +142,20 @@ export type MEDIAPIPE_STREAM_STATUS = {
   enhanced?: boolean
   dualformat?: boolean
   cropoffsetx?: number
+  fps?: number
+  bitratek?: number
+  /** Observed job size (read-only; not an encode pref). */
+  width?: number
+  height?: number
   destinations?: Array<{
     id: string
     label: string
     kind: string
     enabled: boolean
+    /** Present when helper has a stream key; key itself is never sent. */
+    keyset?: boolean
+    rtmpurl?: string
   }>
-  compat?: string
 }
 
 export type MEDIAPIPE_SETTINGS_COOKIES = {
@@ -223,7 +232,3 @@ export const MEDIAPIPE_DEFAULT_CAPABILITIES: MEDIAPIPE_CAPABILITIES = {
   queue: true,
   stream: true,
 }
-
-/** Tape-safe compatibility blurb (ASCII). */
-export const MEDIAPIPE_COMPAT_BLURB =
-  'twitch enhanced: H only; dualformat+enhanced unsupported; board-TV on live bus only'
