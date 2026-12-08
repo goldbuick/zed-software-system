@@ -215,8 +215,15 @@ export type MQ_INVOKE_MAP = {
       fps: number
       bitratek: number
       dualformat?: boolean
+      /** Prefer Twitch dual AAC when enhanced + probe ok. */
+      dualaudio?: boolean
     }
-    result: { ok: boolean; error?: string }
+    result: {
+      ok: boolean
+      error?: string
+      dualaudio?: boolean
+      detail?: string
+    }
   }
   stop_egress: {
     args: Record<string, never> | void
@@ -256,5 +263,13 @@ export type MP_FRAME_BRIDGE = {
     rgba: ArrayBuffer
     width: number
     height: number
+  }): Promise<{ ok: boolean }>
+}
+
+/** RTMP PCM push (s16le stereo 48k) from live/VOD buses. */
+export type MP_AUDIO_BRIDGE = {
+  write(payload: {
+    bus: 'live' | 'vod'
+    pcm: ArrayBuffer
   }): Promise<{ ok: boolean }>
 }

@@ -21,6 +21,7 @@ import {
 } from '../src/shared/urlnormalize'
 
 import { createaudiobuses } from './audiobuses'
+import { createpcmaudiobridge } from './audiopcmbridge'
 import { createcompositor } from './compositor'
 import { mppeerserveroptions } from './peerserver'
 import {
@@ -163,6 +164,11 @@ const prepreadurls = new Set<string>()
 const prepdownloading = new Map<string, number>()
 
 const streamaudiobuses = createaudiobuses()
+const streampcm = createpcmaudiobridge(
+  streamaudiobuses.context,
+  streamaudiobuses.live,
+  streamaudiobuses.vod,
+)
 const broadcastworkh = document.createElement('canvas')
 const broadcastworkv = document.createElement('canvas')
 const broadcastcompositor = createcompositor(broadcastworkh, broadcastworkv)
@@ -174,6 +180,7 @@ let streamframetimer: number | null = null
 /** Observed egress canvas size (read-only status fields). */
 let streamjobwidth = 0
 let streamjobheight = 0
+let streamdualaudio = false
 
 function mqdevconfig(): MQ_DEV_CONFIG | null {
   return typeof window.mqdev === 'object' && window.mqdev ? window.mqdev : null
@@ -1707,33 +1714,46 @@ function wirebroadcastcall(call: MediaConnection) {
 
 async function startstreamgolive() {
   const disk = await ensurestreamdisk()
+  await streamaudiobuses.resume()
   const size = resolvecapturesize()
   broadcastcompositor.resize(size.width, size.height)
   streamjobwidth = size.width
   streamjobheight = size.height
+  const wantdual = disk.encode.enhanced !== false
   const result = await invoke('start_egress', {
     width: size.width,
     height: size.height,
     fps: disk.encode.fps,
     bitratek: disk.encode.bitratek,
     dualformat: disk.encode.dualformat,
+    dualaudio: wantdual,
   })
   if (!result.ok) {
     streamjobwidth = 0
     streamjobheight = 0
+    streamdualaudio = false
     streamstatusmessage(false, result.error || 'start failed')
     return
   }
+  streamdualaudio = result.dualaudio === true
   rtmpstreaming = true
   startstreamframeloop(disk.encode.fps)
-  const detail = size.usedfallback
+  await streampcm.start({ dualaudio: streamdualaudio })
+  let detail = size.usedfallback
     ? `streaming ${size.width}x${size.height} (capture size fallback)`
     : 'streaming'
+  if (result.detail) {
+    detail = `${detail}; ${result.detail}`
+  } else if (streamdualaudio) {
+    detail = `${detail}; dual audio live+vod`
+  }
   streamstatusmessage(true, detail)
 }
 
 async function stopstreamgolive() {
   rtmpstreaming = false
+  streamdualaudio = false
+  streampcm.stop()
   stopstreamframeloop()
   await invoke('stop_egress', {})
   streamjobwidth = 0

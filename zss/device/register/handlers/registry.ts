@@ -18,6 +18,7 @@ import { handlebookmarkdelete } from './bookmark/delete'
 import { handleeditorbookmarkscroll } from './bookmark/editorscroll'
 import { handlebookmarkscroll } from './bookmark/scroll'
 import { handlebookmarkurlnavigate } from './bookmark/urlnavigate'
+import { handleznsscroll, handleznssendlogin } from './zns/scroll'
 import { handlebookmarkurlsave } from './bookmark/urlsave'
 import { handlebookmarkurlsaveover } from './bookmark/urlsaveover'
 import { handlecontentcrosslogin } from './contentcrosslogin'
@@ -72,6 +73,8 @@ export const registerhandlers: Record<string, REGISTER_HANDLER> = {
   ackzsswords: handleackzsswords,
   bookmarkscroll: handlebookmarkscroll,
   editorbookmarkscroll: handleeditorbookmarkscroll,
+  znsscroll: handleznsscroll,
+  znssendlogin: handleznssendlogin,
   'bookmark:clisave': handlebookmarkclisave,
   'bookmark:clirun': handlebookmarkclirun,
   'bookmark:codepagesave': handlebookmarkcodepagesave,

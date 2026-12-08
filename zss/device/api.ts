@@ -5,6 +5,7 @@ without having to include device code
 import type { BRIDGE_CHAT_START_OBJECT } from 'zss/device/bridge/chattypes'
 import type { DEVICELIKE } from 'zss/device/types'
 import type { SESSIONLIST_ROW } from 'zss/feature/sessionlist/protocol'
+import type { ZNS_SCROLL_PAYLOAD } from 'zss/feature/znsscroll'
 import type { INPUT, SYNTH_STATE } from 'zss/gadget/data/types'
 import { MAYBE, ispresent } from 'zss/mapping/types'
 import type { BOOK } from 'zss/memory/types'
@@ -362,6 +363,22 @@ export function registerbookmarkscroll(
   includecodepages: boolean,
 ) {
   device.emit(player, 'register:bookmarkscroll', includecodepages)
+}
+
+export function registerznsscroll(device: DEVICELIKE, player: string) {
+  device.emit(player, 'register:znsscroll')
+}
+
+export function registerznssendlogin(device: DEVICELIKE, player: string) {
+  device.emit(player, 'register:znssendlogin')
+}
+
+export function vmznsscroll(
+  device: DEVICELIKE,
+  player: string,
+  payload: ZNS_SCROLL_PAYLOAD,
+) {
+  device.emit(player, 'vm:znsscroll', payload)
 }
 
 export function registerbookmarkurlnavigate(

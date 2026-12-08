@@ -52,6 +52,7 @@ import { handleticktock } from './ticktock'
 import { handletopic } from './topic'
 import { handlereadzipfilelist } from './zipfile'
 import { handlezsswords } from './zsswords'
+import { handleznsscroll } from './znsscroll'
 import { handlezztrandom, handlezztsearch } from './zzt'
 
 export type VM_HANDLER = (vm: DEVICE, message: MESSAGE) => void
@@ -94,6 +95,7 @@ export const vmhandlers: Record<string, VM_HANDLER> = {
   bookmarkscroll: handlebookmarkscroll,
   bookmarkdeleteprompt: handlebookmarkdeleteprompt,
   editorbookmarkscroll: handleeditorbookmarkscroll,
+  znsscroll: handleznsscroll,
   cli: handlecli,
   clirepeatlast: handleclirepeatlast,
   restart: handlerestart,

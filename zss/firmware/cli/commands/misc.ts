@@ -36,7 +36,10 @@ import { ARG_TYPE, NAME } from 'zss/words/types'
 export function registermisccommands(fw: FIRMWARE): FIRMWARE {
   return fw.command(
     'zns',
-    [ARG_TYPE.ANY, 'zns menu — login, publish bytes/code, import code'],
+    [
+      ARG_TYPE.ANY,
+      'zns manager — login, published list, publish bytes/code, import',
+    ],
     (_, words) => {
       // zero args case
       if (words.length === 0) {
@@ -87,7 +90,9 @@ export function registermisccommands(fw: FIRMWARE): FIRMWARE {
                     write(
                       SOFTWARE,
                       READ_CONTEXT.elementfocus,
-                      zsstextline(`check your email for #zns <code>`),
+                      zsstextline(
+                        `check your email for magic link / QR, or #zns <code>`,
+                      ),
                     )
                   } else {
                     write(

@@ -72,7 +72,7 @@ Altstream is RTMP-only (no WHIP). Use mediapipe **custom** destination.
 3. `#broadcast enhanced on` (default path uses eRTMP when Twitch config fetch works).
 4. Optional Dual Format on **classic** RTMP (same dest, not multi-platform): `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left … 1=right).
 5. Optional encode prefs (WHIP-aligned defaults **3500 kbps** / **30 fps**): `#broadcast bitrate 3500`, `#broadcast fps 30`. Resolution follows cafe canvas capture at golive (not a config field). Stop the stream before changing bitrate/fps.
-6. `#broadcast start` → `startertmpjob` when enhanced; classic `rtmp://live.twitch.tv/app/<key>` if config fetch fails. Frame loop matches encode fps (avoids pause from under-feeding ffmpeg). Only one enabled dest is started.
+6. `#broadcast start` → ffmpeg gets cafe canvas video + real PCM (not silence). Twitch with `enhanced on` and a dual-FLV-capable ffmpeg muxes **live** (synth+board-TV) and **VOD** (synth only). Classic RTMP / enhanced fallback = single live mix (board-TV included). Frame loop matches encode fps. Only one enabled dest is started.
 7. `#broadcast stop`.
 
 Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Setting a new mediapipe dest disables any previously enabled dest (single path).
@@ -85,10 +85,10 @@ Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Settin
 | Dual Format (H + 9:16 V) | Supported for classic RTMP dests (YouTube / TikTok / custom / Twitch with `enhanced off`) |
 | Multi-destination RTMP | **Not supported** — one enabled dest only |
 | Twitch Enhanced + Dual Format together | **Phase 2** — unsupported until native multitrack FLV mux |
-| Board-TV out of VOD | Supported — Live = synth+TV; VOD = synth only |
-| Enhanced + board-TV demux (no Dual Format) | Supported |
+| Board-TV out of VOD | Twitch **enhanced** dual AAC only (live=synth+TV, VOD=synth). Classic single-track includes board-TV |
+| Enhanced + board-TV demux (no Dual Format) | Supported — PCM from live/VOD buses replaces `anullsrc` |
 
-`#broadcast` menu shows these as state-aware notes (not a tape blurb on golive): enhanced H-only, dualformat+enhanced unsupported, board-TV on live bus only.
+`#broadcast` menu shows these as state-aware notes (not a tape blurb on golive): enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD.
 
 ## Build / dev
 

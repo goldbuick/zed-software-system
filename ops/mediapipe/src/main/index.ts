@@ -21,7 +21,13 @@ import type { MQ_EMIT, MQ_INVOKE_COMMAND, MQ_INVOKE_MAP } from '../shared/ipc'
 import { mqqueuedefault, mqqueueparsedisk } from '../shared/queue'
 
 import { DownloadManager } from './lib/download'
-import { type MS_ERTMP_JOB, startertmpjob, stopertmpjob } from './lib/ertmp'
+import {
+  type MS_ERTMP_JOB,
+  type MS_GPU_INFO,
+  startertmpjob,
+  stopertmpjob,
+} from './lib/ertmp'
+import { probedualaudioflv } from './lib/ffmpegdualprobe'
 import { resolvefmpegpath } from './lib/ffmpegpath'
 import { resolvemediapipepeerid } from './lib/peerid'
 import { type MS_RTMP_JOB, startrtmpjob, stoprtmpjob } from './lib/rtmpegress'
@@ -103,6 +109,65 @@ function stopegressinternal(): void {
   emitto('mp_streaming', { streaming: false })
 }
 
+async function readgpuinfo(): Promise<MS_GPU_INFO | undefined> {
+  try {
+    const info = (await app.getGPUInfo('complete')) as {
+      gpuDevice?: Array<{
+        vendorId?: number
+        deviceId?: number
+        driverVendor?: string
+        driverVersion?: string
+      }>
+      auxAttributes?: { glRenderer?: string }
+    }
+    const device = Array.isArray(info.gpuDevice) ? info.gpuDevice[0] : undefined
+    const name =
+      String(info.auxAttributes?.glRenderer || '').trim() ||
+      String(device?.driverVendor || '').trim() ||
+      'Electron GPU'
+    if (!device && !info.auxAttributes?.glRenderer) {
+      return undefined
+    }
+    return {
+      name,
+      vendorid: Number(device?.vendorId) || 0,
+      deviceid: Number(device?.deviceId) || 0,
+    }
+  } catch {
+    return undefined
+  }
+}
+
+function writeaudiotojob(
+  bus: 'live' | 'vod',
+  buf: Buffer,
+): boolean {
+  let wrote = false
+  if (ertmpjob) {
+    const sock = bus === 'vod' ? ertmpjob.vodAudio : ertmpjob.liveAudio
+    if (sock && !sock.destroyed) {
+      try {
+        sock.write(buf)
+        wrote = true
+      } catch {
+        // isolated
+      }
+    }
+  }
+  for (const job of rtmpjobs.values()) {
+    const sock = bus === 'vod' ? job.vodAudio : job.liveAudio
+    if (sock && !sock.destroyed) {
+      try {
+        sock.write(buf)
+        wrote = true
+      } catch {
+        // isolated
+      }
+    }
+  }
+  return wrote
+}
+
 function evenpositive(value: unknown, fallback: number): number {
   const n = Math.round(Number(value))
   if (!Number.isFinite(n) || n < 2) {
@@ -133,7 +198,13 @@ async function startegressinternal(args: {
   fps?: number
   bitratek?: number
   dualformat?: boolean
-}): Promise<{ ok: boolean; error?: string }> {
+  dualaudio?: boolean
+}): Promise<{
+  ok: boolean
+  error?: string
+  dualaudio?: boolean
+  detail?: string
+}> {
   stopegressinternal()
   const disk = readdestinations()
   const enabled = disk.destinations.filter((d) => d.enabled && d.streamkey)
@@ -156,8 +227,19 @@ async function startegressinternal(args: {
     typeof args.dualformat === 'boolean'
       ? args.dualformat
       : disk.encode.dualformat
+  const wantdual =
+    args.dualaudio === true &&
+    dest.kind === 'twitch' &&
+    disk.encode.enhanced !== false
+  const probeok = wantdual ? probedualaudioflv(ffmpeg) : false
+  const dualaudio = wantdual && probeok
+  let detail = ''
+  if (wantdual && !probeok) {
+    detail = 'enhanced audio fallback: single live mix (ffmpeg dual-flv probe failed)'
+  }
   try {
     if (dest.kind === 'twitch') {
+      const gpu = await readgpuinfo()
       ertmpjob = await startertmpjob({
         ffmpeg,
         streamkey: dest.streamkey,
@@ -168,7 +250,12 @@ async function startegressinternal(args: {
         fps,
         dualformat,
         bitratek,
+        dualaudio,
+        gpu,
       })
+      if (ertmpjob.enhancedfallback && !detail) {
+        detail = 'enhanced audio fallback: single live mix'
+      }
       ertmpjob.process.on('exit', (code) => {
         if (streaming) {
           emitto('mp_dest_error', {
@@ -187,7 +274,7 @@ async function startegressinternal(args: {
       if (!dest.rtmpurl) {
         return { ok: false, error: `${dest.id}: missing rtmp url` }
       }
-      const job = startrtmpjob(dest.id, {
+      const job = await startrtmpjob(dest.id, {
         ffmpeg,
         rtmpurl: dest.rtmpurl,
         streamkey: dest.streamkey,
@@ -215,6 +302,7 @@ async function startegressinternal(args: {
       rtmpjobs.set(dest.id, job)
     }
   } catch (err) {
+    stopegressinternal()
     return {
       ok: false,
       error: `${dest.id}: ${err instanceof Error ? err.message : String(err)}`,
@@ -225,7 +313,15 @@ async function startegressinternal(args: {
   }
   streaming = true
   emitto('mp_streaming', { streaming: true })
-  return { ok: true }
+  const activeDual = ertmpjob?.dualaudio === true
+  if (detail) {
+    emitto('mp_status', { status: detail })
+  }
+  return {
+    ok: true,
+    dualaudio: activeDual,
+    detail: detail || undefined,
+  }
 }
 
 function mqqueuefilepath(): string {
@@ -522,6 +618,7 @@ function wireipc(): void {
             fps?: number
             bitratek?: number
             dualformat?: boolean
+            dualaudio?: boolean
           })
         : {},
     ),
@@ -585,6 +682,24 @@ function wireipc(): void {
         }
       }
       return { ok: wrote }
+    },
+  )
+
+  ipcMain.handle(
+    'write_audio_frame',
+    (
+      _event,
+      args: {
+        bus?: string
+        pcm: ArrayBuffer
+      },
+    ) => {
+      if (!streaming) {
+        return { ok: false }
+      }
+      const bus = args.bus === 'vod' ? 'vod' : 'live'
+      const buf = Buffer.from(args.pcm)
+      return { ok: writeaudiotojob(bus, buf) }
     },
   )
 }

@@ -43,6 +43,7 @@ import { NAME } from 'zss/words/types'
 
 import { handlebookmarkscrollpanel } from './bookmarkscroll'
 import { handleeditorbookmarkscrollpanel } from './editorbookmarkscroll'
+import { handleznsscrollpanel } from './znsscroll'
 import { handleimageimport } from './imageimport'
 import { handlezztbridge } from './zzt'
 
@@ -173,6 +174,9 @@ export function handledefault(vm: DEVICE, message: MESSAGE): void {
       break
     case 'bookmarkscroll':
       handlebookmarkscrollpanel(vm, message, path)
+      break
+    case 'znsscroll':
+      handleznsscrollpanel(vm, message, path)
       break
     case 'media': {
       const incoming =

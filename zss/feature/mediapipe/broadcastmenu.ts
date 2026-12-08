@@ -57,7 +57,15 @@ export function showbroadcastmenu(player: string) {
           'use $green#broadcast bitrate <kbps> / $green#broadcast fps <n>',
         )
       }
-      rows.push('$purpleboard TV audio omitted from VODs')
+      if (hasenhanced) {
+        rows.push(
+          '$purpleboard TV on live; omitted from VOD (enhanced dual audio)',
+        )
+      } else {
+        rows.push(
+          '$GRAY single-track live includes board TV (VOD exclusion needs enhanced)',
+        )
+      }
       rows.push(
         zsszedlinkline(
           `broadcast enhanced ${nextenhanced}`,

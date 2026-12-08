@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 import type {
+  MP_AUDIO_BRIDGE,
   MP_FRAME_BRIDGE,
   MQ_BRIDGE,
   MQ_DEV_BRIDGE,
@@ -59,3 +60,9 @@ const mpframe: MP_FRAME_BRIDGE = {
 }
 
 contextBridge.exposeInMainWorld('mpframe', mpframe)
+
+const mpaudio: MP_AUDIO_BRIDGE = {
+  write: (payload) => ipcRenderer.invoke('write_audio_frame', payload),
+}
+
+contextBridge.exposeInMainWorld('mpaudio', mpaudio)

@@ -1,12 +1,24 @@
 /**
  * Custom RTMP egress via FFmpeg (YouTube / TikTok / generic).
- * Video: raw BGRA frames on stdin from compositor; audio: AAC from separate pipe or silence.
+ * Video: raw RGBA on stdin; audio: s16le stereo PCM on TCP (live mix).
  */
 import { type ChildProcess, spawn } from 'node:child_process'
+import type net from 'node:net'
+
+import {
+  connectpcmsocket,
+  endpcmsocket,
+  getfreeport,
+  tcplistenurl,
+} from './pcmpipe'
+import { buildrtmpegressargs } from './rtmpargs'
 
 export type MS_RTMP_JOB = {
   id: string
   process: ChildProcess
+  liveAudio: net.Socket | null
+  vodAudio: net.Socket | null
+  dualaudio: boolean
 }
 
 export type MS_RTMP_START = {
@@ -31,59 +43,41 @@ function joinrtmpurl(base: string, key: string): string {
   return `${trimmed}/${k}`
 }
 
-export function startrtmpjob(id: string, opts: MS_RTMP_START): MS_RTMP_JOB {
+export async function startrtmpjob(
+  id: string,
+  opts: MS_RTMP_START,
+): Promise<MS_RTMP_JOB> {
   const dest = joinrtmpurl(opts.rtmpurl, opts.streamkey)
-  const args = [
-    '-hide_banner',
-    '-loglevel',
-    'error',
-    '-f',
-    'rawvideo',
-    '-pix_fmt',
-    'rgba',
-    '-s',
-    `${opts.width}x${opts.height}`,
-    '-r',
-    String(opts.fps),
-    '-i',
-    'pipe:0',
-    '-f',
-    'lavfi',
-    '-i',
-    'anullsrc=channel_layout=stereo:sample_rate=48000',
-    '-c:v',
-    'libx264',
-    '-preset',
-    'veryfast',
-    '-b:v',
-    `${opts.bitratek}k`,
-    '-maxrate',
-    `${opts.bitratek}k`,
-    '-bufsize',
-    `${opts.bitratek * 2}k`,
-    '-pix_fmt',
-    'yuv420p',
-    '-g',
-    String(opts.fps * 2),
-    '-c:a',
-    'aac',
-    '-b:a',
-    '160k',
-    '-shortest',
-    '-f',
-    'flv',
+  const liveport = await getfreeport()
+  const args = buildrtmpegressargs({
+    width: opts.width,
+    height: opts.height,
+    fps: opts.fps,
+    bitratek: opts.bitratek,
+    livepcmurl: tcplistenurl(liveport),
     dest,
-  ]
+  })
   const child = spawn(opts.ffmpeg, args, {
     stdio: ['pipe', 'ignore', 'pipe'],
   })
-  return { id, process: child }
+  const liveAudio = await connectpcmsocket(liveport)
+  return {
+    id,
+    process: child,
+    liveAudio,
+    vodAudio: null,
+    dualaudio: false,
+  }
 }
 
 export function stoprtmpjob(job: MS_RTMP_JOB | undefined): void {
   if (!job) {
     return
   }
+  endpcmsocket(job.liveAudio)
+  endpcmsocket(job.vodAudio)
+  job.liveAudio = null
+  job.vodAudio = null
   try {
     job.process.stdin?.end()
   } catch {

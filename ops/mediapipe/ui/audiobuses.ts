@@ -3,16 +3,20 @@
  * Live = synth + board-TV; VOD = synth only (board-TV excluded).
  */
 
+import { PCM_SAMPLE_RATE } from '../src/shared/pcmaudio'
+
 export type MS_AUDIO_BUSES = {
   live: MediaStream
   vod: MediaStream
+  context: AudioContext
+  resume: () => Promise<void>
   setboardtv: (stream: MediaStream | null) => void
   setsynth: (stream: MediaStream | null) => void
   close: () => void
 }
 
 export function createaudiobuses(): MS_AUDIO_BUSES {
-  const ctx = new AudioContext()
+  const ctx = new AudioContext({ sampleRate: PCM_SAMPLE_RATE })
   const livedest = ctx.createMediaStreamDestination()
   const voddest = ctx.createMediaStreamDestination()
   let synthsource: MediaStreamAudioSourceNode | null = null
@@ -32,6 +36,12 @@ export function createaudiobuses(): MS_AUDIO_BUSES {
   return {
     live: livedest.stream,
     vod: voddest.stream,
+    context: ctx,
+    async resume() {
+      if (ctx.state === 'suspended') {
+        await ctx.resume()
+      }
+    },
     setsynth(stream) {
       disconnect(synthsource)
       synthsource = null

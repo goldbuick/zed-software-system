@@ -342,12 +342,14 @@ async function runznsemailpreview(ctx: TaskContext): Promise<number> {
     { buildznsemailcardpreviewhtml, buildznsemailcardsvg },
     { initemailcardwasm, reademailcardfontbytes, renderemailcardpngwasmcore },
     { ZNS_VGA_FONT_DATA_URI },
+    { ZNS_EMAIL_QR_WIDTH, buildznscodeemailqrpng },
   ] = await Promise.all([
-    import('../../ops/infra/zns-dotbkg.js'),
-    import('../../ops/infra/zns-email-card.js'),
-    import('../../ops/infra/zns-email-card-svg.js'),
-    import('../../ops/infra/zns-email-card-png-wasm-core.js'),
-    import('../../ops/infra/generated/zns-vga-font.js'),
+    import('../../../ops/infra/zns-dotbkg.js'),
+    import('../../../ops/infra/zns-email-card.js'),
+    import('../../../ops/infra/zns-email-card-svg.js'),
+    import('../../../ops/infra/zns-email-card-png-wasm-core.js'),
+    import('../../../ops/infra/generated/zns-vga-font.js'),
+    import('../../../ops/infra/zns-email-qr.js'),
   ])
 
   const assertok = (condition: boolean, message: string) => {
@@ -413,12 +415,20 @@ async function runznsemailpreview(ctx: TaskContext): Promise<number> {
     reademailcardfontbytes(),
   )
   const pngpath = join(outdir, 'zns-email-preview.png')
+  const qrpath = join(outdir, 'zns-email-preview-qr.png')
   const htmlpath = join(outdir, 'zns-email-preview.html')
+  const qrpngbytes = buildznscodeemailqrpng(meta.deeplink)
+  assertok(qrpngbytes.length > 100, 'QR PNG must be non-trivial')
+  assertok(
+    qrpngbytes[0] === 0x89 && qrpngbytes[1] === 0x50,
+    'QR output must be PNG',
+  )
   const productionhtml = buildznscodeemailhtml({
     subject: meta.subject,
     preheader: meta.preheader,
     deeplink: meta.deeplink,
     command: meta.command,
+    qrwidth: ZNS_EMAIL_QR_WIDTH,
   })
   const previewhtml = buildznsemailcardpreviewhtml(meta, ZNS_VGA_FONT_DATA_URI)
   const emailpalette = buildznsemailpalette()
@@ -434,16 +444,35 @@ async function runznsemailpreview(ctx: TaskContext): Promise<number> {
       .includes(`color:${emailpalette.white.toLowerCase()}`),
     'production email button must use white text',
   )
+  assertok(
+    productionhtml.includes('cid:zns-qr'),
+    'production email must embed QR cid',
+  )
+  assertok(
+    productionhtml.toLowerCase().includes('scan to open'),
+    'production email must mention scan',
+  )
+  assertok(
+    meta.deeplink.includes('zns-code=') && meta.text.includes(meta.deeplink),
+    'meta text must include magic deeplink',
+  )
   writeFileSync(pngpath, pngbytes)
+  writeFileSync(qrpath, qrpngbytes)
+  const qrb64 = Buffer.from(qrpngbytes).toString('base64')
   writeFileSync(
     htmlpath,
     `${previewhtml}
 <!-- production email HTML (Resend body) -->
 <hr>
 <h2>Production HTML</h2>
-${productionhtml}`,
+${productionhtml}
+<hr>
+<h2>QR preview</h2>
+<p><img src="data:image/png;base64,${qrb64}" width="${ZNS_EMAIL_QR_WIDTH}" height="${ZNS_EMAIL_QR_WIDTH}" alt="login QR"></p>
+<p style="font-family:monospace;font-size:12px;word-break:break-all">${meta.deeplink}</p>`,
   )
   console.log(`wrote ${pngpath}`)
+  console.log(`wrote ${qrpath}`)
   console.log(`wrote ${htmlpath}`)
   console.log(`open: file://${htmlpath}`)
   return 0
@@ -457,8 +486,8 @@ async function runznsgridpreview(ctx: TaskContext): Promise<number> {
     readFileSync(join(fixturedir, name), 'utf8').replace(/\r\n/g, '\n')
   const [{ validatecp437webchars }, { buildznsgridpreviewhtml }] =
     await Promise.all([
-      import('../../ops/infra/zns-cp437.js'),
-      import('../../ops/infra/zns-grid-preview.js'),
+      import('../../../ops/infra/zns-cp437.js'),
+      import('../../../ops/infra/zns-grid-preview.js'),
     ])
   const problems = validatecp437webchars()
   if (problems.length !== 0) {
@@ -586,8 +615,8 @@ async function runznsscrollpreview(ctx: TaskContext): Promise<number> {
     zedtaperowshtml,
     zedzsshtml,
     zsssectionlines,
-  } = await import('../../ops/infra/zns-zedhtml.js')
-  const { validatecp437webchars } = await import('../../ops/infra/zns-cp437.js')
+  } = await import('../../../ops/infra/zns-zedhtml.js')
+  const { validatecp437webchars } = await import('../../../ops/infra/zns-cp437.js')
   const readfixture = (name: string) =>
     readFileSync(join(romdir, name), 'utf8').replace(/\r\n/g, '\n')
   const assertok = (condition: boolean, message: string) => {

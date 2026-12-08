@@ -223,8 +223,8 @@ export function buildznsterminalframe({ namespace, command, deeplink }) {
 
 export function buildznscodemeta({ code, email, namespace, joinorigin }) {
   const command = `#zns ${code}`
-  const subject = `${code} — finish login to ${namespace} on zed.cafe`
-  const preheader = `Paste ${command} into the terminal or tap Open in zed.cafe`
+  const subject = `Open or scan to finish login to ${namespace} on zed.cafe`
+  const preheader = `Open in zed.cafe or scan the QR code. Or paste ${command}`
   const query = new URLSearchParams({
     'zns-code': code,
     'zns-email': email,
@@ -232,7 +232,7 @@ export function buildznscodemeta({ code, email, namespace, joinorigin }) {
   })
   const deeplink = `${joinorigin}/?${query.toString()}`
   const frame = buildznsterminalframe({ namespace, command, deeplink })
-  const text = `${subject}\n\n${command}\n\nPaste into the zed.cafe terminal, or open:\n${deeplink}\n\n${frame}\n`
+  const text = `${subject}\n\nOpen or scan:\n${deeplink}\n\nOr paste into the zed.cafe terminal:\n${command}\n\n${frame}\n`
   return { command, subject, preheader, deeplink, text, namespace, code }
 }
 
@@ -244,13 +244,20 @@ export function escapehtml(value) {
     .replace(/"/g, '&quot;')
 }
 
-export function buildznscodeemailhtml({ subject, preheader, deeplink, command }) {
+export function buildznscodeemailhtml({
+  subject,
+  preheader,
+  deeplink,
+  command,
+  qrwidth = 168,
+}) {
   const p = buildznsemailpalette()
   const subjecthtml = escapehtml(subject)
   const preheaderhtml = escapehtml(preheader)
   const link = escapehtml(deeplink)
   const cmd = escapehtml(command)
   const alt = escapehtml(`Open zed.cafe — paste ${command}`)
+  const qralt = escapehtml('Scan to open zed.cafe login')
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -268,6 +275,14 @@ export function buildznscodeemailhtml({ subject, preheader, deeplink, command })
 </td></tr>
 <tr><td align="center" style="padding:0 0 12px 0;">
 <a href="${link}" style="display:inline-block;background:${p.dkblue};color:${p.white};font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;text-decoration:none;padding:12px 24px;border-radius:4px;">Open in zed.cafe</a>
+</td></tr>
+<tr><td align="center" style="padding:8px 0 4px 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#444;">
+Scan to open on phone
+</td></tr>
+<tr><td align="center" style="padding:0 0 16px 0;">
+<a href="${link}" style="text-decoration:none;display:inline-block;">
+<img src="cid:zns-qr" width="${qrwidth}" height="${qrwidth}" alt="${qralt}" style="display:block;border:0;width:${qrwidth}px;height:${qrwidth}px;background:#ffffff;">
+</a>
 </td></tr>
 <tr><td align="center" style="padding:0;font-family:Courier New,Courier,monospace;font-size:13px;color:#444;">
 Or paste in terminal: ${cmd}
