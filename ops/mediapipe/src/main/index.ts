@@ -109,85 +109,83 @@ async function startegressinternal(): Promise<{ ok: boolean; error?: string }> {
   if (enabled.length === 0) {
     return { ok: false, error: 'no enabled destinations with stream keys' }
   }
+  if (enabled.length > 1) {
+    return {
+      ok: false,
+      error: 'multiple destinations enabled; set one dest',
+    }
+  }
+  const dest = enabled[0]
   const ffmpeg = resolvefmpegpath()
-  const errors: string[] = []
-  for (const dest of enabled) {
-    try {
-      if (dest.kind === 'twitch') {
-        ertmpjob = await startertmpjob({
-          ffmpeg,
-          streamkey: dest.streamkey,
-          width: H_WIDTH,
-          height: H_HEIGHT,
-          vwidth: 1080,
-          vheight: 1920,
-          fps: STREAM_FPS,
-          dualformat: disk.encode.dualformat,
-          bitratek: 6000,
-        })
-        ertmpjob.process.on('exit', (code) => {
-          if (streaming) {
-            emitto('mp_dest_error', {
-              id: dest.id,
-              error: `twitch egress exited ${code ?? '?'}`,
-            })
-          }
-        })
-        ertmpjob.process.stderr?.on('data', (buf: Buffer) => {
-          const text = buf.toString('utf8').trim()
-          if (text) {
-            emitto('mp_status', { status: `twitch: ${text.slice(0, 120)}` })
-          }
-        })
-      } else {
-        if (!dest.rtmpurl) {
-          errors.push(`${dest.id}: missing rtmp url`)
-          continue
+  try {
+    if (dest.kind === 'twitch') {
+      ertmpjob = await startertmpjob({
+        ffmpeg,
+        streamkey: dest.streamkey,
+        width: H_WIDTH,
+        height: H_HEIGHT,
+        vwidth: 1080,
+        vheight: 1920,
+        fps: STREAM_FPS,
+        dualformat: disk.encode.dualformat,
+        bitratek: 6000,
+      })
+      ertmpjob.process.on('exit', (code) => {
+        if (streaming) {
+          emitto('mp_dest_error', {
+            id: dest.id,
+            error: `twitch egress exited ${code ?? '?'}`,
+          })
         }
-        const job = startrtmpjob(dest.id, {
-          ffmpeg,
-          rtmpurl: dest.rtmpurl,
-          streamkey: dest.streamkey,
-          width: H_WIDTH,
-          height: H_HEIGHT,
-          fps: STREAM_FPS,
-          bitratek: 4500,
-        })
-        job.process.on('exit', (code) => {
-          if (streaming) {
-            emitto('mp_dest_error', {
-              id: dest.id,
-              error: `egress exited ${code ?? '?'}`,
-            })
-          }
-        })
-        job.process.stderr?.on('data', (buf: Buffer) => {
-          const text = buf.toString('utf8').trim()
-          if (text) {
-            emitto('mp_status', {
-              status: `${dest.id}: ${text.slice(0, 120)}`,
-            })
-          }
-        })
-        rtmpjobs.set(dest.id, job)
+      })
+      ertmpjob.process.stderr?.on('data', (buf: Buffer) => {
+        const text = buf.toString('utf8').trim()
+        if (text) {
+          emitto('mp_status', { status: `twitch: ${text.slice(0, 120)}` })
+        }
+      })
+    } else {
+      if (!dest.rtmpurl) {
+        return { ok: false, error: `${dest.id}: missing rtmp url` }
       }
-    } catch (err) {
-      errors.push(
-        `${dest.id}: ${err instanceof Error ? err.message : String(err)}`,
-      )
+      const job = startrtmpjob(dest.id, {
+        ffmpeg,
+        rtmpurl: dest.rtmpurl,
+        streamkey: dest.streamkey,
+        width: H_WIDTH,
+        height: H_HEIGHT,
+        fps: STREAM_FPS,
+        bitratek: 4500,
+      })
+      job.process.on('exit', (code) => {
+        if (streaming) {
+          emitto('mp_dest_error', {
+            id: dest.id,
+            error: `egress exited ${code ?? '?'}`,
+          })
+        }
+      })
+      job.process.stderr?.on('data', (buf: Buffer) => {
+        const text = buf.toString('utf8').trim()
+        if (text) {
+          emitto('mp_status', {
+            status: `${dest.id}: ${text.slice(0, 120)}`,
+          })
+        }
+      })
+      rtmpjobs.set(dest.id, job)
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      error: `${dest.id}: ${err instanceof Error ? err.message : String(err)}`,
     }
   }
   if (rtmpjobs.size === 0 && !ertmpjob) {
-    return {
-      ok: false,
-      error: errors.join('; ') || 'failed to start any destination',
-    }
+    return { ok: false, error: 'failed to start destination' }
   }
   streaming = true
   emitto('mp_streaming', { streaming: true })
-  if (errors.length) {
-    emitto('mp_status', { status: errors.join('; ') })
-  }
   return { ok: true }
 }
 

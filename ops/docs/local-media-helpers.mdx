@@ -13,7 +13,7 @@ title: Local mediapipe helper on Electron
 | **Mediapipe** (Electron) | yt-dlp + queue playback; board TV `MediaConnection`; Twitch eRTMP + YouTube/TikTok/custom RTMP; Dual Format crop; live/VOD audio buses |
 | **Cafe `#media`** | Bind / companion menu; cookies / clearcache; Turn tv on / TV admin |
 | **Cafe `#watch`** | Queue list / URL submit (needs `#media` + board TV on) |
-| **Cafe `#broadcast`** | Mediapipe dest/encode/start (needs `#media`); WHIP/IVS stay in-tab ungated |
+| **Cafe `#broadcast`** | Single-path dest/encode/start (needs `#media` for RTMP); WHIP/IVS in-tab alternate |
 
 ```mermaid
 flowchart TB
@@ -48,7 +48,7 @@ flowchart TB
 4. `#media` -- **Turn tv on** (or `#media attach`) for the current board.
 5. `#watch` / `#watch <url>` -- list / submit.
 6. `#media skip|…` -- admin; `#media stop` -- turn TV off (session `#media` stays).
-7. `#broadcast twitch <key>` / `custom <url> <key>` / `enhanced on` / `start` -- cafe-initiated golive.
+7. `#broadcast twitch <key>` (or youtube/tiktok/custom) -- one active dest; setting another replaces it. Then `enhanced` / `start`.
 
 Gate copy (ASCII tape):
 
@@ -70,11 +70,11 @@ Altstream is RTMP-only (no WHIP). Use mediapipe **custom** destination.
 1. Start mediapipe — `#media <mp_id>` in cafe.
 2. `#broadcast twitch <streamkey>`
 3. `#broadcast enhanced on` (default path uses eRTMP when Twitch config fetch works).
-4. Optional Dual Format on **classic** RTMP dests: `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left … 1=right).
-5. `#broadcast start` → `startertmpjob` when enhanced; classic `rtmp://live.twitch.tv/app/<key>` if config fetch fails.
+4. Optional Dual Format on **classic** RTMP (same dest, not multi-platform): `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left … 1=right).
+5. `#broadcast start` → `startertmpjob` when enhanced; classic `rtmp://live.twitch.tv/app/<key>` if config fetch fails. Only one enabled dest is started.
 6. `#broadcast stop`.
 
-Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe).
+Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Setting a new mediapipe dest disables any previously enabled dest (single path).
 
 ## Compatibility matrix
 
@@ -82,6 +82,7 @@ Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe).
 |---------------|--------------|
 | Twitch + Enhanced (eRTMP) | Supported — `#broadcast twitch` + `enhanced on` |
 | Dual Format (H + 9:16 V) | Supported for classic RTMP dests (YouTube / TikTok / custom / Twitch with `enhanced off`) |
+| Multi-destination RTMP | **Not supported** — one enabled dest only |
 | Twitch Enhanced + Dual Format together | **Phase 2** — unsupported until native multitrack FLV mux |
 | Board-TV out of VOD | Supported — Live = synth+TV; VOD = synth only |
 | Enhanced + board-TV demux (no Dual Format) | Supported |

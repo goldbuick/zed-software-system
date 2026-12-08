@@ -36,7 +36,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#booktrash`](#booktrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a book by address (operator only) |
 | [`#bookzztexport`](#bookzztexport) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | entire book as .zzt world (operator only) |
 | [`#bridge`](#bridge) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | bridge integrations (operator only) |
-| [`#broadcast`](#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mediapipe RTMP, whip, or IVS broadcast (operator only) |
+| [`#broadcast`](#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | single-path mediapipe RTMP, whip, or IVS (operator only) |
 | [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | chat bridge: twitch / feeds (operator only) |
 | [`#dev`](#dev) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | dev mode / halt execution |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
@@ -343,9 +343,9 @@ Start/stop chat.
 
 #### #broadcast
 
-**Args:** …
+**Args:** `[twitch|youtube|tiktok|custom|enhanced|dualformat|crop|start|stop|whip|ivs-ll|ivs-rt|status]`
 
-Mediapipe RTMP (`twitch` / `custom` / `enhanced` / `dualformat` / `crop` / `start` / `stop` / `status`) or in-tab WHIP/IVS. Mediapipe paths need `#media` first. Keys are never echoed to the tape.
+Bare `#broadcast` opens a status table (one active path) plus encode/start/stop actions. Mediapipe RTMP needs `#media` first; setting a dest replaces any previous enabled dest (no multi-stream). `dualformat` is same-dest H+V, not multi-platform. In-tab WHIP/IVS is an alternate single path. Keys are never echoed to the tape.
 
 #### #bridge
 

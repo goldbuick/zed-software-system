@@ -120,11 +120,11 @@ describe('mediamenu.ts TV links', () => {
       'utf8',
     )
     expect(src).toContain("'media attach'")
-    expect(src).toContain("'Turn tv on'")
+    expect(src).toContain('Turn tv $greenon')
     expect(src).toContain("'media skip'")
     expect(src).toContain("'media clear'")
     expect(src).toContain("'media stop'")
-    expect(src).toContain("'Turn tv off'")
+    expect(src).toContain('Turn tv $redoff')
     expect(src).toContain("'media clearcache'")
     expect(src).toContain('media approve ${i}')
     expect(src).toContain('media reject ${i}')

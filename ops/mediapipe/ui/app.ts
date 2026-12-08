@@ -1595,6 +1595,17 @@ async function mergestreamdest(dest: MEDIAPIPE_STREAM_DEST) {
   } else {
     disk.destinations.push(row)
   }
+  // Single broadcast path: enabling one dest disables all others.
+  if (row.enabled) {
+    for (let i = 0; i < disk.destinations.length; ++i) {
+      if (disk.destinations[i].id !== dest.id) {
+        disk.destinations[i] = {
+          ...disk.destinations[i],
+          enabled: false,
+        }
+      }
+    }
+  }
   await invoke('write_destinations', { disk })
 }
 

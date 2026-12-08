@@ -192,6 +192,11 @@ export function bridgestreamstop(device: DEVICELIKE, player: string) {
   device.emit(player, 'bridge:streamstop', undefined)
 }
 
+/** Open `#broadcast` menu on host MAIN (config lives there). */
+export function bridgebroadcastmenu(device: DEVICELIKE, player: string) {
+  device.emit(player, 'bridge:broadcastmenu', undefined)
+}
+
 /** Mediapipe companion RPCs (bind / stream dest / encode / golive) on host MAIN. */
 export function bridgemediapipe(
   device: DEVICELIKE,

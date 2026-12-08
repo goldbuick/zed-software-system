@@ -26,6 +26,11 @@ import { doasync } from 'zss/device/doasync'
 import { formatchatmessagebody } from 'zss/device/vm/chatmessageformat'
 import { setbroadcastactive } from 'zss/feature/broadcast/broadcastactive'
 import {
+  broadcastconfigapplyintab,
+  broadcastconfigclearintab,
+} from 'zss/feature/broadcast/broadcastconfig'
+import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
+import {
   createwebbroadcastclient,
   parsebroadcaststartpayload,
 } from 'zss/feature/broadcast/webbroadcastclient'
@@ -765,9 +770,29 @@ const bridge = createdevice('bridge', [], (message) => {
           }
           try {
             await broadcastclient.start(startpayload)
+            if (startpayload.kind === 'whip') {
+              broadcastconfigapplyintab({
+                kind: 'whip',
+                url: startpayload.endpoint,
+                keyset: !!startpayload.bearer,
+              })
+            } else if (startpayload.kind === 'ivs-whip') {
+              broadcastconfigapplyintab({
+                kind: 'ivs-rt',
+                url: startpayload.endpoint || '',
+                keyset: !!startpayload.token,
+              })
+            } else if (startpayload.kind === 'ivs-low-latency') {
+              broadcastconfigapplyintab({
+                kind: 'ivs-ll',
+                url: startpayload.ingestEndpoint || '',
+                keyset: !!startpayload.streamKey,
+              })
+            }
           } catch (error) {
             broadcastivsconnection = 'error'
             broadcastlive = false
+            broadcastconfigclearintab()
             apierror(
               bridge,
               message.player,
@@ -791,11 +816,15 @@ const bridge = createdevice('bridge', [], (message) => {
         setbroadcastclient(undefined)
         broadcastivsconnection = 'idle'
         broadcastlive = false
+        broadcastconfigclearintab()
         clearIvsBroadcastClient()
         apilog(bridge, message.player, `stream stopped`)
       } else {
         apierror(bridge, message.player, 'bridge', 'stream already stopped')
       }
+      break
+    case 'broadcastmenu':
+      showbroadcastmenu(message.player)
       break
     case 'mediapipe': {
       const payload = message.data as

@@ -19,7 +19,7 @@ Cafe CLI:
 2. `#media cookies [off|chrome|safari|firefox]` / `#media clearcache` -- yt-dlp cookies + download cache
 3. `#media attach` -- turn board TV on; `#media stop` turns it off
 4. `#watch` / `#watch <url>` -- list / submit
-5. `#broadcast twitch|custom|…` then `#broadcast start` -- cafe-initiated golive
+5. `#broadcast twitch|custom|…` then `#broadcast start` -- one active dest (setting another replaces it)
 
 ## Build
 

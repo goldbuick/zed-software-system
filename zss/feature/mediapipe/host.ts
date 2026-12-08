@@ -3,6 +3,10 @@ import { apierror, apilog } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { synthbroadcastdestination } from 'zss/device/synth'
 import { readbroadcastactive } from 'zss/feature/broadcast/broadcastactive'
+import {
+  broadcastconfigapplydest,
+  broadcastconfigapplyencode,
+} from 'zss/feature/broadcast/broadcastconfig'
 import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
 import {
   MEDIAPIPE_CALL_PURPOSE,
@@ -372,6 +376,7 @@ export function mediapipesetdest(
     return
   }
   listenplayer = player
+  broadcastconfigapplydest(dest)
   sendtoapp({ type: 'mediapipe:stream:destset', dest })
   apilog(SOFTWARE, player, `mediapipe dest ${dest.kind} ${dest.enabled ? 'on' : 'off'}`)
 }
@@ -388,6 +393,7 @@ export function mediapipesetencode(
     return
   }
   listenplayer = player
+  broadcastconfigapplyencode(encode)
   sendtoapp({ type: 'mediapipe:stream:encode', ...encode })
   const parts: string[] = []
   if (encode.enhanced !== undefined) {

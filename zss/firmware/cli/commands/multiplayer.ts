@@ -4,6 +4,7 @@ import {
   bridgechatsay,
   bridgechatstart,
   bridgechatstop,
+  bridgebroadcastmenu,
   bridgemediapipe,
   bridgestart,
   bridgestatus,
@@ -29,7 +30,6 @@ import {
   listwhipendpointaliases,
   resolvewhipendpoint,
 } from 'zss/feature/broadcast/webbroadcastwhipaliases'
-import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
 import { FIRMWARE } from 'zss/firmware'
 import {
   BRIDGE_SUBCOMMANDS,
@@ -299,7 +299,7 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
         ])
         const player = READ_CONTEXT.elementfocus
         if (!first) {
-          showbroadcastmenu(player)
+          bridgebroadcastmenu(SOFTWARE, player)
           return 0
         }
         const head = NAME(String(first))
