@@ -50,6 +50,6 @@ The helper always runs with a hidden `BrowserWindow` (`backgroundThrottling: fal
 - Enhanced + board-TV demux: yes (Live bus)
 - Enhanced + Dual Format on Twitch: phase 2 (unsupported)
 
-## Rust port
+## Native port
 
-Proposed plan: [`design-mediapipe-rust-port.md`](../docs/design-mediapipe-rust-port.md).
+Proposed plan: [`design-mediapipe-cpp-port.md`](../docs/design-mediapipe-cpp-port.md).
