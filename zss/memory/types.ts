@@ -206,7 +206,7 @@ export type BOARD = {
   drawneedfull?: boolean // force full draw next tick (e.g. palette swap); cleared after dirty update
   /** Runtime cell index -> object id for O(1) object-at-pt (not exported). */
   objectat?: Record<number, string>
-  /** Mediapipe helper Peer id when #queue attaches board TV on this board. */
+  /** Mediapipe helper Peer id when #media attach turns board TV on. */
   mediaqueuehelperpeerid?: string
   /** Now-playing marquee label for board TV (synced from helper status). */
   mediaqueuenowplayingtitle?: string

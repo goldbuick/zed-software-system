@@ -1,7 +1,7 @@
 import {
   mediaqueuelayerconnectaction,
   type MEDIAQUEUE_LAYER_CONNECT_INPUT,
-} from 'zss/feature/mediaqueue/playerlayerstate'
+} from 'zss/feature/mediapipe/playerlayerstate'
 
 describe('mediaqueuelayerconnectaction', () => {
   function action(overrides: Partial<MEDIAQUEUE_LAYER_CONNECT_INPUT> = {}) {

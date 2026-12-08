@@ -40,17 +40,17 @@ import {
   mediaqueuesetmainvolume,
   mediaqueuesetmediavolume,
   storemediavolconfig,
-} from 'zss/feature/mediaqueue/boardtvaudio'
-import { mediaqueuebootstrap } from 'zss/feature/mediaqueue/bootstrap'
+} from 'zss/feature/mediapipe/boardtvaudio'
+import { mediaqueuebootstrap } from 'zss/feature/mediapipe/bootstrap'
 import {
   mediaqueuesetbroadcastclient,
   mediaqueuesyncbroadcastaudio,
-} from 'zss/feature/mediaqueue/broadcastaudio'
+} from 'zss/feature/mediapipe/broadcastaudio'
 import {
   handlemediapanel,
   handlequeuepanel,
-} from 'zss/feature/mediaqueue/panel'
-import { mediaqueuereadaudiostream } from 'zss/feature/mediaqueue/playerconnect'
+} from 'zss/feature/mediapipe/panel'
+import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
 import {
   mediapipebind,
   mediapipecleardownloads,
@@ -60,7 +60,6 @@ import {
   mediapipesetdest,
   mediapipesetencode,
   mediapipesettingsget,
-  mediapipestatus,
   mediapipestopstream,
   mediapipestreamingactive,
 } from 'zss/feature/mediapipe/host'
@@ -834,12 +833,16 @@ const bridge = createdevice('bridge', [], (message) => {
           case 'golive':
             mediapipegolive(message.player)
             break
-          case 'menu':
-            mediapipemenu(message.player)
+          case 'menu': {
+            const boardid =
+              payload.data &&
+              typeof payload.data === 'object' &&
+              isstring((payload.data as { boardid?: unknown }).boardid)
+                ? String((payload.data as { boardid: string }).boardid)
+                : ''
+            mediapipemenu(message.player, boardid)
             break
-          case 'status':
-            mediapipestatus(message.player)
-            break
+          }
           case 'cookies': {
             const browser =
               payload.data &&
@@ -857,6 +860,7 @@ const bridge = createdevice('bridge', [], (message) => {
             break
           }
           case 'clear':
+          case 'clearcache':
             mediapipecleardownloads(message.player)
             break
           case 'encode':

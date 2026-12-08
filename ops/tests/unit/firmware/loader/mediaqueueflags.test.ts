@@ -1,4 +1,4 @@
-import type { MEDIAQUEUE_STATE } from 'zss/feature/mediaqueue/queue'
+import type { MEDIAQUEUE_STATE } from 'zss/feature/mediapipe/queue'
 import {
   medialistflaglines,
   mediaqueueflaglines,

@@ -1,4 +1,4 @@
-import { mediaqueueformatnowplayinglabel } from 'zss/feature/mediaqueue/nowplayinglabel'
+import { mediaqueueformatnowplayinglabel } from 'zss/feature/mediapipe/nowplayinglabel'
 
 describe('mediaqueueformatnowplayinglabel', () => {
   it('prefers helper detail over queue url', () => {

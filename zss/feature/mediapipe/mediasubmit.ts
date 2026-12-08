@@ -1,7 +1,7 @@
 import { apierror, bridgemediapanel } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
-import { mediapayloadwithboardhelper } from 'zss/feature/mediaqueue/mediaguards'
-import { mediaisqueueurl } from 'zss/feature/mediaqueue/urlnormalize'
+import { mediapayloadwithboardhelper } from 'zss/feature/mediapipe/mediaguards'
+import { mediaisqueueurl } from 'zss/feature/mediapipe/urlnormalize'
 import { isstring } from 'zss/mapping/types'
 
 export type MEDIA_SUBMIT_OPTIONS = {

@@ -1,4 +1,4 @@
-import { mediaqueuenotifyboardtvgate } from 'zss/feature/mediaqueue/listenstate'
+import { mediaqueuenotifyboardtvgate } from 'zss/feature/mediapipe/listenstate'
 
 let layerhelperpeerid = ''
 let layerboard = ''

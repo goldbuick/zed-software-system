@@ -6,7 +6,7 @@ import {
   mediareadhelperpeeridfrompayload,
   mediareaddisplaynamefrompayload,
   mediarequireboardhelper,
-} from 'zss/feature/mediaqueue/mediaguards'
+} from 'zss/feature/mediapipe/mediaguards'
 import {
   memorycreatebook,
   memorywriteflag,
@@ -147,8 +147,8 @@ describe('mediaguards', () => {
     expect(mockapierror).toHaveBeenCalledWith(
       expect.anything(),
       'p1',
-      'media',
-      'not on a board with media',
+      'watch',
+      'turn tv on from #media first',
     )
   })
 

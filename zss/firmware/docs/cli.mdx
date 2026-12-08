@@ -49,7 +49,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#itchiopublish`](#itchiopublish) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zip file for itch.io (operator only) |
 | [`#joincode`](#joincode) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | multiplayer session (operator only) |
 | [`#jointab`](#jointab) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | new tab with the join url (operator only) |
-| [`#media`](#media) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | Mediapipe menu, bind peer, or configure cookies/cache |
+| [`#media`](#media) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Mediapipe menu, bind peer, cookies/cache, or board TV |
 | [`#memoryfs`](#memoryfs) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | memoryfs status\|detach (operator only) |
 | [`#nuke`](#nuke) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a countdown and reloads into an empty state |
 | [`#pageexport`](#pageexport) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | code page as JSON (operator only) |
@@ -58,7 +58,6 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#pagetrash`](#pagetrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a code page (operator only) |
 | [`#perf`](#perf) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | performance monitor overlay |
 | [`#permissions`](#permissions) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | list player $26 role and role $26 commands - #access to change preset |
-| [`#queue`](#queue) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Attach board TV to mediapipe, or manage the queue |
 | [`#restart`](#restart) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | software, deletes all chip and player state |
 | [`#revoke`](#revoke) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | remove command from role or revoke all |
 | [`#role`](#role) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | set player token to role |
@@ -356,21 +355,15 @@ Bridge integrations (operator).
 
 #### #media
 
-**Args:** `[mp_peerid|menu|status|cookies|clear]`
+**Args:** `[mp_peerid|menu|cookies|clearcache|attach|stop|skip|clear|limit|approve|reject]`
 
-Bare `#media` (or `#media menu` / `#media status`) opens a companion scroll: bind status, cookie browser links, clear downloads. Paste `#media mp_…` from the helper to bind. `#media cookies [off|chrome|safari|firefox]` and `#media clear` configure the helper over PeerJS.
+Bare `#media` (or `#media menu`) opens a companion scroll: bind status, cookie browser links, clear downloads (`#media clearcache`), and a TV section (**Turn tv on** / admin). Paste `#media mp_…` from the helper to bind. `#media cookies [off|chrome|safari|firefox]` configures the helper over PeerJS. `#media attach` turns board TV on; `#media stop` turns it off (session bind stays). Admin: `skip` / `clear` / `limit` / `approve` / `reject`.
 
 #### #watch
 
 **Args:** `[url|playlist]`
 
-Board TV queue list or URL submit. Needs `#media` bind and `#queue` board attach.
-
-#### #queue
-
-**Args:** …
-
-Attach board TV to the bound mediapipe peer, or admin (`stop` / `skip` / `clear` / `limit` / `approve` / `reject`). `#queue stop` unattaches TV; `#media` stays.
+Board TV queue list or URL submit. Needs `#media` bind and board TV on (`#media attach` / Turn tv on).
 
 Example:
 
@@ -379,7 +372,7 @@ Example:
 #sessions
 #chat mychannel
 #media mp_…
-#queue
+#media attach
 #watch
 ```
 

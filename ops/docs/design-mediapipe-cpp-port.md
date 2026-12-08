@@ -31,7 +31,7 @@ Everything in that list is a dependency choice for the port.
 
 The native binary never opens a window, shows a Dock icon, or has a tray icon or UI. This matches today's Electron behavior minus the hidden Chromium `BrowserWindow`. The cafe CLI is the only control surface:
 
-`#media`, `#media cookies`, `#media clear`, `#queue`, `#watch`, `#broadcast`
+`#media`, `#media cookies`, `#media clearcache`, `#media attach|stop|…`, `#watch`, `#broadcast`
 
 **Stdout** is the operator surface. On peer open it prints `#media <id>` and copies that line to the clipboard (unchanged product contract). After that it prints ASCII status lines: link state, player joins and drops, queue changes, download/prep progress phases, and stream start/stop and per-destination errors. Stream keys are never printed.
 
@@ -161,9 +161,9 @@ Electron main spawns `mediapipe --rpc --userdata ... --resources ...` and talks 
 
 **2d -- shell (~1 week).** Stdout status, env, CPack. Keep `mediaqueue-windows` / `MEDIAQUEUE_NSIS_DIR` / `media-queue-nsis`. Update [`desktop-signing.md`](desktop-signing.md) wording in place (Electron NSIS -> native NSIS); ask before any macOS CI upload. `mediapipe:dev` runs the native binary.
 
-Single cutover PR: delete Electron `src/`, `ui/` (including dead [`ui/stream/legacy-ms-protocol.ts`](../mediapipe/ui/stream/legacy-ms-protocol.ts)), Electron deps, `ops/tests/unit/media-queue` Jest suites, and the `^ops/mediapipe` jest mapper. Update README, [`local-media-helpers.mdx`](local-media-helpers.mdx), and the launch hint in [`mediapipemenu.ts`](../../zss/feature/mediapipe/mediapipemenu.ts) if needed.
+Single cutover PR: delete Electron `src/`, `ui/` (including dead [`ui/stream/legacy-ms-protocol.ts`](../mediapipe/ui/stream/legacy-ms-protocol.ts)), Electron deps, `ops/tests/unit/media-queue` Jest suites, and the `^ops/mediapipe` jest mapper. Update README, [`local-media-helpers.mdx`](local-media-helpers.mdx), and the launch hint in [`mediamenu.ts`](../../zss/feature/mediapipe/mediamenu.ts) if needed.
 
-**Exit:** host + join cafe tabs watch queued video/audio through the native binary (HUD/VHS match Electron screenshots in the PR); `#broadcast start` to Twitch and custom RTMP has synth+TV on live and synth-only on VOD; `#queue stop` keeps `#media`; idle RSS recorded in the PR (target well under 100 MB).
+**Exit:** host + join cafe tabs watch queued video/audio through the native binary (HUD/VHS match Electron screenshots in the PR); `#broadcast start` to Twitch and custom RTMP has synth+TV on live and synth-only on VOD; `#media stop` keeps session `#media` bind; idle RSS recorded in the PR (target well under 100 MB).
 
 ### Phase 3 -- projectM (~1.5 to 2 weeks)
 

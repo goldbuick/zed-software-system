@@ -8,7 +8,6 @@ import { registermemoryfscommands } from 'zss/firmware/cli/commands/memoryfs'
 import { registermisccommands } from 'zss/firmware/cli/commands/misc'
 import { registermultiplayercommands } from 'zss/firmware/cli/commands/multiplayer'
 import { registerpermissionscommands } from 'zss/firmware/cli/commands/permissions'
-import { registerqueuecommands } from 'zss/firmware/cli/commands/queue'
 import { registersendcommands } from 'zss/firmware/cli/commands/send'
 import { registerstatecommands } from 'zss/firmware/cli/commands/state'
 import { registerwatchcommands } from 'zss/firmware/cli/commands/watch'
@@ -24,7 +23,6 @@ const REGISTER_COMMANDS = [
   registermultiplayercommands,
   registermediacommands,
   registerwatchcommands,
-  registerqueuecommands,
   registerpermissionscommands,
   registerinputcommands,
   registermemoryfscommands,

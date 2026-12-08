@@ -5,24 +5,24 @@ import { SOFTWARE } from 'zss/device/session'
 import {
   mediaqueueensurevideosink,
   mediaqueueteardownplayersink,
-} from 'zss/feature/mediaqueue/attachvideo'
-import { mediaqueuereadaudiogain } from 'zss/feature/mediaqueue/boardtvaudio'
-import { mediaqueuebootstrap } from 'zss/feature/mediaqueue/bootstrap'
-import { mediaqueuesyncbroadcastaudio } from 'zss/feature/mediaqueue/broadcastaudio'
-import { mediaqueuecallmetadata } from 'zss/feature/mediaqueue/callmetadata'
-import { MEDIAQUEUE_PEER_LABEL } from 'zss/feature/mediaqueue/constants'
+} from 'zss/feature/mediapipe/attachvideo'
+import { mediaqueuereadaudiogain } from 'zss/feature/mediapipe/boardtvaudio'
+import { mediaqueuebootstrap } from 'zss/feature/mediapipe/bootstrap'
+import { mediaqueuesyncbroadcastaudio } from 'zss/feature/mediapipe/broadcastaudio'
+import { mediaqueuecallmetadata } from 'zss/feature/mediapipe/callmetadata'
+import { MEDIAQUEUE_PEER_LABEL } from 'zss/feature/mediapipe/constants'
 import {
   mediaqueueisboundboard,
   mediaqueueislistening,
   mediaqueuereadhelperforboard,
-} from 'zss/feature/mediaqueue/listenstate'
+} from 'zss/feature/mediapipe/listenstate'
 import {
   mediaqueueclearplayerlayerstate,
   mediaqueuereadplayerlayerstate,
   mediaqueuesetplayerlayerpending,
   mediaqueuesetplayerlayerstate,
-} from 'zss/feature/mediaqueue/playerlayerstate'
-import { mediaqueueattachvideosink } from 'zss/feature/mediaqueue/sinkregistry'
+} from 'zss/feature/mediapipe/playerlayerstate'
+import { mediaqueueattachvideosink } from 'zss/feature/mediapipe/sinkregistry'
 import {
   netterminalmediacall,
   netterminalregisterpeeropenhandler,

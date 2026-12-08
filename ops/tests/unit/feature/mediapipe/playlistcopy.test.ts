@@ -3,8 +3,8 @@ import {
   mediaqueuecliplines,
   mediaqueuecliponeline,
   mediaqueueclipsubmittedat,
-} from 'zss/feature/mediaqueue/playlistcopy'
-import type { MEDIAQUEUE_STATE } from 'zss/feature/mediaqueue/queue'
+} from 'zss/feature/mediapipe/playlistcopy'
+import type { MEDIAQUEUE_STATE } from 'zss/feature/mediapipe/queue'
 
 function emptystate(partial: Partial<MEDIAQUEUE_STATE> = {}): MEDIAQUEUE_STATE {
   return {

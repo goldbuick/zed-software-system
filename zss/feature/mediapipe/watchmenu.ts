@@ -1,5 +1,5 @@
 import { SOFTWARE } from 'zss/device/session'
-import { mediaqueuereadstate } from 'zss/feature/mediaqueue/queue'
+import { mediaqueuereadstate } from 'zss/feature/mediapipe/queue'
 import { terminalwritelines } from 'zss/feature/terminalwritelines'
 import {
   zssheaderlines,
@@ -9,14 +9,14 @@ import {
   zsszedlinkline,
 } from 'zss/feature/zsstextui'
 
-/** Terminal #media menu (queue table + copy URLs). */
-export function showmediamenu(player: string, helperpeerid: string) {
+/** Terminal #watch menu (queue table + copy URLs). */
+export function showwatchmenu(player: string, helperpeerid: string) {
   const state = mediaqueuereadstate(helperpeerid)
-  const rows: string[] = [...zssheaderlines('MEDIA')]
+  const rows: string[] = [...zssheaderlines('WATCH')]
 
   const queuerows: string[][] = []
   if (state.urls.length === 0) {
-    rows.push(zsstextline('queue: (empty)'))
+    rows.push(zsstextline('watch list empty'))
   } else {
     for (let i = 0; i < state.urls.length; ++i) {
       const who = state.names[i]
@@ -25,7 +25,6 @@ export function showmediamenu(player: string, helperpeerid: string) {
       const short = title.length > 44 ? `${title.slice(0, 41)}...` : title
       queuerows.push([`${color}${who}`, `${color}${short}`])
     }
-    rows.push('$white  queue')
     rows.push(...zsstexttablelines(queuerows, ['who', 'title']))
   }
 

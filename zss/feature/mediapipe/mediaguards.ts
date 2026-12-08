@@ -1,7 +1,7 @@
 import { apierror } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { sanitizechatrostername } from 'zss/device/vm/chatrosterformat'
-import { mediaplayerdisplayname } from 'zss/feature/mediaqueue/playerdisplayname'
+import { mediaplayerdisplayname } from 'zss/feature/mediapipe/playerdisplayname'
 import { ispresent, isstring } from 'zss/mapping/types'
 import { memoryplayerallowedcommand } from 'zss/memory/permissions'
 import { memoryreadplayerboard } from 'zss/memory/playermanagement'
@@ -50,7 +50,7 @@ export function mediareadboardhelperpeerid(player: string): string {
 export function mediarequireboardhelper(player: string): string {
   const helperpeerid = mediareadboardhelperpeerid(player)
   if (!helperpeerid) {
-    apierror(SOFTWARE, player, 'watch', 'use #queue first to bind the board TV')
+    apierror(SOFTWARE, player, 'watch', 'turn tv on from #media first')
     return ''
   }
   return helperpeerid

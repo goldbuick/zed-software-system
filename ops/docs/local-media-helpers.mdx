@@ -11,16 +11,15 @@ title: Local mediapipe helper on Electron
 | Surface | Job |
 |---------|-----|
 | **Mediapipe** (Electron) | yt-dlp + queue playback; board TV `MediaConnection`; Twitch eRTMP + YouTube/TikTok/custom RTMP; Dual Format crop; live/VOD audio buses |
-| **Cafe `#media`** | Bind / companion menu; `#media cookies` / `#media clear` for helper settings |
-| **Cafe `#queue`** | Admin: attach / unattach board TV sink; skip / clear / limit / approve |
-| **Cafe `#watch`** | Queue list / URL submit (needs `#media` + board `#queue` attach) |
+| **Cafe `#media`** | Bind / companion menu; cookies / clearcache; Turn tv on / TV admin |
+| **Cafe `#watch`** | Queue list / URL submit (needs `#media` + board TV on) |
 | **Cafe `#broadcast`** | Mediapipe dest/encode/start (needs `#media`); WHIP/IVS stay in-tab ungated |
 
 ```mermaid
 flowchart TB
   subgraph cafe [zed.cafe]
     Media["#media mp_id"]
-    QueueCmd["#queue attach board TV"]
+    TvOn["#media attach board TV"]
     Watch["#watch list / url"]
     Bcast["#broadcast mediapipe path"]
     Cap[canvas captureStream]
@@ -32,7 +31,7 @@ flowchart TB
     Egress[ffmpeg RTMP / eRTMP]
   end
   Media -->|one DataConnection| Peer
-  QueueCmd -->|board helper + TV| Peer
+  TvOn -->|board helper + TV| Peer
   Watch -->|queue RPCs| Peer
   Bcast -->|stream RPCs| Peer
   TV -->|"purpose boardtv"| Peer
@@ -45,16 +44,16 @@ flowchart TB
 
 1. Launch mediapipe (`yarn task run mediapipe:dev`) -- helper is always headless; it echoes and clipboard-copies `#media <mp_id>`.
 2. Paste/run that in cafe `#cli`.
-3. Optional: `#media cookies firefox` (or chrome/safari/off) if YouTube needs browser cookies; `#media clear` to wipe the download cache.
-4. `#queue` -- attach board TV / queue to the current board.
+3. Optional: `#media cookies firefox` (or chrome/safari/off) if YouTube needs browser cookies; `#media clearcache` to wipe the download cache.
+4. `#media` -- **Turn tv on** (or `#media attach`) for the current board.
 5. `#watch` / `#watch <url>` -- list / submit.
-6. `#queue skip|…` -- admin; `#queue stop` -- unattach board TV (session `#media` stays).
+6. `#media skip|…` -- admin; `#media stop` -- turn TV off (session `#media` stays).
 7. `#broadcast twitch <key>` / `custom <url> <key>` / `enhanced on` / `start` -- cafe-initiated golive.
 
 Gate copy (ASCII tape):
 
 - Missing `#media`: `use #media <peerid> first to bind mediapipe`
-- Missing board `#queue`: `use #queue first to bind the board TV`
+- Missing board TV: `turn tv on from #media first`
 
 ## Walkthrough: Altstream (custom RTMP)
 

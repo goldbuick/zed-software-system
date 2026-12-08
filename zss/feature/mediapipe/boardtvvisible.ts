@@ -7,8 +7,8 @@ import {
   mediaqueuereadboardtvhasvideo,
   mediaqueuereadhelperforboard,
   mediaqueuesubscribeboardtvgate,
-} from 'zss/feature/mediaqueue/listenstate'
-import { mediaqueuereadplayerlayerstate } from 'zss/feature/mediaqueue/playerlayerstate'
+} from 'zss/feature/mediapipe/listenstate'
+import { mediaqueuereadplayerlayerstate } from 'zss/feature/mediapipe/playerlayerstate'
 
 export function mediaqueuehasvideo(screen: Record<string, unknown>): boolean {
   return Object.values(screen).some(

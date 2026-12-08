@@ -11,7 +11,7 @@ import {
 } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { formatchatmessagebody } from 'zss/device/vm/chatmessageformat'
-import { mediaischatqueueurl } from 'zss/feature/mediaqueue/urlnormalize'
+import { mediaischatqueueurl } from 'zss/feature/mediapipe/urlnormalize'
 import { chattextcontainsslur } from 'zss/feature/slurfilter'
 import { FIRMWARE } from 'zss/firmware'
 import { ispresent, isstring } from 'zss/mapping/types'

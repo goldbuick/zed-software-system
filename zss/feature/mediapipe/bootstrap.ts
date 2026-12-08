@@ -1,8 +1,8 @@
-import { mediaqueueensurevideosink } from 'zss/feature/mediaqueue/attachvideo'
+import { mediaqueueensurevideosink } from 'zss/feature/mediapipe/attachvideo'
 import {
   restoremainvolfromstorage,
   restoremediavolfromstorage,
-} from 'zss/feature/mediaqueue/boardtvaudio'
+} from 'zss/feature/mediapipe/boardtvaudio'
 import { netterminalregisterpeeropenhandler } from 'zss/feature/netterminal'
 
 let bootstrapped = false

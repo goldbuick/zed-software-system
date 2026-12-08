@@ -6,14 +6,14 @@ import {
   mediaqueuebindremotevideo,
   mediaqueueclearremotevideo,
   mediaqueuewireaudiogestureretry,
-} from 'zss/feature/mediaqueue/boardtvaudio'
+} from 'zss/feature/mediapipe/boardtvaudio'
 import {
   BOARD_TV_COMPOSITOR_HEIGHT,
   BOARD_TV_COMPOSITOR_WIDTH,
   MEDIAQUEUE_PEER_LABEL,
-} from 'zss/feature/mediaqueue/constants'
-import { mediaqueuesetboardtvhasvideo } from 'zss/feature/mediaqueue/listenstate'
-import { mediaqueueregistervideosink } from 'zss/feature/mediaqueue/sinkregistry'
+} from 'zss/feature/mediapipe/constants'
+import { mediaqueuesetboardtvhasvideo } from 'zss/feature/mediapipe/listenstate'
+import { mediaqueueregistervideosink } from 'zss/feature/mediapipe/sinkregistry'
 import { useMedia } from 'zss/gadget/media'
 import { ispresent } from 'zss/mapping/types'
 

@@ -3,30 +3,30 @@ import { apierror, apitoast, registercopy } from 'zss/device/api'
 import { doasync } from 'zss/device/doasync'
 import { SOFTWARE } from 'zss/device/session'
 import type { MESSAGE } from 'zss/device/types'
-import { mediaqueueensurevideosink } from 'zss/feature/mediaqueue/attachvideo'
+import { mediaqueueensurevideosink } from 'zss/feature/mediapipe/attachvideo'
 import {
   mediaqueueislistening,
   mediaqueuereadhelperforboard,
-} from 'zss/feature/mediaqueue/listenstate'
+} from 'zss/feature/mediapipe/listenstate'
 import { mediapipereadboundpeerid, mediapipeisbound } from 'zss/feature/mediapipe/session'
 import {
   mediareadcanmanagefrompayload,
   mediareaddisplaynamefrompayload,
   mediareadhelperpeeridfrompayload,
-} from 'zss/feature/mediaqueue/mediaguards'
-import { showmediamenu } from 'zss/feature/mediaqueue/mediamenu'
+} from 'zss/feature/mediapipe/mediaguards'
+import { showwatchmenu } from 'zss/feature/mediapipe/watchmenu'
 import {
   mediaqueueclipitemsfromstate,
   mediaqueuecliplines,
-} from 'zss/feature/mediaqueue/playlistcopy'
-import { mediaqueuereadstate } from 'zss/feature/mediaqueue/queue'
-import { showqueuemenu } from 'zss/feature/mediaqueue/queuemenu'
+} from 'zss/feature/mediapipe/playlistcopy'
+import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
+import { mediaqueuereadstate } from 'zss/feature/mediapipe/queue'
 import {
   mediaqueuehelperdatalinkup,
   mediaqueuelisten,
   mediaqueuesendtohelper,
   mediaqueuestop,
-} from 'zss/feature/mediaqueue/receive'
+} from 'zss/feature/mediapipe/receive'
 import { netterminalensurehostready } from 'zss/feature/netterminal'
 import { write } from 'zss/feature/writeui'
 import { isarray, isstring } from 'zss/mapping/types'
@@ -98,7 +98,7 @@ function requiremanage(player: string, message: MESSAGE): boolean {
   if (mediareadcanmanagefrompayload(message.data)) {
     return true
   }
-  apierror(SOFTWARE, player, 'queue', 'queue admin only')
+  apierror(SOFTWARE, player, 'media', 'queue admin only')
   return false
 }
 
@@ -110,7 +110,7 @@ function resolveboardhelper(
   const boardid = readboardidfrompayload(message)
   const helper = mediaqueuereadhelperforboard(boardid)
   if (!boardid || !helper) {
-    apierror(SOFTWARE, player, noun, 'use #queue first to bind the board TV')
+    apierror(SOFTWARE, player, noun, 'turn tv on from #media first')
     return ''
   }
   if (!mediaqueuehelperdatalinkup(helper)) {
@@ -128,7 +128,7 @@ function resolveboardhelper(
 function requirepayloadhelper(player: string, message: MESSAGE): string {
   const helperpeerid = mediareadhelperpeeridfrompayload(message.data)
   if (!helperpeerid) {
-    apierror(SOFTWARE, player, 'watch', 'use #queue first to bind the board TV')
+    apierror(SOFTWARE, player, 'watch', 'turn tv on from #media first')
     return ''
   }
   if (!mediaqueueislistening() || !mediaqueuehelperdatalinkup(helperpeerid)) {
@@ -154,26 +154,26 @@ function mediabind(
     apierror(
       SOFTWARE,
       player,
-      'queue',
+      'media',
       'use #media <peerid> first to bind mediapipe',
     )
     return
   }
-  // Already attached: open admin menu only. Do not reconnect / tear down the TV sink.
+  // Already attached: open media menu only. Do not reconnect / tear down the TV sink.
   const existing = mediaqueuereadhelperforboard(boardid)
   if (existing === trimmed && mediaqueuehelperdatalinkup(trimmed)) {
-    showqueuemenu(player, trimmed)
+    showmediamenu(player, boardid)
     return
   }
   doasync(SOFTWARE, player, async () => {
     mediaqueueensurevideosink()
     const ready = await netterminalensurehostready()
     if (!ready) {
-      apierror(SOFTWARE, player, 'queue', 'could not start netterminal peer')
+      apierror(SOFTWARE, player, 'media', 'could not start netterminal peer')
       return
     }
     mediaqueuelisten(player, trimmed, boardid, boardname)
-    showqueuemenu(player, trimmed)
+    showmediamenu(player, boardid)
   })
 }
 
@@ -191,7 +191,7 @@ export function handlemediapanel(
       if (!helper) {
         return
       }
-      showmediamenu(player, helper)
+      showwatchmenu(player, helper)
       break
     }
     case 'add': {
@@ -241,7 +241,7 @@ export function handlemediapanel(
   }
 }
 
-/** CLI actions for #queue (host MAIN thread via bridge:queuepanel). */
+/** CLI TV admin for #media (host MAIN thread via bridge:queuepanel). */
 export function handlequeuepanel(
   vm: DEVICE,
   message: MESSAGE,
@@ -254,11 +254,8 @@ export function handlequeuepanel(
       if (!requiremanage(player, message)) {
         return
       }
-      const helper = resolveboardhelper(player, message, 'queue')
-      if (!helper) {
-        return
-      }
-      showqueuemenu(player, helper)
+      const boardid = readboardidfrompayload(message)
+      showmediamenu(player, boardid)
       break
     }
     case 'attach':
@@ -270,7 +267,7 @@ export function handlequeuepanel(
         apierror(
           SOFTWARE,
           player,
-          'queue',
+          'media',
           'use #media <peerid> first to bind mediapipe',
         )
         return
@@ -293,7 +290,7 @@ export function handlequeuepanel(
       if (!requiremanage(player, message)) {
         return
       }
-      const helper = resolveboardhelper(player, message, 'queue')
+      const helper = resolveboardhelper(player, message, 'media')
       if (!helper) {
         return
       }
@@ -304,13 +301,13 @@ export function handlequeuepanel(
       if (!requiremanage(player, message)) {
         return
       }
-      const helper = resolveboardhelper(player, message, 'queue')
+      const helper = resolveboardhelper(player, message, 'media')
       if (!helper) {
         return
       }
       const limit = readlimitfrompayload(message)
       if (limit === undefined) {
-        apierror(SOFTWARE, player, 'queue', 'usage: #queue limit <N>')
+        apierror(SOFTWARE, player, 'media', 'usage: #media limit <N>')
         return
       }
       mediaqueuesendtohelper({ type: 'mediaqueue:setlimit', limit }, helper)
@@ -320,7 +317,7 @@ export function handlequeuepanel(
       if (!requiremanage(player, message)) {
         return
       }
-      const helper = resolveboardhelper(player, message, 'queue')
+      const helper = resolveboardhelper(player, message, 'media')
       if (!helper) {
         return
       }
@@ -332,13 +329,13 @@ export function handlequeuepanel(
       if (!requiremanage(player, message)) {
         return
       }
-      const helper = resolveboardhelper(player, message, 'queue')
+      const helper = resolveboardhelper(player, message, 'media')
       if (!helper) {
         return
       }
       const index = readindexfrompayload(message)
       if (index === undefined) {
-        apierror(SOFTWARE, player, 'queue', `usage: #queue ${NAME(path)} <N>`)
+        apierror(SOFTWARE, player, 'media', `usage: #media ${NAME(path)} <N>`)
         return
       }
       mediaqueuesendtohelper(
@@ -359,11 +356,12 @@ export function handlequeuepanel(
       }
       const boardid = readboardidfrompayload(message)
       if (!boardid) {
-        apierror(SOFTWARE, player, 'queue', 'need an active board to stop')
+        apierror(SOFTWARE, player, 'media', 'need an active board to stop')
         return
       }
       mediaqueuestop(player, boardid)
-      write(SOFTWARE, player, 'queue unbound')
+      write(SOFTWARE, player, 'tv off')
+      showmediamenu(player, boardid)
       break
     }
     default:

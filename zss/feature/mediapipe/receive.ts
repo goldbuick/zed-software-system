@@ -1,7 +1,7 @@
 import type { DataConnection } from 'peerjs'
 import { apierror, apilog, apitoast, vmmediaqueueboard } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
-import { mediaqueuebootstrap } from 'zss/feature/mediaqueue/bootstrap'
+import { mediaqueuebootstrap } from 'zss/feature/mediapipe/bootstrap'
 import {
   mediaqueueclearboardhelper,
   mediaqueueclearlistenstate,
@@ -16,27 +16,27 @@ import {
   mediaqueuesetboardhelper,
   mediaqueuesethelperconnected,
   mediaqueuesetlistenplayer,
-} from 'zss/feature/mediaqueue/listenstate'
+} from 'zss/feature/mediapipe/listenstate'
 import {
   mediaqueueformatnowplayinglabel,
   mediaqueuesyncnowplayingboard,
-} from 'zss/feature/mediaqueue/nowplayinglabel'
+} from 'zss/feature/mediapipe/nowplayinglabel'
 import {
   mediaqueueconnectifonboard,
   mediaqueuedisconnect,
   mediaqueueretryplayerconnect,
-} from 'zss/feature/mediaqueue/playerconnect'
+} from 'zss/feature/mediapipe/playerconnect'
 import {
   type MEDIAQUEUE_MESSAGE,
   MEDIAQUEUE_PROTOCOL,
   ismediaqueuemessage,
-} from 'zss/feature/mediaqueue/protocol'
+} from 'zss/feature/mediapipe/queueprotocol'
 import {
   mediaqueueapplysnapshot,
   mediaqueueclearhelpersnapshot,
   mediaqueuecurrenturl,
   mediaqueuereadperplayerlimit,
-} from 'zss/feature/mediaqueue/queue'
+} from 'zss/feature/mediapipe/queue'
 import {
   mediapipeconnopen,
   mediapiperegisterboundlistener,

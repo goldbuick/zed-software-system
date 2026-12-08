@@ -3,7 +3,7 @@ import {
   BOARD_TV_COMPOSITOR_HEIGHT,
   BOARD_TV_COMPOSITOR_WIDTH,
   BOARD_TV_ROWS,
-} from 'zss/feature/mediaqueue/constants'
+} from 'zss/feature/mediapipe/constants'
 
 /** Full TV footprint in cell rows (video fills the mount; no chrome inset). */
 export function boardtvscreenrows(): {

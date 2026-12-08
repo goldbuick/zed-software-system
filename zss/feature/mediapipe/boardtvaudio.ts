@@ -1,8 +1,8 @@
 import { apilog } from 'zss/device/api'
 import { registerreadplayer } from 'zss/device/registerplayer'
 import { SOFTWARE } from 'zss/device/session'
-import { mediaqueuesetbroadcastaudiogain } from 'zss/feature/mediaqueue/broadcastaudio'
-import { MEDIAQUEUE_DEFAULT_TV_VOLUME } from 'zss/feature/mediaqueue/constants'
+import { mediaqueuesetbroadcastaudiogain } from 'zss/feature/mediapipe/broadcastaudio'
+import { MEDIAQUEUE_DEFAULT_TV_VOLUME } from 'zss/feature/mediapipe/constants'
 import {
   storagereadconfigstring,
   storagewriteconfigstring,

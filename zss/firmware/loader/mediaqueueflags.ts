@@ -1,4 +1,4 @@
-import type { MEDIAQUEUE_STATE } from 'zss/feature/mediaqueue/queue'
+import type { MEDIAQUEUE_STATE } from 'zss/feature/mediapipe/queue'
 
 function durationlabel(sec: number): string {
   if (!Number.isFinite(sec) || sec <= 0) {

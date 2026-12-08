@@ -65,7 +65,7 @@ Availability depends on loader format:
 | [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | chat bridge: twitch / feeds (operator only) |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
 | [`#hyperlink`](#hyperlink) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | clickable link in scroll or log |
-| [`#queue`](#queue) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Attach board TV to mediapipe, or manage the queue |
+| [`#media`](#media) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Mediapipe menu, bind peer, cookies/cache, or board TV |
 | [`#readbin`](#readbin) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | binary data |
 | [`#readjson`](#readjson) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | JSON data |
 | [`#readline`](#readline) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | text data |
@@ -162,13 +162,13 @@ Example:
 
 **Args:** `<name> <url>`
 
-Submit URL to the board TV helper with explicit queue display name (operator + `speaker` / `watch` or `media` permission). Needs session `#media` bind and board `#queue` attach. Prefer `#withplayerboard` or `#withboard` first so the helper resolves from loader targeting. Empty name sanitizes to `player`.
+Submit URL to the board TV helper with explicit queue display name (operator + `speaker` / `watch` or `media` permission). Needs session `#media` bind and board TV on (`#media attach`). Prefer `#withplayerboard` or `#withboard` first so the helper resolves from loader targeting. Empty name sanitizes to `player`.
 
-#### #queue
+#### #media
 
-**Args:** (same as CLI `#queue`)
+**Args:** (same as CLI `#media` TV verbs: `attach` / `stop` / `skip` / `clear` / `limit` / `approve` / `reject`)
 
-Attach board TV / admin. Runs as the operator (`elementfocus`), so the loader script has to decide who may call it.
+Board TV attach / admin. Runs as the operator (`elementfocus`), so the loader script has to decide who may call it.
 
 #### #chat
 

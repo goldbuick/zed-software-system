@@ -10,7 +10,7 @@ import {
   mediaqueuereadhelperforboard,
   mediaqueuesetboardhelper,
   mediaqueuesethelperconnected,
-} from 'zss/feature/mediaqueue/listenstate'
+} from 'zss/feature/mediapipe/listenstate'
 
 describe('mediaqueue listenstate board map', () => {
   afterEach(() => {

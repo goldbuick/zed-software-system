@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 describe('media.ts CLI', () => {
-  it('binds peers and routes menu/cookies/clear through bridgemediapipe', () => {
+  it('binds peers and routes menu/cookies/clearcache through bridgemediapipe', () => {
     const src = readFileSync(
       join(process.cwd(), 'zss/firmware/cli/commands/media.ts'),
       'utf8',
@@ -11,15 +11,19 @@ describe('media.ts CLI', () => {
     expect(src).toContain("'bind'")
     expect(src).toContain("'menu'")
     expect(src).toContain("'cookies'")
-    expect(src).toContain("'clear'")
-    expect(src).toContain("'status'")
-    expect(src).not.toContain('bridgequeuepanel')
+    expect(src).toContain("'clearcache'")
+    expect(src).toContain('bridgequeuepanel')
+    expect(src).toContain("'attach'")
+    expect(src).toContain("'skip'")
+    expect(src).toContain("'stop'")
+    expect(src).toContain('MEDIA_TV_ACTION_KEYWORDS')
+    expect(src).not.toContain("'status'")
     expect(src).not.toContain('bridgemediapanel')
   })
 
   it('mediasubmiturl owns the add path', () => {
     const src = readFileSync(
-      join(process.cwd(), 'zss/feature/mediaqueue/mediasubmit.ts'),
+      join(process.cwd(), 'zss/feature/mediapipe/mediasubmit.ts'),
       'utf8',
     )
     expect(src).toContain('bridgemediapanel')
@@ -28,49 +32,30 @@ describe('media.ts CLI', () => {
   })
 })
 
-describe('queue.ts CLI', () => {
-  it('routes attach and admin paths through bridgequeuepanel', () => {
-    const src = readFileSync(
-      join(process.cwd(), 'zss/firmware/cli/commands/queue.ts'),
-      'utf8',
-    )
-    expect(src).toContain('bridgequeuepanel')
-    expect(src).toContain("'attach'")
-    expect(src).toContain("'skip'")
-    expect(src).toContain("'clear'")
-    expect(src).toContain("'stop'")
-    expect(src).toContain('queueboardpayload')
-    expect(src).toContain("'limit'")
-    expect(src).toContain("'approve'")
-    expect(src).toContain("'reject'")
-    expect(src).not.toContain('bridgemediapanel')
-    expect(src).not.toContain('usage: #queue <peerid> or skip')
-  })
-})
-
 describe('panel.ts split', () => {
-  it('documents queue attach and watch submit paths', () => {
+  it('documents media attach and watch submit paths', () => {
     const src = readFileSync(
-      join(process.cwd(), 'zss/feature/mediaqueue/panel.ts'),
+      join(process.cwd(), 'zss/feature/mediapipe/panel.ts'),
       'utf8',
     )
     expect(src).toContain('handlequeuepanel')
-    expect(src).toContain('use #queue first to bind the board TV')
+    expect(src).toContain('turn tv on from #media first')
     expect(src).toContain('usage: #watch <url>')
-    expect(src).toContain('showqueuemenu')
+    expect(src).toContain('showmediamenu')
     expect(src).toContain('mediaqueue:approve')
     expect(src).toContain('registercopy')
     expect(src).toContain('watch requested:')
+    expect(src).not.toContain('showqueuemenu')
     expect(src).not.toContain('workstatus')
     expect(src).not.toContain('usage: #media add')
-    expect(src).not.toContain('usage: #media limit')
+    expect(src).not.toContain('usage: #queue')
   })
 })
 
 describe('receive.ts status UX', () => {
   it('toasts soft outcomes and uses apierror for failures', () => {
     const src = readFileSync(
-      join(process.cwd(), 'zss/feature/mediaqueue/receive.ts'),
+      join(process.cwd(), 'zss/feature/mediapipe/receive.ts'),
       'utf8',
     )
     expect(src).not.toContain('mediaqueueapplyworkstatus')
@@ -86,10 +71,10 @@ describe('receive.ts status UX', () => {
   })
 })
 
-describe('mediamenu.ts queue list', () => {
+describe('watchmenu.ts queue list', () => {
   it('renders stored submitter names without touching bridge MEMORY', () => {
     const src = readFileSync(
-      join(process.cwd(), 'zss/feature/mediaqueue/mediamenu.ts'),
+      join(process.cwd(), 'zss/feature/mediapipe/watchmenu.ts'),
       'utf8',
     )
     expect(src).toContain('state.names[i]')
@@ -109,7 +94,7 @@ describe('mediamenu.ts queue list', () => {
 describe('mediaguards.ts payload', () => {
   it('resolves the submitter name on the VM side of the bridge hop', () => {
     const src = readFileSync(
-      join(process.cwd(), 'zss/feature/mediaqueue/mediaguards.ts'),
+      join(process.cwd(), 'zss/feature/mediapipe/mediaguards.ts'),
       'utf8',
     )
     expect(src).toContain('mediaplayerdisplayname(player)')
@@ -120,7 +105,7 @@ describe('mediaguards.ts payload', () => {
 describe('playerdisplayname.ts', () => {
   it('resolves pid to user flag via memoryreadflags', () => {
     const src = readFileSync(
-      join(process.cwd(), 'zss/feature/mediaqueue/playerdisplayname.ts'),
+      join(process.cwd(), 'zss/feature/mediapipe/playerdisplayname.ts'),
       'utf8',
     )
     expect(src).toContain('memoryreadflags')
@@ -128,21 +113,25 @@ describe('playerdisplayname.ts', () => {
   })
 })
 
-describe('queuemenu.ts admin links', () => {
-  it('uses plain queue subcommand zed links and shows per-player limit', () => {
+describe('mediamenu.ts TV links', () => {
+  it('uses media subcommand zed links and Turn tv on/off', () => {
     const src = readFileSync(
-      join(process.cwd(), 'zss/feature/mediaqueue/queuemenu.ts'),
+      join(process.cwd(), 'zss/feature/mediapipe/mediamenu.ts'),
       'utf8',
     )
-    expect(src).toContain("'queue skip'")
-    expect(src).toContain("'queue clear'")
-    expect(src).toContain("'queue stop'")
-    expect(src).toContain('Unbind this board')
-    expect(src).toContain('queue approve ${i}')
-    expect(src).toContain('queue reject ${i}')
+    expect(src).toContain("'media attach'")
+    expect(src).toContain("'Turn tv on'")
+    expect(src).toContain("'media skip'")
+    expect(src).toContain("'media clear'")
+    expect(src).toContain("'media stop'")
+    expect(src).toContain("'Turn tv off'")
+    expect(src).toContain("'media clearcache'")
+    expect(src).toContain('media approve ${i}')
+    expect(src).toContain('media reject ${i}')
     expect(src).toContain('mediaqueuereadperplayerlimit')
-    expect(src).not.toContain('$cyan')
-    expect(src).not.toContain('$red')
-    expect(src).not.toContain("'media skip'")
+    expect(src).toContain('zsstexttablelines')
+    expect(src).toContain("['peer', peerid]")
+    expect(src).not.toContain("'queue skip'")
+    expect(src).not.toContain("'Turn off media'")
   })
 })

@@ -17,7 +17,7 @@ import {
   mediapayloadwithboardhelper,
   mediapayloadwithmanage,
   mediarequiremanageonvm,
-} from 'zss/feature/mediaqueue/mediaguards'
+} from 'zss/feature/mediapipe/mediaguards'
 import { parsezipfilelist } from 'zss/feature/parse/file'
 import { scrollwritemarkdownlines } from 'zss/feature/parse/markdownscroll'
 import { zsstextline, zsstexttape } from 'zss/feature/zsstextui'
@@ -190,14 +190,17 @@ export function handledefault(vm: DEVICE, message: MESSAGE): void {
       const managepaths = new Set([
         'menu',
         'bind',
+        'attach',
         'skip',
         'clear',
         'stop',
         'limit',
+        'approve',
+        'reject',
       ])
       if (
         managepaths.has(path) &&
-        !mediarequiremanageonvm(message.player, 'queue')
+        !mediarequiremanageonvm(message.player, 'media')
       ) {
         break
       }

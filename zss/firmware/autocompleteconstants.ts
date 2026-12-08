@@ -125,7 +125,7 @@ export const BROADCAST_HEAD_KEYWORDS = [
   'ivs-rt',
 ] as const
 
-export const QUEUE_ACTION_KEYWORDS = [
+export const MEDIA_TV_ACTION_KEYWORDS = [
   'skip',
   'limit',
   'clear',

@@ -25,9 +25,9 @@
 #else if queuehit and chatuser is goldbuick do
  #if queuecmd do
   #if queuearg do
-   #queue queuecmd queuearg
+   #media queuecmd queuearg
   #else do
-   #queue queuecmd
+   #media queuecmd
   #done
  #else do
   #read mediaqueue length rowcount

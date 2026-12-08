@@ -248,7 +248,7 @@ async function bindqueue(
   boardid: string,
   peerid: string,
 ) {
-  await runcli(page, `#queue "${peerid}"`, root)
+  await runcli(page, `#media attach`, root)
   const bridged = await page.evaluate(
     async ({ projectroot, player, board, helperpeerid }) => {
       try {

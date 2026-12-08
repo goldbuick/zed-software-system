@@ -3,7 +3,7 @@ import { apierror, apilog } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { synthbroadcastdestination } from 'zss/device/synth'
 import { readbroadcastactive } from 'zss/feature/broadcast/broadcastactive'
-import { mediaqueuereadaudiostream } from 'zss/feature/mediaqueue/playerconnect'
+import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
 import {
   MEDIAPIPE_CALL_PURPOSE,
   MEDIAPIPE_COMPAT_BLURB,
@@ -22,7 +22,7 @@ import {
   mediapipewritesettings,
   mediapipereadstreaming,
 } from 'zss/feature/mediapipe/session'
-import { showmediapipemenu } from 'zss/feature/mediapipe/mediapipemenu'
+import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
 import {
   netterminaldataconnect,
   netterminalmediacall,
@@ -34,6 +34,7 @@ let appconn: MAYBE<DataConnection>
 let capturecall: MAYBE<MediaConnection>
 let capturestream: MAYBE<MediaStream>
 let listenplayer = ''
+let menuboardid = ''
 
 const GATE_MEDIA =
   'use #media <peerid> first to bind mediapipe'
@@ -188,7 +189,7 @@ function handlemessage(raw: unknown) {
       apierror(SOFTWARE, listenplayer, 'media', detail)
       return
     }
-    showmediapipemenu(listenplayer)
+    showmediamenu(listenplayer, menuboardid)
   }
 }
 
@@ -320,34 +321,14 @@ export function mediapipestreamingactive(): boolean {
   return mediapipereadstreaming()
 }
 
-export function mediapipestatus(player: string): void {
+export function mediapipemenu(player: string, boardid = ''): void {
   listenplayer = player
-  const peerid = mediapipereadboundpeerid()
-  if (!peerid || !mediapipeconnopen()) {
-    apilog(
-      SOFTWARE,
-      player,
-      'usage: #media <mp_peerid> (paste from mediapipe helper)',
-    )
-    return
-  }
-  sendtoapp({ type: 'mediapipe:stream:destlist' })
-  sendtoapp({ type: 'mediapipe:settings:get' })
-  apilog(
-    SOFTWARE,
-    player,
-    `mediapipe peer ${peerid} streaming=${mediapipereadstreaming() ? 'yes' : 'no'}`,
-  )
-  apilog(SOFTWARE, player, MEDIAPIPE_COMPAT_BLURB)
-}
-
-export function mediapipemenu(player: string): void {
-  listenplayer = player
+  menuboardid = boardid.trim()
   if (mediapipeisbound() && mediapipeconnopen()) {
     sendtoapp({ type: 'mediapipe:settings:get' })
     return
   }
-  showmediapipemenu(player)
+  showmediamenu(player, menuboardid)
 }
 
 export function mediapipesetcookies(player: string, browser: string): void {

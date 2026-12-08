@@ -8,7 +8,7 @@ jest.mock('zss/device/api', () => ({
 }))
 
 import { apilog } from 'zss/device/api'
-import { MEDIAQUEUE_DEFAULT_TV_VOLUME } from 'zss/feature/mediaqueue/constants'
+import { MEDIAQUEUE_DEFAULT_TV_VOLUME } from 'zss/feature/mediapipe/constants'
 import {
   mediaqueuebindremotevideo,
   mediaqueueclearremotevideo,
@@ -19,7 +19,7 @@ import {
   mediaqueuesetmediavolume,
   restoremediavolfromstorage,
   storemediavolconfig,
-} from 'zss/feature/mediaqueue/boardtvaudio'
+} from 'zss/feature/mediapipe/boardtvaudio'
 import { WASM_DEFAULT_MAIN_VOLUME } from 'zss/feature/synth/backend/wasmmainsab'
 import {
   storagereadconfigstring,

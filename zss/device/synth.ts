@@ -1,6 +1,6 @@
 import { createdevice } from 'zss/device'
 import { doasync } from 'zss/device/doasync'
-import { mediaqueueresumeaudio } from 'zss/feature/mediaqueue/boardtvaudio'
+import { mediaqueueresumeaudio } from 'zss/feature/mediapipe/boardtvaudio'
 import {
   getliveaudiocontext,
   unlockaudiocontext,

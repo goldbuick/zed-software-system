@@ -15,9 +15,9 @@ Design context: [`ops/docs/local-media-helpers.mdx`](../docs/local-media-helpers
 
 Cafe CLI:
 
-1. `#media <mp_peerid>` -- bind session; bare `#media` opens companion menu
-2. `#media cookies [off|chrome|safari|firefox]` / `#media clear` -- yt-dlp cookies + download cache
-3. `#queue` -- attach board TV; `#queue stop` unattaches
+1. `#media <mp_peerid>` -- bind session; bare `#media` opens companion + TV menu
+2. `#media cookies [off|chrome|safari|firefox]` / `#media clearcache` -- yt-dlp cookies + download cache
+3. `#media attach` -- turn board TV on; `#media stop` turns it off
 4. `#watch` / `#watch <url>` -- list / submit
 5. `#broadcast twitch|custom|…` then `#broadcast start` -- cafe-initiated golive
 

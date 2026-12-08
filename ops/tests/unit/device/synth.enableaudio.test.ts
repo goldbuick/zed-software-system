@@ -25,7 +25,7 @@ jest.mock('zss/feature/synth/volumeconfig', () => ({
   restorevolumesfromstorage: jest.fn(async () => undefined),
 }))
 
-jest.mock('zss/feature/mediaqueue/boardtvaudio', () => ({
+jest.mock('zss/feature/mediapipe/boardtvaudio', () => ({
   mediaqueueresumeaudio: jest.fn(),
 }))
 

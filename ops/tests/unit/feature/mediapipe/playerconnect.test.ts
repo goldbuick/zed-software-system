@@ -75,22 +75,22 @@ jest.mock('zss/feature/netterminal', () => ({
   netterminalregisterpeeropenhandler: jest.fn(),
 }))
 
-jest.mock('zss/feature/mediaqueue/bootstrap', () => ({
+jest.mock('zss/feature/mediapipe/bootstrap', () => ({
   mediaqueuebootstrap: jest.fn(),
 }))
 
-jest.mock('zss/feature/mediaqueue/sinkregistry', () => ({
+jest.mock('zss/feature/mediapipe/sinkregistry', () => ({
   mediaqueueattachvideosink: jest.fn(),
 }))
 
-jest.mock('zss/feature/mediaqueue/listenstate', () => ({
+jest.mock('zss/feature/mediapipe/listenstate', () => ({
   mediaqueuenotifyboardtvgate: jest.fn(),
   mediaqueueislistening: jest.fn(() => false),
   mediaqueueisboundboard: jest.fn(() => false),
   mediaqueuereadhelperforboard: jest.fn(() => ''),
 }))
 
-jest.mock('zss/feature/mediaqueue/attachvideo', () => ({
+jest.mock('zss/feature/mediapipe/attachvideo', () => ({
   mediaqueueensurevideosink: jest.fn(),
   mediaqueueteardownplayersink: jest.fn(
     (opts: { call?: { close?: () => void } } = {}) => {
@@ -99,20 +99,20 @@ jest.mock('zss/feature/mediaqueue/attachvideo', () => ({
   ),
 }))
 
-import { mediaqueueteardownplayersink } from 'zss/feature/mediaqueue/attachvideo'
+import { mediaqueueteardownplayersink } from 'zss/feature/mediapipe/attachvideo'
 import {
   mediaqueueconnectifonboard,
   mediaqueuedisconnect,
   mediaqueuereadplayerconnectstate,
   mediaqueueretryplayerconnect,
-} from 'zss/feature/mediaqueue/playerconnect'
-import { mediaqueuesetplayerlayerstate } from 'zss/feature/mediaqueue/playerlayerstate'
-import { mediaqueueattachvideosink } from 'zss/feature/mediaqueue/sinkregistry'
+} from 'zss/feature/mediapipe/playerconnect'
+import { mediaqueuesetplayerlayerstate } from 'zss/feature/mediapipe/playerlayerstate'
+import { mediaqueueattachvideosink } from 'zss/feature/mediapipe/sinkregistry'
 import {
   mediaqueueisboundboard,
   mediaqueueislistening,
   mediaqueuereadhelperforboard,
-} from 'zss/feature/mediaqueue/listenstate'
+} from 'zss/feature/mediapipe/listenstate'
 import {
   netterminalmediacall,
   netterminalregisterpeeropenhandler,
@@ -142,7 +142,7 @@ describe('mediaqueue player connect', () => {
     expect(netterminalmediacall).toHaveBeenCalledWith(
       'helper-peer',
       expect.any(MockMediaStream),
-      { kind: 'mediaqueue', source: 'player' },
+      { kind: 'mediaqueue', source: 'player', purpose: 'boardtv' },
     )
     expect(mediaqueuereadplayerconnectstate()).toEqual({
       helperpeerid: 'helper-peer',
@@ -203,7 +203,7 @@ describe('mediaqueue player connect', () => {
     expect(netterminalmediacall).toHaveBeenCalledWith(
       'helper-peer',
       expect.any(MockMediaStream),
-      { kind: 'mediaqueue', source: 'player' },
+      { kind: 'mediaqueue', source: 'player', purpose: 'boardtv' },
     )
   })
 
@@ -215,7 +215,7 @@ describe('mediaqueue player connect', () => {
     expect(netterminalmediacall).toHaveBeenCalledWith(
       'helper-peer',
       expect.any(MockMediaStream),
-      { kind: 'mediaqueue', source: 'player' },
+      { kind: 'mediaqueue', source: 'player', purpose: 'boardtv' },
     )
   })
 

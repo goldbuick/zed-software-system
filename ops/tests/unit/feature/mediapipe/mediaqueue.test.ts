@@ -1,8 +1,8 @@
-import { boardtvshouldshow } from 'zss/feature/mediaqueue/boardtvvisible'
+import { boardtvshouldshow } from 'zss/feature/mediapipe/boardtvvisible'
 import {
   mediaqueuecallmetadata,
   ismediaqueuecallmetadata,
-} from 'zss/feature/mediaqueue/callmetadata'
+} from 'zss/feature/mediapipe/callmetadata'
 import {
   BOARD_TV_COLS,
   BOARD_TV_COMPOSITOR_HEIGHT,
@@ -11,30 +11,30 @@ import {
   boardtvlayout,
   boardtvisupright,
   boardtvlayerz,
-} from 'zss/feature/mediaqueue/constants'
+} from 'zss/feature/mediapipe/constants'
 import { boardtvscreenrows, boardtvvideofit } from 'zss/gadget/boardtvgrid'
 import {
   mediaqueueclearlistenstate,
   mediaqueuesetboardhelper,
   mediaqueuesetboardtvhasvideo,
   mediaqueuesethelperconnected,
-} from 'zss/feature/mediaqueue/listenstate'
+} from 'zss/feature/mediapipe/listenstate'
 import {
   MEDIAQUEUE_PROTOCOL,
   ismediaqueuemessage,
-} from 'zss/feature/mediaqueue/protocol'
+} from 'zss/feature/mediapipe/queueprotocol'
 import {
   mediaqueueapplysnapshot,
   mediaqueuecurrenturl,
   mediaqueuereadperplayerlimit,
   mediaqueuereadstate,
-} from 'zss/feature/mediaqueue/queue'
-import { mediaqueueroompeerids } from 'zss/feature/mediaqueue/roompeers'
+} from 'zss/feature/mediapipe/queue'
+import { mediaqueueroompeerids } from 'zss/feature/mediapipe/roompeers'
 import {
   mediaqueuesetplayerlayerstate,
   mediaqueueclearplayerlayerstate,
-} from 'zss/feature/mediaqueue/playerlayerstate'
-import { mediaqueuenormalizeurl, mediaisqueueurl, mediaischatqueueurl } from 'zss/feature/mediaqueue/urlnormalize'
+} from 'zss/feature/mediapipe/playerlayerstate'
+import { mediaqueuenormalizeurl, mediaisqueueurl, mediaischatqueueurl } from 'zss/feature/mediapipe/urlnormalize'
 
 describe('mediaqueue url normalize', () => {
   it('detects queue URLs vs peer ids', () => {
@@ -393,10 +393,12 @@ describe('mediaqueue call metadata', () => {
     expect(mediaqueuecallmetadata('helper')).toEqual({
       kind: 'mediaqueue',
       source: 'helper',
+      purpose: 'boardtv',
     })
     expect(mediaqueuecallmetadata('player')).toEqual({
       kind: 'mediaqueue',
       source: 'player',
+      purpose: 'boardtv',
     })
     expect(ismediaqueuecallmetadata(mediaqueuecallmetadata('room'))).toBe(true)
     expect(ismediaqueuecallmetadata(mediaqueuecallmetadata('player'))).toBe(true)

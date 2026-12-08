@@ -29,7 +29,7 @@ import {
   listwhipendpointaliases,
   resolvewhipendpoint,
 } from 'zss/feature/broadcast/webbroadcastwhipaliases'
-import { showbroadcastmenu } from 'zss/feature/broadcastmenu'
+import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
 import { FIRMWARE } from 'zss/firmware'
 import {
   BRIDGE_SUBCOMMANDS,
@@ -312,7 +312,7 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
           return 0
         }
         if (head === 'status') {
-          bridgemediapipe(SOFTWARE, player, 'status')
+          bridgestatus(SOFTWARE, player)
           return 0
         }
         if (head === 'enhanced' || head === 'dualformat') {

@@ -5,7 +5,7 @@ import {
   BOARD_TV_COMPOSITOR_SCALE,
   BOARD_TV_COMPOSITOR_WIDTH,
   BOARD_TV_ROWS,
-} from 'zss/feature/mediaqueue/constants'
+} from 'zss/feature/mediapipe/constants'
 import { CHAR_HEIGHT, CHAR_WIDTH } from 'zss/gadget/data/types'
 
 describe('buildboxframe', () => {

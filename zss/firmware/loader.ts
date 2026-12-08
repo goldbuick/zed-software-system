@@ -14,7 +14,7 @@ import {
 } from 'zss/device/api'
 import { twitchchatstatus } from 'zss/device/bridge/twitchchatstate'
 import { SOFTWARE } from 'zss/device/session'
-import { mediaqueuereadstate } from 'zss/feature/mediaqueue/queue'
+import { mediaqueuereadstate } from 'zss/feature/mediapipe/queue'
 import { createfirmware } from 'zss/firmware'
 import { USERINPUT_ACTIONS } from 'zss/firmware/autocompleteconstants'
 import { INPUT } from 'zss/gadget/data/types'
@@ -48,9 +48,9 @@ import {
   stripzap,
 } from 'zss/words/textformat'
 import { ARG_TYPE, NAME } from 'zss/words/types'
-// After words/types: queue.ts re-enters this module while ARG_TYPE is still initializing.
+// After words/types: media.ts re-enters this module while ARG_TYPE is still initializing.
 // eslint-disable-next-line import/order
-import { registerqueuecommands } from 'zss/firmware/cli/commands/queue'
+import { registermediacommands } from 'zss/firmware/cli/commands/media'
 
 import { loaderbinary } from './loader/binary'
 import { loaderjson } from './loader/json'
@@ -362,5 +362,5 @@ const LOADER_BASE = createfirmware({
     { byposition: [[...USERINPUT_ACTIONS]] },
   )
 
-/** Same `#queue` admin as the CLI. Loader focus is the operator, so ZSS must gate who may call it. */
-export const LOADER_FIRMWARE = registerqueuecommands(LOADER_BASE)
+/** Same `#media` TV admin as the CLI. Loader focus is the operator, so ZSS must gate who may call it. */
+export const LOADER_FIRMWARE = registermediacommands(LOADER_BASE)

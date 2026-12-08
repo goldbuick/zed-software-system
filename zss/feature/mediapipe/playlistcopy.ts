@@ -1,5 +1,5 @@
-import type { MEDIAQUEUE_STATE } from 'zss/feature/mediaqueue/queue'
-import { mediaqueuenormalizeurl } from 'zss/feature/mediaqueue/urlnormalize'
+import type { MEDIAQUEUE_STATE } from 'zss/feature/mediapipe/queue'
+import { mediaqueuenormalizeurl } from 'zss/feature/mediapipe/urlnormalize'
 
 export type MEDIAQUEUE_CLIP_ITEM = {
   submittedat: number
