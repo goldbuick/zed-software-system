@@ -60,6 +60,13 @@ export async function startrtmpjob(
   const child = spawn(opts.ffmpeg, args, {
     stdio: ['pipe', 'ignore', 'pipe'],
   })
+  child.stdin?.on('error', () => {
+    try {
+      child.stdin?.destroy()
+    } catch {
+      // ignore
+    }
+  })
   const liveAudio = await connectpcmsocket(liveport)
   return {
     id,

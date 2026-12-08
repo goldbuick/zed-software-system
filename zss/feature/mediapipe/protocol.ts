@@ -179,6 +179,18 @@ export type MEDIAPIPE_SETTINGS_STATUS = {
   detail?: string
 }
 
+export type MEDIAPIPE_VIZ_RANDOM = {
+  type: 'mediapipe:viz:random'
+}
+
+export type MEDIAPIPE_VIZ_STATUS = {
+  type: 'mediapipe:viz:status'
+  ok: boolean
+  preset?: string
+  label?: string
+  detail?: string
+}
+
 export type MEDIAPIPE_MESSAGE =
   | MEDIAPIPE_HELLO
   | MEDIAPIPE_BIND_ACK
@@ -202,6 +214,8 @@ export type MEDIAPIPE_MESSAGE =
   | MEDIAPIPE_SETTINGS_CLEAR_DOWNLOADS
   | MEDIAPIPE_SETTINGS_GET
   | MEDIAPIPE_SETTINGS_STATUS
+  | MEDIAPIPE_VIZ_RANDOM
+  | MEDIAPIPE_VIZ_STATUS
 
 export function ismediapipemessage(data: unknown): data is MEDIAPIPE_MESSAGE {
   if (!data || typeof data !== 'object') {

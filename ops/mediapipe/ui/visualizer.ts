@@ -9,6 +9,7 @@ import {
 import { classicbarspreset } from './visualizerpresets/classicbars'
 import { classicscopepreset } from './visualizerpresets/classicscope'
 import { MILKDROP_PRESETS } from './visualizerpresets/milkdrop'
+import { pickotherrandompreset } from './visualizerpresets/pickpreset'
 import type {
   MQ_VISUALIZER_PRESET,
   MQ_VISUALIZER_PRESET_HANDLE,
@@ -51,6 +52,7 @@ let timedata: Uint8Array<ArrayBuffer> | null = null
 let freqdata: Uint8Array<ArrayBuffer> | null = null
 let presethandle: MQ_VISUALIZER_PRESET_HANDLE | null = null
 let activepresetid = ''
+let mediasource: MediaElementAudioSourceNode | null = null
 
 function mimetypefrompath(filepath: string) {
   const ext = String(filepath || '')
@@ -224,6 +226,7 @@ export function stopvisualizer() {
     presethandle = null
   }
   activepresetid = ''
+  mediasource = null
   if (audioctx) {
     void audioctx.close().catch(function () {})
     audioctx = null
@@ -291,11 +294,11 @@ export async function start(
   const silent = audioctx.createGain()
   silent.gain.value = 0
   const capturedest = audioctx.createMediaStreamDestination()
-  const source = audioctx.createMediaElementSource(el)
-  source.connect(analyser)
+  mediasource = audioctx.createMediaElementSource(el)
+  mediasource.connect(analyser)
   analyser.connect(silent)
   silent.connect(audioctx.destination)
-  source.connect(capturedest)
+  mediasource.connect(capturedest)
   await audioctx.resume()
   await el.play()
 
@@ -307,7 +310,7 @@ export async function start(
       canvas: canvas,
       audioctx: audioctx,
       analyser: analyser,
-      source: source,
+      source: mediasource,
       artwork: artworkimage,
       timedata: timedata,
       freqdata: freqdata,
@@ -327,6 +330,57 @@ export async function start(
     audiostream: audiostream,
     audio: el,
     canvas: canvas,
+  }
+}
+
+/** Swap to another random preset without tearing down audio playback. */
+export async function switchrandompreset(): Promise<{
+  ok: boolean
+  id?: string
+  label?: string
+  error?: string
+}> {
+  if (
+    !audioctx ||
+    !analyser ||
+    !canvasel ||
+    !mediasource ||
+    !timedata ||
+    !freqdata ||
+    !presethandle
+  ) {
+    return { ok: false, error: 'no audio-only visualizer playing' }
+  }
+  const preset = pickotherrandompreset(PRESET_POOL, activepresetid)
+  if (presethandle) {
+    try {
+      presethandle.stop()
+    } catch (_) {}
+    presethandle = null
+  }
+  try {
+    presethandle = await preset.start({
+      canvas: canvasel,
+      audioctx: audioctx,
+      analyser: analyser,
+      source: mediasource,
+      artwork: artworkimage,
+      timedata: timedata,
+      freqdata: freqdata,
+    })
+  } catch (err) {
+    const message = String((err && (err as Error).message) || err)
+    return {
+      ok: false,
+      error: 'visualizer preset ' + preset.id + ' failed: ' + message,
+    }
+  }
+  activepresetid = preset.id
+  console.log('[mq visualizer] preset ' + preset.id)
+  return {
+    ok: true,
+    id: preset.id,
+    label: formatpresetlabel(preset.id),
   }
 }
 

@@ -23,7 +23,7 @@ describe('mediapipe protocol', () => {
     expect(MEDIAPIPE_PEER_PREFIX).toBe('mp_')
   })
 
-  it('accepts settings message types', () => {
+  it('accepts settings and viz message types', () => {
     expect(
       ismediapipemessage({
         type: 'mediapipe:settings:cookies',
@@ -39,6 +39,15 @@ describe('mediapipe protocol', () => {
         type: 'mediapipe:settings:status',
         cookiesbrowser: 'firefox',
         cachebytes: 0,
+      }),
+    ).toBe(true)
+    expect(ismediapipemessage({ type: 'mediapipe:viz:random' })).toBe(true)
+    expect(
+      ismediapipemessage({
+        type: 'mediapipe:viz:status',
+        ok: true,
+        preset: 'classicbars',
+        label: 'classic bars',
       }),
     ).toBe(true)
   })

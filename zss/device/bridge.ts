@@ -67,6 +67,7 @@ import {
   mediapipesettingsget,
   mediapipestopstream,
   mediapipestreamingactive,
+  mediapipevizrandom,
 } from 'zss/feature/mediapipe/host'
 import {
   netterminalensurehostready,
@@ -891,6 +892,9 @@ const bridge = createdevice('bridge', [], (message) => {
           case 'clear':
           case 'clearcache':
             mediapipecleardownloads(message.player)
+            break
+          case 'viz':
+            mediapipevizrandom(message.player)
             break
           case 'encode':
             if (payload.data && typeof payload.data === 'object') {

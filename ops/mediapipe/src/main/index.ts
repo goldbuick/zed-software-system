@@ -29,6 +29,7 @@ import {
 } from './lib/ertmp'
 import { probedualaudioflv } from './lib/ffmpegdualprobe'
 import { resolvefmpegpath } from './lib/ffmpegpath'
+import { writepcmsocket } from './lib/pcmpipe'
 import { resolvemediapipepeerid } from './lib/peerid'
 import { type MS_RTMP_JOB, startrtmpjob, stoprtmpjob } from './lib/rtmpegress'
 
@@ -138,30 +139,29 @@ async function readgpuinfo(): Promise<MS_GPU_INFO | undefined> {
   }
 }
 
-function writeaudiotojob(
-  bus: 'live' | 'vod',
-  buf: Buffer,
-): boolean {
+function writeaudiotojob(bus: 'live' | 'vod', buf: Buffer): boolean {
   let wrote = false
   if (ertmpjob) {
     const sock = bus === 'vod' ? ertmpjob.vodAudio : ertmpjob.liveAudio
-    if (sock && !sock.destroyed) {
-      try {
-        sock.write(buf)
-        wrote = true
-      } catch {
-        // isolated
+    if (writepcmsocket(sock, buf)) {
+      wrote = true
+    } else if (sock?.destroyed) {
+      if (bus === 'vod') {
+        ertmpjob.vodAudio = null
+      } else {
+        ertmpjob.liveAudio = null
       }
     }
   }
   for (const job of rtmpjobs.values()) {
     const sock = bus === 'vod' ? job.vodAudio : job.liveAudio
-    if (sock && !sock.destroyed) {
-      try {
-        sock.write(buf)
-        wrote = true
-      } catch {
-        // isolated
+    if (writepcmsocket(sock, buf)) {
+      wrote = true
+    } else if (sock?.destroyed) {
+      if (bus === 'vod') {
+        job.vodAudio = null
+      } else {
+        job.liveAudio = null
       }
     }
   }
@@ -657,29 +657,16 @@ function wireipc(): void {
       const destid = String(args.destid || '').trim()
       if (destid && rtmpjobs.has(destid)) {
         const job = rtmpjobs.get(destid)
-        try {
-          job?.process.stdin?.write(buf)
-          return { ok: true }
-        } catch {
-          return { ok: false }
-        }
+        return { ok: writepcmsocket(job?.process.stdin ?? null, buf) }
       }
       let wrote = false
       for (const job of rtmpjobs.values()) {
-        try {
-          job.process.stdin?.write(buf)
+        if (writepcmsocket(job.process.stdin, buf)) {
           wrote = true
-        } catch {
-          // isolated failure
         }
       }
-      if (ertmpjob) {
-        try {
-          ertmpjob.process.stdin?.write(buf)
-          wrote = true
-        } catch {
-          // isolated
-        }
+      if (ertmpjob && writepcmsocket(ertmpjob.process.stdin, buf)) {
+        wrote = true
       }
       return { ok: wrote }
     },

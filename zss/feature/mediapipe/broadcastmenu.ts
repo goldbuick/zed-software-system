@@ -44,8 +44,6 @@ export function showbroadcastmenu(player: string) {
       const nextdual = hasdualformat ? 'off' : 'on'
       if (hasenhanced && hasdualformat) {
         rows.push('$YELLOW dualformat+enhanced unsupported -- turn one off')
-      } else if (hasenhanced) {
-        rows.push('$GRAY twitch enhanced: landscape H only')
       }
       if (hasdualformat) {
         rows.push(
@@ -63,7 +61,7 @@ export function showbroadcastmenu(player: string) {
         )
       } else {
         rows.push(
-          '$GRAY single-track live includes board TV (VOD exclusion needs enhanced)',
+          '$purplesingle-track live includes board TV (VOD exclusion needs enhanced)',
         )
       }
       rows.push(

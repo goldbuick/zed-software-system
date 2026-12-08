@@ -245,6 +245,24 @@ function handlemessage(raw: unknown) {
     }
     showmediamenu(listenplayer, menuboardid)
   }
+  if (raw.type === 'mediapipe:viz:status') {
+    const detail = String(raw.detail || '').trim()
+    const label = String(raw.label || raw.preset || '').trim()
+    if (!raw.ok) {
+      apierror(
+        SOFTWARE,
+        listenplayer,
+        'media',
+        detail || 'no audio-only visualizer playing',
+      )
+      return
+    }
+    apilog(
+      SOFTWARE,
+      listenplayer,
+      label ? `media viz ${label}` : 'media viz ok',
+    )
+  }
 }
 
 type QUEUE_SNAP = Extract<
@@ -404,6 +422,15 @@ export function mediapipesetcookies(player: string, browser: string): void {
   const trimmed = String(browser || '').trim()
   const value = trimmed.toLowerCase() === 'off' ? '' : trimmed
   sendtoapp({ type: 'mediapipe:settings:cookies', browser: value })
+}
+
+/** Switch audio-only visualizer to a new random preset. */
+export function mediapipevizrandom(player: string): void {
+  if (!mediapipegatemedia(player)) {
+    return
+  }
+  listenplayer = player
+  sendtoapp({ type: 'mediapipe:viz:random' })
 }
 
 export function mediapipesettingsget(player: string): void {

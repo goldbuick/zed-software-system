@@ -28,6 +28,20 @@ export function tcplistenurl(port: number): string {
   return `tcp://127.0.0.1:${port}?listen`
 }
 
+function attachpcmhandlers(socket: net.Socket): void {
+  // Async write failures (EINVAL after ffmpeg exits) must not crash Electron main.
+  socket.on('error', () => {
+    try {
+      socket.destroy()
+    } catch {
+      // ignore
+    }
+  })
+  socket.on('close', () => {
+    // no-op; destroyed flag gates further writes
+  })
+}
+
 /** Connect to an ffmpeg TCP listen input with short retries. */
 export async function connectpcmsocket(
   port: number,
@@ -40,6 +54,7 @@ export async function connectpcmsocket(
       const sock = await new Promise<net.Socket>((resolve, reject) => {
         const socket = net.connect({ host: '127.0.0.1', port }, () => {
           socket.setNoDelay(true)
+          attachpcmhandlers(socket)
           resolve(socket)
         })
         socket.once('error', reject)
@@ -55,9 +70,54 @@ export async function connectpcmsocket(
   )
 }
 
+type PCM_WRITABLE = {
+  destroyed?: boolean
+  writableEnded?: boolean
+  writable: boolean
+  write: (
+    chunk: Buffer,
+    cb?: (err?: Error | null) => void,
+  ) => boolean
+  destroy?: (error?: Error) => void
+}
+
+/** Best-effort pipe write; never throws (avoids main-process uncaught EINVAL). */
+export function writepcmsocket(
+  sock: PCM_WRITABLE | null | undefined,
+  buf: Buffer,
+): boolean {
+  if (!sock || sock.destroyed || sock.writableEnded || !sock.writable) {
+    return false
+  }
+  try {
+    return sock.write(buf, (err) => {
+      if (err) {
+        try {
+          sock.destroy?.()
+        } catch {
+          // ignore
+        }
+      }
+    })
+  } catch {
+    try {
+      sock.destroy?.()
+    } catch {
+      // ignore
+    }
+    return false
+  }
+}
+
 export function endpcmsocket(sock: net.Socket | null | undefined): void {
   if (!sock) {
     return
+  }
+  try {
+    sock.removeAllListeners('error')
+    sock.on('error', () => undefined)
+  } catch {
+    // ignore
   }
   try {
     sock.end()

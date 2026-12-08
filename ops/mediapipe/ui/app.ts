@@ -74,6 +74,7 @@ import {
   sethudstate,
 } from './statushud'
 import { clearcompositorplayback, ensurecompositor } from './streamcompositor'
+import { switchrandompreset } from './visualizer'
 
 type MQ_PLAYER_CALL = {
   call: MediaConnection
@@ -2305,6 +2306,25 @@ function handlecafemessage(data: unknown) {
     case 'mediapipe:settings:get':
       void (async () => {
         send(await readsettingsstatus())
+      })()
+      break
+    case 'mediapipe:viz:random':
+      void (async () => {
+        const result = await switchrandompreset()
+        if (!result.ok) {
+          send({
+            type: 'mediapipe:viz:status',
+            ok: false,
+            detail: result.error || 'no audio-only visualizer playing',
+          })
+          return
+        }
+        send({
+          type: 'mediapipe:viz:status',
+          ok: true,
+          preset: result.id,
+          label: result.label,
+        })
       })()
       break
     default:

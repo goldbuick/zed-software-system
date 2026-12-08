@@ -18,8 +18,9 @@ Cafe CLI:
 1. `#media <mp_peerid>` -- bind session; bare `#media` opens companion + TV menu
 2. `#media cookies [off|chrome|safari|firefox]` / `#media clearcache` -- yt-dlp cookies + download cache
 3. `#media attach` -- turn board TV on; `#media stop` turns it off
-4. `#watch` / `#watch <url>` -- list / submit
-5. `#broadcast twitch|custom|…` then `#broadcast bitrate|fps` (defaults 3500k / 30; size from cafe capture) then `#broadcast start` -- one active dest (setting another replaces it)
+4. `#media viz` -- randomize audio-only visualizer preset (while audio-only is playing)
+5. `#watch` / `#watch <url>` -- list / submit
+6. `#broadcast twitch|custom|…` then `#broadcast bitrate|fps` (defaults 3500k / 30; size from cafe capture) then `#broadcast start` -- one active dest (setting another replaces it)
 
 ## Build
 

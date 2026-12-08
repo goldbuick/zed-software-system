@@ -14,7 +14,7 @@ const COOKIES_USAGE =
   'usage: #media cookies [off|chrome|safari|firefox]'
 
 const MEDIA_USAGE =
-  'usage: #media | #media <mp_peerid> | #media cookies|clearcache|attach|stop|skip|clear|limit|approve|reject'
+  'usage: #media | #media <mp_peerid> | #media cookies|clearcache|viz|attach|stop|skip|clear|limit|approve|reject'
 
 const TV_RESERVED = new Set([
   'skip',
@@ -86,6 +86,10 @@ export function registermediacommands(fw: FIRMWARE): FIRMWARE {
         bridgemediapipe(SOFTWARE, player, 'clearcache')
         return 0
       }
+      if (cmd === 'viz') {
+        bridgemediapipe(SOFTWARE, player, 'viz')
+        return 0
+      }
       if (cmd === 'limit') {
         if (!mediarequiremanageonvm(player, 'media')) {
           return 0
@@ -149,6 +153,7 @@ export function registermediacommands(fw: FIRMWARE): FIRMWARE {
           'menu',
           'cookies',
           'clearcache',
+          'viz',
           ...MEDIA_TV_ACTION_KEYWORDS,
         ],
       ],
