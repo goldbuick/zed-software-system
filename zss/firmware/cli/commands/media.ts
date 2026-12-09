@@ -10,8 +10,7 @@ import { memoryreadplayerboard } from 'zss/memory/playermanagement'
 import { READ_CONTEXT, readargs } from 'zss/words/reader'
 import { ARG_TYPE, NAME } from 'zss/words/types'
 
-const COOKIES_USAGE =
-  'usage: #media cookies [off|chrome|safari|firefox]'
+const COOKIES_USAGE = 'usage: #media cookies [off|chrome|safari|firefox]'
 
 const MEDIA_USAGE =
   'usage: #media | #media <mp_peerid> | #media cookies|clearcache|viz|attach|stop|skip|clear|limit|approve|reject'
@@ -127,12 +126,7 @@ export function registermediacommands(fw: FIRMWARE): FIRMWARE {
         if (!mediarequiremanageonvm(player, 'media')) {
           return 0
         }
-        bridgequeuepanel(
-          SOFTWARE,
-          player,
-          'attach',
-          mediaboardpayload(player),
-        )
+        bridgequeuepanel(SOFTWARE, player, 'attach', mediaboardpayload(player))
         return 0
       }
       if (TV_RESERVED.has(cmd)) {
@@ -149,13 +143,7 @@ export function registermediacommands(fw: FIRMWARE): FIRMWARE {
     },
     {
       byposition: [
-        [
-          'menu',
-          'cookies',
-          'clearcache',
-          'viz',
-          ...MEDIA_TV_ACTION_KEYWORDS,
-        ],
+        ['menu', 'cookies', 'clearcache', 'viz', ...MEDIA_TV_ACTION_KEYWORDS],
       ],
     },
   )

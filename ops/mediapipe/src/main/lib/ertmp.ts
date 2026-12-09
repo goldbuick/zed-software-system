@@ -326,9 +326,7 @@ export async function fetchtwitchingest(
       return {
         url: classic,
         enhanced: false,
-        detail:
-          detail ||
-          `Twitch eRTMP negotiation HTTP ${post.status}`,
+        detail: detail || `Twitch eRTMP negotiation HTTP ${post.status}`,
       }
     }
     const parsed = parsetwitchv3config(json, {

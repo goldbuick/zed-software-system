@@ -1,10 +1,6 @@
 import Peer, { DataConnection, MediaConnection } from 'peerjs'
 
 import type { MS_DESTINATIONS_DISK } from '../src/shared/destinations'
-import {
-  MS_STREAM_MAX_HEIGHT,
-  MS_STREAM_MAX_WIDTH,
-} from '../src/shared/streamsize'
 import type {
   MQ_DEV_CONFIG,
   MQ_INVOKE_COMMAND,
@@ -20,6 +16,10 @@ import type {
 } from '../src/shared/ipc'
 import { mqqueueneedspending } from '../src/shared/queue'
 import {
+  MS_STREAM_MAX_HEIGHT,
+  MS_STREAM_MAX_WIDTH,
+} from '../src/shared/streamsize'
+import {
   mqqueuenormalizeurl,
   mqurlisplaylistcontainer,
 } from '../src/shared/urlnormalize'
@@ -28,13 +28,6 @@ import { createaudiobuses } from './audiobuses'
 import { createpcmaudiobridge } from './audiopcmbridge'
 import { createcompositor } from './compositor'
 import { mppeerserveroptions } from './peerserver'
-import {
-  MEDIAPIPE_CALL_PURPOSE,
-  MEDIAPIPE_DEFAULT_CAPABILITIES,
-  MEDIAPIPE_PROTOCOL,
-  type MEDIAPIPE_STREAM_DEST,
-  ismediapipemessage,
-} from './protocol'
 import {
   readendedelement,
   setaudiencehold,
@@ -50,6 +43,13 @@ import {
   playercallpcreason,
 } from './playercallice'
 import { applyplayervideocaps } from './playervideocaps'
+import {
+  MEDIAPIPE_CALL_PURPOSE,
+  MEDIAPIPE_DEFAULT_CAPABILITIES,
+  MEDIAPIPE_PROTOCOL,
+  type MEDIAPIPE_STREAM_DEST,
+  ismediapipemessage,
+} from './protocol'
 import {
   helperqueueadd,
   helperqueueallowlong,
@@ -583,7 +583,9 @@ function defaultcookiesbrowser(): string {
 }
 
 function cookiesbrowserallowed(browser: string): boolean {
-  const trimmed = String(browser || '').trim().toLowerCase()
+  const trimmed = String(browser || '')
+    .trim()
+    .toLowerCase()
   if (!trimmed) {
     return true
   }
@@ -591,7 +593,6 @@ function cookiesbrowserallowed(browser: string): boolean {
 }
 
 function shortenerr(message: unknown) {
-
   const text = String(message)
   const lower = text.toLowerCase()
   if (lower.includes('sign in') || lower.includes('cookies-from-browser')) {
@@ -607,7 +608,9 @@ function shortenerr(message: unknown) {
 }
 
 async function applycookiesbrowser(browser: string): Promise<string> {
-  const trimmed = String(browser || '').trim().toLowerCase()
+  const trimmed = String(browser || '')
+    .trim()
+    .toLowerCase()
   await invoke('set_media_cookies_browser', { browser: trimmed })
   localStorage.setItem('mq-cookies-browser', trimmed)
   return trimmed
@@ -704,7 +707,6 @@ function renderqueue() {
   // Headless: queue lives on cafe / PeerJS snapshot only.
   void prepstate
 }
-
 
 async function prunequeuecache() {
   if (readdevplaybackpath()) {
@@ -1467,9 +1469,6 @@ async function startplaybackandcall(url: string) {
   }
   playbackstarted = true
   currentplaybackurl = url
-  if (playback && playback.usespreviewsource) {
-  } else {
-  }
   void refreshcachebytes()
   const endedel =
     playback && playback.video
@@ -2245,7 +2244,10 @@ function handlecafemessage(data: unknown) {
         if (typeof raw.dualformat === 'boolean') {
           disk.encode.dualformat = raw.dualformat
         }
-        if (typeof raw.cropoffsetx === 'number' && Number.isFinite(raw.cropoffsetx)) {
+        if (
+          typeof raw.cropoffsetx === 'number' &&
+          Number.isFinite(raw.cropoffsetx)
+        ) {
           disk.encode.cropoffsetx = Math.min(1, Math.max(0, raw.cropoffsetx))
           broadcastcompositor.cropoffsetx = disk.encode.cropoffsetx
         }

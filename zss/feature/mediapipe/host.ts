@@ -15,14 +15,10 @@ import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
 import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
 import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
 import {
-  broadcasthiddenrendertick,
-  broadcastvisibleframesubscribe,
-} from 'zss/gadget/broadcasthiddenrender'
-import {
   MEDIAPIPE_CALL_PURPOSE,
   MEDIAPIPE_DEFAULT_CAPABILITIES,
-  MEDIAPIPE_PROTOCOL,
   type MEDIAPIPE_MESSAGE,
+  MEDIAPIPE_PROTOCOL,
   type MEDIAPIPE_STREAM_STATUS,
   ismediapipemessage,
   withmpprefix,
@@ -31,16 +27,20 @@ import {
   mediapipeclearboundpeerid,
   mediapipeisbound,
   mediapipereadboundpeerid,
-  mediapipewritestreaming,
+  mediapipereadstreaming,
   mediapipewriteboundpeerid,
   mediapipewritesettings,
-  mediapipereadstreaming,
+  mediapipewritestreaming,
 } from 'zss/feature/mediapipe/session'
 import {
   netterminaldataconnect,
   netterminalmediacall,
   readnetworkpeerid,
 } from 'zss/feature/netterminal'
+import {
+  broadcasthiddenrendertick,
+  broadcastvisibleframesubscribe,
+} from 'zss/gadget/broadcasthiddenrender'
 import { MAYBE, ispresent } from 'zss/mapping/types'
 
 let appconn: MAYBE<DataConnection>
@@ -54,11 +54,60 @@ let menuboardid = ''
 let broadcastmenupending = false
 
 const CAPTURE_FPS = 30
+/** PeerJS capture size. Full game-canvas frames (retina) congest the call until audio dies. */
+const CAPTURE_WIDTH = 1280
+const CAPTURE_HEIGHT = 720
+
+let captureel: HTMLCanvasElement | undefined
+let capturectx: CanvasRenderingContext2D | undefined
+
+function ensurecaptureel(): HTMLCanvasElement | undefined {
+  if (typeof document === 'undefined') {
+    return undefined
+  }
+  if (captureel && capturectx) {
+    return captureel
+  }
+  const el = document.createElement('canvas')
+  el.width = CAPTURE_WIDTH
+  el.height = CAPTURE_HEIGHT
+  const ctx = el.getContext('2d', { alpha: false })
+  if (!ctx) {
+    return undefined
+  }
+  captureel = el
+  capturectx = ctx
+  return el
+}
+
+function drawcaptureframe(): void {
+  if (!capturectx || typeof document === 'undefined') {
+    return
+  }
+  const game = document.querySelector('canvas')
+  capturectx.fillStyle = '#000'
+  capturectx.fillRect(0, 0, CAPTURE_WIDTH, CAPTURE_HEIGHT)
+  if (!game || game === captureel) {
+    return
+  }
+  const sw = game.width
+  const sh = game.height
+  if (sw < 2 || sh < 2) {
+    return
+  }
+  const scale = Math.min(CAPTURE_WIDTH / sw, CAPTURE_HEIGHT / sh)
+  const dw = Math.round(sw * scale)
+  const dh = Math.round(sh * scale)
+  const dx = Math.round((CAPTURE_WIDTH - dw) / 2)
+  const dy = Math.round((CAPTURE_HEIGHT - dh) / 2)
+  capturectx.drawImage(game, dx, dy, dw, dh)
+}
 
 function requestcaptureframe(): void {
   if (!ispresent(capturestream)) {
     return
   }
+  drawcaptureframe()
   const track = capturestream.getVideoTracks()[0]
   if (
     track &&
@@ -157,8 +206,7 @@ function applyhelperstreamstatus(raw: MEDIAPIPE_STREAM_STATUS): void {
   }
 }
 
-const GATE_MEDIA =
-  'use #media <peerid> first to bind mediapipe'
+const GATE_MEDIA = 'use #media <peerid> first to bind mediapipe'
 
 export function mediapipegatemedia(player: string): boolean {
   if (mediapipeisbound() && ispresent(appconn) && appconn.open) {
@@ -205,13 +253,12 @@ function buildcapturestream(): MAYBE<MediaStream> {
   if (typeof document === 'undefined') {
     return undefined
   }
-  const canvas = document.querySelector('canvas')
+  const canvas = ensurecaptureel()
   if (!ispresent(canvas)) {
     return undefined
   }
   // 0 + requestFrame when supported (hidden-page driver); else timed capture.
-  const usecaptureframe =
-    typeof CanvasCaptureMediaStreamTrack !== 'undefined'
+  const usecaptureframe = typeof CanvasCaptureMediaStreamTrack !== 'undefined'
   const stream = canvas.captureStream(usecaptureframe ? 0 : CAPTURE_FPS)
   const audio = synthbroadcastdestination()
   if (ispresent(audio)) {
@@ -262,7 +309,7 @@ function handlemessage(raw: unknown) {
     return
   }
   if (raw.type === 'mediapipe:bindack' && raw.ok) {
-    const detail = String(raw.detail || '').trim()
+    const detail = String(raw.detail ?? '').trim()
     apilog(
       SOFTWARE,
       listenplayer,
@@ -277,7 +324,7 @@ function handlemessage(raw: unknown) {
   }
   if (raw.type === 'mediapipe:stream:status') {
     applyhelperstreamstatus(raw)
-    const statusline = String(raw.status || '').trim()
+    const statusline = String(raw.status ?? '').trim()
     if (statusline) {
       apilog(SOFTWARE, listenplayer, `mediapipe ${statusline}`)
     }
@@ -307,8 +354,8 @@ function handlemessage(raw: unknown) {
     }
   }
   if (raw.type === 'mediapipe:settings:status') {
-    const detail = String(raw.detail || '').trim()
-    const cookies = String(raw.cookiesbrowser || '').trim()
+    const detail = String(raw.detail ?? '').trim()
+    const cookies = String(raw.cookiesbrowser ?? '').trim()
     const cache = Number(raw.cachebytes) || 0
     mediapipewritesettings({
       cookiesbrowser: cookies,
@@ -321,8 +368,8 @@ function handlemessage(raw: unknown) {
     showmediamenu(listenplayer, menuboardid)
   }
   if (raw.type === 'mediapipe:viz:status') {
-    const detail = String(raw.detail || '').trim()
-    const label = String(raw.label || raw.preset || '').trim()
+    const detail = String(raw.detail ?? '').trim()
+    const label = String(raw.label ?? raw.preset ?? '').trim()
     if (!raw.ok) {
       apierror(
         SOFTWARE,
@@ -368,7 +415,7 @@ function wireconnection(conn: DataConnection) {
       type: 'mediapipe:hello',
       protocol: MEDIAPIPE_PROTOCOL,
       role: 'cafe',
-      peerid: local || '',
+      peerid: local ?? '',
       capabilities: MEDIAPIPE_DEFAULT_CAPABILITIES,
     })
   })
@@ -385,13 +432,8 @@ function wireconnection(conn: DataConnection) {
 
 export function mediapipebind(player: string, peerid: string): void {
   const trimmed = withmpprefix(peerid)
-  if (!trimmed || !trimmed.toLowerCase().startsWith('mp_')) {
-    apierror(
-      SOFTWARE,
-      player,
-      'media',
-      'usage: #media <mp_peerid>',
-    )
+  if (!trimmed?.toLowerCase().startsWith('mp_')) {
+    apierror(SOFTWARE, player, 'media', 'usage: #media <mp_peerid>')
     return
   }
   listenplayer = player
@@ -494,7 +536,7 @@ export function mediapipesetcookies(player: string, browser: string): void {
     return
   }
   listenplayer = player
-  const trimmed = String(browser || '').trim()
+  const trimmed = String(browser ?? '').trim()
   const value = trimmed.toLowerCase() === 'off' ? '' : trimmed
   sendtoapp({ type: 'mediapipe:settings:cookies', browser: value })
 }
@@ -541,7 +583,11 @@ export function mediapipesetdest(
   listenplayer = player
   broadcastconfigapplydest(dest)
   sendtoapp({ type: 'mediapipe:stream:destset', dest })
-  apilog(SOFTWARE, player, `mediapipe dest ${dest.kind} ${dest.enabled ? 'on' : 'off'}`)
+  apilog(
+    SOFTWARE,
+    player,
+    `mediapipe dest ${dest.kind} ${dest.enabled ? 'on' : 'off'}`,
+  )
 }
 
 export function mediapipesetencode(

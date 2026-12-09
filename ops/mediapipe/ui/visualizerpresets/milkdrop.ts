@@ -144,16 +144,6 @@ async function startmilkdrop(
     height: MQ_CANVAS_HEIGHT,
   })
 
-  visualizer.connectAudio(opts.source)
-  visualizer.setRendererSize(MQ_CANVAS_WIDTH, MQ_CANVAS_HEIGHT)
-
-  const all = butterchurnPresets.getPresets()
-  const preset = all[name]
-  if (!preset) {
-    throw new Error('milkdrop preset missing: ' + name)
-  }
-  visualizer.loadPreset(preset, 0)
-
   let animframe: number | null = null
   let active = true
 
@@ -166,23 +156,47 @@ async function startmilkdrop(
     animframe = window.requestAnimationFrame(drawframe)
   }
 
-  drawframe()
+  visualizer.connectAudio(opts.source)
+  try {
+    visualizer.setRendererSize(MQ_CANVAS_WIDTH, MQ_CANVAS_HEIGHT)
 
-  return {
-    stop: function () {
-      active = false
-      if (animframe) {
-        window.cancelAnimationFrame(animframe)
-        animframe = null
-      }
-      const gl = glcanvas.getContext('webgl2') || glcanvas.getContext('webgl')
-      if (gl) {
-        const lose = gl.getExtension('WEBGL_lose_context')
-        if (lose) {
-          lose.loseContext()
+    const all = butterchurnPresets.getPresets()
+    const preset = all[name]
+    if (!preset) {
+      throw new Error('milkdrop preset missing: ' + name)
+    }
+    visualizer.loadPreset(preset, 0)
+
+    drawframe()
+
+    return {
+      stop: function () {
+        active = false
+        if (animframe) {
+          window.cancelAnimationFrame(animframe)
+          animframe = null
         }
-      }
-    },
+        try {
+          visualizer.disconnectAudio(opts.source)
+        } catch {
+          // already disconnected
+        }
+        const gl = glcanvas.getContext('webgl2') || glcanvas.getContext('webgl')
+        if (gl) {
+          const lose = gl.getExtension('WEBGL_lose_context')
+          if (lose) {
+            lose.loseContext()
+          }
+        }
+      },
+    }
+  } catch (err) {
+    try {
+      visualizer.disconnectAudio(opts.source)
+    } catch {
+      // already disconnected
+    }
+    throw err
   }
 }
 

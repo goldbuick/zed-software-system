@@ -14,8 +14,8 @@ import {
 
 import {
   type MS_DESTINATIONS_DISK,
-  msdestinationsdefault,
   msdestinationsanitize,
+  msdestinationsdefault,
 } from '../shared/destinations'
 import type { MQ_EMIT, MQ_INVOKE_COMMAND, MQ_INVOKE_MAP } from '../shared/ipc'
 import { mqqueuedefault, mqqueueparsedisk } from '../shared/queue'
@@ -113,14 +113,14 @@ function stopegressinternal(): void {
 async function readgpuinfo(): Promise<MS_GPU_INFO | undefined> {
   try {
     const info = (await app.getGPUInfo('complete')) as {
-      gpuDevice?: Array<{
+      gpuDevice?: {
         vendorId?: number
         deviceId?: number
         driverVendor?: string
         driverVersion?: string
         deviceString?: string
         active?: boolean
-      }>
+      }[]
       auxAttributes?: { glRenderer?: string }
     }
     const devices = Array.isArray(info.gpuDevice) ? info.gpuDevice : []
@@ -770,4 +770,3 @@ app.on('before-quit', () => {
     downloads.cancelprep()
   }
 })
-

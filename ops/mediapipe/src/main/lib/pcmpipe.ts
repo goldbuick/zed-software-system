@@ -70,14 +70,15 @@ export async function connectpcmsocket(
   )
 }
 
+/** Drop further PCM once the socket is this far behind ffmpeg. */
+const PCM_WRITE_MAX_QUEUED = 256 * 1024
+
 type PCM_WRITABLE = {
   destroyed?: boolean
   writableEnded?: boolean
   writable: boolean
-  write: (
-    chunk: Buffer,
-    cb?: (err?: Error | null) => void,
-  ) => boolean
+  writableLength?: number
+  write: (chunk: Buffer, cb?: (err?: Error | null) => void) => boolean
   destroy?: (error?: Error) => void
 }
 
@@ -87,6 +88,9 @@ export function writepcmsocket(
   buf: Buffer,
 ): boolean {
   if (!sock || sock.destroyed || sock.writableEnded || !sock.writable) {
+    return false
+  }
+  if ((sock.writableLength ?? 0) > PCM_WRITE_MAX_QUEUED) {
     return false
   }
   try {

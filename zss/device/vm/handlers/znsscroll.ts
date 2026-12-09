@@ -6,25 +6,30 @@ import {
   vmpublish,
 } from 'zss/device/api'
 import { doasync } from 'zss/device/doasync'
-import type { MESSAGE } from 'zss/device/types'
 import { SOFTWARE } from 'zss/device/session'
-import type { ZNS_SCROLL_PAYLOAD } from 'zss/feature/znsscroll'
+import type { MESSAGE } from 'zss/device/types'
 import {
   znsdelete,
   znsnormalizepathkey,
   znspersistlogout,
   znsread,
 } from 'zss/feature/url'
+import type { ZNS_SCROLL_PAYLOAD } from 'zss/feature/znsscroll'
 import { isarray, ispresent, isstring } from 'zss/mapping/types'
-import { memoryensuremainbook } from 'zss/memory/books'
 import {
   memoryreadcodepage,
   memorywritecodepage,
 } from 'zss/memory/bookoperations'
+import { memoryensuremainbook } from 'zss/memory/books'
 import {
   memorycreatecodepage,
   memoryreadcodepagename,
 } from 'zss/memory/codepageoperations'
+import {
+  memoryreadbooklist,
+  memoryreadfirstcontentbook,
+  memoryreadmainbook,
+} from 'zss/memory/session'
 import {
   memorycacheznspublishbook,
   memoryclearznspublishbook,
@@ -34,11 +39,6 @@ import {
   memoryznsscroll,
   memoryznsscrolldelprompt,
 } from 'zss/memory/znsscroll'
-import {
-  memoryreadbooklist,
-  memoryreadfirstcontentbook,
-  memoryreadmainbook,
-} from 'zss/memory/session'
 import { NAME } from 'zss/words/types'
 
 function readstringarg(message: MESSAGE): string | undefined {

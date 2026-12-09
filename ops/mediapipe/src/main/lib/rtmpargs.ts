@@ -20,29 +20,11 @@ export function buildrtmpegressargs(opts: MS_RTMP_ARG_OPTS): string[] {
   const args: string[] = ['-hide_banner', '-loglevel', 'error']
 
   // Input 0: live PCM
-  args.push(
-    '-f',
-    's16le',
-    '-ar',
-    '48000',
-    '-ac',
-    '2',
-    '-i',
-    opts.livepcmurl,
-  )
+  args.push('-f', 's16le', '-ar', '48000', '-ac', '2', '-i', opts.livepcmurl)
 
   // Input 1 (optional): VOD PCM
   if (opts.vodpcmurl) {
-    args.push(
-      '-f',
-      's16le',
-      '-ar',
-      '48000',
-      '-ac',
-      '2',
-      '-i',
-      opts.vodpcmurl,
-    )
+    args.push('-f', 's16le', '-ar', '48000', '-ac', '2', '-i', opts.vodpcmurl)
   }
 
   // Last input: video on stdin

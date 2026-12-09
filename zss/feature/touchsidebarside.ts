@@ -1,8 +1,5 @@
 import { durableget, durableset } from 'zss/feature/durable'
-import {
-  type TOUCH_SIDEBAR_SIDE,
-  useDeviceData,
-} from 'zss/gadget/device'
+import { type TOUCH_SIDEBAR_SIDE, useDeviceData } from 'zss/gadget/device'
 
 export const TOUCH_SIDEBAR_SIDE_KEY = 'touchsidebarside'
 

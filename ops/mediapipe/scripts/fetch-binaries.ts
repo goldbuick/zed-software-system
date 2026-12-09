@@ -148,10 +148,9 @@ function ffmpegneedsfetch(outdir: string, binname: string): boolean {
   if (!existsSync(dest)) {
     return true
   }
-  const major =
-    binname.startsWith('ffprobe')
-      ? readffprobemajor(dest)
-      : readffmpegmajor(dest)
+  const major = binname.startsWith('ffprobe')
+    ? readffprobemajor(dest)
+    : readffmpegmajor(dest)
   if (major < FFMPEG_MIN_MAJOR) {
     console.warn(
       `vendor ${binname} major ${major} < ${FFMPEG_MIN_MAJOR}; refetch`,
@@ -215,10 +214,9 @@ function assertffmpegmajor(outdir: string, binname: string): void {
   if (!existsSync(dest)) {
     throw new Error(`ffmpeg binary missing after fetch: ${dest}`)
   }
-  const major =
-    binname.startsWith('ffprobe')
-      ? readffprobemajor(dest)
-      : readffmpegmajor(dest)
+  const major = binname.startsWith('ffprobe')
+    ? readffprobemajor(dest)
+    : readffmpegmajor(dest)
   if (major < FFMPEG_MIN_MAJOR) {
     throw new Error(
       `vendor ${binname} major ${major} < ${FFMPEG_MIN_MAJOR} after download`,

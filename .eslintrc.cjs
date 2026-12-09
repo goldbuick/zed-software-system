@@ -187,15 +187,10 @@ module.exports = {
   },
   overrides: [
     {
-      // Standalone Electron helpers: own tsconfig + node_modules (electron types
+      // Standalone Electron helper: own tsconfig + node_modules (electron types
       // are not installed at the repo root), so lint style here and leave types
-      // to `yarn typecheck` inside ops/media-queue / ops/media-stream.
-      files: [
-        'ops/media-queue/**/*.ts',
-        'ops/media-queue/**/*.d.ts',
-        'ops/media-stream/**/*.ts',
-        'ops/media-stream/**/*.d.ts',
-      ],
+      // to the mediapipe package typecheck.
+      files: ['ops/mediapipe/**/*.ts', 'ops/mediapipe/**/*.d.ts'],
       extends: ['plugin:@typescript-eslint/disable-type-checked'],
       env: {
         browser: true,

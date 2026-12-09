@@ -51,8 +51,8 @@ import { handlesessionlist } from './sessionlist'
 import { handleticktock } from './ticktock'
 import { handletopic } from './topic'
 import { handlereadzipfilelist } from './zipfile'
-import { handlezsswords } from './zsswords'
 import { handleznsscroll } from './znsscroll'
+import { handlezsswords } from './zsswords'
 import { handlezztrandom, handlezztsearch } from './zzt'
 
 export type VM_HANDLER = (vm: DEVICE, message: MESSAGE) => void

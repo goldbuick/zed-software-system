@@ -10,16 +10,12 @@ import {
   storagereadznssession,
   storagereadznstoken,
 } from 'zss/feature/storage'
-import {
-  znslist,
-  znslogin,
-  znspersistlogin,
-} from 'zss/feature/url'
+import { znslist, znslogin, znspersistlogin } from 'zss/feature/url'
 import {
   ZNS_SCROLL_CHIP,
   ZNS_SCROLL_EMAIL_TARGET,
-  ZNS_SCROLL_NAMESPACE_TARGET,
   type ZNS_SCROLL_LIST_ROW,
+  ZNS_SCROLL_NAMESPACE_TARGET,
   type ZNS_SCROLL_PAYLOAD,
 } from 'zss/feature/znsscroll'
 import { paneladdress } from 'zss/gadget/data/types'
@@ -60,7 +56,7 @@ async function buildznsscrollpayload(): Promise<ZNS_SCROLL_PAYLOAD> {
   if (email) {
     return {
       pendingemail: email,
-      pendingnamespace: namespace || undefined,
+      pendingnamespace: namespace,
     }
   }
   return {}

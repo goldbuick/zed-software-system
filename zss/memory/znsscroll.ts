@@ -1,12 +1,12 @@
+import { znsnormalizepathkey } from 'zss/feature/url'
 import {
   ZNS_SCROLL_CHIP,
   ZNS_SCROLL_EMAIL_TARGET,
-  ZNS_SCROLL_NAMESPACE_TARGET,
-  ZNS_SCROLL_SCROLLNAME,
   type ZNS_SCROLL_LIST_ROW,
+  ZNS_SCROLL_NAMESPACE_TARGET,
   type ZNS_SCROLL_PAYLOAD,
+  ZNS_SCROLL_SCROLLNAME,
 } from 'zss/feature/znsscroll'
-import { znsnormalizepathkey } from 'zss/feature/url'
 import {
   zssheaderlines,
   zsssectionlines,
@@ -52,9 +52,7 @@ export function memorycacheznspublishbook(
   publishbookcache.set(player, bookid)
 }
 
-export function memoryreadznspublishbook(
-  player: string,
-): string | undefined {
+export function memoryreadznspublishbook(player: string): string | undefined {
   return publishbookcache.get(player)
 }
 
@@ -88,9 +86,7 @@ export function memorymainbookmatchesznkey(key: string): boolean {
   return slug === key
 }
 
-function publishedrows(
-  list: ZNS_SCROLL_LIST_ROW[],
-): string[] {
+function publishedrows(list: ZNS_SCROLL_LIST_ROW[]): string[] {
   const rows: string[] = []
   const filtered = list
     .filter((row) => {
@@ -146,10 +142,7 @@ function publishedrows(
       }
     }
     rows.push(
-      zsszedlinkline(
-        `znsdel hyperlink next ${row.key}`,
-        '$RED$192$196 DELETE',
-      ),
+      zsszedlinkline(`znsdel hyperlink next ${row.key}`, '$RED$192$196 DELETE'),
     )
     rows.push('$32')
   }
@@ -175,9 +168,7 @@ function publishfromlocalsection(): string[] {
   lines.push(zsstextline('$GRAYlist codepages to publish'))
   for (let i = 0; i < list.length; ++i) {
     const book = list[i]
-    lines.push(
-      zsszedlinkline(`znspublishbook hyperlink ${book.id}`, book.name),
-    )
+    lines.push(zsszedlinkline(`znspublishbook hyperlink ${book.id}`, book.name))
   }
   return lines
 }
@@ -209,10 +200,7 @@ function publishbookpagessection(book: BOOK): string[] {
   return lines
 }
 
-export function memoryznsscrolldelprompt(
-  player: string,
-  key: string,
-): void {
+export function memoryznsscrolldelprompt(player: string, key: string): void {
   scrollwritelines(
     player,
     'delete zns key?',

@@ -26,7 +26,10 @@ export const loadermedia: FIRMWARE_COMMAND = (_chip, words) => {
     apierror(SOFTWARE, player, 'watch', WATCH_LOADER_USAGE)
     return 0
   }
-  if (!memorycanruncommand(player, 'watch') && !memorycanruncommand(player, 'media')) {
+  if (
+    !memorycanruncommand(player, 'watch') &&
+    !memorycanruncommand(player, 'media')
+  ) {
     return 0
   }
   mediasubmiturl(player, { url, displayname: String(name) })

@@ -18,7 +18,6 @@ import { handlebookmarkdelete } from './bookmark/delete'
 import { handleeditorbookmarkscroll } from './bookmark/editorscroll'
 import { handlebookmarkscroll } from './bookmark/scroll'
 import { handlebookmarkurlnavigate } from './bookmark/urlnavigate'
-import { handleznsscroll, handleznssendlogin } from './zns/scroll'
 import { handlebookmarkurlsave } from './bookmark/urlsave'
 import { handlebookmarkurlsaveover } from './bookmark/urlsaveover'
 import { handlecontentcrosslogin } from './contentcrosslogin'
@@ -59,6 +58,7 @@ import { handleterminalinclayout } from './terminal/inclayout'
 import { handleterminalopen } from './terminal/open'
 import { handleterminalquickopen } from './terminal/quickopen'
 import { handleterminaltoggle } from './terminal/toggle'
+import { handleznsscroll, handleznssendlogin } from './zns/scroll'
 
 export type REGISTER_HANDLER = (device: DEVICE, message: MESSAGE) => void
 

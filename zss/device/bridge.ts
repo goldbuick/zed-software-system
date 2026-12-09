@@ -51,11 +51,6 @@ import {
   mediaqueuesyncbroadcastaudio,
 } from 'zss/feature/mediapipe/broadcastaudio'
 import {
-  handlemediapanel,
-  handlequeuepanel,
-} from 'zss/feature/mediapipe/panel'
-import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
-import {
   mediapipebind,
   mediapipebroadcastmenu,
   mediapipecleardownloads,
@@ -69,6 +64,8 @@ import {
   mediapipestreamingactive,
   mediapipevizrandom,
 } from 'zss/feature/mediapipe/host'
+import { handlemediapanel, handlequeuepanel } from 'zss/feature/mediapipe/panel'
+import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
 import {
   netterminalensurehostready,
   netterminalhost,
@@ -780,13 +777,13 @@ const bridge = createdevice('bridge', [], (message) => {
             } else if (startpayload.kind === 'ivs-whip') {
               broadcastconfigapplyintab({
                 kind: 'ivs-rt',
-                url: startpayload.endpoint || '',
+                url: startpayload.endpoint ?? '',
                 keyset: !!startpayload.token,
               })
             } else if (startpayload.kind === 'ivs-low-latency') {
               broadcastconfigapplyintab({
                 kind: 'ivs-ll',
-                url: startpayload.ingestEndpoint || '',
+                url: startpayload.ingestEndpoint ?? '',
                 keyset: !!startpayload.streamKey,
               })
             }

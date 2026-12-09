@@ -148,7 +148,7 @@ export type MEDIAPIPE_STREAM_STATUS = {
   /** Observed job size (read-only; not an encode pref). */
   width?: number
   height?: number
-  destinations?: Array<{
+  destinations?: {
     id: string
     label: string
     kind: string
@@ -156,7 +156,7 @@ export type MEDIAPIPE_STREAM_STATUS = {
     /** Present when helper has a stream key; key itself is never sent. */
     keyset?: boolean
     rtmpurl?: string
-  }>
+  }[]
 }
 
 export type MEDIAPIPE_SETTINGS_COOKIES = {

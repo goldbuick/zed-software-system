@@ -83,7 +83,14 @@ export const FramingAabbDebug = memo(function FramingAabbDebug({
     const playergeo = playergeoref.current
     const boardrect = boardrectref.current
     const corner = cornerref.current
-    if (!group || !boardgeo || !limitgeo || !playergeo || !boardrect || !corner) {
+    if (
+      !group ||
+      !boardgeo ||
+      !limitgeo ||
+      !playergeo ||
+      !boardrect ||
+      !corner
+    ) {
       return
     }
     group.updateWorldMatrix(true, false)

@@ -41,8 +41,7 @@ const bridge: MQ_BRIDGE = {
 contextBridge.exposeInMainWorld('mq', bridge)
 
 const mqdev: MQ_DEV_BRIDGE = {
-  peeridfile:
-    process.env.MP_PEER_ID_FILE || process.env.MQ_PEER_ID_FILE || '',
+  peeridfile: process.env.MP_PEER_ID_FILE || process.env.MQ_PEER_ID_FILE || '',
   playbackpath: process.env.MQ_DEV_PLAYBACK_PATH || '',
   statustextfile: process.env.MQ_STATUS_TEXT_FILE || '',
   videomaxbitratekbps: process.env.MQ_VIDEO_MAX_BITRATE_KBPS || '',

@@ -616,7 +616,8 @@ async function runznsscrollpreview(ctx: TaskContext): Promise<number> {
     zedzsshtml,
     zsssectionlines,
   } = await import('../../../ops/infra/zns-zedhtml.js')
-  const { validatecp437webchars } = await import('../../../ops/infra/zns-cp437.js')
+  const { validatecp437webchars } =
+    await import('../../../ops/infra/zns-cp437.js')
   const readfixture = (name: string) =>
     readFileSync(join(romdir, name), 'utf8').replace(/\r\n/g, '\n')
   const assertok = (condition: boolean, message: string) => {

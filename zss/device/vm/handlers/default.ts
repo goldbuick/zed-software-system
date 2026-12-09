@@ -43,8 +43,8 @@ import { NAME } from 'zss/words/types'
 
 import { handlebookmarkscrollpanel } from './bookmarkscroll'
 import { handleeditorbookmarkscrollpanel } from './editorbookmarkscroll'
-import { handleznsscrollpanel } from './znsscroll'
 import { handleimageimport } from './imageimport'
+import { handleznsscrollpanel } from './znsscroll'
 import { handlezztbridge } from './zzt'
 
 export function handledefault(vm: DEVICE, message: MESSAGE): void {
