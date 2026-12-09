@@ -36,6 +36,19 @@ export function resolvedeno(resourceroot: string): string {
   return binpath(resourceroot, name)
 }
 
+/** Native C++ core: staged into bin/ for dist; unpackaged reads the cmake build. */
+export function resolvenativecore(resourceroot: string): string {
+  const name = process.platform === 'win32' ? 'mediapipe.exe' : 'mediapipe'
+  const packagedbin = path.join(resourceroot, 'bin', name)
+  if (fs.existsSync(packagedbin)) {
+    return packagedbin
+  }
+  const builddir = path.join(resourceroot, 'native', 'build')
+  return process.platform === 'win32'
+    ? path.join(builddir, 'Release', name)
+    : path.join(builddir, name)
+}
+
 export function ffmpegdir(ffmpeg: string): string {
   return path.dirname(ffmpeg)
 }

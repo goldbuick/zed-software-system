@@ -44,6 +44,7 @@ import {
 } from './playercallice'
 import { applyplayervideocaps } from './playervideocaps'
 import {
+  MEDIAPIPE_AUDIO_TRACK,
   MEDIAPIPE_CALL_PURPOSE,
   MEDIAPIPE_DEFAULT_CAPABILITIES,
   MEDIAPIPE_PROTOCOL,
@@ -89,6 +90,8 @@ type MQ_CALL_METADATA = {
   kind?: string
   purpose?: string
   source?: string
+  /** Broadcast only: audio track roles in cafe addTrack order. */
+  audiotracks?: unknown
 }
 
 type MQ_CAFE_MESSAGE = {
@@ -578,10 +581,6 @@ function cookiesbrowseroptions(platform: 'mac' | 'win' | 'other'): string[] {
   return ['chrome', 'firefox']
 }
 
-function defaultcookiesbrowser(): string {
-  return cookiesplatform() === 'win' ? 'firefox' : 'chrome'
-}
-
 function cookiesbrowserallowed(browser: string): boolean {
   const trimmed = String(browser || '')
     .trim()
@@ -607,24 +606,12 @@ function shortenerr(message: unknown) {
   return text
 }
 
+/** Main persists the choice to settings.json (native core) and applies it. */
 async function applycookiesbrowser(browser: string): Promise<string> {
   const trimmed = String(browser || '')
     .trim()
     .toLowerCase()
-  await invoke('set_media_cookies_browser', { browser: trimmed })
-  localStorage.setItem('mq-cookies-browser', trimmed)
-  return trimmed
-}
-
-function initcookiessetting() {
-  const platform = cookiesplatform()
-  const allowed = cookiesbrowseroptions(platform)
-  const saved = localStorage.getItem('mq-cookies-browser')
-  let browser = defaultcookiesbrowser()
-  if (saved === '' || (saved != null && allowed.includes(saved))) {
-    browser = saved == null ? browser : saved
-  }
-  void applycookiesbrowser(browser)
+  return invoke('set_media_cookies_browser', { browser: trimmed })
 }
 
 async function readsettingsstatus(detail?: string): Promise<{
@@ -633,13 +620,8 @@ async function readsettingsstatus(detail?: string): Promise<{
   cachebytes: number
   detail?: string
 }> {
-  let cookiesbrowser = String(localStorage.getItem('mq-cookies-browser') || '')
-  try {
-    const state = await invoke('get_state')
-    cookiesbrowser = String(state.cookiesBrowser || '')
-  } catch (_) {
-    // keep localStorage
-  }
+  const state = await invoke('get_state')
+  const cookiesbrowser = String(state.cookiesBrowser || '')
   try {
     const downloadstate = await invoke('get_media_download_state')
     cachebytes =
@@ -1640,30 +1622,29 @@ async function mergestreamdest(dest: MEDIAPIPE_STREAM_DEST) {
   await invoke('write_destinations', { disk })
 }
 
-function wirecafecaptureaudio(stream: MediaStream) {
+/** Demux by metadata.audiotracks index; returns an error string on mismatch. */
+function wirecafecaptureaudio(
+  stream: MediaStream,
+  audiotracks: unknown,
+): string | undefined {
+  streamaudiobuses.setsynth(null)
+  streamaudiobuses.setboardtv(null)
   const tracks = stream.getAudioTracks()
-  if (tracks.length < 1) {
-    streamaudiobuses.setsynth(null)
-    streamaudiobuses.setboardtv(null)
-    return
+  if (!Array.isArray(audiotracks)) {
+    return 'broadcast call missing audiotracks metadata (update cafe)'
+  }
+  if (audiotracks.length !== tracks.length) {
+    return `broadcast audiotracks lists ${audiotracks.length} tracks, stream has ${tracks.length}`
   }
   const synthtracks: MediaStreamTrack[] = []
   const tvtracks: MediaStreamTrack[] = []
   for (let i = 0; i < tracks.length; ++i) {
-    const track = tracks[i]
-    const hint = String(track.contentHint || '')
-      .trim()
-      .toLowerCase()
-    if (hint === 'speech') {
-      tvtracks.push(track)
-    } else if (hint === 'music' || (i === 0 && !hint)) {
-      synthtracks.push(track)
-    } else if (hint) {
-      tvtracks.push(track)
-    } else if (synthtracks.length === 0) {
-      synthtracks.push(track)
+    if (audiotracks[i] === MEDIAPIPE_AUDIO_TRACK.SYNTH) {
+      synthtracks.push(tracks[i])
+    } else if (audiotracks[i] === MEDIAPIPE_AUDIO_TRACK.BOARDTV) {
+      tvtracks.push(tracks[i])
     } else {
-      tvtracks.push(track)
+      return `broadcast audiotracks[${i}] unknown role ${String(audiotracks[i])}`
     }
   }
   streamaudiobuses.setsynth(
@@ -1672,6 +1653,7 @@ function wirecafecaptureaudio(stream: MediaStream) {
   streamaudiobuses.setboardtv(
     tvtracks.length > 0 ? new MediaStream(tvtracks) : null,
   )
+  return undefined
 }
 
 function wirebroadcastcall(call: MediaConnection) {
@@ -1693,7 +1675,12 @@ function wirebroadcastcall(call: MediaConnection) {
     }
     cafecapturevideo.srcObject = stream
     void cafecapturevideo.play().catch(() => undefined)
-    wirecafecaptureaudio(stream)
+    const meta = (call.metadata || {}) as MQ_CALL_METADATA
+    const audioerror = wirecafecaptureaudio(stream, meta.audiotracks)
+    if (audioerror) {
+      setlink('error', audioerror)
+      return
+    }
     setlink('connected', 'cafe broadcast capture')
   })
   call.on('close', () => {
@@ -1704,9 +1691,12 @@ function wirebroadcastcall(call: MediaConnection) {
 }
 
 async function startstreamgolive() {
+  let stage = 'read destinations'
   try {
     const disk = await ensurestreamdisk()
+    stage = 'resume audio buses'
     await streamaudiobuses.resume()
+    stage = 'start egress'
     const size = resolvestreamencodesize()
     broadcastcompositor.resize(size.width, size.height)
     streamjobwidth = size.width
@@ -1730,6 +1720,7 @@ async function startstreamgolive() {
     streamdualaudio = result.dualaudio === true
     rtmpstreaming = true
     startstreamframeloop(disk.encode.fps)
+    stage = 'start pcm bridge'
     await streampcm.start({ dualaudio: streamdualaudio })
     let detail = `streaming ${size.width}x${size.height}`
     if (result.detail) {
@@ -1745,10 +1736,10 @@ async function startstreamgolive() {
     rtmpstreaming = false
     stopstreamframeloop()
     streampcm.stop()
-    streamstatusmessage(
-      false,
-      err instanceof Error ? err.message : String(err) || 'start failed',
-    )
+    const name = err instanceof Error ? err.name : 'error'
+    const message =
+      err instanceof Error ? err.message : String(err) || 'start failed'
+    streamstatusmessage(false, `golive ${stage} failed: ${name}: ${message}`)
   }
 }
 
@@ -2465,7 +2456,6 @@ function bootfit() {
   setmqondownloadprogress(handledownloadprogress)
   bindcompositorstream()
   setlink('starting', PEER_HOST)
-  initcookiessetting()
   renderqueue()
   void invoke('read_media_queue')
     .then(function (disk) {

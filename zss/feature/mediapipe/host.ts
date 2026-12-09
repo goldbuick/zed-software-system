@@ -15,6 +15,9 @@ import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
 import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
 import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
 import {
+  MEDIAPIPE_AUDIO_TRACK,
+  type MEDIAPIPE_AUDIO_TRACK_VALUE,
+  type MEDIAPIPE_BROADCAST_METADATA,
   MEDIAPIPE_CALL_PURPOSE,
   MEDIAPIPE_DEFAULT_CAPABILITIES,
   type MEDIAPIPE_MESSAGE,
@@ -249,7 +252,10 @@ function teardowncapture() {
   capturestream = undefined
 }
 
-function buildcapturestream(): MAYBE<MediaStream> {
+function buildcapturestream(): MAYBE<{
+  stream: MediaStream
+  audiotracks: MEDIAPIPE_AUDIO_TRACK_VALUE[]
+}> {
   if (typeof document === 'undefined') {
     return undefined
   }
@@ -260,30 +266,23 @@ function buildcapturestream(): MAYBE<MediaStream> {
   // 0 + requestFrame when supported (hidden-page driver); else timed capture.
   const usecaptureframe = typeof CanvasCaptureMediaStreamTrack !== 'undefined'
   const stream = canvas.captureStream(usecaptureframe ? 0 : CAPTURE_FPS)
+  // Receiver demuxes by index; contentHint does not survive WebRTC.
+  const audiotracks: MEDIAPIPE_AUDIO_TRACK_VALUE[] = []
   const audio = synthbroadcastdestination()
   if (ispresent(audio)) {
     for (const track of audio.stream.getAudioTracks()) {
-      try {
-        track.contentHint = 'music'
-      } catch {
-        // ignore
-      }
       stream.addTrack(track)
+      audiotracks.push(MEDIAPIPE_AUDIO_TRACK.SYNTH)
     }
   }
   const tv = mediaqueuereadaudiostream()
   if (ispresent(tv)) {
     for (const track of tv.getAudioTracks()) {
-      const cloned = track.clone()
-      try {
-        cloned.contentHint = 'speech'
-      } catch {
-        // ignore
-      }
-      stream.addTrack(cloned)
+      stream.addTrack(track.clone())
+      audiotracks.push(MEDIAPIPE_AUDIO_TRACK.BOARDTV)
     }
   }
-  return stream
+  return { stream, audiotracks }
 }
 
 function pushcapture() {
@@ -291,16 +290,18 @@ function pushcapture() {
   if (!peerid) {
     return
   }
-  const stream = buildcapturestream()
-  if (!ispresent(stream)) {
+  const capture = buildcapturestream()
+  if (!ispresent(capture)) {
     apierror(SOFTWARE, listenplayer, 'broadcast', 'no canvas capture')
     return
   }
-  capturestream = stream
+  capturestream = capture.stream
   startcaptureframepump()
-  const call = netterminalmediacall(peerid, stream, {
+  const metadata: MEDIAPIPE_BROADCAST_METADATA = {
     purpose: MEDIAPIPE_CALL_PURPOSE.BROADCAST,
-  })
+    audiotracks: capture.audiotracks,
+  }
+  const call = netterminalmediacall(peerid, capture.stream, metadata)
   capturecall = call
 }
 

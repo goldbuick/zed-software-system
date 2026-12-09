@@ -12,15 +12,16 @@ import {
   protocol,
 } from 'electron'
 
-import {
-  type MS_DESTINATIONS_DISK,
-  msdestinationsanitize,
-  msdestinationsdefault,
-} from '../shared/destinations'
-import type { MQ_EMIT, MQ_INVOKE_COMMAND, MQ_INVOKE_MAP } from '../shared/ipc'
-import { mqqueuedefault, mqqueueparsedisk } from '../shared/queue'
+import type { MS_DESTINATIONS_DISK } from '../shared/destinations'
+import type {
+  MQ_APP_STATE,
+  MQ_EMIT,
+  MQ_INVOKE_COMMAND,
+  MQ_INVOKE_MAP,
+} from '../shared/ipc'
+import type { MQ_QUEUE_DISK } from '../shared/queue'
 
-import { DownloadManager } from './lib/download'
+import { resolvenativecore } from './lib/bins'
 import {
   type MS_ERTMP_JOB,
   type MS_GPU_INFO,
@@ -29,8 +30,8 @@ import {
 } from './lib/ertmp'
 import { probedualaudioflv } from './lib/ffmpegdualprobe'
 import { resolvefmpegpath } from './lib/ffmpegpath'
+import { type MP_NATIVE_RPC, startnativerpc } from './lib/nativerpc'
 import { writepcmsocket } from './lib/pcmpipe'
-import { resolvemediapipepeerid } from './lib/peerid'
 import { type MS_RTMP_JOB, startrtmpjob, stoprtmpjob } from './lib/rtmpegress'
 
 const APP_NAME = 'Zed Cafe Mediapipe'
@@ -43,60 +44,22 @@ const MAIN_WINDOW_WIDTH = 64
 const MAIN_WINDOW_HEIGHT = 64
 
 let mainwin: BrowserWindow | null = null
-let downloads: DownloadManager | null = null
+let nativerpc: MP_NATIVE_RPC | null = null
 let mediacachedir = ''
 let streaming = false
 const rtmpjobs = new Map<string, MS_RTMP_JOB>()
 let ertmpjob: MS_ERTMP_JOB | undefined
 
-function requiredownloads(): DownloadManager {
-  if (!downloads) {
-    throw new Error('downloads not ready')
+/** Store files and the media download cache are owned by the native core. */
+function requirenativerpc(): MP_NATIVE_RPC {
+  if (!nativerpc) {
+    throw new Error('native rpc not ready')
   }
-  return downloads
+  return nativerpc
 }
 
-function mpnetidfilepath(): string {
-  const override = String(
-    process.env.MP_NETID_FILE || process.env.MQ_NETID_FILE || '',
-  ).trim()
-  if (override) {
-    return override
-  }
-  return path.join(app.getPath('userData'), 'mp-netid')
-}
-
-function destinationsfilepath(): string {
-  const override = String(
-    process.env.MP_DESTINATIONS_FILE || process.env.MS_DESTINATIONS_FILE || '',
-  ).trim()
-  if (override) {
-    return override
-  }
-  return path.join(app.getPath('userData'), 'destinations.json')
-}
-
-function readdestinations(): MS_DESTINATIONS_DISK {
-  try {
-    const text = fs.readFileSync(destinationsfilepath(), 'utf8')
-    return msdestinationsanitize(JSON.parse(text) as unknown)
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code
-    if (code === 'ENOENT') {
-      return msdestinationsdefault()
-    }
-    throw err
-  }
-}
-
-function writedestinations(disk: MS_DESTINATIONS_DISK): void {
-  const sanitized = msdestinationsanitize(disk)
-  fs.mkdirSync(path.dirname(destinationsfilepath()), { recursive: true })
-  fs.writeFileSync(
-    destinationsfilepath(),
-    JSON.stringify(sanitized, null, 2),
-    'utf8',
-  )
+function readdestinations(): Promise<MS_DESTINATIONS_DISK> {
+  return requirenativerpc().request<MS_DESTINATIONS_DISK>('read_destinations')
 }
 
 function stopegressinternal(): void {
@@ -212,7 +175,7 @@ async function startegressinternal(args: {
   detail?: string
 }> {
   stopegressinternal()
-  const disk = readdestinations()
+  const disk = await readdestinations()
   const enabled = disk.destinations.filter((d) => d.enabled && d.streamkey)
   if (enabled.length === 0) {
     return { ok: false, error: 'no enabled destinations with stream keys' }
@@ -328,28 +291,6 @@ async function startegressinternal(args: {
   }
 }
 
-function mqqueuefilepath(): string {
-  const override = String(process.env.MQ_QUEUE_FILE || '').trim()
-  if (override) {
-    return override
-  }
-  return path.join(app.getPath('userData'), 'queue.json')
-}
-
-function readmediaqueuefromdisk() {
-  const filepath = mqqueuefilepath()
-  try {
-    const text = fs.readFileSync(filepath, 'utf8')
-    return mqqueueparsedisk(JSON.parse(text) as unknown)
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code
-    if (code === 'ENOENT') {
-      return mqqueuedefault()
-    }
-    throw err
-  }
-}
-
 function iconpath(): string {
   const icns = path.join(app.getAppPath(), 'resources', 'icons', 'icon.icns')
   if (process.platform === 'darwin' && fs.existsSync(icns)) {
@@ -461,12 +402,17 @@ function handleinvoke<K extends MQ_INVOKE_COMMAND>(
   )
 }
 
+/** Invoke channel answered by the native core method of the same name. */
+function handlenative<K extends MQ_INVOKE_COMMAND>(cmd: K): void {
+  handleinvoke(cmd, (args) =>
+    requirenativerpc().request<MQ_INVOKE_MAP[K]['result']>(cmd, args),
+  )
+}
+
 function wireipc(): void {
-  handleinvoke('get_state', () => ({
-    download: requiredownloads().readstate(),
-    prep: requiredownloads().readprepstate(),
-    cookiesBrowser: requiredownloads().readcookiesbrowser(),
-  }))
+  handleinvoke('get_state', () =>
+    requirenativerpc().request<MQ_APP_STATE>('read_download_status'),
+  )
 
   handleinvoke('copy_text', (args) => {
     const text = String((args && args.text) || '').trim()
@@ -482,79 +428,32 @@ function wireipc(): void {
     return null
   })
 
-  handleinvoke('set_media_cookies_browser', (args) => {
-    requiredownloads().setcookiesbrowser(String((args && args.browser) || ''))
-    return requiredownloads().readcookiesbrowser()
-  })
-
-  handleinvoke('start_media_download', async (args) => {
-    const url = String((args && args.url) || '')
-    const allowlong = Boolean(args && args.allowlong)
-    const audioonly = Boolean(args && args.audioonly)
-    return requiredownloads().startdownload(url, emitto, allowlong, audioonly)
-  })
-
-  handleinvoke('start_media_prep', async (args) => {
-    const url = String((args && args.url) || '')
-    const allowlong = Boolean(args && args.allowlong)
-    const audioonly = Boolean(args && args.audioonly)
-    return requiredownloads().startprep(url, emitto, allowlong, audioonly)
-  })
-
-  handleinvoke('probe_media_meta', async (args) => {
-    const url = String((args && args.url) || '')
-    return requiredownloads().probeduration(url)
-  })
-
-  handleinvoke('probe_media_batch', async (args) => {
-    const url = String((args && args.url) || '')
-    const count = Number((args && args.count) || 0)
-    return requiredownloads().probebatch(
-      url,
-      Math.max(Math.trunc(count), 0),
-      emitto,
+  handleinvoke('set_media_cookies_browser', async (args) => {
+    const browser = String((args && args.browser) || '')
+      .trim()
+      .toLowerCase()
+    const saved = await requirenativerpc().request<{ cookiesbrowser: string }>(
+      'write_settings',
+      { cookiesbrowser: browser },
     )
+    return requirenativerpc().request<string>('set_cookies_browser', {
+      browser: saved.cookiesbrowser,
+    })
   })
 
-  handleinvoke('expand_media_playlist', async (args) => {
-    const url = String((args && args.url) || '')
-    return requiredownloads().expandplaylist(url)
-  })
-
-  handleinvoke('cancel_media_download', () => {
-    requiredownloads().canceldownload()
-    return requiredownloads().readstate()
-  })
-
-  handleinvoke('cancel_media_prep', () => {
-    requiredownloads().cancelprep()
-    return requiredownloads().readprepstate()
-  })
-
-  handleinvoke('read_media_prep_state', () =>
-    requiredownloads().readprepstate(),
-  )
-
-  handleinvoke('read_media_prep_jobs', () =>
-    requiredownloads().listprepstates(),
-  )
-
-  handleinvoke('take_media_prep_ready', (args) => {
-    const url = String((args && args.url) || '')
-    return requiredownloads().takeprepready(url)
-  })
-
-  handleinvoke('prune_media_queue_cache', (args) => {
-    const urls = args && Array.isArray(args.urls) ? args.urls : []
-    const playingurl = String((args && args.playingUrl) || '')
-    return requiredownloads().prunequeuecache(urls, playingurl)
-  })
-
-  handleinvoke('clear_media_downloads', () =>
-    requiredownloads().cleardownloads(),
-  )
-
-  handleinvoke('get_media_download_state', () => requiredownloads().readstate())
+  handlenative('start_media_download')
+  handlenative('start_media_prep')
+  handlenative('probe_media_meta')
+  handlenative('probe_media_batch')
+  handlenative('expand_media_playlist')
+  handlenative('cancel_media_download')
+  handlenative('cancel_media_prep')
+  handlenative('read_media_prep_state')
+  handlenative('read_media_prep_jobs')
+  handlenative('take_media_prep_ready')
+  handlenative('prune_media_queue_cache')
+  handlenative('clear_media_downloads')
+  handlenative('get_media_download_state')
 
   handleinvoke('read_media_file', (args) => {
     const requested = String((args && args.path) || '')
@@ -591,7 +490,10 @@ function wireipc(): void {
           process.env.MS_PEER_ID ||
           '',
       ).trim()
-    return resolvemediapipepeerid(mpnetidfilepath(), forced)
+    return requirenativerpc().request<{ seed: string; peerid: string }>(
+      'resolve_mp_peer_id',
+      { overridepeerid: forced },
+    )
   }
 
   handleinvoke('resolve_mq_peer_id', () => resolvepeer())
@@ -606,8 +508,8 @@ function wireipc(): void {
 
   handleinvoke('read_destinations', () => readdestinations())
 
-  handleinvoke('write_destinations', (args) => {
-    writedestinations(args.disk)
+  handleinvoke('write_destinations', async (args) => {
+    await requirenativerpc().request('write_destinations', { disk: args.disk })
     return { ok: true }
   })
 
@@ -633,15 +535,13 @@ function wireipc(): void {
     return { ok: true }
   })
 
-  handleinvoke('read_media_queue', () => readmediaqueuefromdisk())
+  handleinvoke('read_media_queue', () =>
+    requirenativerpc().request<MQ_QUEUE_DISK>('read_media_queue'),
+  )
 
-  handleinvoke('write_media_queue', (args) => {
-    const disk = mqqueueparsedisk(args)
-    const filepath = mqqueuefilepath()
-    fs.mkdirSync(path.dirname(filepath), { recursive: true })
-    fs.writeFileSync(filepath, JSON.stringify(disk), 'utf8')
-    return true
-  })
+  handleinvoke('write_media_queue', (args) =>
+    requirenativerpc().request<boolean>('write_media_queue', args),
+  )
 
   let videowritebusy = false
   ipcMain.handle(
@@ -727,28 +627,47 @@ app.commandLine.appendSwitch('disable-background-timer-throttling')
 app.commandLine.appendSwitch('disable-renderer-backgrounding')
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows')
 
-void app.whenReady().then(() => {
-  applyappicon()
-  if (process.platform === 'darwin' && app.dock) {
-    app.dock.hide()
-  }
-  // Electron accepts 'cache' at runtime; @types/electron omits it from PathName.
-  mediacachedir = path.join(
-    (app.getPath as (name: string) => string)('cache'),
-    'mediapipe',
-  )
-  registermediaprotocol()
-  downloads = new DownloadManager(resourceroot(), mediacachedir)
-  const cookiesbrowser = String(process.env.MQ_COOKIES_BROWSER || '')
-    .trim()
-    .toLowerCase()
-  if (cookiesbrowser) {
-    downloads.setcookiesbrowser(cookiesbrowser)
-  }
-  downloads.warmejscache()
-  wireipc()
-  createmainwindow()
-})
+void app
+  .whenReady()
+  .then(async () => {
+    applyappicon()
+    if (process.platform === 'darwin' && app.dock) {
+      app.dock.hide()
+    }
+    // Electron accepts 'cache' at runtime; @types/electron omits it from PathName.
+    mediacachedir = path.join(
+      (app.getPath as (name: string) => string)('cache'),
+      'mediapipe',
+    )
+    registermediaprotocol()
+    nativerpc = startnativerpc(
+      resolvenativecore(resourceroot()),
+      app.getPath('userData'),
+      resourceroot(),
+      mediacachedir,
+      emitto,
+    )
+    await requirenativerpc().request<boolean>('warm_ejs_cache')
+    wireipc()
+    // Boot cookies: MQ_COOKIES_BROWSER (not persisted), else settings.json.
+    const envcookies = String(process.env.MQ_COOKIES_BROWSER || '')
+      .trim()
+      .toLowerCase()
+    const bootcookies = envcookies
+      ? Promise.resolve(envcookies)
+      : requirenativerpc()
+          .request<{ cookiesbrowser: string }>('read_settings')
+          .then((settings) => settings.cookiesbrowser)
+    await requirenativerpc().request<string>('set_cookies_browser', {
+      browser: await bootcookies,
+    })
+    createmainwindow()
+  })
+  .catch((err: unknown) => {
+    const message = err instanceof Error ? err.message : String(err)
+    console.error(`mediapipe boot failed: ${message}`)
+    app.exit(1)
+  })
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
@@ -765,8 +684,5 @@ app.on('activate', () => {
 
 app.on('before-quit', () => {
   stopegressinternal()
-  if (downloads) {
-    downloads.canceldownload()
-    downloads.cancelprep()
-  }
+  nativerpc?.stop()
 })

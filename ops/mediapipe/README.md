@@ -57,3 +57,14 @@ Vendor ffmpeg is static **8+** (gate on `ffmpeg -version` major; no stamp sideca
 ## Native port
 
 Proposed C++ headless binary (same `mp_` wire contract): [`design-mediapipe-cpp-port.md`](../docs/design-mediapipe-cpp-port.md). Parity baseline is this Electron app (eRTMP v3, dual live+VOD AAC, fixed 1280x720 RGBA egress, fail-loud enhanced) -- not older spike assumptions.
+
+Phase 1 core lives in [`native/`](native/) (CMake + vcpkg manifest; needs CMake 3.21+, Ninja, `pkg-config`, and `VCPKG_ROOT`):
+
+```bash
+cd ops/mediapipe/native
+cmake --preset default && cmake --build --preset default
+ctest --preset default            # also run by yarn task run mediapipe:test when build/ exists
+echo '{"id":1,"method":"resolve_mp_peer_id"}' | ./build/mediapipe --rpc
+```
+
+`--rpc` serves JSON lines on stdin/stdout (`{"id","method","args"}` -> `{"id","ok","result"|"error"}`): `resolve_mp_peer_id`, `read/write_destinations`, `read/write_media_queue`, `read/write_settings` (cookies browser), `build_rtmp_args`, `parse_twitch_v3`, `pick_twitch_url`. Same userData dir and env overrides as Electron (`MP_NETID_FILE`, `MP_DESTINATIONS_FILE`, `MQ_QUEUE_FILE`, `MP_SETTINGS_FILE`, `MP_PEER_ID`). Goldens in `native/tests/fixtures/goldens.json` are generated from the TS sources; regenerate them when `peerid.ts`, `rtmpargs.ts`, `ertmp.ts`, `destinations.ts`, or `queue.ts` change.

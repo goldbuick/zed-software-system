@@ -250,9 +250,9 @@ Nested shorthand: `yarn task <group> <segment> …` (e.g. `yarn task cafe dev`).
 | Task | Description | Tags | Deps | Env |
 |------|-------------|------|------|-----|
 | `yarn task run mediapipe:build` | Install mediapipe Electron helper deps | `deploy` | — | — |
-| `yarn task run mediapipe:build:desktop` | Build mediapipe desktop installers (Electron) for current host OS | `deploy` | `mediapipe:build` | — |
-| `yarn task run mediapipe:build:desktop:mac` | Build mediapipe macOS dmg (Electron) | `deploy` | `mediapipe:build` | — |
-| `yarn task run mediapipe:build:desktop:win` | Build mediapipe Windows nsis installer (Electron) | `deploy` | `mediapipe:build` | — |
-| `yarn task run mediapipe:dev` | Run mediapipe Electron helper in headless dev mode | `dev` | `mediapipe:build` | — |
+| `yarn task run mediapipe:build:desktop` | Build mediapipe desktop installers (native core + Electron) for current host OS | `deploy` | `mediapipe:build` | — |
+| `yarn task run mediapipe:build:desktop:mac` | Build mediapipe macOS dmg (native core + Electron) | `deploy` | `mediapipe:build` | — |
+| `yarn task run mediapipe:build:desktop:win` | Build mediapipe Windows nsis installer (native core + Electron) | `deploy` | `mediapipe:build` | — |
+| `yarn task run mediapipe:dev` | Build the native core, then run the mediapipe Electron helper headless | `dev` | `mediapipe:build` | — |
 | `yarn task run mediapipe:lint` | ESLint + typecheck mediapipe Electron helper | `ci` | `mediapipe:build` | — |
-| `yarn task run mediapipe:test` | Run mediapipe prep-cache unit checks | `ci` | `mediapipe:build` | — |
+| `yarn task run mediapipe:test` | Run mediapipe prep-cache unit checks + native ctest when built | `ci` | `mediapipe:build` | — |

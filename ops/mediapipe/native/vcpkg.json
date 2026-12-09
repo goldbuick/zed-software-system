@@ -1,0 +1,12 @@
+{
+  "name": "zed-cafe-mediapipe",
+  "version-string": "0.1.0",
+  "description": "Headless native mediapipe helper for zed.cafe",
+  "dependencies": [
+    "ada-url",
+    "cli11",
+    "doctest",
+    "nlohmann-json",
+    "reproc"
+  ]
+}

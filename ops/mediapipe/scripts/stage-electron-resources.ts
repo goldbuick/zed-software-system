@@ -31,4 +31,18 @@ for (const name of readdirSync(vendordir)) {
   cpSync(src, path.join(bindir, name), { recursive: false })
 }
 
-console.log(`staged ${plat} binaries -> ${bindir}`)
+const nativename = process.platform === 'win32' ? 'mediapipe.exe' : 'mediapipe'
+const nativebuild = path.join(root, 'native', 'build')
+const nativebin =
+  process.platform === 'win32'
+    ? path.join(nativebuild, 'Release', nativename)
+    : path.join(nativebuild, nativename)
+if (!existsSync(nativebin)) {
+  console.error(
+    `missing ${nativebin} -- build the native core (yarn task run mediapipe:build:desktop)`,
+  )
+  process.exit(1)
+}
+cpSync(nativebin, path.join(bindir, nativename))
+
+console.log(`staged ${plat} binaries + native core -> ${bindir}`)
