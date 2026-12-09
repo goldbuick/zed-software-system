@@ -16,8 +16,34 @@ import {
   vmlocal,
   vmrefscroll,
 } from 'zss/device/api'
-import { registerreadplayer } from 'zss/device/registerplayer'
+import {
+  toastselectcycledisplay,
+  toastselectscrollblocked,
+  toastselecttoggledsidebarmode,
+} from 'zss/device/displayplayertoast'
+import { afterdisplayplayerchanged } from 'zss/device/gadgetclient'
+import {
+  hostfamilylistcandidates,
+  hostfamilycyclenext,
+  hostfamilyscrollclearplayer,
+  hostfamilyscrollisopen,
+} from 'zss/device/hostfamilyscroll'
+import {
+  registerreaddisplayplayer,
+  registerreadplayer,
+} from 'zss/device/registerplayer'
+import {
+  SELECT_LONGPRESS_MS,
+  type SELECT_PRESS_STATE,
+  selectpressdown,
+  selectpressisshort,
+  selectpressmarklong,
+  selectpressshouldlong,
+} from 'zss/device/selectlongpress'
 import { SOFTWARE } from 'zss/device/session'
+import { setdisplayplayer } from 'zss/device/setdisplayplayer'
+import { togglesidebarmode } from 'zss/feature/sidebarmode'
+import { useDeviceData } from 'zss/gadget/device'
 import {
   INPUT,
   INPUT_ALT,
@@ -46,6 +72,107 @@ type INPUT_STATE = Record<INPUT, boolean>
 const inputstates: Record<number, INPUT_STATE> = {}
 function playerlocal(index: number) {
   return `${registerreadplayer()}local${index}`
+}
+
+function listconnectedlocalplayerids() {
+  const keys = objectKeys(inputstates)
+  const out: string[] = []
+  for (let i = 0; i < keys.length; ++i) {
+    const index = parseFloat(keys[i])
+    if (index > 0) {
+      out.push(playerlocal(index))
+    }
+  }
+  return out
+}
+
+function syncconnectedlocalplayerids() {
+  useDeviceData.setState({
+    connectedlocalplayerids: listconnectedlocalplayerids(),
+  })
+}
+
+/** Exported for split-sidebar layout / tests. */
+export function readconnectedlocalplayerids() {
+  return listconnectedlocalplayerids()
+}
+
+function indexfordisplayplayer(display: string, login: string) {
+  if (!display || display === login) {
+    return 0
+  }
+  if (!display.startsWith(login)) {
+    return -1
+  }
+  const suffix = display.slice(login.length)
+  if (!suffix.startsWith('local')) {
+    return -1
+  }
+  return parseFloat(suffix.slice('local'.length))
+}
+
+function cycledisplayplayerfromselect() {
+  const display = registerreaddisplayplayer()
+  if (hostfamilyscrollisopen(display)) {
+    toastselectscrollblocked()
+    return
+  }
+  const login = registerreadplayer()
+  const candidates = hostfamilylistcandidates(
+    login,
+    listconnectedlocalplayerids(),
+  )
+  const next = hostfamilycyclenext(candidates, display)
+  setdisplayplayer(next, { toast: false })
+  toastselectcycledisplay(registerreaddisplayplayer())
+}
+
+function togglesidebarmodefromselect() {
+  const mode = togglesidebarmode()
+  toastselecttoggledsidebarmode(mode)
+}
+
+let selectpress: SELECT_PRESS_STATE | undefined
+let selectlongtimer: ReturnType<typeof setTimeout> | undefined
+
+function clearselectlongtimer() {
+  if (selectlongtimer !== undefined) {
+    clearTimeout(selectlongtimer)
+    selectlongtimer = undefined
+  }
+}
+
+function onselectbuttondown() {
+  clearselectlongtimer()
+  selectpress = selectpressdown(Date.now())
+  selectlongtimer = setTimeout(() => {
+    if (!selectpress || !selectpressshouldlong(selectpress, Date.now())) {
+      return
+    }
+    selectpress = selectpressmarklong(selectpress)
+    togglesidebarmodefromselect()
+  }, SELECT_LONGPRESS_MS)
+}
+
+function onselectbuttonup() {
+  clearselectlongtimer()
+  if (selectpressisshort(selectpress)) {
+    cycledisplayplayerfromselect()
+  }
+  selectpress = undefined
+}
+
+function isscrollnavinput(input: INPUT) {
+  return (
+    input === INPUT.OK_BUTTON ||
+    input === INPUT.CANCEL_BUTTON ||
+    input === INPUT.MOVE_UP ||
+    input === INPUT.MOVE_DOWN ||
+    input === INPUT.MOVE_LEFT ||
+    input === INPUT.MOVE_RIGHT ||
+    input === INPUT.BUTTON_A ||
+    input === INPUT.BUTTON_B
+  )
 }
 
 // keep alive ping every 10 seconds
@@ -217,6 +344,28 @@ export function triggerhotkey(
 
 function userinputinvoke(index: number, input: INPUT, mods: UserInputMods) {
   perfmeasure('input:userinputinvoke', () => {
+    const login = registerreadplayer()
+    const display = registerreaddisplayplayer()
+    const displayidx = indexfordisplayplayer(display, login)
+    const scrollopen = hostfamilyscrollisopen(display)
+
+    // Only the display player's pad drives an open scroll (A/B -> OK/CANCEL).
+    if (scrollopen && displayidx > 0 && isscrollnavinput(input)) {
+      if (index === displayidx) {
+        let uiinput = input
+        if (input === INPUT.BUTTON_A) {
+          uiinput = INPUT.OK_BUTTON
+        } else if (input === INPUT.BUTTON_B) {
+          uiinput = INPUT.CANCEL_BUTTON
+        }
+        user.root.emit(INPUT[uiinput], mods)
+        return
+      }
+      if (index === 0) {
+        return
+      }
+    }
+
     if (index === 0) {
       // primary input
       user.root.emit(INPUT[input], mods)
@@ -679,6 +828,8 @@ const BUTTON_RIGHT_SHOULDER = 5
 const BUTTON_LEFT_TRIGGER = 6
 const BUTTON_RIGHT_TRIGGER = 7
 
+/** Select / View / Share — cycle display player (not a board INPUT). */
+const BUTTON_SELECT = 8
 const BUTTON_MENU = 9
 
 const BUTTON_UP = 12
@@ -748,17 +899,34 @@ gamepads.on('gamepad:connected', (event: any) => {
   if (event.detail.index > 0) {
     vmlocal(SOFTWARE, playerlocal(event.detail.index))
   }
+  syncconnectedlocalplayerids()
 })
 gamepads.on('gamepad:disconnected', (event: any) => {
   const player = registerreadplayer()
-  apilog(SOFTWARE, player, `disconnected gamepad ${event.detail.index}`)
-  delete inputstates[event.detail.index]
+  const index = event.detail.index
+  apilog(SOFTWARE, player, `disconnected gamepad ${index}`)
+  if (index > 0) {
+    const localid = playerlocal(index)
+    if (hostfamilyscrollclearplayer(localid)) {
+      afterdisplayplayerchanged(registerreadplayer())
+    }
+  }
+  delete inputstates[index]
+  syncconnectedlocalplayerids()
 })
 gamepads.on('gamepad:axis', (event: any) => {
   writeaxis(event.detail.index, event.detail.axis, event.detail.value)
 })
 gamepads.on('gamepad:button', (event: any) => {
   const index = event.detail.index
+  if (event.detail.button === BUTTON_SELECT) {
+    if (event.detail.value) {
+      onselectbuttondown()
+    } else {
+      onselectbuttonup()
+    }
+    return
+  }
   const mapped = buttonlookup[event.detail.button]
   if (mapped === undefined) {
     return

@@ -14,6 +14,9 @@ export type TOUCHPADS = {
 
 export type TOUCH_SIDEBAR_SIDE = 'left' | 'right'
 
+/** Local multiplayer sidebar chrome: one display player vs stacked strips. */
+export type SIDEBAR_MODE = 'cycle' | 'split'
+
 export type DEVICE_DATA = {
   active: boolean
   saferows: number
@@ -33,6 +36,10 @@ export type DEVICE_DATA = {
   touchpads: TOUCHPADS | null
   /** Touch dock/sidebar split: which column holds the stats sidebar. */
   touchsidebarside: TOUCH_SIDEBAR_SIDE
+  /** Host-family sidebar layout: cycle one player or split the strip. */
+  sidebarmode: SIDEBAR_MODE
+  /** Connected pad-local player ids (`…localN`) for split sidebar layout. */
+  connectedlocalplayerids: string[]
   checknumbers: string
   wordlist: string[]
   wordlistflag: string
@@ -53,6 +60,8 @@ export const useDeviceData = create<DEVICE_DATA>(() => ({
   usemobiletextcapture: false,
   touchpads: null,
   touchsidebarside: 'right',
+  sidebarmode: 'cycle',
+  connectedlocalplayerids: [],
   checknumbers: '',
   wordlist: [],
   wordlistflag: '',

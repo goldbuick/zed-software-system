@@ -1,6 +1,9 @@
 import { useCallback, useContext, useMemo, useState } from 'react'
 import { Color } from 'three'
 import { RUNTIME } from 'zss/config'
+import { chipmessage, vmclearscroll } from 'zss/device/api'
+import { registerreaddisplayplayer } from 'zss/device/registerplayer'
+import { SOFTWARE } from 'zss/device/session'
 import { PANEL_ITEM } from 'zss/gadget/data/types'
 import { Rect } from 'zss/gadget/rect'
 import { useTiles } from 'zss/gadget/tiles'
@@ -33,14 +36,20 @@ function SidebarPanel({ rect }: { rect: RECT }) {
   const setcursor = useCallback((index: number) => {
     setselected(index)
   }, [])
+  const panelplayer = rect.player || registerreaddisplayplayer()
   const scroll = useMemo(
     () => ({
-      sendmessage: parent.sendmessage,
-      sendclose: parent.sendclose,
+      sendmessage(chip: string, target: string, data: any[]) {
+        chipmessage(SOFTWARE, panelplayer, chip, target, data)
+      },
+      sendclose() {
+        vmclearscroll(SOFTWARE, panelplayer)
+      },
       didclose: parent.didclose,
       setcursor,
+      player: panelplayer,
     }),
-    [parent.didclose, parent.sendclose, parent.sendmessage, setcursor],
+    [panelplayer, parent.didclose, setcursor],
   )
 
   const tilesstore = useTiles(
@@ -169,7 +178,7 @@ function SidebarPanel({ rect }: { rect: RECT }) {
 function LayoutRect({ rect }: LayoutRectProps) {
   switch (rect.type) {
     case RECT_TYPE.PANEL: {
-      if (rect.name === 'sidebar') {
+      if (rect.name === 'sidebar' || rect.name.startsWith('sidebar-')) {
         return <SidebarPanel rect={rect} />
       }
       return (

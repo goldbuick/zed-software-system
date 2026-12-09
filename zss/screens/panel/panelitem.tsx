@@ -1,5 +1,5 @@
 import { useContext } from 'react'
-import { registerreadplayer } from 'zss/device/registerplayer'
+import { registerreaddisplayplayer } from 'zss/device/registerplayer'
 import { PANEL_ITEM } from 'zss/gadget/data/types'
 import { UserInput } from 'zss/gadget/userinput.bridge'
 import { useWriteText } from 'zss/gadget/writetext'
@@ -30,9 +30,9 @@ export function PanelItem({
   item,
   active,
 }: PanelItemComponentProps) {
-  const player = registerreadplayer()
   const context = useWriteText()
   const scroll = useContext(ScrollContext)
+  const player = scroll.player || registerreaddisplayplayer()
   const overlayownsinput = useGadgetInputBlocked()
 
   setuppanelitem(sidebar, row, context)

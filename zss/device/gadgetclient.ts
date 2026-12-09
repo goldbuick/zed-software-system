@@ -1,4 +1,14 @@
 import { createdevice } from 'zss/device'
+import { apitoast, vmgadgetdesync } from 'zss/device/api'
+import {
+  hostfamilyisplayer,
+  hostfamilyscrollupdatascroll,
+} from 'zss/device/hostfamilyscroll'
+import {
+  registerreaddisplayplayer,
+  registerreadplayer,
+} from 'zss/device/registerplayer'
+import { SOFTWARE } from 'zss/device/session'
 import { createjsonpipe } from 'zss/feature/jsonpipe/observe'
 import { decodepatchwire } from 'zss/feature/jsonpipe/wire'
 import {
@@ -25,17 +35,104 @@ import { setglitchpulse } from 'zss/gadget/fx/glitchpulse'
 import { deepcopy, ispresent } from 'zss/mapping/types'
 import { recordgadgetapply } from 'zss/perf/renderupdatestats'
 
-import { registerreadplayer } from './registerplayer'
+type GADGET_PIPE = ReturnType<typeof createjsonpipe<GADGET_STATE>>
 
+const playerpipes = new Map<string, GADGET_PIPE>()
+const playerfallbacks = new Map<string, GADGET_STATE>()
+
+/** Display player's pipe (legacy name used by apply path). */
 let fallback = emptygadgetstate()
-const gadgetjsonpipe = createjsonpipe<GADGET_STATE>(
-  {} as GADGET_STATE,
-  () => true,
-)
+let gadgetjsonpipe = createjsonpipe<GADGET_STATE>({} as GADGET_STATE, () => true)
+
+function ensureplayerpipe(player: string): GADGET_PIPE {
+  let pipe = playerpipes.get(player)
+  if (!pipe) {
+    pipe = createjsonpipe<GADGET_STATE>({} as GADGET_STATE, () => true)
+    playerpipes.set(player, pipe)
+  }
+  return pipe
+}
+
+function readplayerfallback(player: string) {
+  return playerfallbacks.get(player) ?? emptygadgetstate()
+}
+
+function writeplayerfallback(player: string, gadget: GADGET_STATE) {
+  playerfallbacks.set(player, deepcopy(gadget))
+  if (player === registerreaddisplayplayer()) {
+    fallback = playerfallbacks.get(player)!
+  }
+  notifyfallbacklisteners()
+}
 
 /** While true, board-changing paint/patch is held off the display until black. */
 let awaitingboardreveal = false
 let deferredgadget: GADGET_STATE | undefined
+
+function toastviewlabel(player: string) {
+  const login = registerreadplayer()
+  if (player === login) {
+    return 'main'
+  }
+  if (player.startsWith(login) && player.includes('local')) {
+    return player.slice(login.length)
+  }
+  return player
+}
+
+/** After display id changed (already written): clear pipe and request paint. */
+export function afterdisplayplayerchanged(player: string, toast = false) {
+  resetgadgetclientdisplaypipe()
+  vmgadgetdesync(SOFTWARE, player)
+  if (toast) {
+    apitoast(SOFTWARE, registerreadplayer(), `view ${toastviewlabel(player)}`)
+  }
+}
+
+/** Sidebar lines for a host-family player (from last paint/patch). */
+export function readgadgetclientplayersidebar(player: string) {
+  return readplayerfallback(player).sidebar ?? []
+}
+
+let fallbackrevision = 0
+const fallbacklisteners = new Set<() => void>()
+
+function notifyfallbacklisteners() {
+  ++fallbackrevision
+  fallbacklisteners.forEach((cb) => {
+    cb()
+  })
+}
+
+/** Subscribe to any host-family fallback update (split sidebar re-render). */
+export function subscribegadgetclientfallbacks(cb: () => void) {
+  fallbacklisteners.add(cb)
+  return () => {
+    fallbacklisteners.delete(cb)
+  }
+}
+
+export function readgadgetclientfallbackrevision() {
+  return fallbackrevision
+}
+
+/** Clear display sync pipe so the next paint applies cleanly. */
+export function resetgadgetclientdisplaypipe() {
+  gadgetjsonpipe = createjsonpipe<GADGET_STATE>({} as GADGET_STATE, () => true)
+  const display = registerreaddisplayplayer()
+  playerpipes.set(display, gadgetjsonpipe)
+  fallback = readplayerfallback(display)
+  awaitingboardreveal = false
+  deferredgadget = undefined
+}
+
+function maybeapplyscrollfocus(player: string, gadget: GADGET_STATE) {
+  const scroll = gadget.scroll ?? []
+  const apply = hostfamilyscrollupdatascroll(player, scroll.length)
+  if (apply.displaychanged) {
+    afterdisplayplayerchanged(apply.display)
+  }
+}
 
 function commitgadgetdisplay(gadget: GADGET_STATE) {
   useGadgetClient.setState((state) => {
@@ -119,23 +216,43 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
     return
   }
 
-  // player filter
-  if (message.player !== registerreadplayer()) {
+  const login = registerreadplayer()
+  const display = registerreaddisplayplayer()
+  const ishostfamily = hostfamilyisplayer(login, message.player)
+  const isdisplay = message.player === display
+
+  // FX / fade only for the painted display player
+  if (
+    message.target === 'bonk' ||
+    message.target === 'zap' ||
+    message.target === 'fadeout' ||
+    message.target === 'fadein' ||
+    message.target === 'gotofade'
+  ) {
+    if (!isdisplay) {
+      return
+    }
+  } else if (!ishostfamily) {
+    // paint/patch: accept host-family only (login + locals)
     return
   }
 
   switch (message.target) {
     case 'paint': {
+      const pipe = ensureplayerpipe(message.player)
+      const applyt0 = performance.now()
+      const gadget = pipe.applyfullsync(message.data)
+      const applyms = performance.now() - applyt0
+      writeplayerfallback(message.player, gadget)
+      recordgadgetapply(0, applyms, 0)
+      maybeapplyscrollfocus(message.player, gadget)
+      // Display may have changed in maybeapplyscrollfocus; only paint if still us.
+      if (message.player !== registerreaddisplayplayer()) {
+        return
+      }
+      gadgetjsonpipe = pipe
+      fallback = readplayerfallback(message.player)
       useGadgetClient.setState((state) => {
-        // apply full snapshot
-        const applyt0 = performance.now()
-        const gadget = gadgetjsonpipe.applyfullsync(message.data)
-        const applyms = performance.now() - applyt0
-        // always upodate the fallback state
-        const copyt0 = performance.now()
-        fallback = deepcopy(gadget)
-        const deepcopyms = performance.now() - copyt0
-        recordgadgetapply(deepcopyms, applyms, 0)
         const result = maybedefergadgetdisplay(state, gadget)
         if (result.deferred || !ispresent(result.next)) {
           return state
@@ -173,36 +290,42 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
       })
       break
     }
-    case 'patch':
-      if (gadgetjsonpipe.isdesynced()) {
+    case 'patch': {
+      const pipe = ensureplayerpipe(message.player)
+      if (pipe.isdesynced()) {
         return
       }
-      useGadgetClient.setState((state) => {
-        // always patch against the fallback state
-        const patch = decodepatchwire(message.data)
-        const applyt0 = performance.now()
-        const gadget = gadgetjsonpipe.applyremote(fallback, patch)
-        const applyms = performance.now() - applyt0
-        if (ispresent(gadget)) {
-          // always update the fallback state
-          const copyt0 = performance.now()
-          fallback = deepcopy(gadget)
-          const deepcopyms = performance.now() - copyt0
-          recordgadgetapply(deepcopyms, applyms, patch.length)
-          const result = maybedefergadgetdisplay(state, gadget)
-          if (result.deferred || !ispresent(result.next)) {
-            return state
-          }
-          return {
-            ...state,
-            ...result.next,
-          }
+      const patch = decodepatchwire(message.data)
+      const prior = readplayerfallback(message.player)
+      const applyt0 = performance.now()
+      const gadget = pipe.applyremote(prior, patch)
+      const applyms = performance.now() - applyt0
+      if (!ispresent(gadget)) {
+        if (message.player === registerreaddisplayplayer()) {
+          gadgetclientdevice.reply(message, 'desync')
         }
-        // signal desync
-        gadgetclientdevice.reply(message, 'desync')
-        return state
+        return
+      }
+      writeplayerfallback(message.player, gadget)
+      recordgadgetapply(0, applyms, patch.length)
+      maybeapplyscrollfocus(message.player, gadget)
+      if (message.player !== registerreaddisplayplayer()) {
+        return
+      }
+      gadgetjsonpipe = pipe
+      fallback = readplayerfallback(message.player)
+      useGadgetClient.setState((state) => {
+        const result = maybedefergadgetdisplay(state, gadget)
+        if (result.deferred || !ispresent(result.next)) {
+          return state
+        }
+        return {
+          ...state,
+          ...result.next,
+        }
       })
       break
+    }
   }
 })
 

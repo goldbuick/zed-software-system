@@ -11,6 +11,7 @@ import {
   storagewatchcontent,
 } from 'zss/feature/storage'
 import { hydratetapelayoutby } from 'zss/feature/tapelayout'
+import { hydratesidebarmode } from 'zss/feature/sidebarmode'
 import { hydratetouchsidebarside } from 'zss/feature/touchsidebarside'
 import { useTerminal } from 'zss/gadget/data/zustandstores'
 import { waitfor } from 'zss/mapping/tick'
@@ -29,6 +30,7 @@ export function handleready(device: DEVICE, message: MESSAGE): void {
     }
     await hydratetapelayoutby()
     await hydratetouchsidebarside()
+    await hydratesidebarmode()
     await syncterminalbookmarkpins()
     await waitfor(256)
     apilog(device, registerreadplayer(), `player ${registerreadplayer()}`)

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { chipmessage, vmclearscroll } from 'zss/device/api'
-import { registerreadplayer } from 'zss/device/registerplayer'
+import { registerreaddisplayplayer } from 'zss/device/registerplayer'
 import { SOFTWARE } from 'zss/device/session'
+import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { ScrollContext } from 'zss/screens/panel/common'
 
 import { ScreenUILayoutContext, useScreenChromeLayout } from './layoutstate'
@@ -14,7 +15,10 @@ export function ScreenUIScrollProvider({
   children,
 }: ScreenUIScrollProviderProps) {
   const [hasscroll, sethasscroll] = useState(false)
-  const player = registerreadplayer()
+  // Re-read display player when painted gadget changes (Select / auto-switch).
+  const gadgetid = useGadgetClient((state) => state.gadget.id)
+  const scrolllen = useGadgetClient((state) => state.gadget.scroll?.length ?? 0)
+  const player = registerreaddisplayplayer()
   const layout = useScreenChromeLayout(hasscroll, sethasscroll)
 
   const scrollcontextvalue = useMemo(
@@ -30,7 +34,7 @@ export function ScreenUIScrollProvider({
       },
       setcursor() {},
     }),
-    [player],
+    [player, gadgetid, scrolllen],
   )
 
   return (

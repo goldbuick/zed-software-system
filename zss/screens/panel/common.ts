@@ -21,6 +21,8 @@ type ScrollContextState = {
   sendclose: () => void
   didclose: () => void
   setcursor: (index: number) => void
+  /** When set (split sidebar strips), panel links speak as this player. */
+  player?: string
 }
 
 export const ScrollContext = createContext<ScrollContextState>({
