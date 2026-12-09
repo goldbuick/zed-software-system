@@ -1,7 +1,7 @@
 {
   "name": "zed-software-system",
   "private": true,
-  "version": "1.16.106",
+  "version": "1.16.107",
   "type": "module",
   "files": [
     "bin",
