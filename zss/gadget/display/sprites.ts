@@ -330,7 +330,9 @@ const billboardsMaterial = new ShaderMaterial({
       // transform to screenspace 
       gl_Position = projectionMatrix * mvPosition;
 
-      // this handles things being scaled
+      // Perspective billboards size from FOV + screenheight (world/CSS-linked).
+      // Do not multiply by dpr here — FBO already allocates logical*dpr; *dpr made
+      // mode7 sprites 2x too large. Flat sprites use dpr in createSpritesMaterial.
       float fov = 2.0 * atan(1.0 / projectionMatrix[1][1]) * 180.0 / PI;
       float heightOfNearPlane = screenheight / (2.0 * tan(0.5 * fov * PI / 180.0));
       gl_PointSize = (heightOfNearPlane * pointSize.y) / gl_Position.w;

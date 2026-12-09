@@ -10,6 +10,39 @@ const mergevec = new Vector2()
 const mergeu1 = new Vector2()
 const mergeu2 = new Vector2()
 
+/** Half-width of each diagonal wedge; cardinals get the remaining 66°. */
+export const STICK_DIAGONAL_HALF_DEG = 12
+
+const STICK_DIAGONAL_CENTERS = [45, 135, 225, 315] as const
+
+function angulardistance(a: number, b: number): number {
+  return Math.min(Math.abs(a - b), 360 - Math.abs(a - b))
+}
+
+/**
+ * Unequal 8-way snap: narrow diagonals (±STICK_DIAGONAL_HALF_DEG around
+ * 45/135/225/315), wider cardinals (0/90/180/270). Diagonal boundaries are
+ * inclusive.
+ */
+export function snapstickdegrees(deg: number): number {
+  const normalized = modpositive(deg, 360)
+  let nearestdiag: (typeof STICK_DIAGONAL_CENTERS)[number] =
+    STICK_DIAGONAL_CENTERS[0]
+  let mindiagdist = angulardistance(normalized, nearestdiag)
+  for (let i = 1; i < STICK_DIAGONAL_CENTERS.length; ++i) {
+    const center = STICK_DIAGONAL_CENTERS[i]
+    const dist = angulardistance(normalized, center)
+    if (dist < mindiagdist) {
+      mindiagdist = dist
+      nearestdiag = center
+    }
+  }
+  if (mindiagdist <= STICK_DIAGONAL_HALF_DEG) {
+    return nearestdiag
+  }
+  return modpositive(snap(normalized, 90), 360)
+}
+
 /** Last merged snap applied to inputstate; undefined = never applied this session. */
 let lastappliedmerged: number | null | undefined
 /** Per-stick snaps while inspector selection is parked. */

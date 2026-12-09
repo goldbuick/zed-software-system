@@ -37,6 +37,10 @@ import {
   memoryreadoverboard,
   memoryreadunderboard,
 } from './boards'
+import {
+  memoryexpireboardtickers,
+  memorytickerelementkey,
+} from './boardtickers'
 import { memoryupdateboardvisuals } from './boardvisuals'
 import { memoryreadelementdisplay, memoryreadflags } from './bookoperations'
 import {
@@ -450,29 +454,60 @@ function memoryattachdrawdirtycellstotiles(board: BOARD, tiles: LAYER_TILES) {
   }
 }
 
-/** Append live object ticker strips for a board. Kept outside layer cache. */
+/** Append live board ticker strips. Kept outside layer cache. */
 export function memoryappendboardtickers(
   board: MAYBE<BOARD>,
   tickers: TICKER[],
 ): void {
-  if (!ispresent(board?.objects)) {
+  if (!ispresent(board?.tickers)) {
     return
   }
-  const boardobjects = Object.values(board.objects)
-  for (let i = 0; i < boardobjects.length; ++i) {
-    const object = boardobjects[i]
+  const now = memoryreadmainbook()?.timestamp
+  if (isnumber(now)) {
+    memoryexpireboardtickers(board, now)
+  }
+  if (!ispresent(board.tickers)) {
+    return
+  }
+  const keys = Object.keys(board.tickers)
+  for (let i = 0; i < keys.length; ++i) {
+    const id = keys[i]
+    const entry = board.tickers[id]
     if (
-      isstring(object.tickertext) &&
-      isnumber(object.tickertime) &&
-      object.tickertext.length &&
-      isstring(object.id)
+      !ispresent(entry) ||
+      !isstring(entry.text) ||
+      !entry.text.length ||
+      !isnumber(entry.tickertime)
     ) {
-      tickers.push({
-        id: object.id,
-        text: `${memoryelementtotickerprefix(object)}${object.tickertext}`,
-        tickertime: object.tickertime,
-      })
+      continue
     }
+    const liveobject = board.objects?.[id]
+    const terrainindex = Number(id)
+    const liveterrain =
+      Number.isInteger(terrainindex) && terrainindex >= 0
+        ? board.terrain?.[terrainindex]
+        : undefined
+    let prefixelement: BOARD_ELEMENT
+    if (ispresent(liveobject)) {
+      prefixelement = liveobject
+    } else if (ispresent(liveterrain)) {
+      // Pin slot coords so prefix helpers that need x/y still work
+      memorytickerelementkey(liveterrain, terrainindex)
+      prefixelement = liveterrain
+    } else {
+      prefixelement = {
+        name: entry.name,
+        kind: entry.kind,
+        char: entry.char,
+        color: entry.color,
+        bg: entry.bg,
+      }
+    }
+    tickers.push({
+      id,
+      text: `${memoryelementtotickerprefix(prefixelement)}${entry.text}`,
+      tickertime: entry.tickertime,
+    })
   }
 }
 
@@ -805,12 +840,16 @@ export function memoryelementtologprefix(element: MAYBE<BOARD_ELEMENT>) {
 
 /** Ticker strip prefix only; uses @displayname when set (element then kind). */
 export function memoryelementtotickerprefix(element: MAYBE<BOARD_ELEMENT>) {
-  if (!ispresent(element?.id)) {
+  if (!ispresent(element)) {
     return ''
   }
 
   let withname: string
   if (element.kind === 'player') {
+    // Players need id for user flag lookup
+    if (!ispresent(element.id)) {
+      return ''
+    }
     const { user } = memoryreadflags(memoryreadmainbook(), element.id)
     withname = isstring(user) ? user : 'player'
   } else {

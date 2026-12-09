@@ -209,8 +209,19 @@ export function memorymoveboardobject(
 
   // if blocked by terrain, bail
   if (memorycheckcollision(movingelementcollision, terraincollision)) {
-    // for sending interaction messages
-    return { ...mayberterrain, x: dest.x, y: dest.y }
+    // Live board cell (not a copy) so once-shot $ticker / mutations stick
+    if (ispresent(mayberterrain)) {
+      mayberterrain.x = dest.x
+      mayberterrain.y = dest.y
+      return mayberterrain
+    }
+    return {
+      name: 'edge',
+      kind: 'edge',
+      collision: COLLISION.ISSOLID,
+      x: dest.x,
+      y: dest.y,
+    }
   }
 
   // update object location
@@ -303,6 +314,16 @@ export function memorymoveobject(
     } else {
       // we now send our message to the other element
       memorysendtoelement(element, elementtouched, 'touch')
+    }
+  }
+
+  if (elementisplayer && !ispresent(blocked)) {
+    const destterrain = memoryreadelement(board, dest, READ_LAYER.TERRAIN)
+    if (ispresent(destterrain)) {
+      // Live board cell (not a copy) so once-shot mutations stick
+      destterrain.x = dest.x
+      destterrain.y = dest.y
+      memorysendtoelement(element, destterrain, 'touch')
     }
   }
 

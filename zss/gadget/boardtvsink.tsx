@@ -2,16 +2,16 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { DoubleSide, Euler, VideoTexture } from 'three'
 import { RUNTIME } from 'zss/config'
-import { mediaqueueensurevideosink } from 'zss/feature/mediaqueue/attachvideo'
-import { useBoardTvVisible } from 'zss/feature/mediaqueue/boardtvvisible'
-import { mediaqueuebootstrap } from 'zss/feature/mediaqueue/bootstrap'
+import { mediaqueueensurevideosink } from 'zss/feature/mediapipe/attachvideo'
+import { useBoardTvVisible } from 'zss/feature/mediapipe/boardtvvisible'
+import { mediaqueuebootstrap } from 'zss/feature/mediapipe/bootstrap'
 import {
   type BOARD_TV_LAYOUT,
   BOARD_TV_ROWS,
   boardtvisupright,
   boardtvlayerz,
   boardtvlayout,
-} from 'zss/feature/mediaqueue/constants'
+} from 'zss/feature/mediapipe/constants'
 import { boardtvvideofit, boardtvvideorect } from 'zss/gadget/boardtvgrid'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { updateTexture } from 'zss/gadget/display/textures'

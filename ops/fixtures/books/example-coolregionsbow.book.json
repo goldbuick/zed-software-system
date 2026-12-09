@@ -60,10 +60,10 @@
       },
       {
         "id": "sid_9ngkEYy4xfnx",
-        "code": "@terrain water\n@isswimable\n@char 176\n@color blblue\n@bg ltgrey",
+        "code": "@terrain water\n@isswimable\n@char 176\n@color blblue\n@bg ltgrey\n#end\n:touch\n#bgplay t+c+c\n$ticker Your way is blocked by water.",
         "terrain": {
           "id": "sid_9ngkEYy4xfnx",
-          "code": "@terrain water\n@isswimable\n@char 176\n@color blblue\n@bg ltgrey",
+          "code": "@terrain water\n@isswimable\n@char 176\n@color blblue\n@bg ltgrey\n#end\n:touch\n#bgplay t+c+c\n$ticker Your way is blocked by water.",
           "name": "water",
           "char": 176,
           "color": 42,
@@ -73,16 +73,17 @@
       },
       {
         "id": "sid_Qf2JuNx5yg4H",
-        "code": "@forest\n@isitem\n@notbreakable\n@cycle 1\n@char 176\n@color black\n@bg dkgreen\n#end\n:touch\n#bgplay ta\n#give forestnote do\n A path is cleared through the forest.\n#done\n#die",
-        "object": {
+        "code": "@terrain forest\n@issolid\n@isitem\n@notbreakable\n@char 176\n@color black\n@bg dkgreen\n#end\n:touch\n#bgplay ta\n#give forestnote do\n $ticker A path is cleared through the forest.\n#done\n#die",
+        "terrain": {
           "id": "sid_Qf2JuNx5yg4H",
-          "code": "@forest\n@isitem\n@cycle 1\n@char 176\n@color black\n@bg dkgreen\n#end\n\n:touch\n#bgplay ta\n#give forestnote do\n A path is cleared through the forest.\n#done\n#die",
+          "code": "@terrain forest\n@issolid\n@isitem\n@notbreakable\n@char 176\n@color black\n@bg dkgreen\n#end\n:touch\n#bgplay ta\n#give forestnote do\n $ticker A path is cleared through the forest.\n#done\n#die",
           "name": "forest",
           "char": 176,
           "color": 0,
           "bg": 2,
           "item": 1,
-          "cycle": 1
+          "collision": 1,
+          "breakable": 0
         }
       },
       {
@@ -110,10 +111,10 @@
       },
       {
         "id": "sid_tbJbT1ZZVyBb",
-        "code": "@terrain fake\n@iswalkable\n@char 178",
+        "code": "@terrain fake\n@iswalkable\n@char 178\n#end\n:touch\n#give fakenote do\n $ticker Fake wall - secret passage!\n#done",
         "terrain": {
           "id": "sid_tbJbT1ZZVyBb",
-          "code": "@terrain fake\n@iswalkable\n@char 178",
+          "code": "@terrain fake\n@iswalkable\n@char 178\n#end\n:touch\n#give fakenote do\n $ticker Fake wall - secret passage!\n#done",
           "name": "fake",
           "char": 178,
           "collision": 0

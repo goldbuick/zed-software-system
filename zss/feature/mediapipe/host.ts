@@ -1,0 +1,649 @@
+import type { DataConnection, MediaConnection } from 'peerjs'
+import { apierror, apilog } from 'zss/device/api'
+import { SOFTWARE } from 'zss/device/session'
+import { synthbroadcastdestination } from 'zss/device/synth'
+import { readbroadcastactive } from 'zss/feature/broadcast/broadcastactive'
+import {
+  broadcastconfigapplydest,
+  broadcastconfigapplyencode,
+  broadcastconfigapplyobservedsize,
+  broadcastconfigcleardest,
+  broadcastconfigclearobservedsize,
+} from 'zss/feature/broadcast/broadcastconfig'
+import { BroadcastFrameClock } from 'zss/feature/broadcast/broadcastframeclock'
+import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
+import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
+import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
+import {
+  MEDIAPIPE_CALL_PURPOSE,
+  MEDIAPIPE_DEFAULT_CAPABILITIES,
+  type MEDIAPIPE_MESSAGE,
+  MEDIAPIPE_PROTOCOL,
+  type MEDIAPIPE_STREAM_STATUS,
+  ismediapipemessage,
+  withmpprefix,
+} from 'zss/feature/mediapipe/protocol'
+import {
+  mediapipeclearboundpeerid,
+  mediapipeisbound,
+  mediapipereadboundpeerid,
+  mediapipereadstreaming,
+  mediapipewriteboundpeerid,
+  mediapipewritesettings,
+  mediapipewritestreaming,
+} from 'zss/feature/mediapipe/session'
+import {
+  netterminaldataconnect,
+  netterminalmediacall,
+  readnetworkpeerid,
+} from 'zss/feature/netterminal'
+import {
+  broadcasthiddenrendertick,
+  broadcastvisibleframesubscribe,
+} from 'zss/gadget/broadcasthiddenrender'
+import { MAYBE, ispresent } from 'zss/mapping/types'
+
+let appconn: MAYBE<DataConnection>
+let capturecall: MAYBE<MediaConnection>
+let capturestream: MAYBE<MediaStream>
+let captureclock: BroadcastFrameClock | undefined
+let capturevisibleunsub: (() => void) | undefined
+let capturenextvisible = 0
+let listenplayer = ''
+let menuboardid = ''
+let broadcastmenupending = false
+
+const CAPTURE_FPS = 30
+/** PeerJS capture size. Full game-canvas frames (retina) congest the call until audio dies. */
+const CAPTURE_WIDTH = 1280
+const CAPTURE_HEIGHT = 720
+
+let captureel: HTMLCanvasElement | undefined
+let capturectx: CanvasRenderingContext2D | undefined
+
+function ensurecaptureel(): HTMLCanvasElement | undefined {
+  if (typeof document === 'undefined') {
+    return undefined
+  }
+  if (captureel && capturectx) {
+    return captureel
+  }
+  const el = document.createElement('canvas')
+  el.width = CAPTURE_WIDTH
+  el.height = CAPTURE_HEIGHT
+  const ctx = el.getContext('2d', { alpha: false })
+  if (!ctx) {
+    return undefined
+  }
+  captureel = el
+  capturectx = ctx
+  return el
+}
+
+function drawcaptureframe(): void {
+  if (!capturectx || typeof document === 'undefined') {
+    return
+  }
+  const game = document.querySelector('canvas')
+  capturectx.fillStyle = '#000'
+  capturectx.fillRect(0, 0, CAPTURE_WIDTH, CAPTURE_HEIGHT)
+  if (!game || game === captureel) {
+    return
+  }
+  const sw = game.width
+  const sh = game.height
+  if (sw < 2 || sh < 2) {
+    return
+  }
+  const scale = Math.min(CAPTURE_WIDTH / sw, CAPTURE_HEIGHT / sh)
+  const dw = Math.round(sw * scale)
+  const dh = Math.round(sh * scale)
+  const dx = Math.round((CAPTURE_WIDTH - dw) / 2)
+  const dy = Math.round((CAPTURE_HEIGHT - dh) / 2)
+  capturectx.drawImage(game, dx, dy, dw, dh)
+}
+
+function requestcaptureframe(): void {
+  if (!ispresent(capturestream)) {
+    return
+  }
+  drawcaptureframe()
+  const track = capturestream.getVideoTracks()[0]
+  if (
+    track &&
+    'requestFrame' in track &&
+    typeof track.requestFrame === 'function'
+  ) {
+    track.requestFrame()
+  }
+}
+
+/**
+ * Same hidden/visible split as WHIP: worker clock + R3F advance when rAF stops.
+ * Visible path must gate to CAPTURE_FPS -- uncapped after-effects track the
+ * game loop (often 60fps) and flood PeerJS / helper decode until audio dies.
+ */
+function startcaptureframepump(): void {
+  stopcaptureframepump()
+  capturenextvisible = 0
+  const clock = new BroadcastFrameClock()
+  clock.setonrender(() => {
+    broadcasthiddenrendertick()
+  })
+  clock.setoncapture(() => {
+    if (typeof document !== 'undefined' && !document.hidden) {
+      return
+    }
+    requestcaptureframe()
+  })
+  clock.start(CAPTURE_FPS)
+  captureclock = clock
+  const interval = 1000 / CAPTURE_FPS
+  capturevisibleunsub = broadcastvisibleframesubscribe((now) => {
+    if (now < capturenextvisible) {
+      return
+    }
+    capturenextvisible =
+      (capturenextvisible < now ? now : capturenextvisible) + interval
+    requestcaptureframe()
+  })
+}
+
+function stopcaptureframepump(): void {
+  if (capturevisibleunsub) {
+    capturevisibleunsub()
+    capturevisibleunsub = undefined
+  }
+  if (captureclock) {
+    captureclock.delete()
+    captureclock = undefined
+  }
+}
+
+function applyhelperstreamstatus(raw: MEDIAPIPE_STREAM_STATUS): void {
+  mediapipewritestreaming(!!raw.streaming)
+  broadcastconfigapplyencode({
+    enhanced: raw.enhanced,
+    dualformat: raw.dualformat,
+    cropoffsetx: raw.cropoffsetx,
+    fps: raw.fps,
+    bitratek: raw.bitratek,
+  })
+  if (raw.width || raw.height) {
+    broadcastconfigapplyobservedsize({
+      width: raw.width,
+      height: raw.height,
+    })
+  } else if (!raw.streaming) {
+    broadcastconfigclearobservedsize()
+  }
+  const dests = Array.isArray(raw.destinations) ? raw.destinations : []
+  let enabled:
+    | {
+        id: string
+        label: string
+        kind: string
+        enabled: boolean
+        keyset?: boolean
+        rtmpurl?: string
+      }
+    | undefined
+  for (let i = 0; i < dests.length; ++i) {
+    if (dests[i]?.enabled) {
+      enabled = dests[i]
+      break
+    }
+  }
+  if (enabled) {
+    broadcastconfigapplydest({
+      kind: enabled.kind,
+      label: enabled.label,
+      rtmpurl: enabled.rtmpurl,
+      keyset: enabled.keyset === true,
+    })
+  } else {
+    broadcastconfigcleardest()
+  }
+}
+
+const GATE_MEDIA = 'use #media <peerid> first to bind mediapipe'
+
+export function mediapipegatemedia(player: string): boolean {
+  if (mediapipeisbound() && ispresent(appconn) && appconn.open) {
+    return true
+  }
+  apierror(SOFTWARE, player, 'media', GATE_MEDIA)
+  return false
+}
+
+export function mediapipegetgatecopy(): string {
+  return GATE_MEDIA
+}
+
+function sendtoapp(message: MEDIAPIPE_MESSAGE) {
+  if (!ispresent(appconn) || !appconn.open) {
+    return
+  }
+  void appconn.send(message)
+}
+
+export function mediapipesend(message: MEDIAPIPE_MESSAGE) {
+  sendtoapp(message)
+}
+
+function teardowncapture() {
+  stopcaptureframepump()
+  if (ispresent(capturecall)) {
+    try {
+      capturecall.close()
+    } catch {
+      // ignore
+    }
+  }
+  capturecall = undefined
+  if (ispresent(capturestream)) {
+    for (const track of capturestream.getTracks()) {
+      track.stop()
+    }
+  }
+  capturestream = undefined
+}
+
+function buildcapturestream(): MAYBE<MediaStream> {
+  if (typeof document === 'undefined') {
+    return undefined
+  }
+  const canvas = ensurecaptureel()
+  if (!ispresent(canvas)) {
+    return undefined
+  }
+  // 0 + requestFrame when supported (hidden-page driver); else timed capture.
+  const usecaptureframe = typeof CanvasCaptureMediaStreamTrack !== 'undefined'
+  const stream = canvas.captureStream(usecaptureframe ? 0 : CAPTURE_FPS)
+  const audio = synthbroadcastdestination()
+  if (ispresent(audio)) {
+    for (const track of audio.stream.getAudioTracks()) {
+      try {
+        track.contentHint = 'music'
+      } catch {
+        // ignore
+      }
+      stream.addTrack(track)
+    }
+  }
+  const tv = mediaqueuereadaudiostream()
+  if (ispresent(tv)) {
+    for (const track of tv.getAudioTracks()) {
+      const cloned = track.clone()
+      try {
+        cloned.contentHint = 'speech'
+      } catch {
+        // ignore
+      }
+      stream.addTrack(cloned)
+    }
+  }
+  return stream
+}
+
+function pushcapture() {
+  const peerid = mediapipereadboundpeerid()
+  if (!peerid) {
+    return
+  }
+  const stream = buildcapturestream()
+  if (!ispresent(stream)) {
+    apierror(SOFTWARE, listenplayer, 'broadcast', 'no canvas capture')
+    return
+  }
+  capturestream = stream
+  startcaptureframepump()
+  const call = netterminalmediacall(peerid, stream, {
+    purpose: MEDIAPIPE_CALL_PURPOSE.BROADCAST,
+  })
+  capturecall = call
+}
+
+function handlemessage(raw: unknown) {
+  if (!ismediapipemessage(raw)) {
+    return
+  }
+  if (raw.type === 'mediapipe:bindack' && raw.ok) {
+    const detail = String(raw.detail ?? '').trim()
+    apilog(
+      SOFTWARE,
+      listenplayer,
+      detail
+        ? `mediapipe bound ${raw.peerid} ${detail}`
+        : `mediapipe bound ${raw.peerid}`,
+    )
+    const bound = onboundlistener
+    if (bound) {
+      bound(raw.peerid)
+    }
+  }
+  if (raw.type === 'mediapipe:stream:status') {
+    applyhelperstreamstatus(raw)
+    const statusline = String(raw.status ?? '').trim()
+    if (statusline) {
+      apilog(SOFTWARE, listenplayer, `mediapipe ${statusline}`)
+    }
+    if (!raw.streaming) {
+      teardowncapture()
+    }
+    if (broadcastmenupending) {
+      broadcastmenupending = false
+      showbroadcastmenu(listenplayer)
+    }
+  }
+  if (raw.type === 'mediapipe:stream:stop') {
+    mediapipewritestreaming(false)
+    teardowncapture()
+  }
+  if (raw.type === 'mediapipe:queue:snapshot') {
+    // forwarded via existing mediaqueue snapshot handlers if wired
+    const handler = queuesnapshotlistener
+    if (handler) {
+      handler(raw)
+    }
+  }
+  if (raw.type === 'mediapipe:queue:status') {
+    const handler = queuestatuslistener
+    if (handler) {
+      handler(raw)
+    }
+  }
+  if (raw.type === 'mediapipe:settings:status') {
+    const detail = String(raw.detail ?? '').trim()
+    const cookies = String(raw.cookiesbrowser ?? '').trim()
+    const cache = Number(raw.cachebytes) || 0
+    mediapipewritesettings({
+      cookiesbrowser: cookies,
+      cachebytes: cache,
+    })
+    if (detail) {
+      apierror(SOFTWARE, listenplayer, 'media', detail)
+      return
+    }
+    showmediamenu(listenplayer, menuboardid)
+  }
+  if (raw.type === 'mediapipe:viz:status') {
+    const detail = String(raw.detail ?? '').trim()
+    const label = String(raw.label ?? raw.preset ?? '').trim()
+    if (!raw.ok) {
+      apierror(
+        SOFTWARE,
+        listenplayer,
+        'media',
+        detail || 'no audio-only visualizer playing',
+      )
+      return
+    }
+    apilog(
+      SOFTWARE,
+      listenplayer,
+      label ? `media viz ${label}` : 'media viz ok',
+    )
+  }
+}
+
+type QUEUE_SNAP = Extract<
+  MEDIAPIPE_MESSAGE,
+  { type: 'mediapipe:queue:snapshot' }
+>
+type QUEUE_STAT = Extract<MEDIAPIPE_MESSAGE, { type: 'mediapipe:queue:status' }>
+
+let queuesnapshotlistener: MAYBE<(msg: QUEUE_SNAP) => void>
+let queuestatuslistener: MAYBE<(msg: QUEUE_STAT) => void>
+
+export function mediapiperegisterqueuelisteners(opts: {
+  onsnapshot?: (msg: QUEUE_SNAP) => void
+  onstatus?: (msg: QUEUE_STAT) => void
+}) {
+  queuesnapshotlistener = opts.onsnapshot
+  queuestatuslistener = opts.onstatus
+}
+
+function wireconnection(conn: DataConnection) {
+  appconn = conn
+  conn.on('data', (raw) => {
+    handlemessage(raw)
+  })
+  conn.on('open', () => {
+    const local = readnetworkpeerid()
+    sendtoapp({
+      type: 'mediapipe:hello',
+      protocol: MEDIAPIPE_PROTOCOL,
+      role: 'cafe',
+      peerid: local ?? '',
+      capabilities: MEDIAPIPE_DEFAULT_CAPABILITIES,
+    })
+  })
+  conn.on('close', () => {
+    if (appconn === conn) {
+      appconn = undefined
+      const closed = oncloseboundlistener
+      if (closed) {
+        closed()
+      }
+    }
+  })
+}
+
+export function mediapipebind(player: string, peerid: string): void {
+  const trimmed = withmpprefix(peerid)
+  if (!trimmed?.toLowerCase().startsWith('mp_')) {
+    apierror(SOFTWARE, player, 'media', 'usage: #media <mp_peerid>')
+    return
+  }
+  listenplayer = player
+  mediapipewriteboundpeerid(trimmed)
+  if (ispresent(appconn)) {
+    try {
+      appconn.close()
+    } catch {
+      // ignore
+    }
+    appconn = undefined
+  }
+  const conn = netterminaldataconnect(trimmed)
+  if (!ispresent(conn)) {
+    apierror(SOFTWARE, player, 'media', 'peer connect failed')
+    return
+  }
+  wireconnection(conn)
+  apilog(SOFTWARE, player, `mediapipe connecting ${trimmed}`)
+}
+
+export function mediapipeunbindsession(): void {
+  sendtoapp({ type: 'mediapipe:stream:stop' })
+  mediapipewritestreaming(false)
+  teardowncapture()
+  if (ispresent(appconn)) {
+    try {
+      appconn.close()
+    } catch {
+      // ignore
+    }
+  }
+  appconn = undefined
+  mediapipeclearboundpeerid()
+}
+
+export function mediapipeconnopen(): boolean {
+  return ispresent(appconn) && !!appconn.open
+}
+
+/** Cafe-initiated go-live (always from #broadcast start). */
+export function mediapipegolive(player: string): void {
+  if (!mediapipegatemedia(player)) {
+    return
+  }
+  if (readbroadcastactive()) {
+    apierror(
+      SOFTWARE,
+      player,
+      'broadcast',
+      'WHIP broadcast is live; stop it before mediapipe start',
+    )
+    return
+  }
+  listenplayer = player
+  // streaming flag flips when helper sends mediapipe:stream:status
+  sendtoapp({ type: 'mediapipe:stream:golive' })
+  void pushcapture()
+  apilog(SOFTWARE, player, 'mediapipe golive')
+}
+
+export function mediapipestopstream(player: string): boolean {
+  if (!mediapipereadstreaming() && !mediapipeisbound()) {
+    return false
+  }
+  sendtoapp({ type: 'mediapipe:stream:stop' })
+  mediapipewritestreaming(false)
+  teardowncapture()
+  apilog(SOFTWARE, player, 'mediapipe stream stopped')
+  return true
+}
+
+export function mediapipestreamingactive(): boolean {
+  return mediapipereadstreaming()
+}
+
+export function mediapipemenu(player: string, boardid = ''): void {
+  listenplayer = player
+  menuboardid = boardid.trim()
+  if (mediapipeisbound() && mediapipeconnopen()) {
+    sendtoapp({ type: 'mediapipe:settings:get' })
+    return
+  }
+  showmediamenu(player, menuboardid)
+}
+
+/** Open #broadcast menu; when #media is bound, refresh from helper stream status first. */
+export function mediapipebroadcastmenu(player: string): void {
+  listenplayer = player
+  if (mediapipeisbound() && mediapipeconnopen()) {
+    broadcastmenupending = true
+    sendtoapp({ type: 'mediapipe:stream:destlist' })
+    return
+  }
+  showbroadcastmenu(player)
+}
+
+export function mediapipesetcookies(player: string, browser: string): void {
+  if (!mediapipegatemedia(player)) {
+    return
+  }
+  listenplayer = player
+  const trimmed = String(browser ?? '').trim()
+  const value = trimmed.toLowerCase() === 'off' ? '' : trimmed
+  sendtoapp({ type: 'mediapipe:settings:cookies', browser: value })
+}
+
+/** Switch audio-only visualizer to a new random preset. */
+export function mediapipevizrandom(player: string): void {
+  if (!mediapipegatemedia(player)) {
+    return
+  }
+  listenplayer = player
+  sendtoapp({ type: 'mediapipe:viz:random' })
+}
+
+export function mediapipesettingsget(player: string): void {
+  if (!mediapipegatemedia(player)) {
+    return
+  }
+  listenplayer = player
+  sendtoapp({ type: 'mediapipe:settings:get' })
+}
+
+export function mediapipecleardownloads(player: string): void {
+  if (!mediapipegatemedia(player)) {
+    return
+  }
+  listenplayer = player
+  sendtoapp({ type: 'mediapipe:settings:cleardownloads' })
+}
+
+export function mediapipesetdest(
+  player: string,
+  dest: {
+    id: string
+    kind: 'twitch' | 'youtube' | 'tiktok' | 'custom'
+    label: string
+    rtmpurl: string
+    streamkey?: string
+    enabled: boolean
+  },
+): void {
+  if (!mediapipegatemedia(player)) {
+    return
+  }
+  listenplayer = player
+  broadcastconfigapplydest(dest)
+  sendtoapp({ type: 'mediapipe:stream:destset', dest })
+  apilog(
+    SOFTWARE,
+    player,
+    `mediapipe dest ${dest.kind} ${dest.enabled ? 'on' : 'off'}`,
+  )
+}
+
+export function mediapipesetencode(
+  player: string,
+  encode: {
+    enhanced?: boolean
+    dualformat?: boolean
+    cropoffsetx?: number
+    fps?: number
+    bitratek?: number
+  },
+): void {
+  if (!mediapipegatemedia(player)) {
+    return
+  }
+  if (
+    (encode.fps !== undefined || encode.bitratek !== undefined) &&
+    mediapipereadstreaming()
+  ) {
+    apierror(
+      SOFTWARE,
+      player,
+      'broadcast',
+      'stop broadcast before changing bitrate|fps',
+    )
+    return
+  }
+  listenplayer = player
+  broadcastconfigapplyencode(encode)
+  sendtoapp({ type: 'mediapipe:stream:encode', ...encode })
+  const parts: string[] = []
+  if (encode.enhanced !== undefined) {
+    parts.push(`enhanced ${encode.enhanced ? 'on' : 'off'}`)
+  }
+  if (encode.dualformat !== undefined) {
+    parts.push(`dualformat ${encode.dualformat ? 'on' : 'off'}`)
+  }
+  if (encode.cropoffsetx !== undefined) {
+    parts.push(`crop ${encode.cropoffsetx}`)
+  }
+  if (encode.fps !== undefined) {
+    parts.push(`fps ${encode.fps}`)
+  }
+  if (encode.bitratek !== undefined) {
+    parts.push(`bitrate ${encode.bitratek}`)
+  }
+  apilog(SOFTWARE, player, `mediapipe encode ${parts.join(' ')}`.trim())
+}
+
+let onboundlistener: MAYBE<(peerid: string) => void>
+let oncloseboundlistener: MAYBE<() => void>
+
+export function mediapiperegisterboundlistener(opts: {
+  onbound?: (peerid: string) => void
+  onclose?: () => void
+}) {
+  onboundlistener = opts.onbound
+  oncloseboundlistener = opts.onclose
+}

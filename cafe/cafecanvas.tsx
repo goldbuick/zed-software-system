@@ -1,11 +1,15 @@
 import { Canvas, events } from '@react-three/fiber'
 import type { ComponentProps } from 'react'
 import type { Intersection } from 'three'
+import { ismobilewebbrowser } from 'zss/feature/detect'
 import { RotatePortrait } from 'zss/screens/touchui/rotateportrait'
 import { TouchPadOverlay } from 'zss/screens/touchui/touchpadoverlay'
 
 import { CafeApp } from './cafeapp'
 import { ViewportSync } from './viewportsync'
+
+/** Retina 2x only on phone/tablet; desktop stays 1x (broadcast capture size). */
+const CAFE_DPR: number | [number, number] = ismobilewebbrowser() ? [1, 2] : 1
 
 const eventmanagerfactory: NonNullable<
   ComponentProps<typeof Canvas>['events']
@@ -38,7 +42,7 @@ export function CafeCanvas() {
     <>
       <Canvas
         style={{ width: '100%', height: '100%' }}
-        dpr={1}
+        dpr={CAFE_DPR}
         flat
         linear
         shadows={false}

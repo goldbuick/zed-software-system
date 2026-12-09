@@ -57,7 +57,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#booktrash`](/firmware/cli#booktrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a book by address (operator only) |
 | [`#bookzztexport`](/firmware/cli#bookzztexport) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | entire book as .zzt world (operator only) |
 | [`#bridge`](/firmware/cli#bridge) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | bridge integrations (operator only) |
-| [`#broadcast`](/firmware/cli#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | stream broadcast menu, stop, whip, or media-stream bind (operator only) |
+| [`#broadcast`](/firmware/cli#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mediapipe RTMP, whip, or IVS broadcast (operator only) |
 | [`#build`](/firmware/board#build) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | create board and link to stat. optional source board. |
 | [`#change`](/firmware/board#change) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | optional dir scope, then group to kind (use empty kind to delete; builtins all/terrain/object ok) |
 | [`#char`](/firmware/element#char) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | character (self or at direction) |
@@ -104,7 +104,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#joincode`](/firmware/cli#joincode) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | multiplayer session (operator only) |
 | [`#jointab`](/firmware/cli#jointab) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | new tab with the join url (operator only) |
 | [`#lock`](/firmware/element#lock) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | against external messages |
-| [`#media`](/firmware/cli#media) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Board TV media queue list or URL submit |
+| [`#media`](/firmware/cli#media) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Mediapipe menu, bind peer, cookies/cache, or board TV |
 | [`#mediavol`](/firmware/audio#mediavol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | board TV volume |
 | [`#memoryfs`](/firmware/cli#memoryfs) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | memoryfs status\|detach (operator only) |
 | [`#morph`](/firmware/element#morph) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | change kind in place, drop code and kinddata |
@@ -124,7 +124,6 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#push`](/firmware/board#push) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | target object in direction ONLY if pushable |
 | [`#put`](/firmware/board#put) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | element in direction |
 | [`#putwith`](/firmware/board#putwith) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | element with argument |
-| [`#queue`](/firmware/cli#queue) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Media queue admin menu, bind helper, or manage queue |
 | [`#read`](/firmware/element#read) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | property from object into variable |
 | [`#readbin`](/firmware/loader#readbin) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | binary data |
 | [`#readjson`](/firmware/loader#readjson) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | JSON data |
@@ -181,13 +180,14 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#vibrato4`](/firmware/audio#vibrato1-vibrato4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #tts |
 | [`#vol`](/firmware/audio#vol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | main volume |
 | [`#walk`](/firmware/element#walk) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | cause element to move in direction each tick |
+| [`#watch`](/firmware/cli#watch) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Board TV media queue list or URL submit |
 | [`#weave`](/firmware/transforms#weave) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | board elements in direction |
 | [`#withboard`](/firmware/loader#withboard) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | to target board by id, name, or stat |
 | [`#withobject`](/firmware/loader#withobject) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | to target object id |
 | [`#withplayerboard`](/firmware/loader#withplayerboard) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | cycle active player board (tracking shuffle) |
 | [`#write`](/firmware/board#write) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | text to board at direction |
 | [`#zap`](/firmware/element#zap) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | -activate first label of given name |
-| [`#zns`](/firmware/cli#zns) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zns menu — login, publish bytes/code, import code |
+| [`#zns`](/firmware/cli#zns) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zns manager — login, published list, publish bytes/code, import |
 | [`#zztrandom`](/firmware/cli#zztrandom) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | random ZZT content |
 | [`#zztsearch`](/firmware/cli#zztsearch) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | ZZT content by field and text |
 

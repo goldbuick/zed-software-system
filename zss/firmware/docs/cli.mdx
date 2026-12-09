@@ -36,7 +36,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#booktrash`](#booktrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a book by address (operator only) |
 | [`#bookzztexport`](#bookzztexport) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | entire book as .zzt world (operator only) |
 | [`#bridge`](#bridge) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | bridge integrations (operator only) |
-| [`#broadcast`](#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | stream broadcast menu, stop, whip, or media-stream bind (operator only) |
+| [`#broadcast`](#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mediapipe RTMP, whip, or IVS broadcast (operator only) |
 | [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | chat bridge: twitch / feeds (operator only) |
 | [`#dev`](#dev) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | dev mode / halt execution |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
@@ -49,7 +49,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#itchiopublish`](#itchiopublish) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zip file for itch.io (operator only) |
 | [`#joincode`](#joincode) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | multiplayer session (operator only) |
 | [`#jointab`](#jointab) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | new tab with the join url (operator only) |
-| [`#media`](#media) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Board TV media queue list or URL submit |
+| [`#media`](#media) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Mediapipe menu, bind peer, cookies/cache, or board TV |
 | [`#memoryfs`](#memoryfs) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | memoryfs status\|detach (operator only) |
 | [`#nuke`](#nuke) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a countdown and reloads into an empty state |
 | [`#pageexport`](#pageexport) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | code page as JSON (operator only) |
@@ -58,7 +58,6 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#pagetrash`](#pagetrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a code page (operator only) |
 | [`#perf`](#perf) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | performance monitor overlay |
 | [`#permissions`](#permissions) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | list player $26 role and role $26 commands - #access to change preset |
-| [`#queue`](#queue) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Media queue admin menu, bind helper, or manage queue |
 | [`#restart`](#restart) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | software, deletes all chip and player state |
 | [`#revoke`](#revoke) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | remove command from role or revoke all |
 | [`#role`](#role) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | set player token to role |
@@ -73,7 +72,8 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#trash`](#trash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | books/codepages to delete (operator only) |
 | [`#unban`](#unban) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | unban player by playerid, or list banned players if no id |
 | [`#userinput`](#userinput) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | user input actions (up/down/left/right/etc) |
-| [`#zns`](#zns) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zns menu — login, publish bytes/code, import code |
+| [`#watch`](#watch) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Board TV media queue list or URL submit |
+| [`#zns`](#zns) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zns manager — login, published list, publish bytes/code, import |
 | [`#zztrandom`](#zztrandom) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | random ZZT content |
 | [`#zztsearch`](#zztsearch) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | ZZT content by field and text |
 {/* firmware-catalog:end */}
@@ -343,9 +343,9 @@ Start/stop chat.
 
 #### #broadcast
 
-**Args:** [streamkey]
+**Args:** `[twitch|youtube|tiktok|custom|enhanced|dualformat|crop|start|stop|whip|ivs-ll|ivs-rt|status]`
 
-Start/stop stream.
+Bare `#broadcast` opens a status table (one active path) plus encode/start/stop actions. Mediapipe RTMP needs `#media` first; setting a dest replaces any previous enabled dest (no multi-stream). `dualformat` is same-dest H+V, not multi-platform. In-tab WHIP/IVS is an alternate single path. Keys are never echoed to the tape.
 
 #### #bridge
 
@@ -355,15 +355,15 @@ Bridge integrations (operator).
 
 #### #media
 
-**Args:** …
+**Args:** `[mp_peerid|menu|cookies|clearcache|attach|stop|skip|clear|limit|approve|reject]`
 
-Board TV media queue list or URL submit.
+Bare `#media` (or `#media menu`) opens a companion scroll: bind status, cookie browser links, clear downloads (`#media clearcache`), and a TV section (**Turn tv on** / admin). Paste `#media mp_…` from the helper to bind. `#media cookies [off|chrome|safari|firefox]` configures the helper over PeerJS. `#media attach` turns board TV on; `#media stop` turns it off (session bind stays). Admin: `skip` / `clear` / `limit` / `approve` / `reject`.
 
-#### #queue
+#### #watch
 
-**Args:** …
+**Args:** `[url|playlist]`
 
-Media queue admin / bind helper.
+Board TV queue list or URL submit. Needs `#media` bind and board TV on (`#media attach` / Turn tv on).
 
 Example:
 
@@ -371,7 +371,9 @@ Example:
 #joincode
 #sessions
 #chat mychannel
-#media list
+#media mp_…
+#media attach
+#watch
 ```
 
 ### Permissions
@@ -433,11 +435,12 @@ Example:
 
 **Args:** …
 
-Bare `#zns` → menu (login guide, or publish/import when logged in). Login: `#zns <email> <namespace>`, then `#zns <code>`. Subcommands: `login`, `restart`, `publish bytes|book|code`, `import code <key>`, `del`/`delete`. Peer auto-published on multiplayer connect.
+Bare `#zns` → gadget scroll content manager (published list first: import/open, republish when local matches, delete; then publish-from-local). Login from the scroll: enter email + namespace and send code; confirm with magic link / QR from email, or `#zns <code>` in CLI. CLI still accepts `#zns <email> <namespace>`, then `#zns <code>`. Subcommands: `login`, `restart`, `book`/`code`/`bytes`, `import code <key>`, `del`/`delete`. Peer auto-published on multiplayer connect.
 
 Example:
 
 ```
 #zns
-#zns publish book
+#zns email@example.com mynamespace
+#zns 123456
 ```

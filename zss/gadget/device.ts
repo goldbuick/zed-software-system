@@ -12,6 +12,8 @@ export type TOUCHPADS = {
   shoot: TOUCHPAD_ZONE
 }
 
+export type TOUCH_SIDEBAR_SIDE = 'left' | 'right'
+
 export type DEVICE_DATA = {
   active: boolean
   saferows: number
@@ -19,9 +21,6 @@ export type DEVICE_DATA = {
   insetrows: number
   islowrez: boolean
   islandscape: boolean
-  sidebaropen: boolean
-  /** Touch sidebar PanelSlide exit in progress; right column stays until done. */
-  sidebarclosing: boolean
   keyboardalt: boolean
   keyboardctrl: boolean
   keyboardshift: boolean
@@ -32,6 +31,8 @@ export type DEVICE_DATA = {
   usemobiletextcapture: boolean
   /** Pixel rects for DOM MOVE/SHOOT touchpads; null when touch UI is off. */
   touchpads: TOUCHPADS | null
+  /** Touch dock/sidebar split: which column holds the stats sidebar. */
+  touchsidebarside: TOUCH_SIDEBAR_SIDE
   checknumbers: string
   wordlist: string[]
   wordlistflag: string
@@ -44,8 +45,6 @@ export const useDeviceData = create<DEVICE_DATA>(() => ({
   insetrows: 1,
   islowrez: false,
   islandscape: true,
-  sidebaropen: true,
-  sidebarclosing: false,
   keyboardalt: false,
   keyboardctrl: false,
   keyboardshift: false,
@@ -53,6 +52,7 @@ export const useDeviceData = create<DEVICE_DATA>(() => ({
   crtactive: false,
   usemobiletextcapture: false,
   touchpads: null,
+  touchsidebarside: 'right',
   checknumbers: '',
   wordlist: [],
   wordlistflag: '',

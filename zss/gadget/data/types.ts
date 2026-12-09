@@ -286,7 +286,10 @@ export type SYNTH_STATE = {
   >
 }
 
-/** Object ticker line for the under-board list: identity, text, and recency. */
+/**
+ * Strip entry for the under-board ticker list: text, recency, and key.
+ * `id` is the object id, or the board terrain index as a decimal string.
+ */
 export type TICKER = {
   id: string
   text: string

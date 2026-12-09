@@ -22,11 +22,13 @@ Implementation reference for fixing the cafe element library so each kind matche
 | `DamageStat` / `BoardDamageTile` | `Game.pas` | `:shot` (and bomb also `:bombed`) -> `#die` / breakable auto-clear on `:shot` |
 | `OopSend(-stat,'SHOT')` from a bullet hit | bullet tick | target `:shot` label |
 | `OopSend(-stat,'THUD')` from object walk | `ElementObjectTick` | blocked stepx/stepy walk in element aftertick → `:thud` **to the walker** (sender = blocker); not `memorymoveobject` |
-| `OopSend(-stat,'TOUCH')` | `ElementObjectTouch` | player walks into object → `:touch` to that object |
+| `OopSend(-stat,'TOUCH')` | `ElementObjectTouch` | player walks into object → `:touch` to that object; blocking **terrain** with a `:touch` label runs a sync once-shot chip (same class as `:drawdisplay`) |
 
 **Blocked-walk labels (RoZZT `ElementObjectTick`):** cafe sends `:thud` from element aftertick when a stepx/stepy walk fails; target is the **moving** object, sender is the blocker (wall, player, other object). The label runs on the next cycle. `#go` / shove / weave do not emit this walk thud. Player tile is not walkable, so creature → player is `:thud` on the creature (not dual `:touch`). No second label to the obstacle on this path (`:partytouch` remains same-party `:touch` remap only).
 
-**Player-initiated contact:** player walks into an object → `:touch` (RoZZT `TOUCH` / `ElementDamagingTouch`). Melee kinds use `:thud` / `:touch` fallthrough + `#send at senderx sendery shot` to approximate `BoardAttack`. Ranged fire still uses `#shoot`.
+**Player-initiated contact:** player walks into an object → `:touch` (RoZZT `TOUCH` / `ElementDamagingTouch`). Player walks into blocking terrain with `:touch` → sync once-shot (`memorytickonce`, chip id `${boardindex}_touch`) with sender/player focus from the mover. Melee kinds use `:thud` / `:touch` fallthrough + `#send at senderx sendery shot` to approximate `BoardAttack`. Ranged fire still uses `#shoot`.
+
+**Terrain `:touch` #commands:** safe for clear/message/give/die-style logic (`#bgplay`, `#give`/`#take`, `$ticker`, `#die`, `#set`/`#char`/`#color`, `#put`, `#change` non-self, `#goto`, `#lock`/`#zap`/`#end`). `#change self` keys by board index. `#text`/`#hyperlink` queue on the focused player. Object-only self commands fail loud (`didfail` + `apilog`): `#go`, `#walk` motion, `#morph`, `#bind`, `#transport`, `#build`, `#send self`. Terrain never `:think`s; `#idle` does not resume after a once-shot.
 
 ## Animated glyphs: `:think` for time/stat; `:drawdisplay` for neighbors
 
@@ -113,14 +115,14 @@ Priority: **P0** wrong AI/contact, **P1** item/interaction, **P2** terrain/visua
 | 17 | Counter | counter | object | 2 | - | ok | - | rotate 8 neighbors CCW | `:think` spin; push in `:think` |
 | 18 | Bullet | bullet | object | 1 | destruct | ok | - | move, ricochet, damage, SHOT to obj/scroll | ricochet; engine `:shot`; creature score |
 | 19 | Water | water | terrain | -1 | placeontop | ok | - | blocks player (msg), bullets/shark pass | `@isswimable`; player `:thud` msg |
-| 20 | Forest | forest | object | -1 | - | ok | - | blocks; cleared to empty on touch | `@isitem`, die on touch (keep) |
+| 20 | Forest | forest | terrain | -1 | - | ok | - | blocks; cleared to empty on touch | `@terrain` `@issolid` `@isitem` `:touch` `#die` (yoink) |
 | 21 | Solid | solid | terrain | -1 | - | ok | - | wall | `@issolid` |
 | 22 | Normal | normal | terrain | -1 | - | ok | - | wall | `@issolid` |
 | 23 | Breakable | breakable | terrain | -1 | - | ok | - | wall destroyed by shot/creature | `@issolid @isbreakable` |
 | 24 | Boulder | boulder | object | -1 | push | ok | - | pushable block | `@ispushable` |
 | 25 | Slider NS | sliderns | object | -1 | (push NS) | ok | - | push vertical only | `@ispushable n s` |
 | 26 | Slider EW | sliderew | object | -1 | (push EW) | ok | - | push horizontal only | `@ispushable e w` |
-| 27 | Fake | fake | terrain | -1 | walk, placeontop | partial | P2 | walkable wall + msg | `@iswalkable` (no msg) |
+| 27 | Fake | fake | terrain | -1 | walk, placeontop | ok | - | walkable wall + msg | `@iswalkable` land-on `:touch` note |
 | 28 | Invisible | invisible | object | -1 | - | ok | - | reveal to normal on touch | `#become normal` |
 | 29 | Blink wall | blinkwall | object | 1 | - | ok | - | emit/retract blink ray, P1 start P2 period | `#send shot` along full ray |
 | 30 | Transporter | transporter | object | 2 | - | ok | - | teleport across gap in step dir | `#transport` pair-first (land past/on first same-kind), else first open; `:touch`/`:partytouch` |
@@ -145,7 +147,7 @@ Priority: **P0** wrong AI/contact, **P1** item/interaction, **P2** terrain/visua
 Coverage gaps at a glance:
 
 - **P0 creatures done:** `pusher` added; `head`/`segment` follow RoZZT's tick (chase, cascade, reverse, 2-tick promote); `shark` water-gated + non-destructible. Also mirrored into darkpianoshammer ZTK.
-- **P1 items/interactions done:** energizer invuln (128 vs 75 kept); star/bullet damage + creature score; water msg + forest `@isitem`; bomb cycle 12 kept; passage color `#goto`; transporter landing search; blink-wall ray `:shot` along path; `:drawdisplay` glyph migration.
+- **P1 items/interactions done:** energizer invuln (128 vs 75 kept); star/bullet damage + creature score; water msg + forest terrain `:touch`/`@isitem`; bomb cycle 12 kept; passage color `#goto`; transporter landing search; blink-wall ray `:shot` along path; `:drawdisplay` glyph migration.
 - **Melee note:** `lion`/`tiger`/`ruffian` use `#send at senderx sendery shot` on `:thud` / `:touch`. Bear uses dest pre-check `#send by p2 p3 shot` in `:think` (no `#walk`/`:thud`) and plain `:touch` `#send at senderx sendery shot`.
 - **Naming:** cafe page is `energizer`; ZZT import kind is `energize` in [`zzt.ts`](../../../../zss/feature/parse/zzt.ts).
 - **Cafe-only:** `bombsmoke` (VFX helper, keep).
@@ -264,9 +266,9 @@ ZZT movement helpers: `CalcDirectionRnd` = random of 4 dirs (`?rnd`), `CalcDirec
 
 ### Water (19) / Forest (20) / Fake (27)
 
-- **ZZT water:** not walkable for player (message "blocked by water"), but bullets and sharks pass. **Cafe:** `@isswimable` terrain; player `:thud` shows `blocked by water`. Color bytes use blink-aware decode (`0xF9` editor / `0x9F` DEMO). Status: ok.
-- **ZZT forest:** blocks movement; touching clears it to empty ("path is cleared"). **Cafe:** keep `@isitem` object that dies on touch with note (item `#die` yoink). Status: ok -- do not drop `@isitem`.
-- **ZZT fake:** walkable wall; first touch shows "fake wall - secret passage!". **Cafe:** `@iswalkable` terrain, no message. Fix (P2): optionally restore the one-time message.
+- **ZZT water:** not walkable for player (message "blocked by water"), but bullets and sharks pass. **Cafe:** `@isswimable` terrain with terrain `:touch` ticker on bump; bullets and sharks still pass. Color bytes use blink-aware decode (`0xF9` editor / `0x9F` DEMO). Status: ok.
+- **ZZT forest:** blocks movement; touching clears it to empty ("path is cleared"). **Cafe:** `@terrain forest` `@issolid` `@isitem` with `:touch` note + `#die` (terrain once-shot; item `#die` yoink). Status: ok -- keep `@isitem` for yoink.
+- **ZZT fake:** walkable wall; first touch shows "fake wall - secret passage!". **Cafe:** `@iswalkable` terrain with land-on `:touch` one-shot note. Status: ok.
 
 ---
 
@@ -327,7 +329,7 @@ Large custom script (sidebar rendering, hotkeys, input, torch/energizer upkeep).
 
 1. **P0 creatures:** done (`pusher`, `head`/`segment` chain, `shark`). Mirrored in coolregionsbow + darkpianoshammer ZTK.
 2. **P1 items/interactions:** done -- energizer invincibility (128 vs 75 kept); star/bullet contact damage + score; water/forest; bomb (cycle 12 kept); passage color pairing; transporter landing search; blink-wall ray damage; `:drawdisplay` glyph migration.
-3. **P2 terrain/visual:** fake message; text color variants; conveyor stat-tile edge cases.
+3. **P2 terrain/visual:** text color variants; conveyor stat-tile edge cases.
 4. **P3:** engine-only ids (empty/edge/message/monitor, blink rays) -- no codepage.
 
 ## Verification

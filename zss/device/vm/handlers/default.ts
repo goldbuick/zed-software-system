@@ -17,7 +17,7 @@ import {
   mediapayloadwithboardhelper,
   mediapayloadwithmanage,
   mediarequiremanageonvm,
-} from 'zss/feature/mediaqueue/mediaguards'
+} from 'zss/feature/mediapipe/mediaguards'
 import { parsezipfilelist } from 'zss/feature/parse/file'
 import { scrollwritemarkdownlines } from 'zss/feature/parse/markdownscroll'
 import { zsstextline, zsstexttape } from 'zss/feature/zsstextui'
@@ -44,6 +44,7 @@ import { NAME } from 'zss/words/types'
 import { handlebookmarkscrollpanel } from './bookmarkscroll'
 import { handleeditorbookmarkscrollpanel } from './editorbookmarkscroll'
 import { handleimageimport } from './imageimport'
+import { handleznsscrollpanel } from './znsscroll'
 import { handlezztbridge } from './zzt'
 
 export function handledefault(vm: DEVICE, message: MESSAGE): void {
@@ -174,6 +175,9 @@ export function handledefault(vm: DEVICE, message: MESSAGE): void {
     case 'bookmarkscroll':
       handlebookmarkscrollpanel(vm, message, path)
       break
+    case 'znsscroll':
+      handleznsscrollpanel(vm, message, path)
+      break
     case 'media': {
       const incoming =
         message.data && typeof message.data === 'object'
@@ -190,14 +194,17 @@ export function handledefault(vm: DEVICE, message: MESSAGE): void {
       const managepaths = new Set([
         'menu',
         'bind',
+        'attach',
         'skip',
         'clear',
         'stop',
         'limit',
+        'approve',
+        'reject',
       ])
       if (
         managepaths.has(path) &&
-        !mediarequiremanageonvm(message.player, 'queue')
+        !mediarequiremanageonvm(message.player, 'media')
       ) {
         break
       }

@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 
-jest.mock('zss/feature/synth/backend/synthbackendfactory', () => ({
+jest.mock('zss/feature/synth/backend/bootdaisysynth', () => ({
   createsynthbackend: jest.fn(
     () =>
       new Promise(() => {
@@ -16,7 +16,7 @@ jest.mock('zss/feature/synth/frontend/applyboardstate', () => ({
 }))
 
 const unlockaudiocontext = jest.fn()
-jest.mock('zss/feature/synth/backend/wasm/audiocontextunlock', () => ({
+jest.mock('zss/feature/synth/backend/audiocontextunlock', () => ({
   unlockaudiocontext: (...args: unknown[]) => unlockaudiocontext(...args),
   getliveaudiocontext: jest.fn(),
 }))
@@ -25,7 +25,7 @@ jest.mock('zss/feature/synth/volumeconfig', () => ({
   restorevolumesfromstorage: jest.fn(async () => undefined),
 }))
 
-jest.mock('zss/feature/mediaqueue/boardtvaudio', () => ({
+jest.mock('zss/feature/mediapipe/boardtvaudio', () => ({
   mediaqueueresumeaudio: jest.fn(),
 }))
 

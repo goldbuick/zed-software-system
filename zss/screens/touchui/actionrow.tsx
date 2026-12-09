@@ -1,216 +1,211 @@
 import { registerterminalopen, registerterminalquickopen } from 'zss/device/api'
 import { registerreadplayer } from 'zss/device/registerplayer'
 import { SOFTWARE } from 'zss/device/session'
+import { toggletouchsidebarside } from 'zss/feature/touchsidebarside'
 import { INPUT } from 'zss/gadget/data/types'
 import { useTape } from 'zss/gadget/data/zustandstores'
-import { useDeviceData } from 'zss/gadget/device'
 import { inputdown, inputup, triggerhotkey } from 'zss/gadget/userinput'
 
+import { ACTION_ROW_ROW_PITCH, actionrowkeyx } from './layout'
 import { ToggleKey } from './togglekey'
 
-type ActionRowProps = {
-  /** Left char column of first key. */
-  x: number
-  y: number
-  /** Pitch between key left edges (default 5-wide key + 1 gap). */
-  pitch?: number
+type KEYSPEC = {
+  letters: string
+  onToggle: () => void
 }
 
-export function ActionRow({ x, y, pitch = 6 }: ActionRowProps) {
+type ActionRowProps = {
+  /** Available dock width in chars (edge-to-edge key span). */
+  width: number
+  /** Top char row of the first key row. */
+  y?: number
+}
+
+function KeyRow({
+  keys,
+  width,
+  y,
+}: {
+  keys: KEYSPEC[]
+  width: number
+  y: number
+}) {
+  return (
+    <>
+      {keys.map((key, i) => (
+        <ToggleKey
+          key={`${key.letters}-${i}`}
+          x={actionrowkeyx(width, keys.length, i)}
+          y={y}
+          letters={key.letters}
+          onToggle={key.onToggle}
+        />
+      ))}
+    </>
+  )
+}
+
+export function ActionRow({ width, y = 0 }: ActionRowProps) {
   const player = registerreadplayer()
   const editoropen = useTape((state) => state.editor.open)
   const terminalopen = useTape((state) => state.terminal.open)
+
+  let row1: KEYSPEC[]
+  let row2: KEYSPEC[]
+
   if (editoropen) {
-    return (
-      <>
-        <ToggleKey
-          x={x}
-          y={y}
-          letters="esc"
-          onToggle={() => {
-            inputdown(0, INPUT.CANCEL_BUTTON)
-            inputup(0, INPUT.CANCEL_BUTTON)
-          }}
-        />
-        <ToggleKey
-          x={x + pitch}
-          y={y}
-          letters="cut"
-          onToggle={() => triggerhotkey('x', { ctrl: true })}
-        />
-        <ToggleKey
-          x={x + pitch * 2}
-          y={y}
-          letters="copy"
-          onToggle={() => triggerhotkey('c', { ctrl: true })}
-        />
-        <ToggleKey
-          x={x + pitch * 3}
-          y={y}
-          letters="paste"
-          onToggle={() => triggerhotkey('v', { ctrl: true })}
-        />
-        <ToggleKey
-          x={x + pitch * 4}
-          y={y}
-          letters="undo"
-          onToggle={() => triggerhotkey('z', { ctrl: true })}
-        />
-        <ToggleKey
-          x={x + pitch * 5}
-          y={y}
-          letters="play"
-          onToggle={() => triggerhotkey('p', { ctrl: true })}
-        />
-        <ToggleKey
-          x={x + pitch * 6}
-          y={y}
-          letters="enter"
-          onToggle={() => {
-            inputdown(0, INPUT.OK_BUTTON)
-            inputup(0, INPUT.OK_BUTTON)
-          }}
-        />
-      </>
-    )
-  }
-  if (terminalopen) {
-    return (
-      <>
-        <ToggleKey
-          x={x}
-          y={y}
-          letters="esc"
-          onToggle={() => {
-            inputdown(0, INPUT.CANCEL_BUTTON)
-            inputup(0, INPUT.CANCEL_BUTTON)
-          }}
-        />
-        <ToggleKey
-          x={x + pitch}
-          y={y}
-          letters="tab"
-          onToggle={() => {
-            inputdown(0, INPUT.MENU_BUTTON)
-            inputup(0, INPUT.MENU_BUTTON)
-          }}
-        />
-        <ToggleKey
-          x={x + pitch * 2}
-          y={y}
-          letters="prev"
-          onToggle={() => {
-            inputdown(0, INPUT.CTRL)
-            inputdown(0, INPUT.MOVE_UP)
-            inputup(0, INPUT.MOVE_UP)
-            inputup(0, INPUT.CTRL)
-          }}
-        />
-        <ToggleKey
-          x={x + pitch * 3}
-          y={y}
-          letters="next"
-          onToggle={() => {
-            inputdown(0, INPUT.CTRL)
-            inputdown(0, INPUT.MOVE_DOWN)
-            inputup(0, INPUT.MOVE_DOWN)
-            inputup(0, INPUT.CTRL)
-          }}
-        />
-        <ToggleKey
-          x={x + pitch * 4}
-          y={y}
-          letters="pgup"
-          onToggle={() => {
-            inputdown(0, INPUT.ALT)
-            inputdown(0, INPUT.MOVE_UP)
-            inputup(0, INPUT.MOVE_UP)
-            inputup(0, INPUT.ALT)
-          }}
-        />
-        <ToggleKey
-          x={x + pitch * 5}
-          y={y}
-          letters="save"
-          onToggle={() => triggerhotkey('s', { ctrl: true })}
-        />
-        <ToggleKey
-          x={x + pitch * 6}
-          y={y}
-          letters="enter"
-          onToggle={() => {
-            inputdown(0, INPUT.OK_BUTTON)
-            inputup(0, INPUT.OK_BUTTON)
-          }}
-        />
-      </>
-    )
-  }
-  return (
-    <>
-      <ToggleKey
-        x={x}
-        y={y}
-        letters="esc"
-        onToggle={() => {
+    row1 = [
+      {
+        letters: 'esc',
+        onToggle: () => {
           inputdown(0, INPUT.CANCEL_BUTTON)
           inputup(0, INPUT.CANCEL_BUTTON)
-        }}
-      />
-      <ToggleKey
-        x={x + pitch}
-        y={y}
-        letters="tab"
-        onToggle={() => {
-          inputdown(0, INPUT.MENU_BUTTON)
-          inputup(0, INPUT.MENU_BUTTON)
-        }}
-      />
-      <ToggleKey
-        x={x + pitch * 2}
-        y={y}
-        letters="?"
-        onToggle={() => registerterminalopen(SOFTWARE, player)}
-      />
-      <ToggleKey
-        x={x + pitch * 3}
-        y={y}
-        letters="c"
-        onToggle={() => {
-          registerterminalquickopen(SOFTWARE, player, '')
-        }}
-      />
-      <ToggleKey
-        x={x + pitch * 4}
-        y={y}
-        letters="side"
-        onToggle={() => {
-          useDeviceData.setState((state) => {
-            if (state.sidebarclosing) {
-              return { ...state, sidebaropen: true, sidebarclosing: false }
-            }
-            if (state.sidebaropen) {
-              return { ...state, sidebaropen: false, sidebarclosing: true }
-            }
-            return { ...state, sidebaropen: true, sidebarclosing: false }
-          })
-        }}
-      />
-      <ToggleKey
-        x={x + pitch * 5}
-        y={y}
-        letters="play"
-        onToggle={() => triggerhotkey('p', { ctrl: true })}
-      />
-      <ToggleKey
-        x={x + pitch * 6}
-        y={y}
-        letters="enter"
-        onToggle={() => {
+        },
+      },
+      {
+        letters: 'cut',
+        onToggle: () => triggerhotkey('x', { ctrl: true }),
+      },
+      {
+        letters: 'copy',
+        onToggle: () => triggerhotkey('c', { ctrl: true }),
+      },
+      {
+        letters: 'paste',
+        onToggle: () => triggerhotkey('v', { ctrl: true }),
+      },
+    ]
+    row2 = [
+      {
+        letters: 'undo',
+        onToggle: () => triggerhotkey('z', { ctrl: true }),
+      },
+      {
+        letters: 'save',
+        onToggle: () => triggerhotkey('s', { ctrl: true }),
+      },
+      {
+        letters: 'play',
+        onToggle: () => triggerhotkey('p', { ctrl: true }),
+      },
+      {
+        letters: 'enter',
+        onToggle: () => {
           inputdown(0, INPUT.OK_BUTTON)
           inputup(0, INPUT.OK_BUTTON)
-        }}
-      />
+        },
+      },
+    ]
+  } else if (terminalopen) {
+    row1 = [
+      {
+        letters: 'esc',
+        onToggle: () => {
+          inputdown(0, INPUT.CANCEL_BUTTON)
+          inputup(0, INPUT.CANCEL_BUTTON)
+        },
+      },
+      {
+        letters: 'tab',
+        onToggle: () => {
+          inputdown(0, INPUT.MENU_BUTTON)
+          inputup(0, INPUT.MENU_BUTTON)
+        },
+      },
+      {
+        letters: 'prev',
+        onToggle: () => {
+          inputdown(0, INPUT.CTRL)
+          inputdown(0, INPUT.MOVE_UP)
+          inputup(0, INPUT.MOVE_UP)
+          inputup(0, INPUT.CTRL)
+        },
+      },
+      {
+        letters: 'next',
+        onToggle: () => {
+          inputdown(0, INPUT.CTRL)
+          inputdown(0, INPUT.MOVE_DOWN)
+          inputup(0, INPUT.MOVE_DOWN)
+          inputup(0, INPUT.CTRL)
+        },
+      },
+    ]
+    row2 = [
+      {
+        letters: 'side',
+        onToggle: () => toggletouchsidebarside(),
+      },
+      {
+        letters: 'save',
+        onToggle: () => triggerhotkey('s', { ctrl: true }),
+      },
+      {
+        letters: 'play',
+        onToggle: () => triggerhotkey('p', { ctrl: true }),
+      },
+      {
+        letters: 'enter',
+        onToggle: () => {
+          inputdown(0, INPUT.OK_BUTTON)
+          inputup(0, INPUT.OK_BUTTON)
+        },
+      },
+    ]
+  } else {
+    row1 = [
+      {
+        letters: 'esc',
+        onToggle: () => {
+          inputdown(0, INPUT.CANCEL_BUTTON)
+          inputup(0, INPUT.CANCEL_BUTTON)
+        },
+      },
+      {
+        letters: 'tab',
+        onToggle: () => {
+          inputdown(0, INPUT.MENU_BUTTON)
+          inputup(0, INPUT.MENU_BUTTON)
+        },
+      },
+      {
+        letters: 'c',
+        onToggle: () => {
+          registerterminalquickopen(SOFTWARE, player, '')
+        },
+      },
+      {
+        letters: '?',
+        onToggle: () => registerterminalopen(SOFTWARE, player),
+      },
+    ]
+    row2 = [
+      {
+        letters: 'side',
+        onToggle: () => toggletouchsidebarside(),
+      },
+      {
+        letters: 'save',
+        onToggle: () => triggerhotkey('s', { ctrl: true }),
+      },
+      {
+        letters: 'play',
+        onToggle: () => triggerhotkey('p', { ctrl: true }),
+      },
+      {
+        letters: 'enter',
+        onToggle: () => {
+          inputdown(0, INPUT.OK_BUTTON)
+          inputup(0, INPUT.OK_BUTTON)
+        },
+      },
+    ]
+  }
+
+  return (
+    <>
+      <KeyRow keys={row1} width={width} y={y} />
+      <KeyRow keys={row2} width={width} y={y + ACTION_ROW_ROW_PITCH} />
     </>
   )
 }

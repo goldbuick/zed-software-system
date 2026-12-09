@@ -125,8 +125,6 @@ export function mapelementcopy(
   maybenew.pushable = from.pushable
   maybenew.collision = from.collision
   maybenew.breakable = from.breakable
-  maybenew.tickertext = from.tickertext
-  maybenew.tickertime = from.tickertime
   memorycopyelementkinddata(maybenew, from)
 }
 

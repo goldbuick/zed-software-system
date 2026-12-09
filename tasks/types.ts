@@ -3,6 +3,5 @@ export const TASK_GROUPS = [
   'blume',
   'headless',
   'ops',
-  'mediaqueue',
-  'mediastream',
+  'mediapipe',
 ] as const

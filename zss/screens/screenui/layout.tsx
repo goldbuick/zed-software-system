@@ -1,7 +1,7 @@
 import { useCallback, useContext, useMemo, useState } from 'react'
 import { Color } from 'three'
 import { RUNTIME } from 'zss/config'
-import { useDeviceData } from 'zss/gadget/device'
+import { PANEL_ITEM } from 'zss/gadget/data/types'
 import { Rect } from 'zss/gadget/rect'
 import { useTiles } from 'zss/gadget/tiles'
 import { TilesData, TilesRender } from 'zss/gadget/usetiles'
@@ -13,12 +13,6 @@ import { useGadgetInputBlocked } from 'zss/screens/screenui/gadgetinputblocked'
 import { SidebarBackPlate } from 'zss/screens/screenui/sidebarbackplate'
 import { SidebarCursor } from 'zss/screens/screenui/sidebarcursor'
 import { ScreenUITickerText } from 'zss/screens/screenui/tickertext'
-import {
-  SIDEBAR_SLIDE_CLOSE_VELOCITY,
-  SIDEBAR_SLIDE_MAX_SPEED,
-  SIDEBAR_SLIDE_OPEN_VELOCITY,
-} from 'zss/screens/scroll/anim'
-import { PanelSlide } from 'zss/screens/scroll/panelslide'
 import {
   WRITE_TEXT_CONTEXT,
   createwritetextcontext,
@@ -33,10 +27,9 @@ type LayoutRectProps = {
   rect: RECT
 }
 
-function SidebarPanel({ rect, slide }: { rect: RECT; slide: boolean }) {
+function SidebarPanel({ rect }: { rect: RECT }) {
   const parent = useContext(ScrollContext)
   const [selected, setselected] = useState(-1)
-  const sidebarclosing = useDeviceData((state) => state.sidebarclosing)
   const setcursor = useCallback((index: number) => {
     setselected(index)
   }, [])
@@ -74,75 +67,110 @@ function SidebarPanel({ rect, slide }: { rect: RECT; slide: boolean }) {
     [rect.height, rect.width, tilesstore],
   )
 
-  const chrome = (
-    <TilesData store={tilesstore}>
-      <TilesRender
-        label="sidebar"
-        width={rect.width}
-        height={rect.height}
-        mediasource="board"
-        skipraycast
-      />
-      <WriteTextContext.Provider value={context}>
-        <SidebarBackPlate width={rect.width} height={rect.height} />
-        {selected >= 0 ? <SidebarCursor row={selected} /> : null}
-        <PanelComponent
-          width={rect.width}
-          height={rect.height}
-          color={COLOR.WHITE}
-          bg={COLOR.ONCLEAR}
-          text={rect.text}
-          xmargin={1}
-          ymargin={0}
-          selected={selected}
-          mediasource="board"
-          onselectrow={setcursor}
-        />
-      </WriteTextContext.Provider>
-    </TilesData>
-  )
-
-  function finishclose() {
-    setselected(-1)
-    useDeviceData.setState((state) => ({
-      ...state,
-      sidebarclosing: false,
-    }))
-  }
-
-  if (slide) {
-    return (
-      <ScrollContext.Provider value={scroll}>
-        <group position-z={512}>
-          <PanelSlide
-            shouldclose={sidebarclosing}
-            fromright
-            openvelocity={SIDEBAR_SLIDE_OPEN_VELOCITY}
-            closevelocity={SIDEBAR_SLIDE_CLOSE_VELOCITY}
-            maxspeed={SIDEBAR_SLIDE_MAX_SPEED}
-            onclosed={finishclose}
-          >
-            {chrome}
-          </PanelSlide>
-        </group>
-      </ScrollContext.Provider>
-    )
-  }
+  const columns = rect.columns
+  const columnpanels = useMemo(() => {
+    if (!columns) {
+      return null
+    }
+    const panels: {
+      key: string
+      x: number
+      text: PANEL_ITEM[]
+      start: number
+      selected: number
+    }[] = []
+    for (let col = 0; col < columns.count; ++col) {
+      const start = col * columns.rows
+      const text = rect.text.slice(start, start + columns.rows)
+      const localselected =
+        selected >= start && selected < start + columns.rows
+          ? selected - start
+          : -1
+      panels.push({
+        key: `col-${col}`,
+        x: columns.insetx + col * columns.width,
+        text,
+        start,
+        selected: localselected,
+      })
+    }
+    return panels
+  }, [columns, rect.text, selected])
 
   return (
     <ScrollContext.Provider value={scroll}>
-      <group position-z={512}>{chrome}</group>
+      <group position-z={512}>
+        <TilesData store={tilesstore}>
+          <TilesRender
+            label="sidebar"
+            width={rect.width}
+            height={rect.height}
+            mediasource="board"
+            skipraycast
+          />
+          <WriteTextContext.Provider value={context}>
+            <SidebarBackPlate width={rect.width} height={rect.height} />
+            {columnpanels ? (
+              <>
+                {columnpanels.map((panel) =>
+                  panel.selected >= 0 ? (
+                    <SidebarCursor
+                      key={`cursor-${panel.key}`}
+                      row={panel.selected}
+                      left={panel.x}
+                      right={panel.x + (columns?.width ?? rect.width) - 1}
+                    />
+                  ) : null,
+                )}
+                {columnpanels.map((panel) => (
+                  <group
+                    key={panel.key}
+                    position={[panel.x * RUNTIME.DRAW_CHAR_WIDTH(), 0, 0]}
+                  >
+                    <PanelComponent
+                      width={columns?.width ?? rect.width}
+                      height={rect.height}
+                      color={COLOR.WHITE}
+                      bg={COLOR.ONCLEAR}
+                      text={panel.text}
+                      xmargin={1}
+                      ymargin={0}
+                      selected={panel.selected}
+                      mediasource="board"
+                      onselectrow={(local) => setcursor(panel.start + local)}
+                    />
+                  </group>
+                ))}
+              </>
+            ) : (
+              <>
+                {selected >= 0 ? <SidebarCursor row={selected} /> : null}
+                <PanelComponent
+                  width={rect.width}
+                  height={rect.height}
+                  color={COLOR.WHITE}
+                  bg={COLOR.ONCLEAR}
+                  text={rect.text}
+                  xmargin={1}
+                  ymargin={0}
+                  selected={selected}
+                  mediasource="board"
+                  onselectrow={setcursor}
+                />
+              </>
+            )}
+          </WriteTextContext.Provider>
+        </TilesData>
+      </group>
     </ScrollContext.Provider>
   )
 }
 
 function LayoutRect({ rect }: LayoutRectProps) {
-  const showtouchcontrols = useDeviceData((state) => state.showtouchcontrols)
-
   switch (rect.type) {
     case RECT_TYPE.PANEL: {
       if (rect.name === 'sidebar') {
-        return <SidebarPanel rect={rect} slide={showtouchcontrols} />
+        return <SidebarPanel rect={rect} />
       }
       return (
         <group position-z={512}>
@@ -173,7 +201,7 @@ export function ScreenUILayout() {
     return null
   }
 
-  const { screensize, rects } = layout
+  const { screensize, rects, frame } = layout
 
   return (
     <>
@@ -217,12 +245,15 @@ export function ScreenUILayout() {
             z={511}
           />
         )}
-        {/* Full screensize so strip can paint over the sidebar column (z above sidebar 512). */}
-        <group position-z={520}>
-          <ScreenUITickerText
-            width={screensize.cols}
-            height={screensize.rows}
-          />
+        {/* Board frame only so the strip does not cover the portrait dock/sidebar. */}
+        <group
+          position={[
+            frame.x * RUNTIME.DRAW_CHAR_WIDTH(),
+            frame.y * RUNTIME.DRAW_CHAR_HEIGHT(),
+            520,
+          ]}
+        >
+          <ScreenUITickerText width={frame.width} height={frame.height} />
         </group>
       </group>
     </>

@@ -1,4 +1,4 @@
-jest.mock('zss/feature/synth/backend/synthbackendfactory', () => ({
+jest.mock('zss/feature/synth/backend/bootdaisysynth', () => ({
   createsynthbackend: jest.fn(),
 }))
 
@@ -8,7 +8,7 @@ jest.mock('zss/feature/synth/frontend/applyboardstate', () => ({
 
 const decodeAudioData = jest.fn()
 
-jest.mock('zss/feature/synth/backend/wasm/audiocontextunlock', () => ({
+jest.mock('zss/feature/synth/backend/audiocontextunlock', () => ({
   unlockaudiocontext: jest.fn(() => ({ decodeAudioData })),
   getliveaudiocontext: jest.fn(() => ({ decodeAudioData })),
 }))

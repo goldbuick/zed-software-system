@@ -1,9 +1,9 @@
-import { runlevelstabilitysuite } from 'zss/feature/synth/backend/daisy/daisylevelrender'
+import { runlevelstabilitysuite } from 'zss/feature/synth/backend/daisylevelrender'
+import type { LEVEL_STABILITY_METRICS } from 'zss/feature/synth/backend/levelstabilitymetrics'
 import {
   LEVEL_STABILITY_COMPARE_PAIRS,
   filterlevelstabilityscenarios,
-} from 'zss/feature/synth/backend/daisy/levelstabilityscenarios'
-import type { LEVEL_STABILITY_METRICS } from 'zss/feature/synth/backend/wasm/levelstabilitymetrics'
+} from 'zss/feature/synth/backend/levelstabilityscenarios'
 
 export async function runlevelstabilitybrowser(args: {
   scenarioid?: string

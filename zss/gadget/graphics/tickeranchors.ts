@@ -7,7 +7,11 @@ import type {
 import { useTickerLayout } from 'zss/gadget/data/tickerlayoutstore'
 import type { LAYER, SPRITE, TICKER } from 'zss/gadget/data/types'
 import { LAYER_TYPE } from 'zss/gadget/data/types'
+import { indextopt } from 'zss/mapping/2d'
 import { ispresent } from 'zss/mapping/types'
+import { BOARD_SIZE, BOARD_WIDTH } from 'zss/memory/types'
+
+const BOARD_INDEX_ID = /^\d+$/
 
 const scratch = new Vector3()
 
@@ -85,6 +89,13 @@ export function tickerfindspritexy(
       ) {
         return { x: sprite.x, y: sprite.y }
       }
+    }
+  }
+  // Terrain tickers key by board index (decimal string); no sprite to look up
+  if (BOARD_INDEX_ID.test(id)) {
+    const index = Number(id)
+    if (index >= 0 && index < BOARD_SIZE) {
+      return indextopt(index, BOARD_WIDTH)
     }
   }
   return undefined

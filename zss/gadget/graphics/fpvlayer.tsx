@@ -1,6 +1,6 @@
 import { RUNTIME } from 'zss/config'
 import { registerreadplayer } from 'zss/device/registerplayer'
-import { useBoardTvVisible } from 'zss/feature/mediaqueue/boardtvvisible'
+import { useBoardTvVisible } from 'zss/feature/mediapipe/boardtvvisible'
 import { LAYER, LAYER_TYPE, layersreadcontrol } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { ispresent } from 'zss/mapping/types'

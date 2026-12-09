@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useWriteText } from 'zss/gadget/writetext'
 import {
   tokenizeandmeasuretextformat,
@@ -17,7 +17,24 @@ type ToggleKeyProps = {
 export function ToggleKey({ x, y, letters, onToggle }: ToggleKeyProps) {
   const context = useWriteText()
   const [pressed, setpressed] = useState(false)
-  const setnotpressed = useCallback(() => setpressed(false), [setpressed])
+  const setnotpressed = useCallback(() => setpressed(false), [])
+
+  // Sidebar/layout toggles move the dock under the finger; mesh pointerup/leave
+  // may never fire. Clear pressed from the window while held.
+  useEffect(() => {
+    if (!pressed) {
+      return
+    }
+    function clear() {
+      setpressed(false)
+    }
+    window.addEventListener('pointerup', clear)
+    window.addEventListener('pointercancel', clear)
+    return () => {
+      window.removeEventListener('pointerup', clear)
+      window.removeEventListener('pointercancel', clear)
+    }
+  }, [pressed])
 
   context.x = x
   context.y = y

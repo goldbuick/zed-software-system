@@ -11,11 +11,12 @@ import {
 } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { formatchatmessagebody } from 'zss/device/vm/chatmessageformat'
-import { mediaischatqueueurl } from 'zss/feature/mediaqueue/urlnormalize'
+import { mediaischatqueueurl } from 'zss/feature/mediapipe/urlnormalize'
 import { chattextcontainsslur } from 'zss/feature/slurfilter'
 import { FIRMWARE } from 'zss/firmware'
 import { ispresent, isstring } from 'zss/mapping/types'
 import { maptostring } from 'zss/mapping/value'
+import { memorysettickerfromelement } from 'zss/memory/boardtickers'
 import {
   memoryreadelementdisplay,
   memoryreadflags,
@@ -117,8 +118,12 @@ export function registersendcommands(fw: FIRMWARE): FIRMWARE {
         ispresent(READ_CONTEXT.element) &&
         READ_CONTEXT.elementisplayer
       ) {
-        READ_CONTEXT.element.tickertext = tickertext
-        READ_CONTEXT.element.tickertime = READ_CONTEXT.timestamp
+        memorysettickerfromelement(
+          READ_CONTEXT.board,
+          READ_CONTEXT.element,
+          tickertext,
+          READ_CONTEXT.timestamp,
+        )
         diverted = true
       }
 
@@ -129,15 +134,19 @@ export function registersendcommands(fw: FIRMWARE): FIRMWARE {
       if (
         READ_CONTEXT.elementisplayer &&
         mediaischatqueueurl(ticker) &&
-        memorycanruncommand(READ_CONTEXT.elementfocus, 'media')
+        memorycanruncommand(READ_CONTEXT.elementfocus, 'watch')
       ) {
-        chip.command('media', ticker)
+        chip.command('watch', ticker)
         return 0
       }
 
       if (ispresent(READ_CONTEXT.element) && READ_CONTEXT.elementisplayer) {
-        READ_CONTEXT.element.tickertext = ticker
-        READ_CONTEXT.element.tickertime = READ_CONTEXT.timestamp
+        memorysettickerfromelement(
+          READ_CONTEXT.board,
+          READ_CONTEXT.element,
+          ticker,
+          READ_CONTEXT.timestamp,
+        )
         apichat(
           SOFTWARE,
           READ_CONTEXT.elementid,

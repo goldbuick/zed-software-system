@@ -101,8 +101,6 @@ export function builtingstatnamesforcodepagetype(
         'isghost',
         'isbreakable',
         'notbreakable',
-        'tickertext',
-        'tickertime',
         'p1',
         'p2',
         'p3',

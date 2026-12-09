@@ -9,14 +9,21 @@ import {
 import { COLOR } from 'zss/words/types'
 
 import { Elements } from './elements'
+import type { TOUCH_STICK_LAYOUT } from './layout'
 
 export type TouchUIProps = {
   width: number
   height: number
   showactionrow?: boolean
+  sticklayout?: TOUCH_STICK_LAYOUT
 }
 
-export function TouchUI({ width, height, showactionrow = true }: TouchUIProps) {
+export function TouchUI({
+  width,
+  height,
+  showactionrow = true,
+  sticklayout = 'stacked',
+}: TouchUIProps) {
   const screensize = useScreenSize()
   const store = useTiles(width, height, 32, COLOR.WHITE, COLOR.DKPURPLE)
   const context: WRITE_TEXT_CONTEXT = {
@@ -32,7 +39,12 @@ export function TouchUI({ width, height, showactionrow = true }: TouchUIProps) {
   return (
     <TilesData store={store}>
       <WriteTextContext.Provider value={context}>
-        <Elements width={width} showactionrow={showactionrow} />
+        <Elements
+          width={width}
+          height={height}
+          showactionrow={showactionrow}
+          sticklayout={sticklayout}
+        />
       </WriteTextContext.Provider>
       <TilesRender label="touchui" width={width} height={height} />
     </TilesData>

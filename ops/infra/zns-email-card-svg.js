@@ -82,7 +82,7 @@ export function buildznsemailcardpreviewhtml(meta, fontdatauri) {
 <style>body{margin:0;padding:24px;background:#f4f4f4;font-family:Arial,sans-serif}</style>
 </head><body>
 <h1 style="font-size:14px;font-weight:normal;color:#666">${meta.subject}</h1>
-<p style="font-size:12px;color:#888">Card preview (PNG uses same SVG). Tap targets below mirror production email HTML.</p>
+<p style="font-size:12px;color:#888">Card preview (PNG uses same SVG). Tap targets below mirror production email HTML. QR is written beside production HTML in the preview task.</p>
 <a href="${link}" style="display:inline-block;text-decoration:none">
 ${svg}
 </a>

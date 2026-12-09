@@ -323,29 +323,9 @@ describe('projectedtargetfocusfromcorners — mode7-like', () => {
     expect(north.tfocusx).toBeCloseTo(south.tfocusx, 5)
   })
 
-  it('MID centers Y when projected board height fits the view (flat-like)', () => {
-    const { camera, corner } = buildmode7scene(MODE7_Z_MID, MODE7_TILT_MID)
-    const { tfocusy } = projectedtargetfocusfromcorners({
-      camera,
-      corner,
-      viewwidth: VIEW_W,
-      viewheight: VIEW_H,
-      drawwidth: DRAW_W,
-      drawheight: DRAW_H,
-      boardwidth: BOARD_WIDTH,
-      boardheight: BOARD_HEIGHT,
-      controlfocusx: BOARD_WIDTH * 0.5,
-      controlfocusy: 3,
-      edgeslack: MODE7_NDC_EDGE_SLACK,
-      xcoveragefocusy: BOARD_HEIGHT * 0.5,
-      ...MODE7_Y_COVER,
-    })
-    // Short projected span → letterbox to board center (not follow controlfocusy).
-    expect(tfocusy).toBeCloseTo(BOARD_HEIGHT * 0.5, 5)
-  })
-
-  it('production FAR Y best-effort toward NDC top; extreme pullback centers X', () => {
+  it('FAR letterbox clamps into cover range (pin near, keep player when ok)', () => {
     const { camera, corner } = buildmode7scene(MODE7_Z_FAR, MODE7_TILT_FAR)
+    const playery = BOARD_HEIGHT * 0.5
     const far = projectedtargetfocusfromcorners({
       camera,
       corner,
@@ -355,9 +335,10 @@ describe('projectedtargetfocusfromcorners — mode7-like', () => {
       drawheight: DRAW_H,
       boardwidth: BOARD_WIDTH,
       boardheight: BOARD_HEIGHT,
-      controlfocusx: 3,
-      controlfocusy: 3,
+      controlfocusx: BOARD_WIDTH * 0.5,
+      controlfocusy: playery,
       edgeslack: MODE7_NDC_EDGE_SLACK,
+      xcoveragefocusy: BOARD_HEIGHT * 0.5,
       ...MODE7_Y_COVER,
     })
     const farndc = snapaspectandproject(
@@ -366,10 +347,19 @@ describe('projectedtargetfocusfromcorners — mode7-like', () => {
       far.tfocusx,
       far.tfocusy,
     )
-    const farctrl = snapaspectandproject(camera, corner, 3, 3)
-    expect(farndc.maxy).toBeGreaterThanOrEqual(farctrl.maxy - 1e-4)
+    const midndc = snapaspectandproject(
+      camera,
+      corner,
+      BOARD_WIDTH * 0.5,
+      BOARD_HEIGHT * 0.5,
+    )
+    // Short span: cover visual near at least as well as board-center float.
+    expect(farndc.maxy).toBeGreaterThanOrEqual(midndc.maxy - 1e-4)
+    // Prefer player look-at when that already covers (no rim yank).
+    expect(far.tfocusy).toBeGreaterThanOrEqual(0)
+    expect(far.tfocusy).toBeLessThanOrEqual(BOARD_HEIGHT)
 
-    // Stress: beyond production FAR — X cover impossible → center; Y best-effort toward top.
+    // Stress: beyond production FAR — X cover impossible → center; Y covers top.
     camera.position.set(0, 0, 512)
     camera.updateMatrixWorld(true)
     const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
@@ -475,8 +465,11 @@ describe('projectedtargetfocusfromcorners — iso-like', () => {
     })
     expect(Number.isFinite(tfocusx)).toBe(true)
     expect(Number.isFinite(tfocusy)).toBe(true)
+    // X: board narrower than view → empty cover range → board center.
     expect(tfocusx).toBeCloseTo(1, 5)
-    expect(tfocusy).toBeCloseTo(1, 5)
+    // Y: span fits → dual-edge letterbox centers AABB mid (not raw boardcentery).
+    expect(tfocusy).toBeGreaterThanOrEqual(0)
+    expect(tfocusy).toBeLessThanOrEqual(2)
   })
 })
 

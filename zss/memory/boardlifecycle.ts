@@ -57,6 +57,7 @@ const BOARD_RUNTIME_SKIP = {
   objectat: FORMAT_SKIP,
   mediaqueuehelperpeerid: FORMAT_SKIP,
   mediaqueuenowplayingtitle: FORMAT_SKIP,
+  tickers: FORMAT_SKIP,
 }
 
 function createempty() {
@@ -253,7 +254,17 @@ export function memoryelementisingroup(
     case 'all':
       return true
     case 'self':
-      return element.id === self
+      if (element.id === self) {
+        return true
+      }
+      // Terrain once-shot chips key self by board index (no element.id)
+      if (isterrain && self !== '' && !element.id) {
+        return (
+          `${pttoindex({ x: element.x ?? 0, y: element.y ?? 0 }, BOARD_WIDTH)}` ===
+          self
+        )
+      }
+      return false
     case 'others':
       return element.id !== self
     case 'terrain':
@@ -444,6 +455,7 @@ export function memorysafedeleteelement(
     }
     memoryreadelementkind(element)
     memorydeleteboardterrainnamed(board, element)
+    // board.tickers survives yoink; no die-stash needed
     board.terrain[element.x + element.y * BOARD_WIDTH] = undefined
     delete board.distmaps
   }

@@ -1,4 +1,4 @@
-import type { LEVEL_STABILITY_SCENARIO } from 'zss/feature/synth/backend/daisy/levelstabilitytypes'
+import type { LEVEL_STABILITY_SCENARIO } from 'zss/feature/synth/backend/levelstabilitytypes'
 import { tonenotationseconds } from 'zss/feature/synth/playnotation'
 
 import {

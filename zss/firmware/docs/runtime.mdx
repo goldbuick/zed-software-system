@@ -110,3 +110,4 @@ Example:
 - Runtime firmware overrides shared behavior for messaging/UI in context
 - `aftertick` drives scroll and sidebar updates from the ticker queue
 - Writes still pass through `gadgetcheckset` (monitor only; other firmwares own flag names)
+- Terrain `:touch` once-shots have no object id: `#text` / `#hyperlink` queue on `elementfocus` (the touching player). Object-only movers (`#go`, `#walk` motion, `#morph`, …) fail loud on terrain — see [`zzt-element-behavior.md`](../../../ops/fixtures/lang/zzt-ref/zzt-element-behavior.md).

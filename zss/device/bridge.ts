@@ -26,6 +26,10 @@ import { doasync } from 'zss/device/doasync'
 import { formatchatmessagebody } from 'zss/device/vm/chatmessageformat'
 import { setbroadcastactive } from 'zss/feature/broadcast/broadcastactive'
 import {
+  broadcastconfigapplyintab,
+  broadcastconfigclearintab,
+} from 'zss/feature/broadcast/broadcastconfig'
+import {
   createwebbroadcastclient,
   parsebroadcaststartpayload,
 } from 'zss/feature/broadcast/webbroadcastclient'
@@ -40,22 +44,28 @@ import {
   mediaqueuesetmainvolume,
   mediaqueuesetmediavolume,
   storemediavolconfig,
-} from 'zss/feature/mediaqueue/boardtvaudio'
-import { mediaqueuebootstrap } from 'zss/feature/mediaqueue/bootstrap'
+} from 'zss/feature/mediapipe/boardtvaudio'
+import { mediaqueuebootstrap } from 'zss/feature/mediapipe/bootstrap'
 import {
   mediaqueuesetbroadcastclient,
   mediaqueuesyncbroadcastaudio,
-} from 'zss/feature/mediaqueue/broadcastaudio'
+} from 'zss/feature/mediapipe/broadcastaudio'
 import {
-  handlemediapanel,
-  handlequeuepanel,
-} from 'zss/feature/mediaqueue/panel'
-import { mediaqueuereadaudiostream } from 'zss/feature/mediaqueue/playerconnect'
-import {
-  mediastreambind,
-  mediastreamstopfromcafe,
-  mediastreamstreamingactive,
-} from 'zss/feature/mediastream/connect'
+  mediapipebind,
+  mediapipebroadcastmenu,
+  mediapipecleardownloads,
+  mediapipegolive,
+  mediapipemenu,
+  mediapipesetcookies,
+  mediapipesetdest,
+  mediapipesetencode,
+  mediapipesettingsget,
+  mediapipestopstream,
+  mediapipestreamingactive,
+  mediapipevizrandom,
+} from 'zss/feature/mediapipe/host'
+import { handlemediapanel, handlequeuepanel } from 'zss/feature/mediapipe/panel'
+import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
 import {
   netterminalensurehostready,
   netterminalhost,
@@ -658,17 +668,17 @@ const bridge = createdevice('bridge', [], (message) => {
       apilog(
         bridge,
         message.player,
-        `broadcast: client=${ispresent(broadcastclient) ? 'present' : 'absent'} ivs=${broadcastivsconnection} live=${broadcastlive} mediastream=${mediastreamstreamingactive() ? 'live' : 'idle'}`,
+        `broadcast: client=${ispresent(broadcastclient) ? 'present' : 'absent'} ivs=${broadcastivsconnection} live=${broadcastlive} mediapipe=${mediapipestreamingactive() ? 'live' : 'idle'}`,
       )
       break
     case 'streamstart':
       doasync(bridge, message.player, async () => {
-        if (mediastreamstreamingactive()) {
+        if (mediapipestreamingactive()) {
           apierror(
             bridge,
             message.player,
             'bridge',
-            'media-stream companion is live; use broadcast stop first',
+            'mediapipe companion is live; use broadcast stop first',
           )
           return
         }
@@ -758,9 +768,29 @@ const bridge = createdevice('bridge', [], (message) => {
           }
           try {
             await broadcastclient.start(startpayload)
+            if (startpayload.kind === 'whip') {
+              broadcastconfigapplyintab({
+                kind: 'whip',
+                url: startpayload.endpoint,
+                keyset: !!startpayload.bearer,
+              })
+            } else if (startpayload.kind === 'ivs-whip') {
+              broadcastconfigapplyintab({
+                kind: 'ivs-rt',
+                url: startpayload.endpoint ?? '',
+                keyset: !!startpayload.token,
+              })
+            } else if (startpayload.kind === 'ivs-low-latency') {
+              broadcastconfigapplyintab({
+                kind: 'ivs-ll',
+                url: startpayload.ingestEndpoint ?? '',
+                keyset: !!startpayload.streamKey,
+              })
+            }
           } catch (error) {
             broadcastivsconnection = 'error'
             broadcastlive = false
+            broadcastconfigclearintab()
             apierror(
               bridge,
               message.player,
@@ -775,7 +805,7 @@ const bridge = createdevice('bridge', [], (message) => {
       })
       break
     case 'streamstop':
-      if (mediastreamstopfromcafe(message.player)) {
+      if (mediapipestopstream(message.player)) {
         break
       }
       if (ispresent(broadcastclient)) {
@@ -784,27 +814,125 @@ const bridge = createdevice('bridge', [], (message) => {
         setbroadcastclient(undefined)
         broadcastivsconnection = 'idle'
         broadcastlive = false
+        broadcastconfigclearintab()
         clearIvsBroadcastClient()
         apilog(bridge, message.player, `stream stopped`)
       } else {
         apierror(bridge, message.player, 'bridge', 'stream already stopped')
       }
       break
-    case 'mediastreambind':
+    case 'broadcastmenu':
+      mediapipebroadcastmenu(message.player)
+      break
+    case 'mediapipe': {
+      const payload = message.data as
+        | { path?: unknown; data?: unknown }
+        | undefined
+      if (!payload || !isstring(payload.path)) {
+        apierror(bridge, message.player, 'bridge', 'mediapipe: need path')
+        break
+      }
+      const path = NAME(payload.path)
       doasync(bridge, message.player, async () => {
-        if (!isstring(message.data) || !message.data.trim()) {
-          apierror(
-            bridge,
-            message.player,
-            'broadcast',
-            'usage: broadcast stream <peerid>',
-          )
-          return
+        switch (path) {
+          case 'bind': {
+            const peerid =
+              payload.data &&
+              typeof payload.data === 'object' &&
+              isstring((payload.data as { peerid?: unknown }).peerid)
+                ? String((payload.data as { peerid: string }).peerid)
+                : isstring(payload.data)
+                  ? String(payload.data)
+                  : ''
+            if (!peerid.trim()) {
+              apierror(
+                bridge,
+                message.player,
+                'media',
+                'usage: #media <mp_peerid>',
+              )
+              return
+            }
+            await netterminalensurehostready()
+            mediapipebind(message.player, peerid)
+            break
+          }
+          case 'golive':
+            mediapipegolive(message.player)
+            break
+          case 'menu': {
+            const boardid =
+              payload.data &&
+              typeof payload.data === 'object' &&
+              isstring((payload.data as { boardid?: unknown }).boardid)
+                ? String((payload.data as { boardid: string }).boardid)
+                : ''
+            mediapipemenu(message.player, boardid)
+            break
+          }
+          case 'cookies': {
+            const browser =
+              payload.data &&
+              typeof payload.data === 'object' &&
+              isstring((payload.data as { browser?: unknown }).browser)
+                ? String((payload.data as { browser: string }).browser)
+                : isstring(payload.data)
+                  ? String(payload.data)
+                  : ''
+            if (!browser.trim()) {
+              mediapipesettingsget(message.player)
+            } else {
+              mediapipesetcookies(message.player, browser)
+            }
+            break
+          }
+          case 'clear':
+          case 'clearcache':
+            mediapipecleardownloads(message.player)
+            break
+          case 'viz':
+            mediapipevizrandom(message.player)
+            break
+          case 'encode':
+            if (payload.data && typeof payload.data === 'object') {
+              mediapipesetencode(
+                message.player,
+                payload.data as {
+                  enhanced?: boolean
+                  dualformat?: boolean
+                  cropoffsetx?: number
+                  fps?: number
+                  bitratek?: number
+                },
+              )
+            }
+            break
+          case 'destset':
+            if (payload.data && typeof payload.data === 'object') {
+              mediapipesetdest(
+                message.player,
+                payload.data as {
+                  id: string
+                  kind: 'twitch' | 'youtube' | 'tiktok' | 'custom'
+                  label: string
+                  rtmpurl: string
+                  streamkey?: string
+                  enabled: boolean
+                },
+              )
+            }
+            break
+          default:
+            apierror(
+              bridge,
+              message.player,
+              'bridge',
+              `unknown mediapipe path ${path}`,
+            )
         }
-        await netterminalensurehostready()
-        mediastreambind(message.player, message.data)
       })
       break
+    }
     case 'mediapanel': {
       const payload = message.data as
         | { path?: unknown; data?: unknown }

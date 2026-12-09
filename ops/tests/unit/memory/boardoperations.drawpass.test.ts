@@ -103,12 +103,14 @@ describe('memorytickboard draw pass', () => {
     ])
   })
 
-  it('preserves existing normal tick ordering for objects', () => {
+  it('ticks objects in board.objects insertion order (RoZZT Stats[])', () => {
     const terrain = new Array<BOARD_ELEMENT>(BOARD_SIZE)
     const player = makeobject('pid_0000_testplayer', ':tick\n#end')
     const bullet = makeobject('sid_bullet', ':tick\n#end', COLLISION.ISBULLET)
     const other = makeobject('sid_other', ':tick\n#end', COLLISION.ISSOLID)
     const ghost = makeobject('sid_ghost', ':tick\n#end', COLLISION.ISGHOST)
+    // Insertion order: player, then bullet, then other, then ghost.
+    // Bullets are not reordered ahead of earlier objects.
     const board = makeboard(
       {
         [player.id ?? '']: player,
@@ -125,8 +127,8 @@ describe('memorytickboard draw pass', () => {
     )
 
     expect(tick.map((item) => item.object?.id)).toEqual([
-      'sid_bullet',
       'pid_0000_testplayer',
+      'sid_bullet',
       'sid_other',
       'sid_ghost',
     ])

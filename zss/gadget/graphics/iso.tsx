@@ -45,7 +45,6 @@ import {
 } from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
 import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
-import { useScreenSize } from 'zss/gadget/userscreen'
 import { clamp } from 'zss/mapping/number'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
@@ -67,6 +66,8 @@ const ISO_NDC_EDGE_SLACK = 0.02
 const ISO_X_INSET_SCALE = 0.24
 /** NDC margin: pull look-at toward player if AABB cover would eject them. */
 const ISO_PLAYER_FLOOR_MARGIN = 0.12
+
+const _camworld = new Vector3()
 /** Matches isolayer SPRITES `maptolayerz` (drawheight * 0.75). */
 function isoplayertopz(drawheight: number) {
   return drawheight * 0.75
@@ -100,17 +101,14 @@ export const IsoGraphics = memo(function IsoGraphics({
   width,
   height,
 }: GraphicsProps) {
-  const screensize = useScreenSize()
   const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
   const viewwidth = width * drawwidth
   const viewheight = height * drawheight
   const boarddrawwidth = BOARD_WIDTH * drawwidth
   const boarddrawheight = BOARD_HEIGHT * drawheight
-  const sidebarnudge = screensize.viewwidth - viewwidth
-  const centerx = viewwidth * -0.5 + sidebarnudge * -0.5
-  const centery = viewheight * 0.5
 
+  const rootref = useRef<Group>(null)
   const zoomref = useRef<Group>(null)
   const underref = useRef<Group>(null)
   const cornerref = useRef<Group>(null)
@@ -135,6 +133,7 @@ export const IsoGraphics = memo(function IsoGraphics({
 
   useFrame((_, delta) => {
     if (
+      !rootref.current ||
       !zoomref.current ||
       !underref.current ||
       !cornerref.current ||
@@ -143,6 +142,15 @@ export const IsoGraphics = memo(function IsoGraphics({
     ) {
       return
     }
+
+    // Board renders in the RenderTexture portal scene; the camera lives under
+    // the screen layout groups. Pin the board origin under the camera so the
+    // look-at cell is the view center for any layout (dock, margins, sidebar).
+    cameraref.current.updateWorldMatrix(true, false)
+    cameraref.current.getWorldPosition(_camworld)
+    rootref.current.position.x = _camworld.x
+    rootref.current.position.y = _camworld.y
+    rootref.current.updateMatrixWorld(true)
 
     const gadget = useGadgetClient.getState().gadget
     const control = readgadgetcontrol(gadget)
@@ -407,8 +415,14 @@ export const IsoGraphics = memo(function IsoGraphics({
               edgeslack={ISO_NDC_EDGE_SLACK}
               coverinsetx={isocoverinsetx(viewwidth, viewheight)}
               boardrectref={framingaabbref}
+              cornerref={cornerref}
+              drawwidth={drawwidth}
+              drawheight={drawheight}
+              viewwidth={viewwidth}
+              viewheight={viewheight}
+              mode="iso"
             />
-            <group position={[centerx, centery, -500]}>
+            <group ref={rootref} position-z={-500}>
               <group rotation={ISO_SCENE_ROTATION}>
                 <group ref={zoomref}>
                   <group ref={cornerref}>

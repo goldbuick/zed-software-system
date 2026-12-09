@@ -39,7 +39,7 @@ describe('applyplayervideocaps', () => {
 
   it('applies maxBitrate and maxFramerate on video sender only when connected', async () => {
     const { applyplayervideocaps } = await import(
-      'ops/media-queue/ui/playervideocaps'
+      'ops/mediapipe/ui/playervideocaps'
     )
     const pc = new MockPeerConnection()
     pc.addTrack({ kind: 'video' } as MediaStreamTrack)
@@ -62,7 +62,7 @@ describe('applyplayervideocaps', () => {
 
   it('skips setParameters before the peer connection is connected', async () => {
     const { applyplayervideocaps } = await import(
-      'ops/media-queue/ui/playervideocaps'
+      'ops/mediapipe/ui/playervideocaps'
     )
     const pc = new MockPeerConnection()
     pc.connectionState = 'connecting'
@@ -82,7 +82,7 @@ describe('applyplayervideocaps', () => {
     }
     jest.resetModules()
     const { applyplayervideocaps } = await import(
-      'ops/media-queue/ui/playervideocaps'
+      'ops/mediapipe/ui/playervideocaps'
     )
     const pc = new MockPeerConnection()
     pc.addTrack({ kind: 'video' } as MediaStreamTrack)

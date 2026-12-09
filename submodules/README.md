@@ -23,4 +23,4 @@ git clone --recurse-submodules <repo-url>
 
 ## Daisy build
 
-Daisy WASM build reads sources from `DaisySP/` and `DaisySP-LGPL/` — see [`zss/feature/synth/backend/daisy/native/build-daisy.sh`](../zss/feature/synth/backend/daisy/native/build-daisy.sh).
+Daisy WASM build reads sources from `DaisySP/` and `DaisySP-LGPL/` — see [`zss/feature/synth/backend/native/build-daisy.sh`](../zss/feature/synth/backend/native/build-daisy.sh).

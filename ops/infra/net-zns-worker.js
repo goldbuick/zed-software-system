@@ -12,6 +12,11 @@ import {
 } from './zns-email-card-png-wasm.js'
 import { buildznsemailcardsvg } from './zns-email-card-svg.js'
 import { buildznscodeemailhtml, buildznscodemeta } from './zns-email-card.js'
+import {
+  ZNS_EMAIL_QR_CID,
+  ZNS_EMAIL_QR_WIDTH,
+  buildznscodeemailqrpng,
+} from './zns-email-qr.js'
 import { buildapireadpeerbody, buildpeerjoinlocation } from './zns-peer-url.js'
 import {
   measuredrawnwidth,
@@ -682,13 +687,16 @@ async function buildznscodeemail({ code, email, namespace, joinorigin }) {
   )
   const pngbytes = await renderemailcardpngwasm(svg, fontbytes)
   const pngb64 = pngbytestobase64(pngbytes)
+  const qrpngbytes = buildznscodeemailqrpng(meta.deeplink)
+  const qrpngb64 = pngbytestobase64(qrpngbytes)
   const html = buildznscodeemailhtml({
     subject: meta.subject,
     preheader: meta.preheader,
     deeplink: meta.deeplink,
     command: meta.command,
+    qrwidth: ZNS_EMAIL_QR_WIDTH,
   })
-  return { subject: meta.subject, html, text: meta.text, pngb64 }
+  return { subject: meta.subject, html, text: meta.text, pngb64, qrpngb64 }
 }
 
 function buildznsapexlanding({ joinorigin, tenantsuffix }) {
@@ -862,7 +870,7 @@ function handleapexlanding(request, env) {
 }
 
 async function sendznscodeemail(apikey, email, code, namespace, joinorigin) {
-  const { subject, html, text, pngb64 } = await buildznscodeemail({
+  const { subject, html, text, pngb64, qrpngb64 } = await buildznscodeemail({
     code,
     email,
     namespace,
@@ -885,6 +893,11 @@ async function sendznscodeemail(apikey, email, code, namespace, joinorigin) {
           filename: 'zns-login.png',
           content: pngb64,
           content_id: 'zns-card',
+        },
+        {
+          filename: 'zns-login-qr.png',
+          content: qrpngb64,
+          content_id: ZNS_EMAIL_QR_CID,
         },
       ],
     }),

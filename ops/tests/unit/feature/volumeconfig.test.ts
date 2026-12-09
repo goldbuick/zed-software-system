@@ -21,7 +21,7 @@ import {
   WASM_DEFAULT_MAIN_VOLUME,
   WASM_DEFAULT_PLAY_VOLUME,
   WASM_DEFAULT_TTS_VOLUME,
-} from 'zss/feature/synth/backend/wasm/wasmmainsab'
+} from 'zss/feature/synth/backend/wasmmainsab'
 
 function mockbackend(): SynthBackend {
   return {

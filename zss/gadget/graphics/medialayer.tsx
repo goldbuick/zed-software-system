@@ -4,15 +4,15 @@ import { CHARSET } from 'zss/feature/charset'
 import {
   mediaqueueislistening,
   mediaqueuereadhelperforboard,
-} from 'zss/feature/mediaqueue/listenstate'
+} from 'zss/feature/mediapipe/listenstate'
 import {
   mediaqueueconnectifonboard,
   mediaqueuedisconnect,
-} from 'zss/feature/mediaqueue/playerconnect'
+} from 'zss/feature/mediapipe/playerconnect'
 import {
   mediaqueuelayerconnectaction,
   mediaqueuereadplayerlayerstate,
-} from 'zss/feature/mediaqueue/playerlayerstate'
+} from 'zss/feature/mediapipe/playerlayerstate'
 import { PALETTE } from 'zss/feature/palette'
 import { createbitmapfromarray } from 'zss/gadget/data/bitmap'
 import {

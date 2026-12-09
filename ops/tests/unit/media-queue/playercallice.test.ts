@@ -1,4 +1,4 @@
-import { playercallpcreason } from 'ops/media-queue/ui/playercallice'
+import { playercallpcreason } from 'ops/mediapipe/ui/playercallice'
 
 describe('playercallpcreason', () => {
   it('keeps connecting peers', () => {

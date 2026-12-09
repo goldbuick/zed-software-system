@@ -10,7 +10,7 @@ From 2026 config/DSP audits (FM harmonicity, fat/am wave maps, shared keys, env)
 4. FM ratio is **`harmonicity`**, never `modfreq` (PWM LFO only).
 5. Fat unison: phase-accumulator (`oscwavefromphase`), not N× `Oscillator::Process()`.
 6. After native C++: `ops:daisy:build` + hard-refresh (`DAISY_BUILD_ID`).
-7. Run: `yarn jest ops/tests/unit/feature/synth/backend/wasm/wasmvoiceconfig.test.ts ops/tests/unit/feature/synth/backend/daisy/fmsquarecarrier.test.ts --config ops/jest.config.ts --no-coverage`
+7. Run: `yarn jest ops/tests/unit/feature/synth/backend/wasmvoiceconfig.test.ts ops/tests/unit/feature/synth/backend/fmsquarecarrier.test.ts --config ops/jest.config.ts --no-coverage`
 8. Ear / offline: `#synth fmsquare` vs `#synth fmsine` must differ; with `ZSS_PARITY_RENDER=1` the fmsquarecarrier offline lock asserts spectral delta.
 
 Selectable names: `zss/feature/synth/voiceconfig/validation.ts` (`SYNTH_NAMED_TYPES`). Player teaching: `zss/feature/synth/docs/(play)/voices.mdx` / `effects.mdx`.
@@ -62,7 +62,7 @@ Selecting `#synth bells` must install Tone-parity `0.01/3/0.3/6` once `voiceenv`
 
 ## Verification habit
 
-Targeted: `yarn jest ops/tests/unit/feature/synth/backend/wasm/wasmvoiceconfig.test.ts ops/tests/unit/feature/synth/backend/daisy/fmsquarecarrier.test.ts --config ops/jest.config.ts --no-coverage`  
+Targeted: `yarn jest ops/tests/unit/feature/synth/backend/wasmvoiceconfig.test.ts ops/tests/unit/feature/synth/backend/fmsquarecarrier.test.ts --config ops/jest.config.ts --no-coverage`  
 Ear: `#synth fatsquare` vs `#synth fatsine`; `#synth fmsquare` vs `#synth fmsine`; `#synth fmsquare` + `harmonicity`; `#synth algo0` + `osc4 sawtooth`
 
 TS mirror of C++ map: `familywavetobasic` / `familyosctobasic` in `wasmosctype.ts` (must match `zss_osc.cpp`).

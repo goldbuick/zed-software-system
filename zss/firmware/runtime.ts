@@ -20,6 +20,8 @@ import {
 } from 'zss/gadget/data/api'
 import { MAYBE, ispresent, isstring } from 'zss/mapping/types'
 import { maptostring } from 'zss/mapping/value'
+import { memoryboardelementisobject } from 'zss/memory/boardelement'
+import { memorysettickerfromelement } from 'zss/memory/boardtickers'
 import { memorysendtoelements } from 'zss/memory/gamesend'
 import { memoryreadoperator } from 'zss/memory/session'
 import { memoryopensessionlistscroll } from 'zss/memory/sessionlist'
@@ -112,8 +114,12 @@ function aftertickfromcontext(chip: CHIP) {
           const shared = gadgetstate(ctx.elementid)
           shared.sidebar = []
         } else {
-          ctx.element.tickertext = ticker
-          ctx.element.tickertime = READ_CONTEXT.timestamp
+          memorysettickerfromelement(
+            ctx.board,
+            ctx.element,
+            ticker,
+            READ_CONTEXT.timestamp,
+          )
         }
       }
     } else if (queue.length > 1) {
@@ -121,7 +127,10 @@ function aftertickfromcontext(chip: CHIP) {
         const shared = gadgetstate(ctx.elementid)
         shared.sidebar = gadgetaddcenterpadding(queue)
       } else {
-        const player = ctx.elementfocus
+        // everytick snapshots elementfocus before chip.once()/getcase applies
+        // the touch player. Prefer live focus so join touches open+lock for the
+        // toucher, not the prior focus (often operator/host).
+        const player = READ_CONTEXT.elementfocus || ctx.elementfocus
         chip.scrolllock(player)
         const shared = gadgetstate(player)
         const kinddata = ctx.element?.kinddata
@@ -213,8 +222,12 @@ export const RUNTIME_FIRMWARE = createfirmware({
 
     const tickertext = hasticker(text)
     if (ispresent(tickertext) && ispresent(READ_CONTEXT.element)) {
-      READ_CONTEXT.element.tickertext = tickertext
-      READ_CONTEXT.element.tickertime = READ_CONTEXT.timestamp
+      memorysettickerfromelement(
+        READ_CONTEXT.board,
+        READ_CONTEXT.element,
+        tickertext,
+        READ_CONTEXT.timestamp,
+      )
       diverted = true
     }
 
@@ -222,16 +235,24 @@ export const RUNTIME_FIRMWARE = createfirmware({
       return 0
     }
 
-    gadgettext(READ_CONTEXT.elementid, text)
+    // Terrain once-shots key elementid by board index; scroll queues on the player
+    const gadgetid = memoryboardelementisobject(READ_CONTEXT.element)
+      ? READ_CONTEXT.elementid
+      : READ_CONTEXT.elementfocus
+    gadgettext(gadgetid, text)
     return 0
   })
   .command('hyperlink', ['clickable link in scroll or log'], (chip, args) => {
     const [label, ...words] = args
     const labelstr = chip.template(maptostring(label).split(' '))
     const wordsstr = chip.template(words)
+    // Terrain once-shots key elementid by board index; scroll queues on the player
+    const gadgetid = memoryboardelementisobject(READ_CONTEXT.element)
+      ? READ_CONTEXT.elementid
+      : READ_CONTEXT.elementfocus
     // need to detect maybe flags in words
     gadgethyperlink(
-      READ_CONTEXT.elementid,
+      gadgetid,
       chip.id(),
       labelstr,
       wordsstr.split(' '),

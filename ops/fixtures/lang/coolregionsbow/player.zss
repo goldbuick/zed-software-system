@@ -95,13 +95,7 @@
   #done 
  #done
 #else if inputmove do
- #if any inputmove water do
-  #bgplay t+c+c
-  $ticker Your way is blocked by water.
-  #idle
- #else do
-  ?inputmove
- #done
+ ?inputmove
 #else idle
 #done
 'display code

@@ -1,4 +1,4 @@
-import type { createdaisysynth } from 'zss/feature/synth/backend/daisy/daisysynth'
+import type { createdaisysynth } from 'zss/feature/synth/backend/daisysynth'
 import { SYNTH_PLAY_VOICE_COUNT } from 'zss/feature/synth/synthdefaults'
 
 import type { PARITY_PATCH } from './paritypatches'

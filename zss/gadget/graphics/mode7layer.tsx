@@ -23,6 +23,9 @@ type Mode7LayerProps = {
   from?: 'under' | 'over' | 'layers'
   layers?: LAYER[]
   shadowheight?: number
+  /** Portal view size for billboard point sizing (FBO = view * dpr). */
+  viewwidth?: number
+  viewheight?: number
 }
 
 export function Mode7Layer({
@@ -31,6 +34,8 @@ export function Mode7Layer({
   from,
   layers,
   shadowheight = 0.5,
+  viewwidth,
+  viewheight,
 }: Mode7LayerProps) {
   const layer = useGadgetClient(
     useShallow((state) => {
@@ -128,9 +133,19 @@ export function Mode7Layer({
               drawheight * -shadowheight + 0.5,
             ]}
           </ShadowMeshes>
-          <SpriteMeshes sprites={othersprites} withbillboards={true} />
+          <SpriteMeshes
+            sprites={othersprites}
+            withbillboards={true}
+            viewwidth={viewwidth}
+            viewheight={viewheight}
+          />
           <group position-z={drawheight * -0.5}>
-            <SpriteMeshes sprites={watersprites} withbillboards={true} />
+            <SpriteMeshes
+              sprites={watersprites}
+              withbillboards={true}
+              viewwidth={viewwidth}
+              viewheight={viewheight}
+            />
           </group>
         </group>
       )

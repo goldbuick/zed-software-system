@@ -1,8 +1,8 @@
-import { defaultwasmalgoconfig } from 'zss/feature/synth/backend/wasm/wasmalgoconfigsab'
-import { defaultwasmfxsab } from 'zss/feature/synth/backend/wasm/wasmfxstate'
-import { defaultwasmoscconfig } from 'zss/feature/synth/backend/wasm/wasmoscconfigsab'
-import type { WASM_REPLAY_STATE } from 'zss/feature/synth/backend/wasm/wasmreplaystate'
-import { defaultwasmvoicestate } from 'zss/feature/synth/backend/wasm/wasmvoiceconfig'
+import { defaultwasmalgoconfig } from 'zss/feature/synth/backend/wasmalgoconfigsab'
+import { defaultwasmfxsab } from 'zss/feature/synth/backend/wasmfxstate'
+import { defaultwasmoscconfig } from 'zss/feature/synth/backend/wasmoscconfigsab'
+import type { WASM_REPLAY_STATE } from 'zss/feature/synth/backend/wasmreplaystate'
+import { defaultwasmvoicestate } from 'zss/feature/synth/backend/wasmvoiceconfig'
 import { findonsets } from 'zss/feature/synth/findonsets'
 import type { SYNTH_NOTE_ENTRY } from 'zss/feature/synth/playnotation'
 import { replaylengthsec } from 'zss/feature/synth/replaylength'
@@ -51,7 +51,7 @@ const CAN_RENDER_ONSET =
 
     it('renders an onset within 30ms of every expected note-on', async () => {
       const { renderdaisyrecord } = await import(
-        'zss/feature/synth/backend/daisy/daisyofflinerender'
+        'zss/feature/synth/backend/daisyofflinerender'
       )
       const durationsec = replaylengthsec(1.0, ONSET_GATE_TICKS)
       const buffer = await renderdaisyrecord(

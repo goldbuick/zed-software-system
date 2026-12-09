@@ -1,0 +1,14 @@
+@font-face {
+  font-family: 'IBM EGA 8x14';
+  src: url('./fonts/IBMEGA8x14.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #000;
+}

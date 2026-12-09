@@ -3,8 +3,8 @@ import {
   HUMANIZE_SEC,
   humanizeonset,
   shouldhumanizeonset,
-} from 'zss/feature/synth/backend/wasm/playhumanize'
-import { gateoffstillactive } from 'zss/feature/synth/backend/wasm/notegate'
+} from 'zss/feature/synth/backend/playhumanize'
+import { gateoffstillactive } from 'zss/feature/synth/backend/notegate'
 
 describe('playhumanize', () => {
   it('stays within plus or minus HUMANIZE_SEC by default', () => {

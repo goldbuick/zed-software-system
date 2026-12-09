@@ -60,19 +60,24 @@ canvas {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  -webkit-user-drag: none;
   pointer-events: auto;
 }
 
-/* CRT tile pads — nipplejs 1.0.4 uses .joystick (not .nipple) */
-.touchpad-zone .joystick {
-  opacity: 1 !important;
+.touchpad-zone * {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
 }
 
+/* CRT tile pads — nipplejs 1.0.4 uses .joystick (not .nipple).
+ * Do not force .joystick opacity; dynamic mode fades the root to 0 then destroys. */
 .touchpad-zone .joystick .back {
   border-radius: 2px !important;
   background: #d0d !important;
   border: 1px solid #a0a !important;
-  opacity: 1 !important;
   box-shadow: none !important;
 }
 
@@ -80,7 +85,6 @@ canvas {
   border-radius: 2px !important;
   background: #fff !important;
   border: 1px solid #fff !important;
-  opacity: 0.95 !important;
   box-shadow: none !important;
 }
 

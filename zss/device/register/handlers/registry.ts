@@ -58,6 +58,7 @@ import { handleterminalinclayout } from './terminal/inclayout'
 import { handleterminalopen } from './terminal/open'
 import { handleterminalquickopen } from './terminal/quickopen'
 import { handleterminaltoggle } from './terminal/toggle'
+import { handleznsscroll, handleznssendlogin } from './zns/scroll'
 
 export type REGISTER_HANDLER = (device: DEVICE, message: MESSAGE) => void
 
@@ -72,6 +73,8 @@ export const registerhandlers: Record<string, REGISTER_HANDLER> = {
   ackzsswords: handleackzsswords,
   bookmarkscroll: handlebookmarkscroll,
   editorbookmarkscroll: handleeditorbookmarkscroll,
+  znsscroll: handleznsscroll,
+  znssendlogin: handleznssendlogin,
   'bookmark:clisave': handlebookmarkclisave,
   'bookmark:clirun': handlebookmarkclirun,
   'bookmark:codepagesave': handlebookmarkcodepagesave,

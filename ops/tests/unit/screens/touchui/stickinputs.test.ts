@@ -21,7 +21,43 @@ import {
   handlestickdirsmerged,
   handlestickmergesreset,
   mergedsnapdir,
+  snapstickdegrees,
+  STICK_DIAGONAL_HALF_DEG,
 } from 'zss/screens/touchui/stickinputs'
+
+describe('snapstickdegrees', () => {
+  it('keeps near-cardinal angles on the cardinal', () => {
+    expect(snapstickdegrees(90)).toBe(90)
+    expect(snapstickdegrees(70)).toBe(90)
+    expect(snapstickdegrees(110)).toBe(90)
+    expect(snapstickdegrees(0)).toBe(0)
+    expect(snapstickdegrees(20)).toBe(0)
+    expect(snapstickdegrees(180)).toBe(180)
+    expect(snapstickdegrees(270)).toBe(270)
+  })
+
+  it('snaps deep diagonals to the diagonal', () => {
+    expect(snapstickdegrees(45)).toBe(45)
+    expect(snapstickdegrees(40)).toBe(45)
+    expect(snapstickdegrees(50)).toBe(45)
+    expect(snapstickdegrees(135)).toBe(135)
+  })
+
+  it('treats diagonal half-width boundaries as inclusive', () => {
+    const lo = 45 - STICK_DIAGONAL_HALF_DEG
+    const hi = 45 + STICK_DIAGONAL_HALF_DEG
+    expect(snapstickdegrees(lo)).toBe(45)
+    expect(snapstickdegrees(hi)).toBe(45)
+    expect(snapstickdegrees(lo - 1)).toBe(0)
+    expect(snapstickdegrees(hi + 1)).toBe(90)
+  })
+
+  it('wraps around 0° to the left cardinal', () => {
+    expect(snapstickdegrees(350)).toBe(0)
+    expect(snapstickdegrees(359)).toBe(0)
+    expect(snapstickdegrees(-10)).toBe(0)
+  })
+})
 
 describe('mergedsnapdir', () => {
   it('returns the non-null stick alone', () => {

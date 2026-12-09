@@ -41,7 +41,9 @@ export enum BOARD_ELEMENT_KEYS {
   pushable,
   collision,
   breakable,
+  /** Reserved wire slot; tickers live on board.tickers (never emit). */
   tickertext,
+  /** Reserved wire slot; tickers live on board.tickers (never emit). */
   tickertime,
   p1,
   p2,
@@ -204,12 +206,29 @@ export type BOARD = {
   drawneedfull?: boolean // force full draw next tick (e.g. palette swap); cleared after dirty update
   /** Runtime cell index -> object id for O(1) object-at-pt (not exported). */
   objectat?: Record<number, string>
-  /** Desktop media-queue helper Peer id when #media is bound to this board. */
+  /** Mediapipe helper Peer id when #media attach turns board TV on. */
   mediaqueuehelperpeerid?: string
   /** Now-playing marquee label for board TV (synced from helper status). */
   mediaqueuenowplayingtitle?: string
   /** RoZZT CurrentTick for this board. Saved so cycle phase resumes. */
   currenttick?: number
+  /**
+   * Runtime-only board tickers.
+   * Key = object id or terrain board index as decimal string.
+   */
+  tickers?: Record<string, BOARD_TICKER>
+}
+
+/** Runtime-only board ticker; key = object id or terrain index string. */
+export type BOARD_TICKER = {
+  text: string
+  tickertime: number
+  // display snapshot for prefix when the element is gone (#die)
+  name?: string
+  kind?: string
+  char?: number
+  color?: number
+  bg?: number
 }
 
 export type BOARD_ELEMENT = {
@@ -241,8 +260,6 @@ export type BOARD_ELEMENT = {
   pushable?: number
   collision?: COLLISION
   breakable?: number
-  tickertext?: string
-  tickertime?: number
   // config
   p1?: number | string
   p2?: number | string

@@ -25,15 +25,28 @@ export enum DRIVER_TYPE {
   RUNTIME,
 }
 
-const firmwares: Record<string, FIRMWARE> = {
-  audio: AUDIO_FIRMWARE,
-  board: BOARD_FIRMWARE,
-  cli: CLI_FIRMWARE,
-  element: ELEMENT_FIRMWARE,
-  runtime: RUNTIME_FIRMWARE,
-  loader: LOADER_FIRMWARE,
-  network: NETWORK_FIRMWARE,
-  transform: TRANSFORM_FIRMWARE,
+/** Lazy so circular init (runtime -> gamesend -> ... -> runner) still sees RUNTIME_FIRMWARE. */
+function readfirmware(id: string): MAYBE<FIRMWARE> {
+  switch (id) {
+    case 'audio':
+      return AUDIO_FIRMWARE
+    case 'board':
+      return BOARD_FIRMWARE
+    case 'cli':
+      return CLI_FIRMWARE
+    case 'element':
+      return ELEMENT_FIRMWARE
+    case 'runtime':
+      return RUNTIME_FIRMWARE
+    case 'loader':
+      return LOADER_FIRMWARE
+    case 'network':
+      return NETWORK_FIRMWARE
+    case 'transform':
+      return TRANSFORM_FIRMWARE
+    default:
+      return undefined
+  }
 }
 
 /** Docs path per firmware module id (Overview Modules / sidebar order). */
@@ -82,7 +95,7 @@ const DRIVER_COMMANDS = {
 
 function getfimrwares(driver: DRIVER_TYPE) {
   const lookup: string[] = DRIVER_FIRMWARE[driver] ?? []
-  return lookup.map((i) => firmwares[i]).filter(ispresent)
+  return lookup.map((i) => readfirmware(i)).filter(ispresent)
 }
 
 export function firmwarelistcommands(driver: DRIVER_TYPE): string[] {
@@ -103,7 +116,7 @@ export function firmwarelistcommands(driver: DRIVER_TYPE): string[] {
 export function firmwarecommandmodulepath(name: string): string | undefined {
   for (let i = 0; i < FIRMWARE_MODULE_DOC_ORDER.length; i++) {
     const id = FIRMWARE_MODULE_DOC_ORDER[i]
-    const ware = firmwares[id]
+    const ware = readfirmware(id)
     if (ispresent(ware?.getcommand(name))) {
       return FIRMWARE_MODULE_DOC_PATH[id]
     }
@@ -113,7 +126,7 @@ export function firmwarecommandmodulepath(name: string): string | undefined {
 
 /** Command names registered on a single firmware module (not first-match ownership). */
 export function firmwaremodulelistcommands(moduleid: string): string[] {
-  const ware = firmwares[moduleid]
+  const ware = readfirmware(moduleid)
   if (!ispresent(ware)) {
     return []
   }
@@ -135,20 +148,22 @@ export function firmwaregetcommand(
 ): MAYBE<FIRMWARE_COMMAND> {
   const commands = DRIVER_COMMANDS[driver]
 
-  // lookup from firmware
-  if (!commands.has(method)) {
-    let command: MAYBE<FIRMWARE_COMMAND>
-    const wares = getfimrwares(driver)
-    for (let i = 0; i < wares.length; ++i) {
-      command = wares[i].getcommand(method)
-      if (ispresent(command)) {
-        break
-      }
-    }
-    commands.set(method, command)
+  // Hit cache only for resolved commands. Never cache misses: circular module
+  // init can look up before RUNTIME_FIRMWARE is readable via readfirmware().
+  if (commands.has(method)) {
+    return commands.get(method)
   }
 
-  return commands.get(method)
+  let command: MAYBE<FIRMWARE_COMMAND>
+  const wares = getfimrwares(driver)
+  for (let i = 0; i < wares.length; ++i) {
+    command = wares[i].getcommand(method)
+    if (ispresent(command)) {
+      commands.set(method, command)
+      return command
+    }
+  }
+  return undefined
 }
 
 export function firmwaregetcommandargs(

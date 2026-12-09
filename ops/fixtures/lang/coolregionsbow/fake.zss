@@ -1,3 +1,8 @@
 @terrain fake
 @iswalkable
 @char 178
+#end
+:touch
+#give fakenote do
+ $ticker Fake wall - secret passage!
+#done

@@ -50,7 +50,6 @@ import {
 } from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
 import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
-import { useScreenSize } from 'zss/gadget/userscreen'
 import { clamp } from 'zss/mapping/number'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
@@ -58,6 +57,8 @@ import { useShallow } from 'zustand/react/shallow'
 
 const MODE7_NDC_EDGE_SLACK_X = 0.055
 const MODE7_NDC_EDGE_SLACK_Y = 0.055
+
+const _camworld = new Vector3()
 
 type GraphicsProps = {
   width: number
@@ -92,17 +93,14 @@ export const Mode7Graphics = memo(function Mode7Graphics({
   width,
   height,
 }: GraphicsProps) {
-  const screensize = useScreenSize()
   const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
   const viewwidth = width * drawwidth
   const viewheight = height * drawheight
   const boarddrawwidth = BOARD_WIDTH * drawwidth
   const boarddrawheight = BOARD_HEIGHT * drawheight
-  const sidebarnudge = screensize.viewwidth - viewwidth
-  const centerx = viewwidth * -0.5 + sidebarnudge * -0.5
-  const centery = viewheight * 0.5
 
+  const rootref = useRef<Group>(null)
   const tiltref = useRef<Group>(null)
   const underref = useRef<Group>(null)
   const cornerref = useRef<Group>(null)
@@ -127,6 +125,7 @@ export const Mode7Graphics = memo(function Mode7Graphics({
 
   useFrame((_, delta) => {
     if (
+      !rootref.current ||
       !tiltref.current ||
       !underref.current ||
       !cornerref.current ||
@@ -159,11 +158,17 @@ export const Mode7Graphics = memo(function Mode7Graphics({
       delta,
     )
 
-    tiltref.current.updateMatrixWorld(true)
-
     cameraref.current.rotation.z = Math.PI
     cameraref.current.updateProjectionMatrix()
     cameraref.current.updateMatrixWorld(true)
+
+    // Board renders in the RenderTexture portal scene; the camera lives under
+    // the screen layout groups. Pin the board origin under the camera so the
+    // look-at cell is the view center for any layout (dock, margins, sidebar).
+    cameraref.current.getWorldPosition(_camworld)
+    rootref.current.position.x = _camworld.x
+    rootref.current.position.y = _camworld.y
+    rootref.current.updateMatrixWorld(true)
     cornerref.current.updateWorldMatrix(true, false)
 
     const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
@@ -421,8 +426,14 @@ export const Mode7Graphics = memo(function Mode7Graphics({
               edgeslack={MODE7_NDC_EDGE_SLACK_X}
               edgeslackytop={MODE7_NDC_EDGE_SLACK_Y}
               boardrectref={framingaabbref}
+              cornerref={cornerref}
+              drawwidth={drawwidth}
+              drawheight={drawheight}
+              viewwidth={viewwidth}
+              viewheight={viewheight}
+              mode="mode7"
             />
-            <group position={[centerx, centery, -1000]}>
+            <group ref={rootref} position-z={-1000}>
               <group ref={tiltref}>
                 <group ref={cornerref}>
                   <group ref={liveboardref}>
@@ -433,6 +444,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                           id={layer.id}
                           from="layers"
                           z={maptolayerz(layer, 'mode7')}
+                          viewwidth={viewwidth}
+                          viewheight={viewheight}
                         />
                       ) : null,
                     )}
@@ -443,6 +456,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                           id={layer.id}
                           from="layers"
                           z={maptolayerz(layer, 'mode7')}
+                          viewwidth={viewwidth}
+                          viewheight={viewheight}
                         />
                       ) : null,
                     )}
@@ -453,6 +468,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                         from="over"
                         z={maptolayerz(layer, 'mode7') + drawheight * 1.75}
                         shadowheight={1.25}
+                        viewwidth={viewwidth}
+                        viewheight={viewheight}
                       />
                     ))}
                     <InspectorComponent z={inspectorz} />
@@ -470,6 +487,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                             id={layer.id}
                             layers={preview.layers}
                             z={maptolayerz(layer, 'mode7')}
+                            viewwidth={viewwidth}
+                            viewheight={viewheight}
                           />
                         ))}
                       </group>

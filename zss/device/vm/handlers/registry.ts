@@ -51,6 +51,7 @@ import { handlesessionlist } from './sessionlist'
 import { handleticktock } from './ticktock'
 import { handletopic } from './topic'
 import { handlereadzipfilelist } from './zipfile'
+import { handleznsscroll } from './znsscroll'
 import { handlezsswords } from './zsswords'
 import { handlezztrandom, handlezztsearch } from './zzt'
 
@@ -94,6 +95,7 @@ export const vmhandlers: Record<string, VM_HANDLER> = {
   bookmarkscroll: handlebookmarkscroll,
   bookmarkdeleteprompt: handlebookmarkdeleteprompt,
   editorbookmarkscroll: handleeditorbookmarkscroll,
+  znsscroll: handleznsscroll,
   cli: handlecli,
   clirepeatlast: handleclirepeatlast,
   restart: handlerestart,
