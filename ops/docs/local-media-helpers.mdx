@@ -10,7 +10,7 @@ title: Local mediapipe helper on Electron
 
 | Surface | Job |
 |---------|-----|
-| **Mediapipe** (Electron) | yt-dlp + queue playback; board TV `MediaConnection`; Twitch eRTMP + YouTube/TikTok/custom RTMP; Dual Format crop; live/VOD audio buses |
+| **Mediapipe** (Electron) | yt-dlp + queue playback; board TV `MediaConnection`; Twitch eRTMP v3 + YouTube/TikTok/custom RTMP; live/VOD audio buses; Dual Format crop prefs (mux deferred) |
 | **Cafe `#media`** | Bind / companion menu; cookies / clearcache; Turn tv on / TV admin |
 | **Cafe `#watch`** | Queue list / URL submit (needs `#media` + board TV on) |
 | **Cafe `#broadcast`** | Single-path dest/encode/start (needs `#media` for RTMP); WHIP/IVS in-tab alternate |
@@ -71,8 +71,8 @@ Altstream is RTMP-only (no WHIP). Use mediapipe **custom** destination.
 1. Start mediapipe — `#media <mp_id>` in cafe.
 2. `#broadcast twitch <streamkey>`
 3. `#broadcast enhanced on` (negotiates Twitch `api/v3/GetClientConfiguration` for eRTMP + VOD audio).
-4. Optional Dual Format on **classic** RTMP (same dest, not multi-platform): `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left … 1=right).
-5. Optional encode prefs (WHIP-aligned defaults **3500 kbps** / **30 fps**): `#broadcast bitrate 3500`, `#broadcast fps 30`. Resolution follows cafe canvas capture at golive, capped at **1280x720** for RTMP IPC. Stop the stream before changing bitrate/fps.
+4. Optional Dual Format prefs (crop UI only today; V mux not in ffmpeg yet): `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left ... 1=right).
+5. Optional encode prefs (WHIP-aligned defaults **3500 kbps** / **30 fps**): `#broadcast bitrate 3500`, `#broadcast fps 30`. RTMP encode is fixed **1280x720** (cafe capture letterboxed into that box). Stop the stream before changing bitrate/fps.
 6. `#broadcast start` → ffmpeg gets cafe canvas video + real PCM (not silence). Twitch with `enhanced on` and a dual-FLV-capable ffmpeg muxes **live** (synth+board-TV) and **VOD** (synth only). If enhanced cannot run (probe or eRTMP fail), start errors and asks to turn enhanced off for classic single-mix. Frame loop matches encode fps. Only one enabled dest is started.
 7. `#broadcast stop`.
 
@@ -83,11 +83,11 @@ Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Settin
 | Feature combo | mediapipe v1 |
 |---------------|--------------|
 | Twitch + Enhanced (eRTMP) | Supported — `#broadcast twitch` + `enhanced on` |
-| Dual Format (H + 9:16 V) | Supported for classic RTMP dests (YouTube / TikTok / custom / Twitch with `enhanced off`) |
+| Dual Format (H + 9:16 V) | **Deferred** — crop prefs + compositor only; not in ffmpeg argv yet |
 | Multi-destination RTMP | **Not supported** — one enabled dest only |
-| Twitch Enhanced + Dual Format together | **Phase 2** — unsupported until native multitrack FLV mux |
+| Twitch Enhanced + Dual Format together | **Phase 2** — unsupported |
 | Board-TV out of VOD | Twitch **enhanced** dual AAC only (live=synth+TV, VOD=synth). Classic single-track includes board-TV |
-| Enhanced + board-TV demux (no Dual Format) | Supported — PCM from live/VOD buses replaces `anullsrc` |
+| Enhanced + board-TV demux (no Dual Format) | Supported — real PCM live/VOD buses (no `anullsrc` on go-live) |
 
 `#broadcast` menu shows these as state-aware notes (not a tape blurb on golive): enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD.
 
@@ -107,6 +107,7 @@ Installers land under `ops/mediapipe/dist/` (electron-builder).
 ## Related
 
 - Mediapipe app: [`ops/mediapipe/`](../mediapipe/README.md)
+- Native C++ port plan: [`design-mediapipe-cpp-port.md`](design-mediapipe-cpp-port.md)
 - Protocol: [`zss/feature/mediapipe/protocol.ts`](../../zss/feature/mediapipe/protocol.ts)
 - PeerJS baseline: [`zss/feature/docs/netterminal.md`](../../zss/feature/docs/netterminal.md)
 - Windows signing: [`desktop-signing.md`](desktop-signing.md)

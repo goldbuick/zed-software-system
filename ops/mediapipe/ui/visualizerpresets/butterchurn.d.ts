@@ -6,6 +6,7 @@ declare module 'butterchurn' {
       opts: { width: number; height: number },
     ) => {
       connectAudio: (node: AudioNode) => void
+      disconnectAudio: (node?: AudioNode) => void
       loadPreset: (preset: unknown, blendtime: number) => void
       setRendererSize: (width: number, height: number) => void
       render: () => void

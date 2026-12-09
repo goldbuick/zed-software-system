@@ -56,4 +56,4 @@ Vendor ffmpeg is static **8+** (gate on `ffmpeg -version` major; no stamp sideca
 
 ## Native port
 
-Proposed plan: [`design-mediapipe-cpp-port.md`](../docs/design-mediapipe-cpp-port.md).
+Proposed C++ headless binary (same `mp_` wire contract): [`design-mediapipe-cpp-port.md`](../docs/design-mediapipe-cpp-port.md). Parity baseline is this Electron app (eRTMP v3, dual live+VOD AAC, fixed 1280x720 RGBA egress, fail-loud enhanced) -- not older spike assumptions.
