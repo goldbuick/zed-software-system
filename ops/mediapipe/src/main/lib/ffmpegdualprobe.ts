@@ -43,7 +43,7 @@ export function probedualaudioflv(ffmpeg: string): boolean {
         '-y',
         outpath,
       ],
-      { timeout: 20000 },
+      { timeout: 20000, stdio: ['ignore', 'ignore', 'pipe'] },
     )
     cache.set(key, true)
     return true

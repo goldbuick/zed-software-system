@@ -71,6 +71,8 @@ export function buildrtmpegressargs(opts: MS_RTMP_ARG_OPTS): string[] {
     'libx264',
     '-preset',
     'veryfast',
+    '-tune',
+    'zerolatency',
     '-b:v',
     `${opts.bitratek}k`,
     '-maxrate',

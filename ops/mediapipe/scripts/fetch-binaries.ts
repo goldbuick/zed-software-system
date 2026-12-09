@@ -1,18 +1,16 @@
 /**
  * Download pinned yt-dlp + ffmpeg + deno binaries into vendor/<os>-<arch>/.
  * Not committed to git; run before electron build.
+ * FFmpeg: static zips only (no Homebrew, no version stamp sidecar).
  */
 import { execFileSync } from 'node:child_process'
 import {
   chmodSync,
-  copyFileSync,
   createWriteStream,
   existsSync,
   mkdirSync,
-  readFileSync,
   renameSync,
   unlinkSync,
-  writeFileSync,
 } from 'node:fs'
 import path from 'node:path'
 import { Readable } from 'node:stream'
@@ -36,8 +34,8 @@ const root = MQ_ROOT
 
 const YTDLP_VERSION = '2026.12.06'
 const DENO_VERSION = 'v2.9.8'
-/** Stamp so upgrades replace old eugeneware 6.1.1 vendor bins. */
-const FFMPEG_VENDOR_VERSION = '8.0'
+/** Minimum major for Enhanced FLV v2 / Twitch dual AAC. */
+const FFMPEG_MIN_MAJOR = 8
 
 function platformkey(
   os: string = process.platform,
@@ -78,7 +76,6 @@ async function fetchytdlp(outdir: string, plat: PLATFORM_TARGET) {
   const archive = path.join(outdir, urlname)
   await download(url, archive)
   if (archive !== dest) {
-    const { renameSync } = await import('node:fs')
     renameSync(archive, dest)
   }
   if (plat.os !== 'win32') {
@@ -127,25 +124,53 @@ async function fetchdeno(outdir: string, plat: PLATFORM_TARGET) {
   }
 }
 
-function ffmpegstamppath(outdir: string): string {
-  return path.join(outdir, 'ffmpeg.version')
+function readffmpegmajor(binpath: string): number {
+  try {
+    const ver = execFileSync(binpath, ['-version'], { encoding: 'utf8' })
+    return Number((ver.match(/ffmpeg version (\d+)/) || [])[1] || 0)
+  } catch {
+    return 0
+  }
 }
 
+function readffprobemajor(binpath: string): number {
+  try {
+    const ver = execFileSync(binpath, ['-version'], { encoding: 'utf8' })
+    return Number((ver.match(/ffprobe version (\d+)/) || [])[1] || 0)
+  } catch {
+    return 0
+  }
+}
+
+/** Skip download when a static binary already reports major >= min. */
 function ffmpegneedsfetch(outdir: string, binname: string): boolean {
   const dest = path.join(outdir, binname)
-  const stamp = ffmpegstamppath(outdir)
   if (!existsSync(dest)) {
     return true
   }
-  try {
-    return String(readFileSync(stamp, 'utf8')).trim() !== FFMPEG_VENDOR_VERSION
-  } catch {
+  const major =
+    binname.startsWith('ffprobe')
+      ? readffprobemajor(dest)
+      : readffmpegmajor(dest)
+  if (major < FFMPEG_MIN_MAJOR) {
+    console.warn(
+      `vendor ${binname} major ${major} < ${FFMPEG_MIN_MAJOR}; refetch`,
+    )
     return true
   }
+  return false
 }
 
-function writeffmpegstamp(outdir: string): void {
-  writeFileSync(ffmpegstamppath(outdir), `${FFMPEG_VENDOR_VERSION}\n`, 'utf8')
+function clearffmpegstamp(outdir: string): void {
+  const stamp = path.join(outdir, 'ffmpeg.version')
+  if (existsSync(stamp)) {
+    try {
+      unlinkSync(stamp)
+      console.log(`removed leftover ${stamp}`)
+    } catch {
+      // ignore
+    }
+  }
 }
 
 async function unzipone(
@@ -185,68 +210,41 @@ async function unzipone(
   }
 }
 
-function copybrewffmpeg(outdir: string, plat: PLATFORM_TARGET): boolean {
-  if (plat.os !== 'darwin') {
-    return false
+function assertffmpegmajor(outdir: string, binname: string): void {
+  const dest = path.join(outdir, binname)
+  if (!existsSync(dest)) {
+    throw new Error(`ffmpeg binary missing after fetch: ${dest}`)
   }
-  try {
-    const prefix = execFileSync('brew', ['--prefix', 'ffmpeg'], {
-      encoding: 'utf8',
-    }).trim()
-    const srcffmpeg = path.join(prefix, 'bin', 'ffmpeg')
-    const srcprobe = path.join(prefix, 'bin', 'ffprobe')
-    if (!existsSync(srcffmpeg) || !existsSync(srcprobe)) {
-      return false
-    }
-    const ver = execFileSync(srcffmpeg, ['-version'], { encoding: 'utf8' })
-    const major = Number((ver.match(/ffmpeg version (\d+)/) || [])[1] || 0)
-    if (major < 8) {
-      console.warn(`brew ffmpeg major ${major} < 8; skip brew copy`)
-      return false
-    }
-    copyFileSync(srcffmpeg, path.join(outdir, 'ffmpeg'))
-    copyFileSync(srcprobe, path.join(outdir, 'ffprobe'))
-    chmodSync(path.join(outdir, 'ffmpeg'), 0o755)
-    chmodSync(path.join(outdir, 'ffprobe'), 0o755)
-    console.log(`copied brew ffmpeg ${major}.x -> ${outdir}`)
-    return true
-  } catch (err) {
-    console.warn(
-      `brew ffmpeg copy failed: ${err instanceof Error ? err.message : String(err)}`,
+  const major =
+    binname.startsWith('ffprobe')
+      ? readffprobemajor(dest)
+      : readffmpegmajor(dest)
+  if (major < FFMPEG_MIN_MAJOR) {
+    throw new Error(
+      `vendor ${binname} major ${major} < ${FFMPEG_MIN_MAJOR} after download`,
     )
-    return false
   }
+  console.log(`vendor ${binname} major ${major}`)
 }
 
 async function fetchffmpeg(outdir: string, plat: PLATFORM_TARGET) {
   const ffmpegname = plat.os === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
+  clearffmpegstamp(outdir)
   if (!ffmpegneedsfetch(outdir, ffmpegname)) {
     return
   }
 
   if (plat.os === 'darwin' && plat.arch === 'arm64') {
-    try {
-      const archive = path.join(outdir, 'ffmpeg80arm.zip')
-      await download('https://www.osxexperts.net/ffmpeg80arm.zip', archive)
-      await unzipone(archive, outdir, 'ffmpeg', ffmpegname, plat)
-    } catch (err) {
-      console.warn(
-        `osxexperts ffmpeg download failed: ${err instanceof Error ? err.message : String(err)}`,
-      )
-      if (!copybrewffmpeg(outdir, plat)) {
-        throw err
-      }
-    }
+    const archive = path.join(outdir, 'ffmpeg-martin-riedl-arm64.zip')
+    await download(
+      'https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffmpeg.zip',
+      archive,
+    )
+    await unzipone(archive, outdir, 'ffmpeg', ffmpegname, plat)
   } else if (plat.os === 'darwin' && plat.arch === 'x64') {
-    try {
-      const archive = path.join(outdir, 'ffmpeg80intel.zip')
-      await download('https://www.osxexperts.net/ffmpeg80intel.zip', archive)
-      await unzipone(archive, outdir, 'ffmpeg', ffmpegname, plat)
-    } catch {
-      const archive = path.join(outdir, 'ffmpeg-8.0-evermeet.zip')
-      await download('https://evermeet.cx/ffmpeg/ffmpeg-8.0.zip', archive)
-      await unzipone(archive, outdir, 'ffmpeg', ffmpegname, plat)
-    }
+    const archive = path.join(outdir, 'ffmpeg-8.0-evermeet.zip')
+    await download('https://evermeet.cx/ffmpeg/ffmpeg-8.0.zip', archive)
+    await unzipone(archive, outdir, 'ffmpeg', ffmpegname, plat)
   } else if (plat.os === 'win32' && plat.arch === 'x64') {
     const archive = path.join(outdir, 'ffmpeg-n8.1-win64-gpl.zip')
     await download(
@@ -269,48 +267,27 @@ async function fetchffmpeg(outdir: string, plat: PLATFORM_TARGET) {
   } else {
     throw new Error(`unsupported os for ffmpeg fetch: ${plat.os}-${plat.arch}`)
   }
-  writeffmpegstamp(outdir)
+  assertffmpegmajor(outdir, ffmpegname)
 }
 
 async function fetchffprobe(outdir: string, plat: PLATFORM_TARGET) {
   const probename = plat.os === 'win32' ? 'ffprobe.exe' : 'ffprobe'
-  const stamp = ffmpegstamppath(outdir)
-  const dest = path.join(outdir, probename)
-  let stampok = false
-  try {
-    stampok =
-      existsSync(dest) &&
-      String(readFileSync(stamp, 'utf8')).trim() === FFMPEG_VENDOR_VERSION
-  } catch {
-    stampok = false
-  }
-  if (stampok) {
+  clearffmpegstamp(outdir)
+  if (!ffmpegneedsfetch(outdir, probename)) {
     return
   }
 
   if (plat.os === 'darwin' && plat.arch === 'arm64') {
-    try {
-      const archive = path.join(outdir, 'ffprobe80arm.zip')
-      await download('https://www.osxexperts.net/ffprobe80arm.zip', archive)
-      await unzipone(archive, outdir, 'ffprobe', probename, plat)
-    } catch (err) {
-      console.warn(
-        `osxexperts ffprobe download failed: ${err instanceof Error ? err.message : String(err)}`,
-      )
-      if (!existsSync(dest) && !copybrewffmpeg(outdir, plat)) {
-        throw err
-      }
-    }
+    const archive = path.join(outdir, 'ffprobe-martin-riedl-arm64.zip')
+    await download(
+      'https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffprobe.zip',
+      archive,
+    )
+    await unzipone(archive, outdir, 'ffprobe', probename, plat)
   } else if (plat.os === 'darwin' && plat.arch === 'x64') {
-    try {
-      const archive = path.join(outdir, 'ffprobe80intel.zip')
-      await download('https://www.osxexperts.net/ffprobe80intel.zip', archive)
-      await unzipone(archive, outdir, 'ffprobe', probename, plat)
-    } catch {
-      const archive = path.join(outdir, 'ffprobe-8.0-evermeet.zip')
-      await download('https://evermeet.cx/ffmpeg/ffprobe-8.0.zip', archive)
-      await unzipone(archive, outdir, 'ffprobe', probename, plat)
-    }
+    const archive = path.join(outdir, 'ffprobe-8.0-evermeet.zip')
+    await download('https://evermeet.cx/ffmpeg/ffprobe-8.0.zip', archive)
+    await unzipone(archive, outdir, 'ffprobe', probename, plat)
   } else if (plat.os === 'win32' && plat.arch === 'x64') {
     // BtbN win64 gpl zip already includes ffprobe next to ffmpeg after extract.
     const extracted = path.join(outdir, 'ffmpeg-extract')
@@ -329,7 +306,7 @@ async function fetchffprobe(outdir: string, plat: PLATFORM_TARGET) {
   } else {
     throw new Error(`unsupported os for ffprobe fetch: ${plat.os}-${plat.arch}`)
   }
-  writeffmpegstamp(outdir)
+  assertffmpegmajor(outdir, probename)
 }
 
 function parsetargets(): PLATFORM_TARGET[] {

@@ -28,7 +28,7 @@ export function showbroadcastmenu(player: string) {
   const rows: string[] = [...zssheaderlines('BROADCAST')]
   const hastransport = broadcastconfighastransport()
 
-  if (mediabound || hastransport) {
+  if (hastransport) {
     rows.push(
       ...zsstexttablelines(
         broadcastconfigtablerows({
@@ -37,7 +37,8 @@ export function showbroadcastmenu(player: string) {
         }),
       ),
     )
-    if (!intablive && mediabound) {
+
+    if (mediabound && !intablive) {
       const hasenhanced = broadcastconfigreadenhanced()
       const hasdualformat = broadcastconfigreaddualformat()
       const nextenhanced = hasenhanced ? 'off' : 'on'
@@ -77,6 +78,12 @@ export function showbroadcastmenu(player: string) {
         ),
       )
     }
+
+    if (live) {
+      rows.push(zsszedlinkline('broadcast stop', '$redStop broadcast'))
+    } else if (broadcastconfighasmediapipedest()) {
+      rows.push(zsszedlinkline('broadcast start', '$greenStart broadcast'))
+    }
   } else {
     rows.push('to use #broadcast, use the following commands')
     rows.push('$green#broadcast whip <endpoint|twitch|...> <bearer>')
@@ -87,12 +94,6 @@ export function showbroadcastmenu(player: string) {
     rows.push('$green#broadcast youtube <rtmp-url> <streamkey>')
     rows.push('$green#broadcast tiktok <rtmp-url> <streamkey>')
     rows.push('$green#broadcast custom <rtmp-url> <streamkey>')
-  }
-
-  if (live) {
-    rows.push(zsszedlinkline('broadcast stop', '$redStop broadcast'))
-  } else if (broadcastconfighasmediapipedest()) {
-    rows.push(zsszedlinkline('broadcast start', '$greenStart broadcast'))
   }
 
   terminalwritelines(SOFTWARE, player, zsstexttape(...rows))

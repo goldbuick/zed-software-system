@@ -7,7 +7,7 @@ Cafe-side companion bind, board TV queue UX, and stream RPCs for the Electron me
 | [`protocol.ts`](../protocol.ts) | Mediapipe message types, `mp_` prefix, call purposes |
 | [`queueprotocol.ts`](../queueprotocol.ts) | Board TV / queue control-plane message types |
 | [`session.ts`](../session.ts) | Host MAIN bound peer + streaming flags |
-| [`host.ts`](../host.ts) | DataConnection, capture push, stream dest/encode/golive |
+| [`host.ts`](../host.ts) | DataConnection, capture push (WHIP-parity hidden `advance` + `requestFrame`), stream dest/encode/golive |
 | [`queue.ts`](../queue.ts) / [`panel.ts`](../panel.ts) / [`watchmenu.ts`](../watchmenu.ts) / [`mediamenu.ts`](../mediamenu.ts) | Board TV queue state and terminal menus |
 | [`broadcastmenu.ts`](../broadcastmenu.ts) | `#broadcast` terminal menu |
 

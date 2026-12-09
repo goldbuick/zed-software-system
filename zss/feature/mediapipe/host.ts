@@ -10,9 +10,14 @@ import {
   broadcastconfigcleardest,
   broadcastconfigclearobservedsize,
 } from 'zss/feature/broadcast/broadcastconfig'
+import { BroadcastFrameClock } from 'zss/feature/broadcast/broadcastframeclock'
 import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
 import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
 import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
+import {
+  broadcasthiddenrendertick,
+  broadcastvisibleframesubscribe,
+} from 'zss/gadget/broadcasthiddenrender'
 import {
   MEDIAPIPE_CALL_PURPOSE,
   MEDIAPIPE_DEFAULT_CAPABILITIES,
@@ -41,9 +46,70 @@ import { MAYBE, ispresent } from 'zss/mapping/types'
 let appconn: MAYBE<DataConnection>
 let capturecall: MAYBE<MediaConnection>
 let capturestream: MAYBE<MediaStream>
+let captureclock: BroadcastFrameClock | undefined
+let capturevisibleunsub: (() => void) | undefined
+let capturenextvisible = 0
 let listenplayer = ''
 let menuboardid = ''
 let broadcastmenupending = false
+
+const CAPTURE_FPS = 30
+
+function requestcaptureframe(): void {
+  if (!ispresent(capturestream)) {
+    return
+  }
+  const track = capturestream.getVideoTracks()[0]
+  if (
+    track &&
+    'requestFrame' in track &&
+    typeof track.requestFrame === 'function'
+  ) {
+    track.requestFrame()
+  }
+}
+
+/**
+ * Same hidden/visible split as WHIP: worker clock + R3F advance when rAF stops.
+ * Visible path must gate to CAPTURE_FPS -- uncapped after-effects track the
+ * game loop (often 60fps) and flood PeerJS / helper decode until audio dies.
+ */
+function startcaptureframepump(): void {
+  stopcaptureframepump()
+  capturenextvisible = 0
+  const clock = new BroadcastFrameClock()
+  clock.setonrender(() => {
+    broadcasthiddenrendertick()
+  })
+  clock.setoncapture(() => {
+    if (typeof document !== 'undefined' && !document.hidden) {
+      return
+    }
+    requestcaptureframe()
+  })
+  clock.start(CAPTURE_FPS)
+  captureclock = clock
+  const interval = 1000 / CAPTURE_FPS
+  capturevisibleunsub = broadcastvisibleframesubscribe((now) => {
+    if (now < capturenextvisible) {
+      return
+    }
+    capturenextvisible =
+      (capturenextvisible < now ? now : capturenextvisible) + interval
+    requestcaptureframe()
+  })
+}
+
+function stopcaptureframepump(): void {
+  if (capturevisibleunsub) {
+    capturevisibleunsub()
+    capturevisibleunsub = undefined
+  }
+  if (captureclock) {
+    captureclock.delete()
+    captureclock = undefined
+  }
+}
 
 function applyhelperstreamstatus(raw: MEDIAPIPE_STREAM_STATUS): void {
   mediapipewritestreaming(!!raw.streaming)
@@ -118,6 +184,7 @@ export function mediapipesend(message: MEDIAPIPE_MESSAGE) {
 }
 
 function teardowncapture() {
+  stopcaptureframepump()
   if (ispresent(capturecall)) {
     try {
       capturecall.close()
@@ -142,7 +209,10 @@ function buildcapturestream(): MAYBE<MediaStream> {
   if (!ispresent(canvas)) {
     return undefined
   }
-  const stream = canvas.captureStream(30)
+  // 0 + requestFrame when supported (hidden-page driver); else timed capture.
+  const usecaptureframe =
+    typeof CanvasCaptureMediaStreamTrack !== 'undefined'
+  const stream = canvas.captureStream(usecaptureframe ? 0 : CAPTURE_FPS)
   const audio = synthbroadcastdestination()
   if (ispresent(audio)) {
     for (const track of audio.stream.getAudioTracks()) {
@@ -180,6 +250,7 @@ function pushcapture() {
     return
   }
   capturestream = stream
+  startcaptureframepump()
   const call = netterminalmediacall(peerid, stream, {
     purpose: MEDIAPIPE_CALL_PURPOSE.BROADCAST,
   })
@@ -206,6 +277,10 @@ function handlemessage(raw: unknown) {
   }
   if (raw.type === 'mediapipe:stream:status') {
     applyhelperstreamstatus(raw)
+    const statusline = String(raw.status || '').trim()
+    if (statusline) {
+      apilog(SOFTWARE, listenplayer, `mediapipe ${statusline}`)
+    }
     if (!raw.streaming) {
       teardowncapture()
     }
@@ -372,7 +447,7 @@ export function mediapipegolive(player: string): void {
     return
   }
   listenplayer = player
-  mediapipewritestreaming(true)
+  // streaming flag flips when helper sends mediapipe:stream:status
   sendtoapp({ type: 'mediapipe:stream:golive' })
   void pushcapture()
   apilog(SOFTWARE, player, 'mediapipe golive')

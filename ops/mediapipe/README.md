@@ -48,11 +48,11 @@ The helper always runs with a hidden `BrowserWindow` (`backgroundThrottling: fal
 
 `#broadcast` menu shows state-aware notes (enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD).
 
-- RTMP audio: live bus (synth+board-TV) PCM into ffmpeg; Twitch enhanced adds VOD AAC (synth only) when dual-FLV probe passes
-- Classic / enhanced fallback: single live mix (board-TV included on the only track)
+- RTMP audio: live bus (synth+board-TV) PCM into ffmpeg; Twitch enhanced adds VOD AAC (synth only) when dual-FLV probe + v3 eRTMP succeed
+- Enhanced negotiates `ingest.twitch.tv/api/v3/GetClientConfiguration` (minted auth + `clientConfigId`); unavailable (probe or ingest fail): start errors loud -- turn enhanced off for classic single-mix
 - Enhanced + Dual Format on Twitch: phase 2 (unsupported)
 
-Vendor ffmpeg is **8.x** (stamp `ffmpeg.version`; dual-AAC FLV). Darwin arm64 fetch tries osxexperts then copies Homebrew ffmpeg 8+ if the download fails. Override with `MP_FFMPEG`.
+Vendor ffmpeg is static **8+** (gate on `ffmpeg -version` major; no stamp sidecar; dual-AAC FLV). Darwin arm64 from [Martin Riedl](https://ffmpeg.martin-riedl.de/) release zips; darwin x64 from evermeet; Windows from BtbN. Extract-only into `vendor/` -- no Homebrew. Override with `MP_FFMPEG`.
 
 ## Native port
 

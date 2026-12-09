@@ -70,10 +70,10 @@ Altstream is RTMP-only (no WHIP). Use mediapipe **custom** destination.
 
 1. Start mediapipe — `#media <mp_id>` in cafe.
 2. `#broadcast twitch <streamkey>`
-3. `#broadcast enhanced on` (default path uses eRTMP when Twitch config fetch works).
+3. `#broadcast enhanced on` (negotiates Twitch `api/v3/GetClientConfiguration` for eRTMP + VOD audio).
 4. Optional Dual Format on **classic** RTMP (same dest, not multi-platform): `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left … 1=right).
-5. Optional encode prefs (WHIP-aligned defaults **3500 kbps** / **30 fps**): `#broadcast bitrate 3500`, `#broadcast fps 30`. Resolution follows cafe canvas capture at golive (not a config field). Stop the stream before changing bitrate/fps.
-6. `#broadcast start` → ffmpeg gets cafe canvas video + real PCM (not silence). Twitch with `enhanced on` and a dual-FLV-capable ffmpeg muxes **live** (synth+board-TV) and **VOD** (synth only). Classic RTMP / enhanced fallback = single live mix (board-TV included). Frame loop matches encode fps. Only one enabled dest is started.
+5. Optional encode prefs (WHIP-aligned defaults **3500 kbps** / **30 fps**): `#broadcast bitrate 3500`, `#broadcast fps 30`. Resolution follows cafe canvas capture at golive, capped at **1280x720** for RTMP IPC. Stop the stream before changing bitrate/fps.
+6. `#broadcast start` → ffmpeg gets cafe canvas video + real PCM (not silence). Twitch with `enhanced on` and a dual-FLV-capable ffmpeg muxes **live** (synth+board-TV) and **VOD** (synth only). If enhanced cannot run (probe or eRTMP fail), start errors and asks to turn enhanced off for classic single-mix. Frame loop matches encode fps. Only one enabled dest is started.
 7. `#broadcast stop`.
 
 Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Setting a new mediapipe dest disables any previously enabled dest (single path).
@@ -99,6 +99,8 @@ yarn task run mediapipe:dev
 ```
 
 Always headless (hidden `BrowserWindow`, `backgroundThrottling: false`). Optional boot cookies via `MQ_COOKIES_BROWSER`; peer id file via `MP_PEER_ID_FILE`.
+
+`fetch-binaries` vendors static ffmpeg 8+ (darwin-arm64: Martin Riedl; darwin-x64: evermeet; win: BtbN). No Homebrew; no `ffmpeg.version` stamp -- readiness is binary major. Override with `MP_FFMPEG`.
 
 Installers land under `ops/mediapipe/dist/` (electron-builder).
 

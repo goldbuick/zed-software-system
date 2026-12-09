@@ -118,11 +118,16 @@ async function readgpuinfo(): Promise<MS_GPU_INFO | undefined> {
         deviceId?: number
         driverVendor?: string
         driverVersion?: string
+        deviceString?: string
+        active?: boolean
       }>
       auxAttributes?: { glRenderer?: string }
     }
-    const device = Array.isArray(info.gpuDevice) ? info.gpuDevice[0] : undefined
+    const devices = Array.isArray(info.gpuDevice) ? info.gpuDevice : []
+    const device =
+      devices.find((d) => d.active === true) || devices[0] || undefined
     const name =
+      String(device?.deviceString || '').trim() ||
       String(info.auxAttributes?.glRenderer || '').trim() ||
       String(device?.driverVendor || '').trim() ||
       'Electron GPU'
@@ -133,6 +138,7 @@ async function readgpuinfo(): Promise<MS_GPU_INFO | undefined> {
       name,
       vendorid: Number(device?.vendorId) || 0,
       deviceid: Number(device?.deviceId) || 0,
+      driverversion: String(device?.driverVersion || '').trim() || undefined,
     }
   } catch {
     return undefined
@@ -232,11 +238,14 @@ async function startegressinternal(args: {
     dest.kind === 'twitch' &&
     disk.encode.enhanced !== false
   const probeok = wantdual ? probedualaudioflv(ffmpeg) : false
-  const dualaudio = wantdual && probeok
-  let detail = ''
   if (wantdual && !probeok) {
-    detail = 'enhanced audio fallback: single live mix (ffmpeg dual-flv probe failed)'
+    return {
+      ok: false,
+      error:
+        'enhanced needs ffmpeg dual-AAC FLV (probe failed). Turn enhanced off for classic, or install vendor ffmpeg 8 / set MP_FFMPEG',
+    }
   }
+  const dualaudio = wantdual && probeok
   try {
     if (dest.kind === 'twitch') {
       const gpu = await readgpuinfo()
@@ -251,11 +260,9 @@ async function startegressinternal(args: {
         dualformat,
         bitratek,
         dualaudio,
+        enhanced: wantdual,
         gpu,
       })
-      if (ertmpjob.enhancedfallback && !detail) {
-        detail = 'enhanced audio fallback: single live mix'
-      }
       ertmpjob.process.on('exit', (code) => {
         if (streaming) {
           emitto('mp_dest_error', {
@@ -314,13 +321,10 @@ async function startegressinternal(args: {
   streaming = true
   emitto('mp_streaming', { streaming: true })
   const activeDual = ertmpjob?.dualaudio === true
-  if (detail) {
-    emitto('mp_status', { status: detail })
-  }
   return {
     ok: true,
     dualaudio: activeDual,
-    detail: detail || undefined,
+    detail: activeDual ? 'dual audio live+vod' : undefined,
   }
 }
 
@@ -639,6 +643,7 @@ function wireipc(): void {
     return true
   })
 
+  let videowritebusy = false
   ipcMain.handle(
     'write_video_frame',
     (
@@ -650,25 +655,30 @@ function wireipc(): void {
         height: number
       },
     ) => {
-      if (!streaming) {
+      if (!streaming || videowritebusy) {
         return { ok: false }
       }
-      const buf = Buffer.from(args.rgba)
-      const destid = String(args.destid || '').trim()
-      if (destid && rtmpjobs.has(destid)) {
-        const job = rtmpjobs.get(destid)
-        return { ok: writepcmsocket(job?.process.stdin ?? null, buf) }
-      }
-      let wrote = false
-      for (const job of rtmpjobs.values()) {
-        if (writepcmsocket(job.process.stdin, buf)) {
+      videowritebusy = true
+      try {
+        const buf = Buffer.from(args.rgba)
+        const destid = String(args.destid || '').trim()
+        if (destid && rtmpjobs.has(destid)) {
+          const job = rtmpjobs.get(destid)
+          return { ok: writepcmsocket(job?.process.stdin ?? null, buf) }
+        }
+        let wrote = false
+        for (const job of rtmpjobs.values()) {
+          if (writepcmsocket(job.process.stdin, buf)) {
+            wrote = true
+          }
+        }
+        if (ertmpjob && writepcmsocket(ertmpjob.process.stdin, buf)) {
           wrote = true
         }
+        return { ok: wrote }
+      } finally {
+        videowritebusy = false
       }
-      if (ertmpjob && writepcmsocket(ertmpjob.process.stdin, buf)) {
-        wrote = true
-      }
-      return { ok: wrote }
     },
   )
 

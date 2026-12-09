@@ -1,6 +1,10 @@
 import Peer, { DataConnection, MediaConnection } from 'peerjs'
 
 import type { MS_DESTINATIONS_DISK } from '../src/shared/destinations'
+import {
+  MS_STREAM_MAX_HEIGHT,
+  MS_STREAM_MAX_WIDTH,
+} from '../src/shared/streamsize'
 import type {
   MQ_DEV_CONFIG,
   MQ_INVOKE_COMMAND,
@@ -1537,15 +1541,18 @@ function streamstatusmessage(streaming: boolean, status: string) {
   })
 }
 
+let streamframeinflight = false
+
 function stopstreamframeloop() {
   if (streamframetimer) {
     clearInterval(streamframetimer)
     streamframetimer = null
   }
+  streamframeinflight = false
 }
 
 function pushbroadcastframe() {
-  if (!rtmpstreaming || !window.mpframe) {
+  if (!rtmpstreaming || !window.mpframe || streamframeinflight) {
     return
   }
   if (cafecapturevideo && cafecapturevideo.readyState >= 2) {
@@ -1562,14 +1569,19 @@ function pushbroadcastframe() {
     )
   }
   const image = broadcastcompositor.readhrgba()
-  void window.mpframe.write({
-    rgba: image.data.buffer.slice(
-      image.data.byteOffset,
-      image.data.byteOffset + image.data.byteLength,
-    ),
-    width: image.width,
-    height: image.height,
-  })
+  streamframeinflight = true
+  void window.mpframe
+    .write({
+      rgba: image.data.buffer.slice(
+        image.data.byteOffset,
+        image.data.byteOffset + image.data.byteLength,
+      ),
+      width: image.width,
+      height: image.height,
+    })
+    .finally(() => {
+      streamframeinflight = false
+    })
 }
 
 function startstreamframeloop(fps: number) {
@@ -1578,29 +1590,8 @@ function startstreamframeloop(fps: number) {
   streamframetimer = window.setInterval(pushbroadcastframe, 1000 / rate)
 }
 
-function evenpositive(value: number, fallback: number): number {
-  const n = Math.round(Number(value))
-  if (!Number.isFinite(n) || n < 2) {
-    return fallback
-  }
-  return n % 2 === 0 ? n : n - 1
-}
-
-function resolvecapturesize(): {
-  width: number
-  height: number
-  usedfallback: boolean
-} {
-  const vw = cafecapturevideo?.videoWidth ?? 0
-  const vh = cafecapturevideo?.videoHeight ?? 0
-  if (vw >= 2 && vh >= 2) {
-    return {
-      width: evenpositive(vw, 1280),
-      height: evenpositive(vh, 720),
-      usedfallback: false,
-    }
-  }
-  return { width: 1280, height: 720, usedfallback: true }
+function resolvestreamencodesize(): { width: number; height: number } {
+  return { width: MS_STREAM_MAX_WIDTH, height: MS_STREAM_MAX_HEIGHT }
 }
 
 async function ensurestreamdisk(): Promise<MS_DESTINATIONS_DISK> {
@@ -1714,41 +1705,52 @@ function wirebroadcastcall(call: MediaConnection) {
 }
 
 async function startstreamgolive() {
-  const disk = await ensurestreamdisk()
-  await streamaudiobuses.resume()
-  const size = resolvecapturesize()
-  broadcastcompositor.resize(size.width, size.height)
-  streamjobwidth = size.width
-  streamjobheight = size.height
-  const wantdual = disk.encode.enhanced !== false
-  const result = await invoke('start_egress', {
-    width: size.width,
-    height: size.height,
-    fps: disk.encode.fps,
-    bitratek: disk.encode.bitratek,
-    dualformat: disk.encode.dualformat,
-    dualaudio: wantdual,
-  })
-  if (!result.ok) {
+  try {
+    const disk = await ensurestreamdisk()
+    await streamaudiobuses.resume()
+    const size = resolvestreamencodesize()
+    broadcastcompositor.resize(size.width, size.height)
+    streamjobwidth = size.width
+    streamjobheight = size.height
+    const wantdual = disk.encode.enhanced !== false
+    const result = await invoke('start_egress', {
+      width: size.width,
+      height: size.height,
+      fps: disk.encode.fps,
+      bitratek: disk.encode.bitratek,
+      dualformat: disk.encode.dualformat,
+      dualaudio: wantdual,
+    })
+    if (!result.ok) {
+      streamjobwidth = 0
+      streamjobheight = 0
+      streamdualaudio = false
+      streamstatusmessage(false, result.error || 'start failed')
+      return
+    }
+    streamdualaudio = result.dualaudio === true
+    rtmpstreaming = true
+    startstreamframeloop(disk.encode.fps)
+    await streampcm.start({ dualaudio: streamdualaudio })
+    let detail = `streaming ${size.width}x${size.height}`
+    if (result.detail) {
+      detail = `${detail}; ${result.detail}`
+    } else if (streamdualaudio) {
+      detail = `${detail}; dual audio live+vod`
+    }
+    streamstatusmessage(true, detail)
+  } catch (err) {
     streamjobwidth = 0
     streamjobheight = 0
     streamdualaudio = false
-    streamstatusmessage(false, result.error || 'start failed')
-    return
+    rtmpstreaming = false
+    stopstreamframeloop()
+    streampcm.stop()
+    streamstatusmessage(
+      false,
+      err instanceof Error ? err.message : String(err) || 'start failed',
+    )
   }
-  streamdualaudio = result.dualaudio === true
-  rtmpstreaming = true
-  startstreamframeloop(disk.encode.fps)
-  await streampcm.start({ dualaudio: streamdualaudio })
-  let detail = size.usedfallback
-    ? `streaming ${size.width}x${size.height} (capture size fallback)`
-    : 'streaming'
-  if (result.detail) {
-    detail = `${detail}; ${result.detail}`
-  } else if (streamdualaudio) {
-    detail = `${detail}; dual audio live+vod`
-  }
-  streamstatusmessage(true, detail)
 }
 
 async function stopstreamgolive() {
