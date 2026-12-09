@@ -49,7 +49,7 @@ Here is what each part does:
 | `@lamp` | The first line names the object. `#put east lamp` uses this name. |
 | `@char 15` / `@color brown` | **Stats**: how the object looks. `15` is a character code (a sun shape). |
 | `#end` | Stop. The object waits here until something happens. |
-| `:touch` | A **label**. Code here runs when a player walks into the object. |
+| `:touch` | A **label**. Code here runs when a player walks into the object. Terrain codepages can also define `:touch` (sync once-shot; good for clear/message/`#die`, not `#go`/`#walk`). |
 | `#if lit do` ... `#else do` ... `#done` | Branch on a **flag**. A flag nobody has set counts as false. |
 | `#set lit 1` | Set the flag so the next touch takes the other branch. |
 | `#color yellow` | Change the object's own color. |

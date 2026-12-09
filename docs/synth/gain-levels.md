@@ -51,7 +51,7 @@ flowchart LR
 
 ## User faders (SAB `zss_main`, 0-100)
 
-Defined in [`wasmmainsab.ts`](../../backend/wasm/wasmmainsab.ts). Mute floor: raw `<= 0.001` -> gain `0`. Linear law: `vol / 100`.
+Defined in [`wasmmainsab.ts`](../../backend/wasmmainsab.ts). Mute floor: raw `<= 0.001` -> gain `0`. Linear law: `vol / 100`.
 
 | Control | SAB slot | Default | Law | Notes |
 |---------|----------|---------|-----|-------|
@@ -60,7 +60,7 @@ Defined in [`wasmmainsab.ts`](../../backend/wasm/wasmmainsab.ts). Mute floor: ra
 | `#bgvol` | BGPLAY (1) | **90** | linear stem | bgplay |
 | `#ttsvol` | TTS (2) | **90** | linear stem | TTS sample |
 | `#mediavol` | (HTML video) | **90** | linear `mediavol/100 * vol/100` | Board TV only |
-| Voice `vol` | voice cfg | type table | `dbtoamp(vol_db)` | Per-type mult so mid RMS ≈ **−12 dBFS** ([`voicelevelvolume.ts`](../../backend/wasm/voicelevelvolume.ts) / [`targetlevel.ts`](../../backend/wasm/targetlevel.ts)); `#synthN vol` overrides |
+| Voice `vol` | voice cfg | type table | `dbtoamp(vol_db)` | Per-type mult so mid RMS ≈ **−12 dBFS** ([`voicelevelvolume.ts`](../../backend/voicelevelvolume.ts) / [`targetlevel.ts`](../../backend/targetlevel.ts)); `#synthN vol` overrides |
 
 CLI: [`zss/firmware/audio.ts`](../../../../firmware/audio.ts) (`#vol`, `#playvol`, `#bgvol`, `#ttsvol`, `#mediavol`).
 
@@ -71,7 +71,7 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 | Constant | Value | Controls |
 |----------|-------|----------|
 | Main limiter | DaisySP `Limiter` @ 1 SoftLimit(0.7); **no makeup** | Safety `clamp +/-1` after master+Part B |
-| `kRazzleOutGain` | **1.0** | Part B hiss bed only (post-master) |
+| `kRazzleOutGain` | **0.1** | Part B hiss bed only (post-master) |
 | `kPlayBusGain` | **1.000** | Retired for live play (linear SAB); calibrate may rewrite |
 | `kDrumBusGain` | **6.980** | Kit so drum peak ≈ **−10 dBFS** (gate drum−play **+2 ±2** dB vs play −12) |
 | `kVoiceOutGain` | **0.5** (−6 dB) | Post-FX voice output (flat trim after type-level normalize) |
@@ -149,15 +149,17 @@ out = dry + compress( (Sigma send_i * contribution_i) * kFxReturnWetTrim )
 | `kDrumCowbellVolumeDb` | **0** | Was +8; cowbell matches flat gains |
 | `kDrumBassVolumeDb` | **0** | Kick uses `kDrumGains[9]` only |
 
-Native `k*VoiceGain` values above are waveform makeup inside DSP. **Effective loudness** is normalized on type select via per-type `volume` dB in [`voicelevelvolume.ts`](../../backend/wasm/voicelevelvolume.ts) so mid-window RMS hits **−12 dBFS** (`TARGET_LEVEL_DBFS`; `withlevelvolume` in `wasmvoiceconfig.ts`). Offline: `ops/lib/daisy-parity/voicelevelsweep.ts`. Base default remains **0** until a `#synth` type is selected.
+Native `k*VoiceGain` values above are waveform makeup inside DSP. **Effective loudness** is normalized on type select via per-type `volume` dB in [`voicelevelvolume.ts`](../../backend/voicelevelvolume.ts) so mid-window RMS hits **−12 dBFS** (`TARGET_LEVEL_DBFS`; `withlevelvolume` in `wasmvoiceconfig.ts`). Offline: `ops/lib/daisy-parity/voicelevelsweep.ts`. Base default remains **0** until a `#synth` type is selected.
 
 ## Web Audio shell
 
 | Stage | Gain | File |
 |-------|------|------|
-| Worklet -> destination | unity | `daisyengine.ts` |
-| Broadcast tap | `GainNode = 1` | same |
+| Worklet -> destination | `WASM_WEBAUDIO_OUTPUT_GAIN` (**2**) | `wasmmainchain.ts` |
+| Broadcast tap | post-Gain, unity fan-out | `daisyengine.ts` |
 | TTS into worklet | `GainNode = 1` | level in WASM `readttsvolume` |
+
+Live graph: `worklet → Gain(2) → destination`, with MediaStream capture branched after the same Gain (not WASM `#vol`).
 
 ## What to tweak when
 
@@ -171,4 +173,4 @@ Native `k*VoiceGain` values above are waveform makeup inside DSP. **Effective lo
 
 ## Legacy / not live Daisy
 
-[`wasmlevels.ts`](../../backend/wasm/wasmlevels.ts) exports Tone-parity constants (`WASM_PLAY_BUS_GAIN`, `WASM_DRUM_BUS_GAIN`, etc.) for archived Maxi/Tone math -- **not** the live Daisy bus gains in `zss_config.h`.
+[`wasmlevels.ts`](../../backend/wasmlevels.ts) exports Tone-parity constants (`WASM_PLAY_BUS_GAIN`, `WASM_DRUM_BUS_GAIN`, etc.) for archived Maxi/Tone math -- **not** the live Daisy bus gains in `zss_config.h`.

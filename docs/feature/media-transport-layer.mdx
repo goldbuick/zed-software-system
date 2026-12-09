@@ -11,7 +11,7 @@ title: Media transport layer (PeerJS)
 | PeerJS terminal (hub-and-spoke, `createforward`) | [netterminal.md](netterminal.md), [`zss/feature/netterminal.ts`](../netterminal.ts) |
 | Which messages cross PeerJS vs worker bridge | [`zss/device/docs/devices-and-messaging.mdx`](../../device/docs/devices-and-messaging.mdx) |
 | Web broadcast capture sources (canvas + synth) and IVS ingest | [web-broadcast-livekit.mdx](../../../ops/docs/web-broadcast-livekit.mdx), [`zss/device/bridge.ts`](../../device/bridge.ts) (`bridge:streamstart` / `bridge:streamstop`) |
-| Broadcast audio tap | [`synthbroadcastdestination()`](../../device/synth.ts) in [`zss/device/synth.ts`](../../device/synth.ts); WASM main bus in [`zss/feature/synth/backend/wasm/wasmmainchain.ts`](../synth/backend/wasm/wasmmainchain.ts) |
+| Broadcast audio tap | [`synthbroadcastdestination()`](../../device/synth.ts) in [`zss/device/synth.ts`](../../device/synth.ts); WASM main bus in [`zss/feature/synth/backend/wasmmainchain.ts`](../synth/backend/wasmmainchain.ts) |
 | Feature exports index | [`zss/feature/EXPORTED_FUNCTIONS.md`](../EXPORTED_FUNCTIONS.md) |
 
 ---

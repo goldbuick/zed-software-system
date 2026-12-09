@@ -1,77 +1,113 @@
 ---
-title: Local media helpers on Electron
+title: Local mediapipe helper on Electron
 ---
 
-**Purpose:** Ship cafe's **media-queue** and **media-stream** helpers as local **Electron** desktop apps. Cafe stays a website; helpers ship as local binaries on GitHub Releases.
+**Purpose:** Ship cafe's **mediapipe** companion as a local **Electron** desktop app (queue playback + RTMP egress on one PeerJS peer). Cafe stays a website; the helper ships as a local binary on GitHub Releases.
 
-**Status:** Electron is the desktop stack for both helpers. Media-queue + cafe `#media` / `#queue` / board TV live under [`ops/media-queue/`](../media-queue/README.md). Media-stream multi-destination broadcast lives under [`ops/media-stream/`](../media-stream/README.md) and [`zss/feature/mediastream/`](../../zss/feature/mediastream/docs/README.md).
+**Status:** Single app under [`ops/mediapipe/`](../mediapipe/README.md). Cafe feature under [`zss/feature/mediapipe/`](../../zss/feature/mediapipe/). Standalone `ops/media-queue` (`mq_`) and `ops/media-stream` (`ms_`) were hard-dropped.
 
 ## Product shape
 
-| Helper | Job | Cafe side |
-|--------|-----|-----------|
-| **Media queue** (Electron) | yt-dlp download + local playback; answers player `MediaConnection`s | `#media` queue list; `#queue` admin menu; **board TV** sink |
-| **Media stream** (Electron) | Twitch eRTMP + YouTube/TikTok RTMP; Dual Format crop; live/VOD buses | `#broadcast stream <peerid>`; `#broadcast stop`; capture push on Start |
-
-The helpers ship as Electron apps on GitHub Releases (`v*` tags).
+| Surface | Job |
+|---------|-----|
+| **Mediapipe** (Electron) | yt-dlp + queue playback; board TV `MediaConnection`; Twitch eRTMP v3 + YouTube/TikTok/custom RTMP; live/VOD audio buses; Dual Format crop prefs (mux deferred) |
+| **Cafe `#media`** | Bind / companion menu; cookies / clearcache; Turn tv on / TV admin |
+| **Cafe `#watch`** | Queue list / URL submit (needs `#media` + board TV on) |
+| **Cafe `#broadcast`** | Single-path dest/encode/start (needs `#media` for RTMP); WHIP/IVS in-tab alternate |
 
 ```mermaid
 flowchart TB
-  subgraph cafe [zed.cafe browser]
-    CLI["#media / #queue / #broadcast stream"]
-    Peer["PeerJS peer on terminal.zed.cafe"]
-    TV["Board TV MediaStream sink"]
-    Cap["Broadcast capture push"]
+  subgraph cafe [zed.cafe]
+    Media["#media mp_id"]
+    TvOn["#media attach board TV"]
+    Watch["#watch list / url"]
+    Bcast["#broadcast mediapipe path"]
+    Cap[canvas captureStream]
+    TV[board TV sink]
   end
-
-  subgraph helpers [Electron local apps]
-    MQ["Media queue: yt-dlp + video.captureStream"]
-    MS["Media stream: compositors + FFmpeg RTMP/eRTMP"]
+  subgraph app [Electron mediapipe]
+    Peer[single Peer mp_]
+    Queue[queue playback]
+    Egress[ffmpeg RTMP / eRTMP]
   end
-
-  CLI -->|queue RPCs DataConnection| MQ
-  MQ -->|MediaConnection per player on board| Peer
-  Peer --> TV
-  CLI -->|bind DataConnection| MS
-  Cap -->|MediaConnection A/V| MS
-  MS -->|RTMP / eRTMP| Platforms["Twitch / YouTube / TikTok"]
+  Media -->|one DataConnection| Peer
+  TvOn -->|board helper + TV| Peer
+  Watch -->|queue RPCs| Peer
+  Bcast -->|stream RPCs| Peer
+  TV -->|"purpose boardtv"| Peer
+  Cap -->|"purpose broadcast"| Peer
+  Peer --> Queue
+  Peer --> Egress
 ```
 
-## Why Electron
+## Operator flow
 
-- **Chromium** provides `HTMLVideoElement.captureStream()` for media-queue WebRTC (WKWebView on Tauri macOS does not).
-- Playback path: download MP4 → `<video>.play()` → `video.captureStream()` → PeerJS.
+1. Launch mediapipe (`yarn task run mediapipe:dev`) -- helper is always headless; it echoes and clipboard-copies `#media <mp_id>`.
+2. Paste/run that in cafe `#cli`.
+3. Optional: `#media cookies firefox` (or chrome/safari/off) if YouTube needs browser cookies; `#media clearcache` to wipe the download cache.
+4. `#media` -- **Turn tv on** (or `#media attach`) for the current board.
+5. `#watch` / `#watch <url>` -- list / submit.
+6. `#media skip|…` -- admin; `#media stop` -- turn TV off (session `#media` stays).
+7. `#media viz` -- while audio-only is playing, pick a new random board-TV visualizer preset.
+8. `#broadcast twitch <key>` (or youtube/tiktok/custom) -- one active dest; setting another replaces it. Then `enhanced` / `start`.
 
-## Media-queue helper
+Gate copy (ASCII tape):
 
-1. Register a Peer on `terminal.zed.cafe` (same PeerServer as [`netterminal.ts`](../../zss/feature/netterminal.ts)).
-2. Cafe `#media <url>` and `#queue` admin commands are RPCs over a **DataConnection** (control plane). The helper owns the FIFO and per-player limit in `userData/queue.json`. `#queue <peerid>` bind writes the helper peer id onto the bound board as a synced gadget MEDIA layer (`text/mediaqueue-helper`). After a signaling drop, cafe re-dials the helper data connection and player `MediaConnection`s; the helper does not stop playback when the control plane closes.
-3. On queue advance **in the helper**, it runs **yt-dlp** into a local cache file, plays it in Chromium, and publishes **`video.captureStream()`** to each player tab that calls the helper via **`MediaConnection`** (host admin and joins use the same path).
-4. Leaving the bound board tears down the player call and board TV sink (video + speaker audio).
+- Missing `#media`: `use #media <peerid> first to bind mediapipe`
+- Missing board TV: `turn tv on from #media first`
+
+## Walkthrough: Altstream (custom RTMP)
+
+Altstream is RTMP-only (no WHIP). Use mediapipe **custom** destination.
+
+1. Start mediapipe — clipboard `#media <mp_id>`; run in cafe.
+2. From Altstream Stream Settings: RTMP server URL + stream key.
+3. `#broadcast custom <rtmp-url> <streamkey>` (key never printed to tape).
+4. `#broadcast start` → golive → ffmpeg classic RTMP to Altstream.
+5. `#broadcast stop` when done.
+
+## Walkthrough: Twitch eRTMP (Enhanced)
+
+1. Start mediapipe — `#media <mp_id>` in cafe.
+2. `#broadcast twitch <streamkey>`
+3. `#broadcast enhanced on` (negotiates Twitch `api/v3/GetClientConfiguration` for eRTMP + VOD audio).
+4. Optional Dual Format prefs (crop UI only today; V mux not in ffmpeg yet): `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left ... 1=right).
+5. Optional encode prefs (WHIP-aligned defaults **3500 kbps** / **30 fps**): `#broadcast bitrate 3500`, `#broadcast fps 30`. RTMP encode is fixed **1280x720** (cafe capture letterboxed into that box). Stop the stream before changing bitrate/fps.
+6. `#broadcast start` → ffmpeg gets cafe canvas video + real PCM (not silence). Twitch with `enhanced on` and a dual-FLV-capable ffmpeg muxes **live** (synth+board-TV) and **VOD** (synth only). If enhanced cannot run (probe or eRTMP fail), start errors and asks to turn enhanced off for classic single-mix. Frame loop matches encode fps. Only one enabled dest is started.
+7. `#broadcast stop`.
+
+Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Setting a new mediapipe dest disables any previously enabled dest (single path).
+
+## Compatibility matrix
+
+| Feature combo | mediapipe v1 |
+|---------------|--------------|
+| Twitch + Enhanced (eRTMP) | Supported — `#broadcast twitch` + `enhanced on` |
+| Dual Format (H + 9:16 V) | **Deferred** — crop prefs + compositor only; not in ffmpeg argv yet |
+| Multi-destination RTMP | **Not supported** — one enabled dest only |
+| Twitch Enhanced + Dual Format together | **Phase 2** — unsupported |
+| Board-TV out of VOD | Twitch **enhanced** dual AAC only (live=synth+TV, VOD=synth). Classic single-track includes board-TV |
+| Enhanced + board-TV demux (no Dual Format) | Supported — real PCM live/VOD buses (no `anullsrc` on go-live) |
+
+`#broadcast` menu shows these as state-aware notes (not a tape blurb on golive): enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD.
 
 ## Build / dev
 
 ```bash
-yarn task run mediaqueue:build:desktop
-yarn task run mediaqueue:dev
-yarn task run mediastream:build:desktop
-yarn task run mediastream:dev
+yarn task run mediapipe:build:desktop
+yarn task run mediapipe:dev
 ```
 
-Installers land under `ops/media-queue/dist/` and `ops/media-stream/dist/` (electron-builder).
+Always headless (hidden `BrowserWindow`, `backgroundThrottling: false`). Optional boot cookies via `MQ_COOKIES_BROWSER`; peer id file via `MP_PEER_ID_FILE`.
 
-## Explicitly out
+`fetch-binaries` vendors static ffmpeg 8+ (darwin-arm64: Martin Riedl; darwin-x64: evermeet; win: BtbN). No Homebrew; no `ffmpeg.version` stamp -- readiness is binary major. Override with `MP_FFMPEG`.
 
-| Approach | Why out |
-|----------|---------|
-| WHEP / tape overlay / Chromium sidecar | Wrong UX for board TV; PeerJS is the cafe clique |
-| Cloudflare Worker / yt-dlp | Cannot run PeerJS media in a Worker |
-| Cafe itself as a desktop app | Product stays https://zed.cafe |
-| Canvas re-capture on macOS | Replaced by Electron `video.captureStream()` |
+Installers land under `ops/mediapipe/dist/` (electron-builder).
 
 ## Related
 
-- Media queue: [`ops/media-queue/`](../media-queue/README.md)
-- Media stream: [`ops/media-stream/`](../media-stream/README.md)
+- Mediapipe app: [`ops/mediapipe/`](../mediapipe/README.md)
+- Native C++ port plan: [`design-mediapipe-cpp-port.md`](design-mediapipe-cpp-port.md)
+- Protocol: [`zss/feature/mediapipe/protocol.ts`](../../zss/feature/mediapipe/protocol.ts)
 - PeerJS baseline: [`zss/feature/docs/netterminal.md`](../../zss/feature/docs/netterminal.md)
 - Windows signing: [`desktop-signing.md`](desktop-signing.md)

@@ -69,6 +69,6 @@ Sidechain duck → master compressor → Part A razzle → lim → `#vol` → Pa
 `yarn level-stability:test --filter fxmatrix`:
 
 - Peak vs `fxmatrix-dry` (≤6 dB), peak ≤ −0.5 dBFS
-- Solo FX audibility: peak within 4 dB of dry (distortion ≥ +4 dB hotter); diagnostic wet-lift report in [`fxbusmetrics.ts`](../../backend/daisy/fxbusmetrics.ts)
+- Solo FX audibility: peak within 4 dB of dry (distortion ≥ +4 dB hotter); diagnostic wet-lift report in [`fxbusmetrics.ts`](../../backend/fxbusmetrics.ts)
 
 `yarn fx-bus-metrics:test` — offline wet-lift decomposition report (no Playwright).

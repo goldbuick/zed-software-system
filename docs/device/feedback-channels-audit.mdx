@@ -173,9 +173,9 @@ kind; **BUG** = argument-order defect.
 | [permissions.ts](../../memory/permissions.ts) | 2 `apierror` kind `permissions` | OK | |
 | [terminal/input.tsx](../../screens/terminal/input.tsx) | `apierror` kind `terminalinput`, `apitoast` | **KIND (minor)** | `terminalinput` is a file/function-name kind; consider `terminal`. |
 | [editor/editorinput.tsx](../../screens/editor/editorinput.tsx) | 3 `apierror` kind `clipboard`, 2 `apitoast` | OK | |
-| [daisyengine.ts](../../feature/synth/backend/daisy/daisyengine.ts) | `apierror` kind `daisy` | OK | |
-| [daisyrecordhandler.ts](../../feature/synth/backend/daisy/daisyrecordhandler.ts) | `apierror` kind `record` | OK | |
-| [coopcoep.ts](../../feature/synth/backend/wasm/coopcoep.ts) | `apierror` kind `wasm` | OK | |
+| [daisyengine.ts](../../feature/synth/backend/daisyengine.ts) | `apierror` kind `daisy` | OK | |
+| [daisyrecordhandler.ts](../../feature/synth/backend/daisyrecordhandler.ts) | `apierror` kind `record` | OK | |
+| [coopcoep.ts](../../feature/synth/backend/coopcoep.ts) | `apierror` kind `wasm` | OK | |
 | [mp3.ts](../../feature/synth/mp3.ts) | 2 `workstatus` (`mp3 encode`, `mp3 <pct>%`) | OK | `MP3`/`mp3` -- message uses lowercase `mp3`; fine. |
 | [url.ts](../../feature/url.ts) | 1 `workstatus('zzt fetch')` | OK | |
 | [runbookmark.ts](../runbookmark.ts) | `apitoast` (`navigating to $green<href>`), `workstatus('pasting bookmark')` | OK | |
