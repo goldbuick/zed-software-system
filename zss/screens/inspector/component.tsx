@@ -13,7 +13,7 @@ export function InspectorComponent({ z }: { z?: number }) {
   }
   return (
     <group position-z={z}>
-      {inspector && <InspectorSelect />}
+      {inspector && <InspectorSelect stackz={z ?? 0} />}
       {ptssize > 0 && <InspectorPts />}
     </group>
   )

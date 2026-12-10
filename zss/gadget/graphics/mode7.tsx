@@ -34,6 +34,9 @@ import {
 } from 'zss/gadget/graphics/layerz'
 import { Mode7Layer } from 'zss/gadget/graphics/mode7layer'
 import {
+  MODE7_TILT_FAR,
+  MODE7_TILT_MID,
+  MODE7_TILT_NEAR,
   MODE7_Z_FAR,
   MODE7_Z_MID,
   MODE7_Z_NEAR,
@@ -84,12 +87,12 @@ function mapviewtoz(viewscale: number) {
 function mapviewtotilt(viewscale: number) {
   switch (viewscale as VIEWSCALE) {
     case VIEWSCALE.NEAR:
-      return 0.888
+      return MODE7_TILT_NEAR
     default:
     case VIEWSCALE.MID:
-      return 0.777
+      return MODE7_TILT_MID
     case VIEWSCALE.FAR:
-      return 0.444
+      return MODE7_TILT_FAR
   }
 }
 

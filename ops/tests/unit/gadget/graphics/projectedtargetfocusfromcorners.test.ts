@@ -1,5 +1,8 @@
 import { Group, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three'
 import {
+  MODE7_TILT_FAR,
+  MODE7_TILT_MID,
+  MODE7_TILT_NEAR,
   MODE7_Z_FAR,
   MODE7_Z_MID,
   MODE7_Z_NEAR,
@@ -29,10 +32,6 @@ function isocoverinsetx(viewwidth: number, viewheight: number) {
   }
   return ISO_X_INSET_SCALE * (viewheight / viewwidth)
 }
-const MODE7_TILT_NEAR = 0.888
-const MODE7_TILT_MID = 0.777
-const MODE7_TILT_FAR = 0.444
-
 const ISO_SCENE_ROTATION: [number, number, number] = [
   Math.PI * 0.25,
   0,

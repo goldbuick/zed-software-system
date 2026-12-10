@@ -9,6 +9,7 @@ import { TICK_FPS } from 'zss/mapping/tick'
 import { COLOR } from 'zss/words/types'
 
 import { cloneMaterial, interval, time } from './anim'
+import { BAYER_DITHER_GLSL } from './dither'
 import { createbitmaptexture } from './textures'
 
 const palette = palettetothreecolors(
@@ -27,6 +28,7 @@ const blocksMaterial = new ShaderMaterial({
     map: new Uniform(charset),
     cols: new Uniform(1),
     step: new Uniform(new Vector2()),
+    ditheralpha: new Uniform(1),
   },
   // vertex shader
   vertexShader: `
@@ -59,11 +61,13 @@ const blocksMaterial = new ShaderMaterial({
     uniform vec3 palette[16];
     uniform vec2 step;
     uniform float cols;
+    uniform float ditheralpha;
 
     varying vec2 vUv;
     varying vec3 vColor;
 
     ${noiseutilshader}
+    ${BAYER_DITHER_GLSL}
 
     float exponentialInOut(float t) {
       return t == 0.0 || t == 1.0
@@ -80,6 +84,7 @@ const blocksMaterial = new ShaderMaterial({
     }
       
     void main() {
+      discardbayer(ditheralpha);
       // r = char, g = color, b = bg
       int tc = int(round(cols));
       int ti = int(round(vColor.r));

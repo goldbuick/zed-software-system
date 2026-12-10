@@ -20,6 +20,7 @@ import { recordtiletextureupload } from 'zss/perf/renderupdatestats'
 import { COLOR } from 'zss/words/types'
 
 import { cloneMaterial, interval, time } from './anim'
+import { BAYER_DITHER_GLSL } from './dither'
 import { celltorendervalue } from './cellvalue'
 import { createbitmaptexture } from './textures'
 
@@ -295,6 +296,7 @@ const tilemapMaterial = new ShaderMaterial({
     size: new Uniform(new Vector2()),
     step: new Uniform(new Vector2()),
     flip: new Uniform(true),
+    ditheralpha: new Uniform(1),
   },
   // vertex shader
   vertexShader: `
@@ -321,9 +323,11 @@ const tilemapMaterial = new ShaderMaterial({
     uniform vec2 size;
     uniform vec2 step;
     uniform bool flip;
+    uniform float ditheralpha;
     varying vec2 vUv;
 
     ${noiseutilshader}
+    ${BAYER_DITHER_GLSL}
 
     float exponentialInOut(float t) {
       return t == 0.0 || t == 1.0
@@ -340,6 +344,7 @@ const tilemapMaterial = new ShaderMaterial({
     }
 
     void main() {
+      discardbayer(ditheralpha);
       uvec4 tiledata = texture(data, vUv);
       int colori = int(tiledata.z);
       int bgi = int(tiledata.w);

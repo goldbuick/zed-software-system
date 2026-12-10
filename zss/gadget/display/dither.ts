@@ -3,6 +3,30 @@ import { TICK_FPS } from 'zss/mapping/tick'
 
 import { cloneMaterial, time } from './anim'
 
+/** Screen-door test shared with the flat dither and the inspector ring. */
+export const BAYER_DITHER_GLSL = `
+float bayerDither2x2(vec2 v) {
+  return mod(3.0 * v.y + 2.0 * v.x, 4.0);
+}
+float bayerDither4x4(vec2 v) {
+  vec2 P1 = mod(v, 2.0);
+  vec2 P2 = mod(floor(0.5 * v), 2.0);
+  return 4.0 * bayerDither2x2(P1) + bayerDither2x2(P2);
+}
+float bayerDither8x8(vec2 v) {
+  vec2 P4 = mod(floor(0.25 * v), 2.0);
+  return 4.0 * bayerDither4x4(v) + bayerDither2x2(P4);
+}
+void discardbayer(float alpha) {
+  if (alpha < 1.0) {
+    vec2 ditherCoord = floor(mod(gl_FragCoord.xy, 8.0));
+    if (bayerDither8x8(ditherCoord) / 64.0 >= alpha) {
+      discard;
+    }
+  }
+}
+`
+
 export function updateDitherDataTexture(
   texture: DataTexture,
   width: number,
