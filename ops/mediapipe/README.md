@@ -39,10 +39,13 @@ Packaged layout (also the `--resources` default, the executable dir):
 
 ```text
 mediapipe[.exe]
-libav* shared libraries
+libav* + libprojectM shared libraries (LGPL)
 bin/{yt-dlp,ffmpeg,ffprobe,deno}
 fonts/IBMEGA8x14.ttf
+presets/*.milk, presets/textures/*.jpg
 ```
+
+`presets/` is copied from `native/presets/`; its README lists sources, licenses, and presets dropped by the doctest gate.
 
 ## Flags and env
 
@@ -52,6 +55,7 @@ fonts/IBMEGA8x14.ttf
 | `--resources` | Root holding `bin/` sidecars (default: executable dir; dev also checks `vendor/<os>-<arch>/`) |
 | `--cache` | Download cache (default: per-OS cache + `/mediapipe`) |
 | `--font` | VHS / HUD font (default: `<resources>/fonts/IBMEGA8x14.ttf`) |
+| `--presets` | Milkdrop `.milk` dir for audio-only visualizers (default: `<resources>/presets`; missing or empty fails at startup) |
 | `MP_PEER_ID` | Force PeerJS id (`mp_` prefix applied if missing) |
 | `MP_PEER_ID_FILE` | Write advertised peer id when signaling opens |
 | `MP_NETID_FILE` | Sticky seed file (default: userdata `mp-netid`) |

@@ -1,11 +1,17 @@
 #include <cmath>
+#include <random>
+#include <string>
 #include <vector>
 
 #include <doctest/doctest.h>
+#include <glad/glad.h>
 
 #include "media/analyser.h"
 #include "media/broadcastcapture.h"
 #include "media/compositor.h"
+#include "media/glcontext.h"
+#include "media/mediatypes.h"
+#include "media/milkdrop.h"
 #include "media/visualizer.h"
 
 using namespace mediapipe;
@@ -85,10 +91,86 @@ TEST_CASE("visualizer preset labels") {
   CHECK(formatpresetlabel(VIZ_PRESET_CLASSICBARS) == "classic bars");
   CHECK(formatpresetlabel(VIZ_PRESET_CLASSICSCOPE) == "classic scope");
   CHECK(formatpresetlabel("milkdrop:Geiss - Spiral") == "Geiss - Spiral");
+  CHECK(milkdropname(VIZ_PRESET_CLASSICBARS).empty());
+  const auto classic = vizpresetpool({});
   for (int i = 0; i < 20; ++i) {
-    CHECK(pickotherrandompreset(VIZ_PRESET_CLASSICBARS) ==
+    CHECK(pickotherrandompreset(classic, VIZ_PRESET_CLASSICBARS) ==
           VIZ_PRESET_CLASSICSCOPE);
   }
+  const auto pool = vizpresetpool({"milkdrop:a", "milkdrop:b"});
+  CHECK(pool.size() == 8);
+  CHECK(pool.back() == "milkdrop:b");
+}
+
+TEST_CASE("analyser drainmono returns each pushed sample once") {
+  Analyser analyser;
+  std::vector<float> out;
+  analyser.drainmono(out);
+  CHECK(out.empty());
+  const float stereo[] = {0.5f, 0.5f, -1.0f, 0.0f};
+  analyser.push(stereo, 2);
+  analyser.drainmono(out);
+  REQUIRE(out.size() == 2);
+  CHECK(out[0] == doctest::Approx(0.5f));
+  CHECK(out[1] == doctest::Approx(-0.5f));
+  analyser.drainmono(out);
+  CHECK(out.empty());
+}
+
+// Phase 3 gate: every vendored preset loads and is non-black by frame 30.
+TEST_CASE("milkdrop presets load and render non-black within 30 frames") {
+  const auto ids = listmilkdroppresets(MEDIAPIPE_PRESETS_DIR);
+  GlContext gl;
+  gl.makecurrent();
+  std::mt19937 gen{7};
+  std::uniform_real_distribution<float> noise(-1.0f, 1.0f);
+  std::vector<uint8_t> rgba(size_t(BOARDTV_WIDTH) * BOARDTV_HEIGHT * 4);
+  std::vector<std::string> failures;
+  for (const auto& id : ids) {
+    const std::string name = milkdropname(id);
+    Analyser analyser;
+    MilkdropRenderer milkdrop(MEDIAPIPE_PRESETS_DIR);
+    try {
+      milkdrop.load(name);
+    } catch (const std::exception& err) {
+      failures.push_back(err.what());
+      continue;
+    }
+    unsigned tex = 0;
+    const int frames = 30;
+    const int samples = 48000 / BOARDTV_FPS;
+    std::vector<float> stereo(size_t(samples) * 2);
+    for (int frame = 0; frame < frames; ++frame) {
+      // 110 Hz tone with a noise kick every 8 frames.
+      const float kick = frame % 8 < 2 ? 0.8f : 0.1f;
+      for (int i = 0; i < samples; ++i) {
+        const double t = double(frame * samples + i) / 48000.0;
+        const float v = 0.5f * float(std::sin(2 * 3.14159265358979 * 110 * t)) +
+                        kick * noise(gen);
+        stereo[size_t(i) * 2] = v;
+        stereo[size_t(i) * 2 + 1] = v;
+      }
+      analyser.push(stereo.data(), size_t(samples));
+      tex = milkdrop.render(analyser);
+    }
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+    double luma = 0;
+    for (size_t i = 0; i < rgba.size(); i += 4) {
+      luma += 0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2];
+    }
+    luma /= double(rgba.size() / 4);
+    MESSAGE(name << " luma " << luma);
+    if (luma < 2.0) {
+      failures.push_back(name + ": black (mean luma " + std::to_string(luma) +
+                         ")");
+    }
+  }
+  for (const auto& failure : failures) {
+    MESSAGE("FAIL " << failure);
+  }
+  CHECK(failures.empty());
 }
 
 TEST_CASE("pcmfloattos16 matches pcmaudio.ts float32tos16le") {

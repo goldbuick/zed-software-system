@@ -5,6 +5,7 @@
 #include <cmath>
 
 #include "media/glcontext.h"
+#include "media/milkdrop.h"
 #include "media/visualizer.h"
 #include "statuslog.h"
 
@@ -31,9 +32,11 @@ bool audioextension(const std::string& path) {
 
 } // namespace
 
-TvEngine::TvEngine(std::string fontpath, TvEngineEvents events)
-    : fontpath_(std::move(fontpath)), events_(std::move(events)),
-      epoch_(std::chrono::steady_clock::now()) {}
+TvEngine::TvEngine(std::string fontpath, std::string presetsdir,
+                   TvEngineEvents events)
+    : fontpath_(std::move(fontpath)), presetsdir_(std::move(presetsdir)),
+      vizpool_(vizpresetpool(listmilkdroppresets(presetsdir_))),
+      events_(std::move(events)), epoch_(std::chrono::steady_clock::now()) {}
 
 TvEngine::~TvEngine() { shutdown(); }
 
@@ -102,7 +105,7 @@ uint64_t TvEngine::play(const TvPlayback& playback) {
   endedsent_ = false;
   clock_ = 0;
   scene_.mode = audioonly ? CompositorMode::Audio : CompositorMode::Video;
-  scene_.vizpreset = audioonly ? pickrandompreset() : "";
+  scene_.vizpreset = audioonly ? pickrandompreset(vizpool_) : "";
   if (audioonly) {
     statusline("visualizer preset " + scene_.vizpreset);
   }
@@ -168,7 +171,7 @@ bool TvEngine::switchviz(std::string& presetid, std::string& error) {
     error = "no audio-only visualizer playing";
     return false;
   }
-  scene_.vizpreset = pickotherrandompreset(scene_.vizpreset);
+  scene_.vizpreset = pickotherrandompreset(vizpool_, scene_.vizpreset);
   vizreset_ = true;
   statusline("visualizer preset " + scene_.vizpreset);
   presetid = scene_.vizpreset;
@@ -197,7 +200,7 @@ void TvEngine::renderloop() {
       try {
         gl = std::make_unique<GlContext>();
         gl->makecurrent();
-        compositor = std::make_unique<Compositor>(fontpath_);
+        compositor = std::make_unique<Compositor>(fontpath_, presetsdir_);
         encoder = std::make_unique<H264Encoder>();
       } catch (const std::exception& err) {
         events_.onfatal(std::string("board TV renderer: ") + err.what());

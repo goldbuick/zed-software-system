@@ -24,6 +24,9 @@ public:
   // getByteTimeDomainData / getByteFrequencyData equivalents.
   void bytetimedomain(std::vector<uint8_t>& out);
   void bytefrequency(std::vector<uint8_t>& out);
+  // Mono samples pushed since the previous drain (at most one ring), oldest
+  // first. Single consumer: the board TV render thread (projectM PCM feed).
+  void drainmono(std::vector<float>& out);
 
 private:
   std::vector<float> snapshot();
@@ -32,6 +35,7 @@ private:
   std::mutex mu_;
   std::vector<float> ring_;
   size_t head_ = 0;
+  size_t pending_ = 0;
   std::vector<std::complex<float>> twiddles_;
   std::vector<uint32_t> bitreverse_;
   std::vector<std::complex<float>> spectrum_;

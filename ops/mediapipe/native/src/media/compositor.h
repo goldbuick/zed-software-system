@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "media/decoder.h"
+#include "media/milkdrop.h"
 #include "media/visualizer.h"
 
 struct NVGcontext;
@@ -42,7 +43,7 @@ void rgbatoi420(const uint8_t* rgba, int width, int height, uint8_t* i420);
 // that holds the current GL context.
 class Compositor {
 public:
-  explicit Compositor(const std::string& fontpath);
+  Compositor(const std::string& fontpath, std::string presetsdir);
   ~Compositor();
   Compositor(const Compositor&) = delete;
   Compositor& operator=(const Compositor&) = delete;
@@ -60,6 +61,8 @@ private:
   void drawmarqueeline(const std::string& text, float y, float size,
                        float lineh, double now);
   void vhspass(double now);
+  // Render the scene's milkdrop preset; returns its NanoVG image.
+  int rendermilkdrop(const std::string& name, Analyser& analyser);
 
   NVGcontext* vg_ = nullptr;
   int font_ = -1;
@@ -71,6 +74,10 @@ private:
   int artworkwidth_ = 0;
   int artworkheight_ = 0;
   ClassicVisualizer viz_;
+  std::string presetsdir_;
+  std::unique_ptr<MilkdropRenderer> milkdrop_;
+  int milkdropimage_ = 0;
+  std::string milkdroploaded_;
 
   unsigned scenefbo_ = 0;
   unsigned scenetex_ = 0;

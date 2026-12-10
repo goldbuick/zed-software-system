@@ -1,0 +1,23 @@
+--- a/src/libprojectM/ProjectM.cpp	2026-12-09 21:45:53
++++ b/src/libprojectM/ProjectM.cpp	2026-12-09 21:45:54
+@@ -148,6 +148,9 @@
+ 
+     auto renderContext = GetRenderContext();
+ 
++    GLint targetFramebuffer = 0;
++    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &targetFramebuffer);
++
+     if (m_transition != nullptr && m_transitioningPreset != nullptr)
+     {
+         if (m_transition->IsDone())
+@@ -166,8 +169,8 @@
+     // ToDo: Call the to-be-implemented render method in Renderer
+     m_activePreset->RenderFrame(audioData, renderContext);
+ 
+-    // ToDo: Allow external apps to provide a custom target framebuffer.
+-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
++    // Draw into the framebuffer the caller had bound (windowless hosts).
++    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(targetFramebuffer));
+     glViewport(0, 0, renderContext.viewportSizeX, renderContext.viewportSizeY);
+ 
+ #ifdef USE_GLES

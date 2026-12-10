@@ -67,6 +67,8 @@ if(MEDIAPIPE_PEER)
   find_package(glad CONFIG REQUIRED)
   find_package(nanovg CONFIG REQUIRED)
   find_package(CURL CONFIG REQUIRED)
+  # LGPL: shared library installed beside the binary (triplets keep it dynamic).
+  find_package(projectM4 CONFIG REQUIRED)
   # vcpkg openh264 ships no CMake config; Windows runners have no pkg-config.
   find_path(OPENH264_INCLUDE_DIR wels/codec_api.h REQUIRED)
   find_library(OPENH264_LIBRARY NAMES openh264 REQUIRED)
@@ -80,6 +82,7 @@ if(MEDIAPIPE_PEER)
     src/media/decoder.cpp
     src/media/encoders.cpp
     src/media/glcontext.cpp
+    src/media/milkdrop.cpp
     src/media/tvengine.cpp
     src/media/visualizer.cpp
     src/peer/loop.cpp
@@ -91,7 +94,8 @@ if(MEDIAPIPE_PEER)
   target_link_directories(mediapipemedia PUBLIC ${FFMPEG_LIBRARY_DIRS})
   target_link_libraries(mediapipemedia PUBLIC mediapipecore
     LibDataChannel::LibDataChannel Opus::opus ${OPENH264_LIBRARY}
-    ${FFMPEG_LIBRARIES} glad::glad nanovg::nanovg CURL::libcurl)
+    ${FFMPEG_LIBRARIES} glad::glad nanovg::nanovg CURL::libcurl
+    libprojectM::projectM)
   if(APPLE)
     target_link_libraries(mediapipemedia PUBLIC "-framework OpenGL")
     target_compile_definitions(mediapipemedia PRIVATE GL_SILENCE_DEPRECATION)
@@ -102,7 +106,9 @@ if(MEDIAPIPE_PEER)
   target_link_libraries(mediapipe PRIVATE mediapipemedia)
   add_custom_command(TARGET mediapipe POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-      ${CMAKE_CURRENT_SOURCE_DIR}/fonts $<TARGET_FILE_DIR:mediapipe>/fonts)
+      ${CMAKE_CURRENT_SOURCE_DIR}/fonts $<TARGET_FILE_DIR:mediapipe>/fonts
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+      ${CMAKE_CURRENT_SOURCE_DIR}/presets $<TARGET_FILE_DIR:mediapipe>/presets)
 
   if(MSVC)
     target_compile_options(mediapipemedia PRIVATE /W4)
@@ -138,6 +144,7 @@ if(MEDIAPIPE_PEER)
     PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-"
     POST_EXCLUDE_REGEXES "^/usr/lib/" "^/System/" ".*[Ss]ystem32.*")
   install(DIRECTORY fonts/ DESTINATION fonts)
+  install(DIRECTORY presets/ DESTINATION presets)
   foreach(sidecar yt-dlp ffmpeg ffprobe deno)
     install(PROGRAMS
       "${MEDIAPIPE_SIDECAR_DIR}/${sidecar}${CMAKE_EXECUTABLE_SUFFIX}"
@@ -184,5 +191,6 @@ if(MEDIAPIPE_PEER)
   target_link_libraries(mediapipetests PRIVATE mediapipemedia)
 endif()
 target_compile_definitions(mediapipetests PRIVATE
-  MEDIAPIPE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
+  MEDIAPIPE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
+  MEDIAPIPE_PRESETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/presets")
 add_test(NAME mediapipetests COMMAND mediapipetests)

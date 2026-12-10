@@ -801,6 +801,8 @@ async function runflow(ctx: HeadedPlaywrightContext) {
         path.join(ctx.root, 'ops/mediapipe'),
         '--font',
         path.join(ctx.root, 'ops/mediapipe/native/fonts/IBMEGA8x14.ttf'),
+        '--presets',
+        path.join(ctx.root, 'ops/mediapipe/native/presets'),
       ],
       {
         cwd: ctx.root,

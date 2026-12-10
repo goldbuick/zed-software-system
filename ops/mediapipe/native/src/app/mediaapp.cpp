@@ -349,7 +349,7 @@ MediaApp::MediaApp(Loop& loop, MediaAppConfig config)
               ondmevent(gen, event, payload);
             });
           }),
-      engine_(config_.fontpath,
+      engine_(config_.fontpath, config_.presetsdir,
               TvEngineEvents{[this](uint64_t token, const std::string& error) {
                                loop_.post([this, token, error]() {
                                  onplaybackended(token, error);

@@ -37,7 +37,8 @@ struct TvEngineEvents {
 // TV call. Threads idle while nobody is subscribed.
 class TvEngine : public BoardTvSource {
 public:
-  TvEngine(std::string fontpath, TvEngineEvents events);
+  // Throws when presetsdir holds no milkdrop presets.
+  TvEngine(std::string fontpath, std::string presetsdir, TvEngineEvents events);
   ~TvEngine() override;
   TvEngine(const TvEngine&) = delete;
   TvEngine& operator=(const TvEngine&) = delete;
@@ -67,6 +68,8 @@ private:
   double seconds() const;
 
   std::string fontpath_;
+  std::string presetsdir_;
+  std::vector<std::string> vizpool_;
   TvEngineEvents events_;
   MediaFanout fanout_;
   Analyser analyser_;

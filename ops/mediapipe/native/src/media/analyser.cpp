@@ -50,6 +50,17 @@ void Analyser::push(const float* stereo, size_t frames) {
     ring_[head_] = 0.5f * (stereo[i * 2] + stereo[i * 2 + 1]);
     head_ = (head_ + 1) % ring_.size();
   }
+  pending_ = std::min(ring_.size(), pending_ + frames);
+}
+
+void Analyser::drainmono(std::vector<float>& out) {
+  std::lock_guard<std::mutex> lock(mu_);
+  out.resize(pending_);
+  const size_t start = (head_ + ring_.size() - pending_) % ring_.size();
+  for (size_t i = 0; i < pending_; ++i) {
+    out[i] = ring_[(start + i) % ring_.size()];
+  }
+  pending_ = 0;
 }
 
 void Analyser::reset() {
@@ -58,6 +69,7 @@ void Analyser::reset() {
   std::fill(ring_.begin(), ring_.end(), 0.0f);
   std::fill(smoothed_.begin(), smoothed_.end(), 0.0f);
   head_ = 0;
+  pending_ = 0;
 }
 
 std::vector<float> Analyser::snapshot() {

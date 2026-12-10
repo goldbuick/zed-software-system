@@ -27,6 +27,7 @@ namespace mediapipe {
 struct MediaAppConfig {
   RpcContext ctx;
   std::string fontpath;
+  std::string presetsdir;
   // MP_PEER_ID_FILE / MQ_PEER_ID_FILE, MQ_STATUS_TEXT_FILE,
   // MQ_DEV_PLAYBACK_PATH, MQ_COOKIES_BROWSER (dev harness hooks).
   std::string peeridfile;

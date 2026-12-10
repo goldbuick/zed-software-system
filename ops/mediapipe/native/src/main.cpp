@@ -47,10 +47,12 @@ void pollstop(mediapipe::Loop& loop, mediapipe::MediaApp& app) {
   });
 }
 
-int runheadless(const mediapipe::RpcContext& ctx, const std::string& font) {
+int runheadless(const mediapipe::RpcContext& ctx, const std::string& font,
+                const std::string& presets) {
   mediapipe::MediaAppConfig config;
   config.ctx = ctx;
   config.fontpath = font;
+  config.presetsdir = presets;
   config.peeridfile = envfirst("MP_PEER_ID_FILE", "MQ_PEER_ID_FILE");
   config.statusfile = envfirst("MQ_STATUS_TEXT_FILE");
   config.devplaybackpath = envfirst("MQ_DEV_PLAYBACK_PATH");
@@ -88,6 +90,7 @@ int main(int argc, char** argv) {
   std::string resources;
   std::string cache;
   std::string font;
+  std::string presets;
   app.add_flag("--rpc", rpc, "Serve JSON-lines RPC on stdin/stdout");
   app.add_option("--userdata", userdata,
                  "State dir (default: platform userData for " +
@@ -99,11 +102,13 @@ int main(int argc, char** argv) {
   app.add_option(
       "--font", font,
       "Board TV HUD font (default: <resources>/fonts/IBMEGA8x14.ttf)");
+  app.add_option("--presets", presets,
+                 "Milkdrop .milk presets dir (default: <resources>/presets)");
   CLI11_PARSE(app, argc, argv);
 
   try {
     // Sidecars (yt-dlp, ffmpeg) run with cwd set to the cache dir.
-    for (std::string* path : {&userdata, &resources, &cache, &font}) {
+    for (std::string* path : {&userdata, &resources, &cache, &font, &presets}) {
       if (!path->empty()) {
         *path = std::filesystem::absolute(*path).lexically_normal().string();
       }
@@ -130,8 +135,11 @@ int main(int argc, char** argv) {
       font = mediapipe::joinpath(mediapipe::joinpath(ctx.resourceroot, "fonts"),
                                  "IBMEGA8x14.ttf");
     }
+    if (presets.empty()) {
+      presets = mediapipe::joinpath(ctx.resourceroot, "presets");
+    }
     const auto lock = mediapipe::UserdataLock::acquire(userdata);
-    return runheadless(ctx, font);
+    return runheadless(ctx, font, presets);
 #else
     std::cerr << "mediapipe: built without the media feature; only --rpc"
               << std::endl;

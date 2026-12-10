@@ -168,6 +168,8 @@ export const MEDIAPIPE_TASKS: TaskDef[] = [
           path.join(ctx.root, MEDIAPIPE_DIR),
           '--font',
           path.join(ctx.root, NATIVE_DIR, 'fonts', 'IBMEGA8x14.ttf'),
+          '--presets',
+          path.join(ctx.root, NATIVE_DIR, 'presets'),
         ],
         { cwd: ctx.root, stdio: 'inherit', env: process.env },
       )

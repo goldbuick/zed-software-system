@@ -17,6 +17,7 @@
 
 #include "media/analyser.h"
 #include "media/mediatypes.h"
+#include "statuslog.h"
 
 namespace mediapipe {
 
@@ -443,8 +444,9 @@ void rgbatoi420(const uint8_t* rgba, int width, int height, uint8_t* i420) {
   }
 }
 
-Compositor::Compositor(const std::string& fontpath)
-    : start_(std::chrono::steady_clock::now()) {
+Compositor::Compositor(const std::string& fontpath, std::string presetsdir)
+    : presetsdir_(std::move(presetsdir)),
+      start_(std::chrono::steady_clock::now()) {
   fontscale_ = emscale(fontpath);
   vg_ = nvgCreateGL3(NVG_ANTIALIAS | NVG_STENCIL_STROKES);
   if (!vg_) {
@@ -525,6 +527,10 @@ Compositor::Compositor(const std::string& fontpath)
 }
 
 Compositor::~Compositor() {
+  if (milkdropimage_) {
+    nvgDeleteImage(vg_, milkdropimage_);
+  }
+  milkdrop_.reset();
   if (video_) {
     nvgDeleteImage(vg_, video_);
   }
@@ -584,7 +590,30 @@ void Compositor::setartwork(const RgbaImage* image) {
   }
 }
 
-void Compositor::resetviz() { viz_.reset(); }
+void Compositor::resetviz() {
+  viz_.reset();
+  milkdroploaded_.clear();
+}
+
+int Compositor::rendermilkdrop(const std::string& name, Analyser& analyser) {
+  if (!milkdrop_) {
+    milkdrop_ = std::make_unique<MilkdropRenderer>(presetsdir_);
+  }
+  if (name != milkdroploaded_) {
+    milkdroploaded_ = name;
+    try {
+      milkdrop_->load(name);
+    } catch (const std::exception& err) {
+      statusline(std::string("mediapipe: ") + err.what());
+    }
+  }
+  const unsigned tex = milkdrop_->render(analyser);
+  if (!milkdropimage_) {
+    milkdropimage_ = nvglCreateImageFromHandleGL3(
+        vg_, tex, W, H, int(NVG_IMAGE_FLIPY) | int(NVG_IMAGE_NODELETE));
+  }
+  return milkdropimage_;
+}
 
 void Compositor::drawmarqueeline(const std::string& text, float y, float size,
                                  float lineh, double now) {
@@ -696,6 +725,11 @@ void Compositor::render(const CompositorScene& scene, Analyser& analyser,
   const double now =
       std::chrono::duration<double>(std::chrono::steady_clock::now() - start_)
           .count();
+  const std::string milkdrop = scene.mode == CompositorMode::Audio
+                                   ? milkdropname(scene.vizpreset)
+                                   : std::string();
+  const int milkdropimage =
+      milkdrop.empty() ? 0 : rendermilkdrop(milkdrop, analyser);
   glBindFramebuffer(GL_FRAMEBUFFER, scenefbo_);
   glViewport(0, 0, W, H);
   glClearColor(0, 0, 0, 1);
@@ -711,6 +745,9 @@ void Compositor::render(const CompositorScene& scene, Analyser& analyser,
     nvgFillPaint(vg_, nvgImagePattern(vg_, dx, dy, float(videowidth_),
                                       float(videoheight_), 0, video_, 1.0f));
     nvgFill(vg_);
+  } else if (milkdropimage) {
+    drawmilkdropframe(vg_, milkdropimage, artwork_, artworkwidth_,
+                      artworkheight_);
   } else if (scene.mode == CompositorMode::Audio) {
     viz_.draw(vg_, scene.vizpreset, analyser, artwork_, artworkwidth_,
               artworkheight_);

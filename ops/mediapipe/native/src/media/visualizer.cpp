@@ -27,6 +27,10 @@ const unsigned VIZ_BG = 0x0a0a12;
 const unsigned VIZ_GREEN = 0x00ff41;
 const unsigned VIZ_CYAN = 0x00e5ff;
 const unsigned VIZ_MAGENTA = 0xff00aa;
+// vizshared.ts VIZ_OVER_ARTWORK_ALPHA.
+const float VIZ_OVER_ARTWORK_ALPHA = 0.67f;
+// contrastblit.ts brightness(1.2): extra additive pass at 0.2.
+const float VIZ_MILKDROP_BRIGHTNESS_LIFT = 0.2f;
 
 std::mt19937& rng() {
   static std::mt19937 gen{std::random_device{}()};
@@ -68,31 +72,55 @@ void drawscanlines(NVGcontext* vg) {
 
 } // namespace
 
-const std::vector<std::string>& vizpresetpool() {
-  static const std::vector<std::string> pool = {
+std::vector<std::string>
+vizpresetpool(const std::vector<std::string>& milkdrop) {
+  std::vector<std::string> pool = {
       VIZ_PRESET_CLASSICBARS,  VIZ_PRESET_CLASSICBARS,  VIZ_PRESET_CLASSICBARS,
       VIZ_PRESET_CLASSICSCOPE, VIZ_PRESET_CLASSICSCOPE, VIZ_PRESET_CLASSICSCOPE,
   };
+  pool.insert(pool.end(), milkdrop.begin(), milkdrop.end());
   return pool;
 }
 
-std::string pickrandompreset() {
-  const auto& pool = vizpresetpool();
+std::string pickrandompreset(const std::vector<std::string>& pool) {
   return pool[std::uniform_int_distribution<size_t>(0, pool.size() - 1)(rng())];
 }
 
-std::string pickotherrandompreset(const std::string& currentid) {
-  const auto& pool = vizpresetpool();
+std::string pickotherrandompreset(const std::vector<std::string>& pool,
+                                  const std::string& currentid) {
   if (pool.size() == 1) {
     return pool[0];
   }
   for (int attempt = 0; attempt < 12; ++attempt) {
-    const std::string next = pickrandompreset();
+    const std::string next = pickrandompreset(pool);
     if (next != currentid) {
       return next;
     }
   }
-  return pickrandompreset();
+  return pickrandompreset(pool);
+}
+
+std::string milkdropname(const std::string& id) {
+  const std::string prefix = VIZ_PRESET_MILKDROP_PREFIX;
+  return id.rfind(prefix, 0) == 0 ? id.substr(prefix.size()) : std::string();
+}
+
+void drawmilkdropframe(NVGcontext* vg, int milkdrop, int artwork,
+                       int artworkwidth, int artworkheight) {
+  fillrect(vg, 0, 0, W, H, hex(VIZ_BG));
+  drawartwork(vg, artwork, artworkwidth, artworkheight);
+  const float alpha = artwork ? VIZ_OVER_ARTWORK_ALPHA : 1.0f;
+  nvgBeginPath(vg);
+  nvgRect(vg, 0, 0, W, H);
+  nvgFillPaint(vg, nvgImagePattern(vg, 0, 0, W, H, 0, milkdrop, alpha));
+  nvgFill(vg);
+  nvgGlobalCompositeBlendFunc(vg, NVG_ONE, NVG_ONE);
+  nvgBeginPath(vg);
+  nvgRect(vg, 0, 0, W, H);
+  nvgFillPaint(vg, nvgImagePattern(vg, 0, 0, W, H, 0, milkdrop,
+                                   alpha * VIZ_MILKDROP_BRIGHTNESS_LIFT));
+  nvgFill(vg);
+  nvgGlobalCompositeOperation(vg, NVG_SOURCE_OVER);
 }
 
 std::string formatpresetlabel(const std::string& id) {
@@ -102,11 +130,8 @@ std::string formatpresetlabel(const std::string& id) {
   if (id == VIZ_PRESET_CLASSICSCOPE) {
     return "classic scope";
   }
-  const std::string prefix = "milkdrop:";
-  if (id.rfind(prefix, 0) == 0) {
-    return id.substr(prefix.size());
-  }
-  return id;
+  const std::string name = milkdropname(id);
+  return name.empty() ? id : name;
 }
 
 void ClassicVisualizer::reset() {

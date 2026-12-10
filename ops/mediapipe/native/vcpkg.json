@@ -11,25 +11,36 @@
   ],
   "features": {
     "media": {
-      "description": "Phase 2 PeerJS + WebRTC media plane (libdatachannel, openh264, opus, LGPL libav decode, GL + NanoVG, libcurl for Twitch v3)",
+      "description": "Phase 2 PeerJS + WebRTC media plane (libdatachannel, openh264, opus, LGPL libav decode, GL + NanoVG, libcurl for Twitch v3, libprojectM for Milkdrop)",
       "dependencies": [
         "curl",
         {
           "name": "ffmpeg",
           "default-features": false,
-          "features": ["avcodec", "avformat", "swresample", "swscale"]
+          "features": [
+            "avcodec",
+            "avformat",
+            "swresample",
+            "swscale"
+          ]
         },
         {
           "name": "glad",
-          "features": ["gl-api-33"]
+          "features": [
+            "gl-api-33"
+          ]
         },
         {
           "name": "libdatachannel",
-          "features": ["srtp", "ws"]
+          "features": [
+            "srtp",
+            "ws"
+          ]
         },
         "nanovg",
         "openh264",
-        "opus"
+        "opus",
+        "projectm"
       ]
     }
   }
