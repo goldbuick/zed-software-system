@@ -92,6 +92,11 @@ export function readgadgetclientplayersidebar(player: string) {
   return readplayerfallback(player).sidebar ?? []
 }
 
+/** Full gadget fallback for a host-family player (FPV split panes). */
+export function readgadgetclientplayergadget(player: string): GADGET_STATE {
+  return readplayerfallback(player)
+}
+
 let fallbackrevision = 0
 const fallbacklisteners = new Set<() => void>()
 

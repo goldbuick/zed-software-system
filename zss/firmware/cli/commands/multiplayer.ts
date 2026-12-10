@@ -7,7 +7,6 @@ import {
   bridgechatstop,
   bridgemediapipe,
   bridgestart,
-  bridgestatus,
   bridgestreamstart,
   bridgestreamstop,
   bridgetab,
@@ -20,6 +19,7 @@ import {
   buildchatstartforkind,
   resolvechatstartwords,
 } from 'zss/feature/bridgechatcli'
+import { showchatmenu } from 'zss/feature/chatmenu'
 import {
   bridgedeleteprofile,
   bridgereadallprofiles,
@@ -32,7 +32,6 @@ import {
 } from 'zss/feature/broadcast/webbroadcastwhipaliases'
 import { FIRMWARE } from 'zss/firmware'
 import {
-  BRIDGE_SUBCOMMANDS,
   BROADCAST_HEAD_KEYWORDS,
   BROADCAST_ONOFF_KEYWORDS,
   BROADCAST_WHIP_ALIASES,
@@ -106,12 +105,15 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
     )
     .command(
       'chat',
-      [ARG_TYPE.MAYBE_NAME, 'chat bridge: twitch / feeds (operator only)'],
+      [
+        ARG_TYPE.MAYBE_NAME,
+        'slot menu, or start, stop, say, and profile (operator only)',
+      ],
       (_, words) => {
         const w = words.map((x) => String(x))
         const player = READ_CONTEXT.elementfocus
         if (w.length === 0 || !w[0]?.trim()) {
-          apierror(SOFTWARE, player, 'bridge', chatusagebridge())
+          showchatmenu(player)
           return 0
         }
         const head = NAME(w[0])
@@ -266,26 +268,6 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
       },
     )
     .command(
-      'bridge',
-      [ARG_TYPE.MAYBE_NAME, 'bridge integrations (operator only)'],
-      (_, words) => {
-        const [sub] = readargs(words, 0, [ARG_TYPE.MAYBE_NAME])
-        const s = sub ? NAME(String(sub)) : ''
-        if (!s || s === 'status') {
-          bridgestatus(SOFTWARE, READ_CONTEXT.elementfocus)
-        } else {
-          apierror(
-            SOFTWARE,
-            READ_CONTEXT.elementfocus,
-            'bridge',
-            'unknown bridge command (try: bridge status)',
-          )
-        }
-        return 0
-      },
-      { byposition: [[...BRIDGE_SUBCOMMANDS]] },
-    )
-    .command(
       'broadcast',
       [
         ARG_TYPE.MAYBE_NAME,
@@ -312,7 +294,7 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
           return 0
         }
         if (head === 'status') {
-          bridgestatus(SOFTWARE, player)
+          bridgebroadcastmenu(SOFTWARE, player)
           return 0
         }
         if (head === 'enhanced' || head === 'dualformat') {

@@ -22,6 +22,10 @@ type GraphicsLayerProps = {
   from?: 'under' | 'over' | 'layers'
   layers?: LAYER[]
   multi?: boolean
+  /** Camera-owner pid: hide this avatar in FPV (defaults to login player). */
+  focusplayer?: string
+  /** Billboard facing; defaults to display gadget control.facing. */
+  facing?: number
 }
 
 export function FPVLayer({
@@ -30,20 +34,28 @@ export function FPVLayer({
   from,
   layers,
   multi = false,
+  focusplayer,
+  facing,
 }: GraphicsLayerProps) {
-  const player = registerreadplayer()
+  const loginplayer = registerreadplayer()
+  const hideplayerid = focusplayer ?? loginplayer
 
-  const layer = useGadgetClient(
+  const layerfromstore = useGadgetClient(
     useShallow((state) => {
+      if (ispresent(layers)) {
+        return undefined
+      }
       if (ispresent(from)) {
         return state.gadget[from]?.find((item) => item.id === id)
-      }
-      if (ispresent(layers)) {
-        return layers.find((item) => item.id === id)
       }
       return undefined
     }),
   )
+  // Prop layers must not go through zustand: local-pane gadgets update via
+  // fallback revision while the display store may stay unchanged.
+  const layer = ispresent(layers)
+    ? layers.find((item) => item.id === id)
+    : layerfromstore
 
   const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
@@ -54,6 +66,7 @@ export function FPVLayer({
   const control = layersreadcontrol(
     useGadgetClient.getState().gadget.layers ?? [],
   )
+  const billboardfacing = ispresent(facing) ? facing : control.facing
 
   switch (layer?.type) {
     default:
@@ -150,34 +163,34 @@ export function FPVLayer({
           bulletsprites.push(sprite)
         } else if (stat === COLLISION.ISSWIM) {
           watersprites.push(sprite)
-        } else if (sprite.pid !== player) {
+        } else if (sprite.pid !== hideplayerid) {
           othersprites.push(sprite)
         }
         if (
           stat !== COLLISION.ISSWIM &&
           stat !== COLLISION.ISGHOST &&
-          sprite.pid !== player
+          sprite.pid !== hideplayerid
         ) {
           shadowsprites.push(sprite)
         }
       }
       return (
         <group key={layer.id} position={[0, 0, z]}>
-          <BillboardMeshes sprites={othersprites} facing={control.facing}>
+          <BillboardMeshes sprites={othersprites} facing={billboardfacing}>
             {(ix, iy) => [
               (ix + 0.5) * drawwidth,
               (iy + 0.5) * drawheight,
               drawheight * -0.5,
             ]}
           </BillboardMeshes>
-          <BillboardMeshes sprites={bulletsprites} facing={control.facing}>
+          <BillboardMeshes sprites={bulletsprites} facing={billboardfacing}>
             {(ix, iy) => [
               (ix + 0.5) * drawwidth,
               (iy + 0.5) * drawheight,
               drawheight * -0.75,
             ]}
           </BillboardMeshes>
-          <BillboardMeshes sprites={watersprites} facing={control.facing}>
+          <BillboardMeshes sprites={watersprites} facing={billboardfacing}>
             {(ix, iy) => [
               (ix + 0.5) * drawwidth,
               (iy + 0.5) * drawheight,

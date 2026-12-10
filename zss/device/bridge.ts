@@ -1,7 +1,6 @@
 import { objectFromEntries } from 'ts-extras'
 import { createdevice } from 'zss/device'
 import { createblueskyfeedconnector } from 'zss/device/bridge/blueskyfeedconnector'
-import type { CHAT_CONNECTOR } from 'zss/device/bridge/chatconnector'
 import {
   chatpresenceclear,
   chatpresenceformat,
@@ -10,7 +9,11 @@ import {
   chatpresencetouch,
 } from 'zss/device/bridge/chatpresence'
 import {
-  ALL_CHAT_KINDS,
+  chatslotdelete,
+  chatslotget,
+  chatslotset,
+} from 'zss/device/bridge/chatslots'
+import {
   CHAT_KIND,
   normalizechatkind,
   parsechatstartpayload,
@@ -101,7 +104,6 @@ import { registerreadplayer } from './registerplayer'
 import { SOFTWARE } from './session'
 import { synthbroadcastdestination } from './synth'
 
-const chatslots = new Map<CHAT_KIND, CHAT_CONNECTOR>()
 let broadcastclient: MAYBE<WebBroadcastClient>
 let broadcastivsconnection = 'idle'
 let broadcastlive = false
@@ -349,7 +351,7 @@ export function twitchchatsay(player: string, text: string) {
     apierror(bridge, player, 'bridge', reason)
     return
   }
-  const conn = chatslots.get(CHAT_KIND.TWITCH)
+  const conn = chatslotget(CHAT_KIND.TWITCH)
   if (!ispresent(conn) || !conn.canspeak?.() || !conn.say) {
     apierror(
       bridge,
@@ -473,7 +475,7 @@ const bridge = createdevice('bridge', [], (message) => {
         )
         break
       }
-      const prev = chatslots.get(parsed.kind)
+      const prev = chatslotget(parsed.kind)
       if (ispresent(prev)) {
         apilog(
           bridge,
@@ -481,7 +483,7 @@ const bridge = createdevice('bridge', [], (message) => {
           `replacing ${parsed.kind} chat connector`,
         )
         prev.disconnect()
-        chatslots.delete(parsed.kind)
+        chatslotdelete(parsed.kind)
         if (parsed.kind === CHAT_KIND.TWITCH) {
           settwitchchatlive(undefined)
         }
@@ -499,7 +501,7 @@ const bridge = createdevice('bridge', [], (message) => {
           makechathandlers(message.player, CHAT_KIND.TWITCH),
           parsed.twitchtoken,
         )
-        chatslots.set(CHAT_KIND.TWITCH, conn)
+        chatslotset(CHAT_KIND.TWITCH, conn)
         settwitchchatlive(conn)
         break
       }
@@ -531,7 +533,7 @@ const bridge = createdevice('bridge', [], (message) => {
           message.player,
           `rss feed starting routekey=${parsed.routekey} pollMs=${pollms}`,
         )
-        chatslots.set(
+        chatslotset(
           CHAT_KIND.RSS,
           createrssfeedconnector({
             routekey: parsed.routekey,
@@ -561,7 +563,7 @@ const bridge = createdevice('bridge', [], (message) => {
           message.player,
           `mastodon feed starting routekey=${parsed.routekey} pollMs=${pollms}`,
         )
-        chatslots.set(
+        chatslotset(
           CHAT_KIND.MASTODON,
           createmastodonfeedconnector({
             routekey: parsed.routekey,
@@ -602,7 +604,7 @@ const bridge = createdevice('bridge', [], (message) => {
           message.player,
           `bluesky feed starting routekey=${parsed.routekey} pollMs=${pollms}`,
         )
-        chatslots.set(
+        chatslotset(
           CHAT_KIND.BLUESKY,
           createblueskyfeedconnector({
             routekey: parsed.routekey,
@@ -627,7 +629,7 @@ const bridge = createdevice('bridge', [], (message) => {
         )
         break
       }
-      const conn = chatslots.get(kind)
+      const conn = chatslotget(kind)
       if (!ispresent(conn)) {
         apierror(
           bridge,
@@ -638,7 +640,7 @@ const bridge = createdevice('bridge', [], (message) => {
         break
       }
       conn.disconnect()
-      chatslots.delete(kind)
+      chatslotdelete(kind)
       if (kind === CHAT_KIND.TWITCH) {
         settwitchchatlive(undefined)
       }
@@ -647,29 +649,6 @@ const bridge = createdevice('bridge', [], (message) => {
     }
     case 'chatsay':
       twitchchatsay(message.player, isstring(message.data) ? message.data : '')
-      break
-    case 'status':
-      for (let i = 0; i < ALL_CHAT_KINDS.length; ++i) {
-        const k = ALL_CHAT_KINDS[i]
-        const slot = chatslots.get(k)
-        if (ispresent(slot)) {
-          const s = slot.describestatus()
-          apilog(
-            bridge,
-            message.player,
-            `${s.kind}: connected=${s.connected} routekey=${s.routekey}` +
-              (s.phase ? ` phase=${s.phase}` : '') +
-              (s.detail ? ` detail=${s.detail}` : ''),
-          )
-        } else {
-          apilog(bridge, message.player, `${k}: idle`)
-        }
-      }
-      apilog(
-        bridge,
-        message.player,
-        `broadcast: client=${ispresent(broadcastclient) ? 'present' : 'absent'} ivs=${broadcastivsconnection} live=${broadcastlive} mediapipe=${mediapipestreamingactive() ? 'live' : 'idle'}`,
-      )
       break
     case 'streamstart':
       doasync(bridge, message.player, async () => {

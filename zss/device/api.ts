@@ -168,10 +168,6 @@ export function bridgesessionlisttoken(
   device.emit(player, 'bridge:sessionlisttoken', token)
 }
 
-export function bridgestatus(device: DEVICELIKE, player: string) {
-  device.emit(player, 'bridge:status', undefined)
-}
-
 /** Host -> peers: player/peer roster for join clique. */
 export function netterminalpeerroster(
   device: DEVICELIKE,
