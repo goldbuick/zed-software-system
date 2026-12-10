@@ -821,6 +821,8 @@ void MediaApp::startplayback(const std::string& url, Done done) {
   const std::string readypath =
       ready.is_object() ? jsstr(ready, "path") : std::string();
   if (!readypath.empty()) {
+    tracejson(
+        {{"event", "playback:prephit"}, {"url", url}, {"path", readypath}});
     applyreadyplaybackmeta(ready);
     const std::string label = syncplaybackoverlaymeta(url, readypath);
     setlink("buffering", label);
@@ -835,6 +837,11 @@ void MediaApp::startplayback(const std::string& url, Done done) {
   lastdownloadlabel_.clear();
   clearextractphase();
   beginextractphase("starting");
+  tracejson({{"event", "playback:download"},
+             {"url", url},
+             {"cookies", dm_.readcookiesbrowser()},
+             {"allowlong", queue_.allowlongforurl(url)},
+             {"audioonly", queue_.audioonlyforurl(url)}});
   const std::string extractdetail = extractdetaillabel();
   setlink("extracting", extractdetail);
   sendstatus("extracting", extractdetail);

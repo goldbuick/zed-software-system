@@ -141,30 +141,34 @@ TEST_CASE("queue short-form duplicates") {
         "duplicate");
 }
 
-TEST_CASE("mqqueueprepleadurls lead window") {
+TEST_CASE("mqqueueprepleadurls lead count") {
   using mediapipe::mqqueueprepleadurls;
   using V = std::vector<std::string>;
+  // Next URL only when the queue is short.
   CHECK(mqqueueprepleadurls(
             {{"https://a.example/0", 20}, {"https://a.example/1", 90}}, 0) ==
         V{"https://a.example/1"});
+  // Default lead is 4 after the playing front (index 0).
   CHECK(mqqueueprepleadurls({{"https://a.example/0", 20},
                              {"https://a.example/1", 20},
                              {"https://a.example/2", 20},
                              {"https://a.example/3", 20},
-                             {"https://a.example/4", 20}},
+                             {"https://a.example/4", 20},
+                             {"https://a.example/5", 20}},
                             0) ==
-        V{"https://a.example/1", "https://a.example/2", "https://a.example/3"});
-  CHECK(mqqueueprepleadurls({{"https://a.example/0", 10},
-                             {"https://a.example/1", 25},
-                             {"https://a.example/2", 25},
-                             {"https://a.example/3", 25}},
-                            0) ==
-        V{"https://a.example/1", "https://a.example/2"});
+        V{"https://a.example/1", "https://a.example/2", "https://a.example/3",
+          "https://a.example/4"});
+  // Unknown duration no longer truncates the lead.
   CHECK(mqqueueprepleadurls({{"https://a.example/0", 20},
                              {"https://a.example/1", 0},
                              {"https://a.example/2", 20}},
-                            0) == V{"https://a.example/1"});
+                            0) ==
+        V{"https://a.example/1", "https://a.example/2"});
   CHECK(mqqueueprepleadurls({{"https://a.example/0", 20}}, 0).empty());
+  CHECK(mqqueueprepleadurls({{"https://a.example/0", 20},
+                             {"https://a.example/1", 20},
+                             {"https://a.example/2", 20}},
+                            0, 1) == V{"https://a.example/1"});
 }
 
 TEST_CASE("queue readdisk round-trips through parsedisk") {

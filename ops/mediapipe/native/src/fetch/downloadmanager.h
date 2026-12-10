@@ -128,6 +128,8 @@ private:
 
   std::string cookiesbrowser_;
   JobPtr playback_;
+  // Prep job startdownload is waiting on (promoted to mq-download-*).
+  JobPtr adoptedprep_;
   // Insertion-ordered like the TS Map.
   std::vector<std::pair<std::string, JobPtr>> prepjobs_;
   std::map<std::string, RegistryEntry> registry_;

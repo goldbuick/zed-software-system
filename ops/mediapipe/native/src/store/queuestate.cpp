@@ -106,34 +106,19 @@ bool mqqueueneedspending(double durationsec) {
 
 std::vector<std::string>
 mqqueueprepleadurls(const std::vector<MqPrepLeadEntry>& entries,
-                    double currentindex, double leadsec) {
+                    double currentindex, int leadcount) {
   std::vector<std::string> out;
-  double sum = 0;
   const double startraw = std::max(0.0, std::floor(currentindex) + 1);
-  const double cap = positive(leadsec) ? leadsec : MQ_PREP_LEAD_SEC;
+  const int cap = leadcount > 0 ? leadcount : MQ_PREP_LEAD_COUNT;
   for (size_t i = static_cast<size_t>(startraw); i < entries.size(); ++i) {
+    if (static_cast<int>(out.size()) >= cap) {
+      break;
+    }
     const std::string url = jstrim(entries[i].url);
     if (url.empty()) {
       continue;
     }
-    const double known =
-        positive(entries[i].durationsec) ? entries[i].durationsec : 0;
-    if (out.empty()) {
-      out.push_back(url);
-      if (known <= 0) {
-        break;
-      }
-      sum += known;
-      if (sum >= cap) {
-        break;
-      }
-      continue;
-    }
-    if (known <= 0 || sum + known > cap) {
-      break;
-    }
     out.push_back(url);
-    sum += known;
   }
   return out;
 }

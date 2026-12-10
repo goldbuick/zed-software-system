@@ -5,6 +5,7 @@
 #include <cmath>
 #include <filesystem>
 #include <iterator>
+#include <mutex>
 #include <set>
 #include <stdexcept>
 #include <thread>
@@ -13,6 +14,7 @@
 #include "fetch/subprocess.h"
 #include "fetch/ytdlpargs.h"
 #include "fetch/ytdlpoutput.h"
+#include "statuslog.h"
 #include "store/jsvalue.h"
 #include "store/urlnormalize.h"
 
@@ -26,11 +28,33 @@ namespace {
 const int MQ_PREP_CONCURRENCY = 4;
 const int MQ_PROBE_TIMEOUT_MS = 45000;
 const int MQ_PLAYLIST_EXPAND_TIMEOUT_MS = 90000;
+// Per yt-dlp try; under MediaApp DOWNLOAD_TIMEOUT_MS (600s).
+const int MQ_DOWNLOAD_TIMEOUT_MS = 180000;
 const int PREP_RETRY_DELAYS_MS[] = {5000, 15000, 45000};
 const auto SHUTDOWN_WAIT = std::chrono::seconds(10);
 
 const char* const COOKIE_BROWSERS[] = {"safari", "chrome",   "firefox",
                                        "brave",  "chromium", "edge"};
+
+// Chrome/Safari cookie DB is single-reader; serialize every
+// cookies-from-browser yt-dlp (download, prep, probe, playlist expand/batch).
+std::mutex& cookiesessionmutex() {
+  static std::mutex mu;
+  return mu;
+}
+
+bool argvhascookies(const std::vector<std::string>& argv) {
+  return std::find(argv.begin(), argv.end(), "--cookies-from-browser") !=
+         argv.end();
+}
+
+SubprocessResult runytdlpsubprocess(SubprocessOpts opts) {
+  std::unique_lock<std::mutex> cookielock;
+  if (argvhascookies(opts.argv)) {
+    cookielock = std::unique_lock<std::mutex>(cookiesessionmutex());
+  }
+  return runsubprocess(std::move(opts));
+}
 
 json readjobstate(const DownloadJob& job) {
   return {{"url", job.url},         {"phase", job.phase},
@@ -451,6 +475,11 @@ void DownloadManager::canceldownload() {
   canceljob(*playback_);
   canceljobpartials(*playback_);
   playback_->url.clear();
+  if (adoptedprep_) {
+    canceljob(*adoptedprep_);
+    adoptedprep_.reset();
+  }
+  cv_.notify_all();
 }
 
 void DownloadManager::cancelprep() {
@@ -518,9 +547,20 @@ void DownloadManager::emitline(DownloadJob& job, const std::string& line) {
     }
     const std::string status = ytdlpprogressstatus(line);
     const std::string eta = parseeta(line);
+    // Trace first tick, every 10%, and status changes (stall detection).
+    const bool jump = job.percent < 0 || *pct >= job.percent + 10 ||
+                      *pct <= 0.05 || status != job.status;
     job.percent = *pct;
     job.status = status;
     job.detail = eta;
+    if (jump) {
+      tracejson({{"event", "download:progress"},
+                 {"url", job.url},
+                 {"percent", *pct},
+                 {"status", status},
+                 {"eta", eta},
+                 {"kind", job.progressevent}});
+    }
     emit_(job.progressevent, progress(*pct, eta, status));
     return;
   }
@@ -531,6 +571,11 @@ void DownloadManager::emitline(DownloadJob& job, const std::string& line) {
   const std::string detail = ytdlplogdetail(line);
   job.status = phase;
   job.detail = detail;
+  tracejson({{"event", "download:phase"},
+             {"url", job.url},
+             {"phase", phase},
+             {"detail", detail.substr(0, 120)},
+             {"kind", job.progressevent}});
   emit_(job.progressevent, progress(job.percent, detail, phase));
 }
 
@@ -553,6 +598,12 @@ std::optional<json> DownloadManager::runjobdownload(const JobPtr& job,
   job->phase = "downloading";
   job->cancelled = false;
   emit_(job->progressevent, progress(0, "starting", "extracting"));
+  tracejson({{"event", "download:start"},
+             {"url", trimmed},
+             {"audioonly", audioonly},
+             {"allowlong", allowlong},
+             {"cookies", cookiesbrowser_},
+             {"kind", job == playback_ ? "playback" : "prep"}});
 
   const Bins bins = resolvebinaries();
   if (job->cancelled) {
@@ -594,6 +645,12 @@ std::optional<json> DownloadManager::runjobdownload(const JobPtr& job,
     job->detail = formattry.label;
     emit_(job->progressevent, progress(0, formattry.label, "extracting"));
     profile = formattry.profile;
+    const auto trystart = std::chrono::steady_clock::now();
+    tracejson({{"event", "download:try"},
+               {"url", trimmed},
+               {"label", formattry.label},
+               {"attempt", int(ti) + 1},
+               {"cookies", cookiesbrowser_}});
 
     outpath.clear();
     meta = YtdlpMeta{};
@@ -603,6 +660,7 @@ std::optional<json> DownloadManager::runjobdownload(const JobPtr& job,
     opts.argv.insert(opts.argv.begin(), ctx.ytdlp);
     opts.cwd = ctx.cachedir;
     opts.env = ytdlpenv();
+    opts.timeoutms = MQ_DOWNLOAD_TIMEOUT_MS;
     opts.shouldstop = [&] { return stop->load() || shuttingdown_.load(); };
     opts.onstdoutline = [&](const std::string& line) {
       Lock linelock(mu_);
@@ -624,15 +682,44 @@ std::optional<json> DownloadManager::runjobdownload(const JobPtr& job,
       }
     };
     lock.unlock();
-    const SubprocessResult result = runsubprocess(opts);
+    const SubprocessResult result = runytdlpsubprocess(std::move(opts));
     lock.lock();
+    const double tryms = std::chrono::duration<double, std::milli>(
+                             std::chrono::steady_clock::now() - trystart)
+                             .count();
     if (!result.spawnerror.empty()) {
+      tracejson({{"event", "download:tryend"},
+                 {"url", trimmed},
+                 {"label", formattry.label},
+                 {"ms", tryms},
+                 {"spawnerror", result.spawnerror}});
       throw std::runtime_error(result.spawnerror);
     }
     success = result.code == 0;
-    message = !errlines.empty()
-                  ? formatytdlperror(errlines, result.code)
-                  : "yt-dlp exited with status " + std::to_string(result.code);
+    if (result.timedout) {
+      message = "yt-dlp timed out after " +
+                std::to_string(MQ_DOWNLOAD_TIMEOUT_MS / 1000) + "s";
+    } else {
+      message = !errlines.empty() ? formatytdlperror(errlines, result.code)
+                                  : "yt-dlp exited with status " +
+                                        std::to_string(result.code);
+    }
+    std::string errtail;
+    for (size_t i = errlines.size() > 3 ? errlines.size() - 3 : 0;
+         i < errlines.size(); ++i) {
+      if (!errtail.empty()) {
+        errtail += " | ";
+      }
+      errtail += errlines[i].substr(0, 160);
+    }
+    tracejson({{"event", "download:tryend"},
+               {"url", trimmed},
+               {"label", formattry.label},
+               {"ms", tryms},
+               {"code", result.code},
+               {"success", success},
+               {"timedout", result.timedout},
+               {"errtail", errtail}});
     if (success) {
       break;
     }
@@ -700,8 +787,27 @@ void DownloadManager::startdownload(
   // Adopt an in-flight prep for this URL instead of canceling it -- short
   // clips otherwise thrash when the playhead catches the lead download.
   const JobPtr prepjob = findprep(trimmed);
+  bool adoptfailed = false;
   if (prepjob && prepjob->phase == "downloading" && prepjob->running) {
-    cv_.wait(lock, [&] { return !prepjob->running || shuttingdown_; });
+    // Drive the playback HUD from the prep job; canceldownload can stop it.
+    prepjob->progressevent = "mq-download-progress";
+    prepjob->readyevent = "mq-download-ready";
+    prepjob->errorevent = "mq-download-error";
+    adoptedprep_ = prepjob;
+    emit_(prepjob->progressevent,
+          progress(prepjob->percent, prepjob->detail, prepjob->status));
+    const auto deadline = std::chrono::steady_clock::now() +
+                          std::chrono::milliseconds(MQ_DOWNLOAD_TIMEOUT_MS);
+    const bool finished = cv_.wait_until(
+        lock, deadline, [&] { return !prepjob->running || shuttingdown_; });
+    adoptedprep_.reset();
+    if (!finished && prepjob->running) {
+      canceljob(*prepjob);
+      cv_.notify_all();
+      cv_.wait_for(lock, std::chrono::seconds(5),
+                   [&] { return !prepjob->running || shuttingdown_; });
+      adoptfailed = true;
+    }
   }
   canceljob(*playback_);
   canceljobpartials(*playback_);
@@ -717,6 +823,13 @@ void DownloadManager::startdownload(
 
   try {
     lock.lock();
+    if (adoptfailed && !readregistryready(trimmed)) {
+      playback_->url = trimmed;
+      playback_->error = "download timed out";
+      playback_->phase = "error";
+      emit_("mq-download-error", {{"message", playback_->error}});
+      return;
+    }
     if (const RegistryEntry* cached = readregistryready(trimmed)) {
       playback_->url = trimmed;
       playback_->filepath = cached->path;
@@ -839,7 +952,18 @@ json DownloadManager::probeduration(const std::string& url) {
   opts.env = ytdlpenv();
   opts.timeoutms = MQ_PROBE_TIMEOUT_MS;
   opts.shouldstop = [this] { return shuttingdown_.load(); };
-  const SubprocessResult result = runsubprocess(opts);
+  const auto t0 = std::chrono::steady_clock::now();
+  tracejson({{"event", "playlist:probe"},
+             {"url", trimmed},
+             {"cookies", ctx.cookiesbrowser}});
+  const SubprocessResult result = runytdlpsubprocess(std::move(opts));
+  tracejson({{"event", "playlist:probeend"},
+             {"url", trimmed},
+             {"ms", std::chrono::duration<double, std::milli>(
+                        std::chrono::steady_clock::now() - t0)
+                        .count()},
+             {"code", result.code},
+             {"timedout", result.timedout}});
   if (!result.spawnerror.empty()) {
     return probefailure(result.spawnerror);
   }
@@ -902,7 +1026,20 @@ json DownloadManager::probebatch(const std::string& url, double count) {
             {{"index", resolved}, {"total", total}, {"entry", entry}});
     }
   };
-  const SubprocessResult result = runsubprocess(opts);
+  const auto t0 = std::chrono::steady_clock::now();
+  tracejson({{"event", "playlist:batch"},
+             {"url", trimmed},
+             {"count", count},
+             {"cookies", ctx.cookiesbrowser}});
+  const SubprocessResult result = runytdlpsubprocess(std::move(opts));
+  tracejson({{"event", "playlist:batchend"},
+             {"url", trimmed},
+             {"ms", std::chrono::duration<double, std::milli>(
+                        std::chrono::steady_clock::now() - t0)
+                        .count()},
+             {"code", result.code},
+             {"timedout", result.timedout},
+             {"resolved", resolved}});
   if (!result.spawnerror.empty()) {
     return {{"entries", json::array()}, {"error", result.spawnerror}};
   }
@@ -944,7 +1081,18 @@ json DownloadManager::expandplaylist(const std::string& url) {
   opts.env = ytdlpenv();
   opts.timeoutms = MQ_PLAYLIST_EXPAND_TIMEOUT_MS;
   opts.shouldstop = [this] { return shuttingdown_.load(); };
-  const SubprocessResult result = runsubprocess(opts);
+  const auto t0 = std::chrono::steady_clock::now();
+  tracejson({{"event", "playlist:expand"},
+             {"url", trimmed},
+             {"cookies", ctx.cookiesbrowser}});
+  const SubprocessResult result = runytdlpsubprocess(std::move(opts));
+  tracejson({{"event", "playlist:expandend"},
+             {"url", trimmed},
+             {"ms", std::chrono::duration<double, std::milli>(
+                        std::chrono::steady_clock::now() - t0)
+                        .count()},
+             {"code", result.code},
+             {"timedout", result.timedout}});
   if (!result.spawnerror.empty() || result.timedout || result.stopped) {
     return single;
   }

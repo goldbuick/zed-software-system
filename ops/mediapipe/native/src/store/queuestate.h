@@ -12,7 +12,8 @@ namespace mediapipe {
 // Port of shared/queue.ts queue ownership (the renderer helperqueue).
 const double MQ_MAX_DURATION_SEC = 10 * 60;
 const double MQ_SHORT_FORM_ALLOW_DUP_SEC = 30;
-const double MQ_PREP_LEAD_SEC = 60;
+// Next N queue URLs after the playing front (matches prep concurrency).
+const int MQ_PREP_LEAD_COUNT = 4;
 
 struct MqQueueEntry {
   std::string url;
@@ -50,7 +51,7 @@ bool mqqueueshortformallowsduplicate(double durationsec);
 bool mqqueueneedspending(double durationsec);
 std::vector<std::string>
 mqqueueprepleadurls(const std::vector<MqPrepLeadEntry>& entries,
-                    double currentindex, double leadsec = MQ_PREP_LEAD_SEC);
+                    double currentindex, int leadcount = MQ_PREP_LEAD_COUNT);
 
 class MqQueue {
 public:
@@ -65,7 +66,7 @@ public:
   bool audioonlyforurl(const std::string& url) const;
   double durationforkey(const std::string& key) const;
   double durationforurl(const std::string& url) const;
-  // helperqueueprepleadurls: lead window after the playing front entry.
+  // helperqueueprepleadurls: next leadcount URLs after the playing front.
   std::vector<std::string> prepleadurls() const;
 
   MqQueueAddResult add(const std::string& player, const std::string& name,
