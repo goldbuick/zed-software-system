@@ -44,7 +44,7 @@ bool endswith(const std::string& value, char ch) {
 
 const char* const TWITCH_SCHEMA_VERSION = "2024-06-04";
 const char* const CLIENT_NAME = "zed-cafe-mediapipe";
-const char* const CLIENT_VERSION = "1.12.19";
+const char* const CLIENT_VERSION = MEDIAPIPE_VERSION;
 
 // Number(x) || 0
 double numberor0(double value) { return std::isfinite(value) ? value : 0; }

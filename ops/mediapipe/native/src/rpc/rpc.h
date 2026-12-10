@@ -22,7 +22,7 @@ struct RpcContext {
   std::string cachedir;
 };
 
-// Env overrides resolved the same way Electron main does.
+// MQ_* / MP_* env overrides applied over the userdata defaults.
 RpcContext rpccontextfromenv(const std::string& userdata);
 
 // Store / egress methods, one request object -> one response object:

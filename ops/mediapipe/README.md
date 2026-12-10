@@ -1,8 +1,8 @@
 # Zed Cafe Mediapipe
 
-Local **headless Electron** helper for zed.cafe: **media queue** (yt-dlp + board-TV fan-out) and **RTMP egress** (Twitch enhanced / custom destinations) on one `mp_` PeerJS peer. No operator window -- configure via cafe `#cli`.
+Local **headless native** helper for zed.cafe: **media queue** (yt-dlp + board-TV fan-out) and **RTMP egress** (Twitch enhanced / custom destinations) on one `mp_` PeerJS peer. No window -- configure via cafe `#cli`. Sources live in [`native/`](native/) (C++20, CMake + vcpkg).
 
-Design context: [`ops/docs/local-media-helpers.mdx`](../docs/local-media-helpers.mdx)
+Design context: [`ops/docs/local-media-helpers.mdx`](../docs/local-media-helpers.mdx), port notes: [`design-mediapipe-cpp-port.md`](../docs/design-mediapipe-cpp-port.md).
 
 ## Product contract
 
@@ -20,29 +20,47 @@ Cafe CLI:
 3. `#media attach` -- turn board TV on; `#media stop` turns it off
 4. `#media viz` -- randomize audio-only visualizer preset (while audio-only is playing)
 5. `#watch` / `#watch <url>` -- list / submit
-6. `#broadcast twitch|custom|…` then `#broadcast bitrate|fps` (defaults 3500k / 30; size from cafe capture) then `#broadcast start` -- one active dest (setting another replaces it)
+6. `#broadcast twitch|custom|...` then `#broadcast bitrate|fps` (defaults 3500k / 30; size from cafe capture) then `#broadcast start` -- one active dest (setting another replaces it)
 
 ## Build
 
+Needs CMake 3.21+, Ninja (macOS / Linux) or Visual Studio 2022 (Windows), and `VCPKG_ROOT` pointing at a bootstrapped vcpkg checkout.
+
 ```bash
-yarn task run mediapipe:dev
-# or
-cd ops/mediapipe && yarn start
+yarn task run mediapipe:build   # fetch vendor/ sidecars (yt-dlp, ffmpeg, ffprobe, deno) + build
+yarn task run mediapipe:dev     # build + run against ops/mediapipe/vendor
+yarn task run mediapipe:test    # core build + ctest goldens
+yarn task run mediapipe:build:desktop   # ZIP (macOS) / NSIS (Windows) under ops/mediapipe/dist/
 ```
 
-Packaged builds: `yarn task run mediapipe:build:desktop` (outputs under `ops/mediapipe/dist/`).
+Presets: `default` (core + tests, no media), `peer` (macOS / Linux media binary in `native/build-peer/`), `windows` (MSVC media binary). Overlay triplets in `native/triplets/` keep deps static except LGPL libav / projectM, which ship as shared libraries beside the binary.
 
-## Env
+Packaged layout (also the `--resources` default, the executable dir):
 
-| Env | Purpose |
+```text
+mediapipe[.exe]
+libav* shared libraries
+bin/{yt-dlp,ffmpeg,ffprobe,deno}
+fonts/IBMEGA8x14.ttf
+```
+
+## Flags and env
+
+| Flag / env | Purpose |
 |-----|---------|
+| `--userdata` | Store dir (default: per-OS app data `Zed Cafe Mediapipe`); one running instance per dir |
+| `--resources` | Root holding `bin/` sidecars (default: executable dir; dev also checks `vendor/<os>-<arch>/`) |
+| `--cache` | Download cache (default: per-OS cache + `/mediapipe`) |
+| `--font` | VHS / HUD font (default: `<resources>/fonts/IBMEGA8x14.ttf`) |
 | `MP_PEER_ID` | Force PeerJS id (`mp_` prefix applied if missing) |
 | `MP_PEER_ID_FILE` | Write advertised peer id when signaling opens |
-| `MP_NETID_FILE` | Sticky seed file (default: userData `mp-netid`) |
+| `MP_NETID_FILE` | Sticky seed file (default: userdata `mp-netid`) |
 | `MQ_COOKIES_BROWSER` | Boot cookies browser (`chrome` / `safari` / `firefox` / empty off); cafe `#media cookies` overrides after bind |
-| `MP_DESTINATIONS_FILE` | RTMP destination store (default: userData `destinations.json`) |
+| `MP_DESTINATIONS_FILE` | RTMP destination store (default: userdata `destinations.json`) |
+| `MP_FFMPEG` | Egress ffmpeg override |
+| `MP_TRACE` | `1` = JSON trace lines on stderr |
 
-The helper always runs with a hidden `BrowserWindow` (`backgroundThrottling: false`). On peer open it logs and copies `#media <peerid>` to the clipboard.
+Status lines print to stdout. On peer open it prints and copies `#media <peerid>` to the clipboard.
 
 ## Compatibility
 
@@ -50,21 +68,14 @@ The helper always runs with a hidden `BrowserWindow` (`backgroundThrottling: fal
 
 - RTMP audio: live bus (synth+board-TV) PCM into ffmpeg; Twitch enhanced adds VOD AAC (synth only) when dual-FLV probe + v3 eRTMP succeed
 - Enhanced negotiates `ingest.twitch.tv/api/v3/GetClientConfiguration` (minted auth + `clientConfigId`); unavailable (probe or ingest fail): start errors loud -- turn enhanced off for classic single-mix
-- Enhanced + Dual Format on Twitch: phase 2 (unsupported)
+- Enhanced + Dual Format on Twitch: unsupported
 
-Vendor ffmpeg is static **8+** (gate on `ffmpeg -version` major; no stamp sidecar; dual-AAC FLV). Darwin arm64 from [Martin Riedl](https://ffmpeg.martin-riedl.de/) release zips; darwin x64 from evermeet; Windows from BtbN. Extract-only into `vendor/` -- no Homebrew. Override with `MP_FFMPEG`.
+Egress ffmpeg is static **8+** (gate on `ffmpeg -version` major; dual-AAC FLV). Darwin arm64 from [Martin Riedl](https://ffmpeg.martin-riedl.de/) release zips; darwin x64 from evermeet; Windows from BtbN. Extract-only into `vendor/` -- no Homebrew.
 
-## Native port
+## RPC
 
-Proposed C++ headless binary (same `mp_` wire contract): [`design-mediapipe-cpp-port.md`](../docs/design-mediapipe-cpp-port.md). Parity baseline is this Electron app (eRTMP v3, dual live+VOD AAC, fixed 1280x720 RGBA egress, fail-loud enhanced) -- not older spike assumptions.
-
-Phase 1 core lives in [`native/`](native/) (CMake + vcpkg manifest; needs CMake 3.21+, Ninja, `pkg-config`, and `VCPKG_ROOT`):
+`--rpc` serves JSON lines on stdin/stdout (`{"id","method","args"}` -> `{"id","ok","result"|"error"}`): `resolve_mp_peer_id`, `read/write_destinations`, `read/write_media_queue`, `read/write_settings` (cookies browser), `build_rtmp_args`, `parse_twitch_v3`, `pick_twitch_url`. Goldens in `native/tests/fixtures/goldens.json` are frozen parity outputs from the removed TypeScript helper.
 
 ```bash
-cd ops/mediapipe/native
-cmake --preset default && cmake --build --preset default
-ctest --preset default            # also run by yarn task run mediapipe:test when build/ exists
-echo '{"id":1,"method":"resolve_mp_peer_id"}' | ./build/mediapipe --rpc
+echo '{"id":1,"method":"resolve_mp_peer_id"}' | ops/mediapipe/native/build/mediapipe --rpc
 ```
-
-`--rpc` serves JSON lines on stdin/stdout (`{"id","method","args"}` -> `{"id","ok","result"|"error"}`): `resolve_mp_peer_id`, `read/write_destinations`, `read/write_media_queue`, `read/write_settings` (cookies browser), `build_rtmp_args`, `parse_twitch_v3`, `pick_twitch_url`. Same userData dir and env overrides as Electron (`MP_NETID_FILE`, `MP_DESTINATIONS_FILE`, `MQ_QUEUE_FILE`, `MP_SETTINGS_FILE`, `MP_PEER_ID`). Goldens in `native/tests/fixtures/goldens.json` are generated from the TS sources; regenerate them when `peerid.ts`, `rtmpargs.ts`, `ertmp.ts`, `destinations.ts`, or `queue.ts` change.

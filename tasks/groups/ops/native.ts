@@ -71,7 +71,7 @@ function collectcppfiles(root: string, scope: string): string[] {
       files.push(wrapper)
     }
   }
-  if (scope === 'all') {
+  if (scope === 'all' || scope === 'mediapipe') {
     const mediapipedir = path.join(root, MEDIAPIPE_NATIVE_DIR)
     if (existsSync(mediapipedir)) {
       walkcppdir(mediapipedir, files, MEDIAPIPE_NATIVE_SKIP)
@@ -114,11 +114,11 @@ export function runclangformat(
   scope: string,
 ): number {
   if (mode !== 'check' && mode !== 'fix') {
-    console.error('usage: check|fix [daisy|all]')
+    console.error('usage: check|fix [daisy|mediapipe|all]')
     return 2
   }
-  if (scope !== 'daisy' && scope !== 'all') {
-    console.error('usage: check|fix [daisy|all]')
+  if (scope !== 'daisy' && scope !== 'mediapipe' && scope !== 'all') {
+    console.error('usage: check|fix [daisy|mediapipe|all]')
     return 2
   }
 

@@ -1,7 +1,16 @@
 #include "paths.h"
 
+#include <cstdint>
 #include <cstdlib>
+#include <filesystem>
 #include <stdexcept>
+#include <vector>
+
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#elif defined(_WIN32)
+#include <windows.h>
+#endif
 
 namespace mediapipe {
 
@@ -96,6 +105,33 @@ std::string resolvestorepath(const std::string& userdata,
     return override;
   }
   return joinpath(userdata, name);
+}
+
+std::string executabledir() {
+#if defined(__APPLE__)
+  uint32_t size = 0;
+  _NSGetExecutablePath(nullptr, &size);
+  std::vector<char> buf(size + 1, 0);
+  if (_NSGetExecutablePath(buf.data(), &size) != 0) {
+    throw std::runtime_error("executable path unavailable");
+  }
+  const std::filesystem::path exe(buf.data());
+#elif defined(_WIN32)
+  std::vector<wchar_t> buf(MAX_PATH);
+  DWORD n = 0;
+  while ((n = GetModuleFileNameW(nullptr, buf.data(), DWORD(buf.size()))) ==
+         buf.size()) {
+    buf.resize(buf.size() * 2);
+  }
+  if (n == 0) {
+    throw std::runtime_error("executable path unavailable");
+  }
+  const std::filesystem::path exe(std::wstring(buf.data(), n));
+#else
+  const std::filesystem::path exe =
+      std::filesystem::read_symlink("/proc/self/exe");
+#endif
+  return std::filesystem::weakly_canonical(exe).parent_path().string();
 }
 
 } // namespace mediapipe

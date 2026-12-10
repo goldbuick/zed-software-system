@@ -1,6 +1,6 @@
 /**
  * Download pinned yt-dlp + ffmpeg + deno binaries into vendor/<os>-<arch>/.
- * Not committed to git; run before electron build.
+ * Not committed to git; packaged into bin/ by the native install rules.
  * FFmpeg: static zips only (no Homebrew, no version stamp sidecar).
  */
 import { execFileSync } from 'node:child_process'
@@ -17,8 +17,6 @@ import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
 
-import { MQ_ROOT } from './lib/paths'
-
 type PLATFORM_TARGET = {
   os: string
   arch: string
@@ -29,8 +27,6 @@ type YTDLP_ASSET = {
   name: string
   urlname: string
 }
-
-const root = MQ_ROOT
 
 const YTDLP_VERSION = '2026.12.06'
 const DENO_VERSION = 'v2.9.8'
@@ -127,7 +123,7 @@ async function fetchdeno(outdir: string, plat: PLATFORM_TARGET) {
 function readffmpegmajor(binpath: string): number {
   try {
     const ver = execFileSync(binpath, ['-version'], { encoding: 'utf8' })
-    return Number((ver.match(/ffmpeg version (\d+)/) || [])[1] || 0)
+    return Number((/ffmpeg version (\d+)/.exec(ver) || [])[1] || 0)
   } catch {
     return 0
   }
@@ -136,7 +132,7 @@ function readffmpegmajor(binpath: string): number {
 function readffprobemajor(binpath: string): number {
   try {
     const ver = execFileSync(binpath, ['-version'], { encoding: 'utf8' })
-    return Number((ver.match(/ffprobe version (\d+)/) || [])[1] || 0)
+    return Number((/ffprobe version (\d+)/.exec(ver) || [])[1] || 0)
   } catch {
     return 0
   }
@@ -324,10 +320,11 @@ function parsetargets(): PLATFORM_TARGET[] {
   return [platformkey()]
 }
 
-async function main() {
+/** Sidecars into <mediapiperoot>/vendor/<os>-<arch>/ (resolveffmpeg dev path). */
+export async function fetchmediapipebinaries(mediapiperoot: string) {
   const targets = parsetargets()
   for (const plat of targets) {
-    const outdir = path.join(root, 'vendor', plat.key)
+    const outdir = path.join(mediapiperoot, 'vendor', plat.key)
     mkdirSync(outdir, { recursive: true })
     console.log(`fetch binaries -> ${outdir}`)
     await fetchytdlp(outdir, plat)
@@ -337,8 +334,3 @@ async function main() {
   }
   console.log('fetch-binaries done')
 }
-
-main().catch((err) => {
-  console.error(err)
-  process.exit(1)
-})

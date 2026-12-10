@@ -1,32 +1,30 @@
 import { def, handler } from '../helpers'
 import type { TaskDef } from '../types'
 
-const MEDIAPIPE_DIR = 'ops/mediapipe'
+import { runclangformat } from './ops/native'
 
-async function runyarn(ctx: { root: string }, args: string[]): Promise<number> {
-  const { spawnSync } = await import('node:child_process')
-  const path = await import('node:path')
-  const cwd = path.join(ctx.root, MEDIAPIPE_DIR)
-  const result = spawnSync('yarn', args, {
-    cwd,
-    stdio: 'inherit',
-    env: process.env,
-    shell: process.platform === 'win32',
-  })
-  if (result.error) {
-    console.error(
-      `yarn ${args.join(' ')} failed in ${cwd}: ${result.error.message}`,
-    )
-    return 1
-  }
-  return result.status ?? 1
+const MEDIAPIPE_DIR = 'ops/mediapipe'
+const NATIVE_DIR = 'ops/mediapipe/native'
+
+type NATIVE_PRESET = {
+  name: string
+  builddir: string
+  // Visual Studio is multi-config; Ninja presets build Release in place.
+  config: string
 }
 
-const NATIVE_DIR = 'ops/mediapipe/native'
-const NATIVE_BUILD_DIR = `${NATIVE_DIR}/build`
+/** Headless media binary (vcpkg feature media); Windows preset includes it. */
+function mediapreset(): NATIVE_PRESET {
+  return process.platform === 'win32'
+    ? { name: 'windows', builddir: 'build', config: 'Release' }
+    : { name: 'peer', builddir: 'build-peer', config: '' }
+}
 
-function nativepreset(): string {
-  return process.platform === 'win32' ? 'windows' : 'default'
+/** Core-only build (store / fetch / egress helpers + goldens) for CI ctest. */
+function corepreset(): NATIVE_PRESET {
+  return process.platform === 'win32'
+    ? mediapreset()
+    : { name: 'default', builddir: 'build', config: '' }
 }
 
 async function runnative(
@@ -48,8 +46,7 @@ async function runnative(
   return result.status ?? 1
 }
 
-/** cmake preset configure + build; Electron main spawns the result (--rpc). */
-async function buildnative(ctx: { root: string }): Promise<number> {
+function vcpkgenv(): NodeJS.ProcessEnv | undefined {
   // GitHub runner images export VCPKG_INSTALLATION_ROOT instead of VCPKG_ROOT.
   const vcpkgroot = String(
     process.env.VCPKG_ROOT || process.env.VCPKG_INSTALLATION_ROOT || '',
@@ -58,119 +55,144 @@ async function buildnative(ctx: { root: string }): Promise<number> {
     console.error(
       'mediapipe native: set VCPKG_ROOT to a bootstrapped vcpkg checkout (needs cmake 3.21+, ninja, pkg-config)',
     )
+    return undefined
+  }
+  return { ...process.env, VCPKG_ROOT: vcpkgroot }
+}
+
+/** cmake preset configure + build. */
+async function buildnative(
+  ctx: { root: string },
+  preset: NATIVE_PRESET,
+): Promise<number> {
+  const env = vcpkgenv()
+  if (!env) {
     return 1
   }
-  const env = { ...process.env, VCPKG_ROOT: vcpkgroot }
-  const preset = nativepreset()
-  const configure = await runnative(ctx, 'cmake', ['--preset', preset], env)
+  const configure = await runnative(
+    ctx,
+    'cmake',
+    ['--preset', preset.name],
+    env,
+  )
   if (configure !== 0) {
     return configure
   }
-  return runnative(ctx, 'cmake', ['--build', '--preset', preset], env)
+  return runnative(ctx, 'cmake', ['--build', '--preset', preset.name], env)
 }
 
-/** ctest for the native port; the build dir only exists after a cmake preset build. */
-async function runnativectest(ctx: { root: string }): Promise<number> {
-  const { existsSync } = await import('node:fs')
-  const path = await import('node:path')
-  const builddir = path.join(ctx.root, NATIVE_BUILD_DIR)
-  if (!existsSync(path.join(builddir, 'CTestTestfile.cmake'))) {
-    console.log(
-      `mediapipe native: no cmake build at ${NATIVE_BUILD_DIR}; ctest not run`,
-    )
-    return 0
-  }
-  return runnative(ctx, 'ctest', ['--preset', nativepreset()], process.env)
+/** CPack from the media build: NSIS on Windows, ZIP on macOS, into ops/mediapipe/dist. */
+async function packnative(ctx: { root: string }): Promise<number> {
+  const preset = mediapreset()
+  const config = preset.config ? ['-C', preset.config] : []
+  return runnative(
+    ctx,
+    'cpack',
+    ['--config', `${preset.builddir}/CPackConfig.cmake`, ...config],
+    process.env,
+  )
 }
 
-async function buildnativethenyarn(
-  ctx: { root: string },
-  args: string[],
-): Promise<number> {
-  const native = await buildnative(ctx)
-  if (native !== 0) {
-    return native
+function requirehost(platform: NodeJS.Platform, task: string) {
+  if (process.platform !== platform) {
+    throw new Error(`${task} must run on ${platform}`)
   }
-  return runyarn(ctx, args)
 }
 
 export const MEDIAPIPE_TASKS: TaskDef[] = [
   def('mediapipe:build', {
-    description: 'Install mediapipe Electron helper deps',
+    description:
+      'Fetch host yt-dlp / ffmpeg / deno sidecars, then build the native media binary',
     tags: ['deploy'],
     run: handler(async (ctx) => {
-      return runyarn(ctx, ['install'])
+      const path = await import('node:path')
+      const { fetchmediapipebinaries } =
+        await import('../lib/mediapipe/fetchbinaries')
+      if (!process.env.MQ_FETCH_TARGETS) {
+        const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
+        process.env.MQ_FETCH_TARGETS = `${process.platform}-${arch}`
+      }
+      await fetchmediapipebinaries(path.join(ctx.root, MEDIAPIPE_DIR))
+      return buildnative(ctx, mediapreset())
     }),
   }),
   def('mediapipe:build:desktop', {
     description:
-      'Build mediapipe desktop installers (native core + Electron) for current host OS',
+      'Package the native mediapipe binary for the host OS (NSIS on Windows, ZIP on macOS)',
     tags: ['deploy'],
     deps: ['mediapipe:build'],
-    run: handler(async (ctx) => {
-      const script =
-        process.platform === 'darwin'
-          ? 'dist:mac'
-          : process.platform === 'win32'
-            ? 'dist:win'
-            : ''
-      if (!script) {
-        throw new Error(
-          'mediapipe:build:desktop supports macOS and Windows hosts only',
-        )
-      }
-      return buildnativethenyarn(ctx, [script])
-    }),
+    run: handler(async (ctx) => packnative(ctx)),
   }),
   def('mediapipe:build:desktop:mac', {
-    description: 'Build mediapipe macOS dmg (native core + Electron)',
+    description: 'Package the native mediapipe binary as a macOS ZIP',
     tags: ['deploy'],
     deps: ['mediapipe:build'],
     run: handler(async (ctx) => {
-      return buildnativethenyarn(ctx, ['dist:mac'])
+      requirehost('darwin', 'mediapipe:build:desktop:mac')
+      return packnative(ctx)
     }),
   }),
   def('mediapipe:build:desktop:win', {
     description:
-      'Build mediapipe Windows nsis installer (native core + Electron)',
+      'Package the native mediapipe binary as a Windows NSIS installer',
     tags: ['deploy'],
     deps: ['mediapipe:build'],
     run: handler(async (ctx) => {
-      return buildnativethenyarn(ctx, ['dist:win'])
+      requirehost('win32', 'mediapipe:build:desktop:win')
+      return packnative(ctx)
     }),
   }),
   def('mediapipe:dev', {
     description:
-      'Build the native core, then run the mediapipe Electron helper headless',
+      'Build the native media binary and run it headless against ops/mediapipe vendor sidecars',
     tags: ['dev'],
-    deps: ['mediapipe:build'],
     run: handler(async (ctx) => {
-      return buildnativethenyarn(ctx, ['start'])
+      const path = await import('node:path')
+      const preset = mediapreset()
+      const built = await buildnative(ctx, preset)
+      if (built !== 0) {
+        return built
+      }
+      const exe = path.join(
+        ctx.root,
+        NATIVE_DIR,
+        preset.builddir,
+        preset.config,
+        process.platform === 'win32' ? 'mediapipe.exe' : 'mediapipe',
+      )
+      const { spawnSync } = await import('node:child_process')
+      const result = spawnSync(
+        exe,
+        [
+          '--resources',
+          path.join(ctx.root, MEDIAPIPE_DIR),
+          '--font',
+          path.join(ctx.root, NATIVE_DIR, 'fonts', 'IBMEGA8x14.ttf'),
+        ],
+        { cwd: ctx.root, stdio: 'inherit', env: process.env },
+      )
+      if (result.error) {
+        console.error(`${exe} failed: ${result.error.message}`)
+        return 1
+      }
+      return result.status ?? 1
     }),
   }),
   def('mediapipe:lint', {
-    description: 'ESLint + typecheck mediapipe Electron helper',
+    description: 'clang-format check on the native mediapipe sources',
     tags: ['ci'],
-    deps: ['mediapipe:build'],
-    run: handler(async (ctx) => {
-      const lint = await runyarn(ctx, ['lint'])
-      if (lint !== 0) {
-        return lint
-      }
-      return runyarn(ctx, ['typecheck'])
-    }),
+    run: handler((ctx) => runclangformat(ctx, 'check', 'mediapipe')),
   }),
   def('mediapipe:test', {
-    description:
-      'Run mediapipe prep-cache unit checks + native ctest when built',
+    description: 'Build the native mediapipe core and run its ctest goldens',
     tags: ['ci'],
-    deps: ['mediapipe:build'],
     run: handler(async (ctx) => {
-      const electron = await runyarn(ctx, ['test'])
-      if (electron !== 0) {
-        return electron
+      const preset = corepreset()
+      const built = await buildnative(ctx, preset)
+      if (built !== 0) {
+        return built
       }
-      return runnativectest(ctx)
+      return runnative(ctx, 'ctest', ['--preset', preset.name], process.env)
     }),
   }),
 ]

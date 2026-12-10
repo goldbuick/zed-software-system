@@ -62,6 +62,10 @@ struct BroadcastCapture::AudioTrack {
   OpusDecoder* decoder = nullptr;
   std::deque<float> fifo;
   bool primed = false;
+  // MP_TRACE broadcast:audiolevels counters, reset each report.
+  uint64_t packets = 0;
+  double sumsq = 0;
+  size_t mixed = 0;
 
   ~AudioTrack() {
     if (decoder) {
@@ -195,6 +199,7 @@ void BroadcastCapture::onbroadcastaudio(const std::string& connectionid,
   if (frames <= 0) {
     return;
   }
+  track.packets += 1;
   track.fifo.insert(track.fifo.end(), pcm, pcm + frames * OPUS_CHANNELS);
   while (track.fifo.size() > AUDIO_CAP_SAMPLES) {
     track.fifo.pop_front();
@@ -219,11 +224,13 @@ void BroadcastCapture::mixaudio(int16_t* live, int16_t* vod, size_t frames) {
       const bool synth = track.role == AUDIO_TRACK_SYNTH;
       for (size_t i = 0; i < take; ++i) {
         const float v = track.fifo[i];
+        track.sumsq += double(v) * v;
         livemix[i] += v;
         if (synth) {
           vodmix[i] += v;
         }
       }
+      track.mixed += take;
       track.fifo.erase(track.fifo.begin(),
                        track.fifo.begin() + std::ptrdiff_t(take));
       if (take < samples) {
@@ -237,6 +244,55 @@ void BroadcastCapture::mixaudio(int16_t* live, int16_t* vod, size_t frames) {
       vod[i] = pcmfloattos16(vodmix[i]);
     }
   }
+  tracelevels(livemix, vod ? &vodmix : nullptr);
+}
+
+void BroadcastCapture::tracelevels(const std::vector<float>& livemix,
+                                   const std::vector<float>* vodmix) {
+  if (!traceenabled()) {
+    return;
+  }
+  for (float v : livemix) {
+    livesumsq_ += double(v) * v;
+  }
+  if (vodmix) {
+    for (float v : *vodmix) {
+      vodsumsq_ += double(v) * v;
+    }
+  }
+  busmixed_ += livemix.size();
+  // 100 mix calls = 2 s at the 20 ms egress audio pump.
+  if (++levelcalls_ < 100) {
+    return;
+  }
+  auto rms = [](double sumsq, size_t count) {
+    return count ? std::sqrt(sumsq / double(count)) : 0.0;
+  };
+  nlohmann::json tracks = nlohmann::json::array();
+  {
+    std::lock_guard<std::mutex> lock(audiomu_);
+    for (size_t i = 0; i < audio_.size(); ++i) {
+      AudioTrack& track = *audio_[i];
+      tracks.push_back({{"index", i},
+                        {"role", track.role},
+                        {"packets", track.packets},
+                        {"fifo", track.fifo.size()},
+                        {"primed", track.primed},
+                        {"rms", rms(track.sumsq, track.mixed)}});
+      track.packets = 0;
+      track.sumsq = 0;
+      track.mixed = 0;
+    }
+  }
+  tracejson({{"event", "broadcast:audiolevels"},
+             {"tracks", tracks},
+             {"livebusrms", rms(livesumsq_, busmixed_)},
+             {"vodbus", vodmix != nullptr},
+             {"vodbusrms", rms(vodsumsq_, busmixed_)}});
+  levelcalls_ = 0;
+  livesumsq_ = 0;
+  vodsumsq_ = 0;
+  busmixed_ = 0;
 }
 
 std::shared_ptr<const MediaBytes> BroadcastCapture::composeframe() {

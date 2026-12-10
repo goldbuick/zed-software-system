@@ -29,11 +29,17 @@
     },
     {
       "name": "windows",
-      "displayName": "mediapipe native (MSVC + vcpkg)",
+      "displayName": "mediapipe native + peer media (MSVC + vcpkg)",
       "generator": "Visual Studio 17 2022",
       "architecture": "x64",
       "binaryDir": "${sourceDir}/build",
       "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+      "cacheVariables": {
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
+        "VCPKG_TARGET_TRIPLET": "x64-windows",
+        "VCPKG_MANIFEST_FEATURES": "media",
+        "MEDIAPIPE_PEER": "ON"
+      },
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",

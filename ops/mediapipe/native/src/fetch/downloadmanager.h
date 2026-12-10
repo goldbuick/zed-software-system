@@ -15,7 +15,7 @@
 
 namespace mediapipe {
 
-// Same event names / payloads Electron main forwarded to the renderer.
+// Event names / payloads match the cafe mediapipe protocol.
 using DownloadEmit =
     std::function<void(const std::string& event, const nlohmann::json&)>;
 

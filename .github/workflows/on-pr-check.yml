@@ -34,7 +34,7 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: install clang-format
-        if: matrix.task == 'ops:native:lint'
+        if: matrix.task == 'ops:native:lint' || matrix.task == 'mediapipe:lint'
         run: sudo apt-get update && sudo apt-get install -y clang-format-18
 
       - name: run ${{ matrix.task }}

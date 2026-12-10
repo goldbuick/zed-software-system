@@ -6,7 +6,8 @@
 
 #include <nlohmann/json.hpp>
 
-// Generated from the Electron TypeScript sources; regenerate when they change.
+// Frozen parity outputs from the removed TypeScript helper; edit
+// fixtures/goldens.json by hand when behavior changes on purpose.
 template <typename JSON> JSON loadgoldens() {
   const std::string filepath =
       std::string(MEDIAPIPE_FIXTURES_DIR) + "/goldens.json";

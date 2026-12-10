@@ -1,8 +1,8 @@
 ---
-title: Local mediapipe helper on Electron
+title: Local native mediapipe helper
 ---
 
-**Purpose:** Ship cafe's **mediapipe** companion as a local **Electron** desktop app (queue playback + RTMP egress on one PeerJS peer). Cafe stays a website; the helper ships as a local binary on GitHub Releases.
+**Purpose:** Ship cafe's **mediapipe** companion as a local **headless native** binary (C++, queue playback + RTMP egress on one PeerJS peer). Cafe stays a website; the helper ships as a local binary on GitHub Releases.
 
 **Status:** Single app under [`ops/mediapipe/`](../mediapipe/README.md). Cafe feature under [`zss/feature/mediapipe/`](../../zss/feature/mediapipe/). Standalone `ops/media-queue` (`mq_`) and `ops/media-stream` (`ms_`) were hard-dropped.
 
@@ -10,7 +10,7 @@ title: Local mediapipe helper on Electron
 
 | Surface | Job |
 |---------|-----|
-| **Mediapipe** (Electron) | yt-dlp + queue playback; board TV `MediaConnection`; Twitch eRTMP v3 + YouTube/TikTok/custom RTMP; live/VOD audio buses; Dual Format crop prefs (mux deferred) |
+| **Mediapipe** (native) | yt-dlp + queue playback; board TV `MediaConnection`; Twitch eRTMP v3 + YouTube/TikTok/custom RTMP; live/VOD audio buses; Dual Format crop prefs (mux deferred) |
 | **Cafe `#media`** | Bind / companion menu; cookies / clearcache; Turn tv on / TV admin |
 | **Cafe `#watch`** | Queue list / URL submit (needs `#media` + board TV on) |
 | **Cafe `#broadcast`** | Single-path dest/encode/start (needs `#media` for RTMP); WHIP/IVS in-tab alternate |
@@ -25,7 +25,7 @@ flowchart TB
     Cap[canvas captureStream]
     TV[board TV sink]
   end
-  subgraph app [Electron mediapipe]
+  subgraph app [native mediapipe]
     Peer[single Peer mp_]
     Queue[queue playback]
     Egress[ffmpeg RTMP / eRTMP]
@@ -98,16 +98,16 @@ yarn task run mediapipe:build:desktop
 yarn task run mediapipe:dev
 ```
 
-Always headless (hidden `BrowserWindow`, `backgroundThrottling: false`). Optional boot cookies via `MQ_COOKIES_BROWSER`; peer id file via `MP_PEER_ID_FILE`.
+Always headless (no window; status on stdout). One instance per `--userdata` dir. Optional boot cookies via `MQ_COOKIES_BROWSER`; peer id file via `MP_PEER_ID_FILE`.
 
-`fetch-binaries` vendors static ffmpeg 8+ (darwin-arm64: Martin Riedl; darwin-x64: evermeet; win: BtbN). No Homebrew; no `ffmpeg.version` stamp -- readiness is binary major. Override with `MP_FFMPEG`.
+`mediapipe:build` vendors yt-dlp, deno, and static ffmpeg 8+ (darwin-arm64: Martin Riedl; darwin-x64: evermeet; win: BtbN). No Homebrew; no `ffmpeg.version` stamp -- readiness is binary major. Override with `MP_FFMPEG`.
 
-Installers land under `ops/mediapipe/dist/` (electron-builder).
+Packages land under `ops/mediapipe/dist/` (CPack: NSIS on Windows, ZIP on macOS).
 
 ## Related
 
 - Mediapipe app: [`ops/mediapipe/`](../mediapipe/README.md)
-- Native C++ port plan: [`design-mediapipe-cpp-port.md`](design-mediapipe-cpp-port.md)
+- Native C++ port notes: [`design-mediapipe-cpp-port.md`](design-mediapipe-cpp-port.md)
 - Protocol: [`zss/feature/mediapipe/protocol.ts`](../../zss/feature/mediapipe/protocol.ts)
 - PeerJS baseline: [`zss/feature/docs/netterminal.md`](../../zss/feature/docs/netterminal.md)
 - Windows signing: [`desktop-signing.md`](desktop-signing.md)

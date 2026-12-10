@@ -11,6 +11,7 @@
 #include "paths.h"
 #include "rpc/rpc.h"
 #include "store/jsvalue.h"
+#include "store/userdatalock.h"
 
 #ifdef MEDIAPIPE_MEDIA
 #include "app/mediaapp.h"
@@ -91,7 +92,8 @@ int main(int argc, char** argv) {
   app.add_option("--userdata", userdata,
                  "State dir (default: platform userData for " +
                      std::string(mediapipe::APP_NAME) + ")");
-  app.add_option("--resources", resources, "Vendor sidecars + assets dir");
+  app.add_option("--resources", resources,
+                 "Vendor sidecars + assets dir (default: executable dir)");
   app.add_option("--cache", cache,
                  "Media download cache (default: platform cache/mediapipe)");
   app.add_option(
@@ -121,15 +123,14 @@ int main(int argc, char** argv) {
       return 0;
     }
 #ifdef MEDIAPIPE_MEDIA
+    if (ctx.resourceroot.empty()) {
+      ctx.resourceroot = mediapipe::executabledir();
+    }
     if (font.empty()) {
-      if (resources.empty()) {
-        std::cerr << "mediapipe: headless mode needs --resources or --font"
-                  << std::endl;
-        return 2;
-      }
-      font = mediapipe::joinpath(mediapipe::joinpath(resources, "fonts"),
+      font = mediapipe::joinpath(mediapipe::joinpath(ctx.resourceroot, "fonts"),
                                  "IBMEGA8x14.ttf");
     }
+    const auto lock = mediapipe::UserdataLock::acquire(userdata);
     return runheadless(ctx, font);
 #else
     std::cerr << "mediapipe: built without the media feature; only --rpc"

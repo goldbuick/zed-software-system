@@ -2,6 +2,9 @@ cmake_minimum_required(VERSION 3.21)
 
 project(mediapipe LANGUAGES CXX)
 
+# Release version: Twitch v3 client.version and the CPack package.
+set(MEDIAPIPE_VERSION "1.12.19")
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -22,6 +25,7 @@ add_library(mediapipecore STATIC
   src/store/queue.cpp
   src/store/queuestate.cpp
   src/store/settings.cpp
+  src/store/userdatalock.cpp
   src/store/urlnormalize.cpp
   src/fetch/downloadmanager.cpp
   src/fetch/mediafiles.cpp
@@ -39,6 +43,8 @@ add_library(mediapipecore STATIC
   src/rpc/rpc.cpp
 )
 target_include_directories(mediapipecore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_definitions(mediapipecore PRIVATE
+  MEDIAPIPE_VERSION="${MEDIAPIPE_VERSION}")
 target_link_libraries(mediapipecore PUBLIC nlohmann_json::nlohmann_json ada::ada
   reproc++ Threads::Threads)
 if(WIN32)
@@ -61,8 +67,9 @@ if(MEDIAPIPE_PEER)
   find_package(glad CONFIG REQUIRED)
   find_package(nanovg CONFIG REQUIRED)
   find_package(CURL CONFIG REQUIRED)
-  find_package(PkgConfig REQUIRED)
-  pkg_check_modules(OPENH264 REQUIRED IMPORTED_TARGET openh264)
+  # vcpkg openh264 ships no CMake config; Windows runners have no pkg-config.
+  find_path(OPENH264_INCLUDE_DIR wels/codec_api.h REQUIRED)
+  find_library(OPENH264_LIBRARY NAMES openh264 REQUIRED)
   add_library(mediapipemedia STATIC
     src/statuslog.cpp
     src/app/mediaapp.cpp
@@ -79,10 +86,11 @@ if(MEDIAPIPE_PEER)
     src/peer/peerhost.cpp
     src/peer/peerjs.cpp
   )
-  target_include_directories(mediapipemedia PUBLIC ${FFMPEG_INCLUDE_DIRS})
+  target_include_directories(mediapipemedia PUBLIC ${FFMPEG_INCLUDE_DIRS}
+    ${OPENH264_INCLUDE_DIR})
   target_link_directories(mediapipemedia PUBLIC ${FFMPEG_LIBRARY_DIRS})
   target_link_libraries(mediapipemedia PUBLIC mediapipecore
-    LibDataChannel::LibDataChannel Opus::opus PkgConfig::OPENH264
+    LibDataChannel::LibDataChannel Opus::opus ${OPENH264_LIBRARY}
     ${FFMPEG_LIBRARIES} glad::glad nanovg::nanovg CURL::libcurl)
   if(APPLE)
     target_link_libraries(mediapipemedia PUBLIC "-framework OpenGL")
@@ -96,18 +104,65 @@ if(MEDIAPIPE_PEER)
     COMMAND ${CMAKE_COMMAND} -E copy_directory
       ${CMAKE_CURRENT_SOURCE_DIR}/fonts $<TARGET_FILE_DIR:mediapipe>/fonts)
 
-  add_executable(mediapipepeer
-    src/peer/peerspike.cpp
-    src/media/testpattern.cpp
-  )
-  target_link_libraries(mediapipepeer PRIVATE mediapipemedia CLI11::CLI11)
-  foreach(target mediapipemedia mediapipepeer)
-    if(MSVC)
-      target_compile_options(${target} PRIVATE /W4)
-    else()
-      target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
-    endif()
+  if(MSVC)
+    target_compile_options(mediapipemedia PRIVATE /W4)
+  else()
+    target_compile_options(mediapipemedia PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+
+  # Packaged layout = --resources default (executable dir): the binary, its
+  # shared libav libraries, fonts/ and the fetched sidecars under bin/.
+  if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
+    set(MEDIAPIPE_SIDECAR_ARCH arm64)
+  else()
+    set(MEDIAPIPE_SIDECAR_ARCH x64)
+  endif()
+  if(APPLE)
+    set(MEDIAPIPE_SIDECAR_KEY "darwin-${MEDIAPIPE_SIDECAR_ARCH}")
+    set_target_properties(mediapipe PROPERTIES INSTALL_RPATH "@executable_path")
+  elseif(WIN32)
+    set(MEDIAPIPE_SIDECAR_KEY "win32-x64")
+  else()
+    set(MEDIAPIPE_SIDECAR_KEY "linux-${MEDIAPIPE_SIDECAR_ARCH}")
+  endif()
+  set(MEDIAPIPE_SIDECAR_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}/../vendor/${MEDIAPIPE_SIDECAR_KEY}")
+  install(TARGETS mediapipe
+    RUNTIME_DEPENDENCY_SET mediapipedeps
+    RUNTIME DESTINATION .)
+  install(RUNTIME_DEPENDENCY_SET mediapipedeps
+    DESTINATION .
+    DIRECTORIES
+      "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin"
+      "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib"
+    PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-"
+    POST_EXCLUDE_REGEXES "^/usr/lib/" "^/System/" ".*[Ss]ystem32.*")
+  install(DIRECTORY fonts/ DESTINATION fonts)
+  foreach(sidecar yt-dlp ffmpeg ffprobe deno)
+    install(PROGRAMS
+      "${MEDIAPIPE_SIDECAR_DIR}/${sidecar}${CMAKE_EXECUTABLE_SUFFIX}"
+      DESTINATION bin)
   endforeach()
+
+  set(CPACK_PACKAGE_NAME "Zed Cafe Mediapipe")
+  set(CPACK_PACKAGE_VENDOR "zed.cafe")
+  set(CPACK_PACKAGE_VERSION "${MEDIAPIPE_VERSION}")
+  set(CPACK_PACKAGE_FILE_NAME
+    "zed-cafe-mediapipe-${MEDIAPIPE_VERSION}-${MEDIAPIPE_SIDECAR_KEY}")
+  set(CPACK_PACKAGE_INSTALL_DIRECTORY "Zed Cafe Mediapipe")
+  set(CPACK_PACKAGE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/../dist")
+  set(CPACK_PACKAGE_EXECUTABLES "mediapipe" "Zed Cafe Mediapipe")
+  if(WIN32)
+    set(CPACK_GENERATOR "NSIS")
+    set(CPACK_PACKAGE_FILE_NAME
+      "Zed Cafe Mediapipe_${MEDIAPIPE_VERSION}_x64-setup")
+    set(CPACK_NSIS_DISPLAY_NAME "Zed Cafe Mediapipe")
+    set(CPACK_NSIS_PACKAGE_NAME "Zed Cafe Mediapipe")
+    set(CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON)
+  else()
+    set(CPACK_GENERATOR "ZIP")
+  endif()
+  include(CPack)
 endif()
 
 enable_testing()

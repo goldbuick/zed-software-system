@@ -58,8 +58,16 @@ private:
   struct Video;
 
   void decodeloop();
+  // Egress audio thread only (called from mixaudio).
+  void tracelevels(const std::vector<float>& livemix,
+                   const std::vector<float>* vodmix);
 
   KeyframeRequest onkeyframe_;
+
+  int levelcalls_ = 0;
+  double livesumsq_ = 0;
+  double vodsumsq_ = 0;
+  size_t busmixed_ = 0;
 
   std::mutex audiomu_;
   std::string audioconn_;
