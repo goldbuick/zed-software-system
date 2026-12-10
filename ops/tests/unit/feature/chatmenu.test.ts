@@ -4,11 +4,11 @@ import { join } from 'node:path'
 import {
   CHAT_KIND,
   type BRIDGE_CHAT_START_OBJECT,
-} from 'zss/device/bridge/chattypes'
+} from 'zss/feature/chat/chattypes'
 import {
   buildchatmenulines,
   type CHAT_MENU_SLOT,
-} from 'zss/feature/chatmenulines'
+} from 'zss/feature/chat/chatmenulines'
 
 const TOKEN = 'oauth-super-secret-token'
 const APP_PASSWORD = 'bsky-app-password-secret'

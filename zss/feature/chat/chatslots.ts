@@ -1,5 +1,5 @@
-import type { CHAT_CONNECTOR } from 'zss/device/bridge/chatconnector'
-import { ALL_CHAT_KINDS, type CHAT_KIND } from 'zss/device/bridge/chattypes'
+import type { CHAT_CONNECTOR } from 'zss/feature/chat/chatconnector'
+import { ALL_CHAT_KINDS, type CHAT_KIND } from 'zss/feature/chat/chattypes'
 import { ispresent } from 'zss/mapping/types'
 
 const chatslots = new Map<CHAT_KIND, CHAT_CONNECTOR>()

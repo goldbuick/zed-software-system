@@ -209,8 +209,8 @@ EGLDisplay opendisplay() {
         eglGetProcAddress("eglGetPlatformDisplayEXT"));
   }
   if (getplatform) {
-    EGLDisplay display =
-        getplatform(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, nullptr);
+    EGLDisplay display = getplatform(EGL_PLATFORM_SURFACELESS_MESA,
+                                     EGL_DEFAULT_DISPLAY, nullptr);
     if (display != EGL_NO_DISPLAY) {
       return display;
     }
@@ -271,8 +271,8 @@ GlContext::GlContext() : impl_(std::make_unique<Impl>()) {
                                     EGL_CONTEXT_OPENGL_PROFILE_MASK,
                                     EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT,
                                     EGL_NONE};
-  impl_->context = eglCreateContext(impl_->display, config, EGL_NO_CONTEXT,
-                                    context_attribs);
+  impl_->context =
+      eglCreateContext(impl_->display, config, EGL_NO_CONTEXT, context_attribs);
   if (impl_->context == EGL_NO_CONTEXT) {
     throw std::runtime_error("eglCreateContext OpenGL 3.3 core failed");
   }
@@ -304,7 +304,8 @@ void GlContext::makecurrent() {
 }
 
 void GlContext::release() {
-  eglMakeCurrent(impl_->display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+  eglMakeCurrent(impl_->display, EGL_NO_SURFACE, EGL_NO_SURFACE,
+                 EGL_NO_CONTEXT);
 }
 
 #else

@@ -1,7 +1,7 @@
 import {
-  CHAT_KIND,
   type BRIDGE_CHAT_START_OBJECT,
-} from 'zss/device/bridge/chattypes'
+  CHAT_KIND,
+} from 'zss/feature/chat/chattypes'
 import {
   zssheaderlines,
   zsstextline,
@@ -22,8 +22,7 @@ export type CHAT_MENU_SLOT = {
 const CHAT_START_HINT: Record<CHAT_KIND, string> = {
   [CHAT_KIND.TWITCH]: '#chat <channel>',
   [CHAT_KIND.RSS]: '#chat start rss <routekey> <feedurl>',
-  [CHAT_KIND.MASTODON]:
-    '#chat start mastodon <routekey> <instance> <account>',
+  [CHAT_KIND.MASTODON]: '#chat start mastodon <routekey> <instance> <account>',
   [CHAT_KIND.BLUESKY]: '#chat start bluesky <routekey> <handle>',
 }
 

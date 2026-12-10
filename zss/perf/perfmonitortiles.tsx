@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { type MutableRefObject, useEffect, useRef, useState } from 'react'
 import { RUNTIME } from 'zss/config'
-import { CHAT_KIND } from 'zss/device/bridge/chattypes'
+import { CHAT_KIND } from 'zss/feature/chat/chattypes'
 import { useTape } from 'zss/gadget/data/zustandstores'
 import { writetile } from 'zss/gadget/tiles'
 import { useScreenSize } from 'zss/gadget/userscreen'

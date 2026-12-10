@@ -1,8 +1,8 @@
-import { readchatslotstatus } from 'zss/device/bridge/chatslots'
 import { doasync } from 'zss/device/doasync'
 import { SOFTWARE } from 'zss/device/session'
 import { bridgereadallprofiles } from 'zss/feature/bridgeprofiles'
-import { buildchatmenulines } from 'zss/feature/chatmenulines'
+import { buildchatmenulines } from 'zss/feature/chat/chatmenulines'
+import { readchatslotstatus } from 'zss/feature/chat/chatslots'
 import { terminalwritelines } from 'zss/feature/terminalwritelines'
 import { zsstexttape } from 'zss/feature/zsstextui'
 

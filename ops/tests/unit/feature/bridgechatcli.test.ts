@@ -1,10 +1,10 @@
-import { CHAT_KIND, parsechatstartpayload } from 'zss/device/bridge/chattypes'
+import { CHAT_KIND, parsechatstartpayload } from 'zss/feature/chat/chattypes'
 import {
   buildchatstartforkind,
   partitionkeyvalwords,
   profilenamefromtoken,
   resolvechatstartwords,
-} from 'zss/feature/bridgechatcli'
+} from 'zss/feature/chat/bridgechatcli'
 
 describe('bridgechatcli', () => {
   it('partitionkeyvalwords splits positional and kv tokens', () => {

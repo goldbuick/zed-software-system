@@ -20,8 +20,8 @@ import { recordtiletextureupload } from 'zss/perf/renderupdatestats'
 import { COLOR } from 'zss/words/types'
 
 import { cloneMaterial, interval, time } from './anim'
-import { BAYER_DITHER_GLSL } from './dither'
 import { celltorendervalue } from './cellvalue'
+import { BAYER_DITHER_GLSL } from './dither'
 import { createbitmaptexture } from './textures'
 
 type TILE_CHAR = MAYBE<string | number>

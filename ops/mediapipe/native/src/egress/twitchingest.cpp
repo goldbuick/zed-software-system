@@ -140,7 +140,7 @@ TwitchHostCaps readhostcaps() {
   // Twitch v3 rejects speed 0 with an empty HTTP 400.
   const uint64_t hz = sysctlu64("hw.cpufrequency");
   speed = std::floor(double(hz ? hz : 2400000000ull) / 1e6);
-  struct utsname uts {};
+  struct utsname uts{};
   uname(&uts);
   release = uts.release;
   sysname = "macOS";
@@ -183,11 +183,11 @@ TwitchHostCaps readhostcaps() {
       break;
     }
   }
-  struct utsname uts {};
+  struct utsname uts{};
   uname(&uts);
   release = uts.release;
   sysname = "Linux";
-  struct sysinfo si {};
+  struct sysinfo si{};
   if (sysinfo(&si) == 0) {
     caps.totalmemory = double(si.totalram) * si.mem_unit;
     caps.freememory = double(si.freeram) * si.mem_unit;

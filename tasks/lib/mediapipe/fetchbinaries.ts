@@ -311,7 +311,10 @@ async function fetchffmpeg(outdir: string, plat: PLATFORM_TARGET) {
       ],
       { stdio: 'inherit' },
     )
-  } else if (plat.os === 'linux' && (plat.arch === 'x64' || plat.arch === 'arm64')) {
+  } else if (
+    plat.os === 'linux' &&
+    (plat.arch === 'x64' || plat.arch === 'arm64')
+  ) {
     await fetchbtbnlinux(outdir, plat, 'ffmpeg', ffmpegname)
   } else {
     throw new Error(`unsupported os for ffmpeg fetch: ${plat.os}-${plat.arch}`)
@@ -352,7 +355,10 @@ async function fetchffprobe(outdir: string, plat: PLATFORM_TARGET) {
       ],
       { stdio: 'inherit' },
     )
-  } else if (plat.os === 'linux' && (plat.arch === 'x64' || plat.arch === 'arm64')) {
+  } else if (
+    plat.os === 'linux' &&
+    (plat.arch === 'x64' || plat.arch === 'arm64')
+  ) {
     await fetchbtbnlinux(outdir, plat, 'ffprobe', probename)
   } else {
     throw new Error(`unsupported os for ffprobe fetch: ${plat.os}-${plat.arch}`)

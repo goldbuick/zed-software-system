@@ -440,11 +440,7 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
       {inspector && hovertile && (
         <group
           ref={hovergroupref}
-          position={[
-            hovertile.x * cw,
-            hovertile.y * ch,
-            markbasez,
-          ]}
+          position={[hovertile.x * cw, hovertile.y * ch, markbasez]}
         >
           <PillarwMeshes
             width={1}
@@ -506,9 +502,7 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
           </>
         ) : (
           <>
-            <group
-              position={[rectorigin.x * cw, rectorigin.y * ch, markfillz]}
-            >
+            <group position={[rectorigin.x * cw, rectorigin.y * ch, markfillz]}>
               <StaticDither
                 width={selectwidth}
                 height={selectheight}
@@ -539,13 +533,7 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
                 depthbias={INSPECTOR_MARK_DEPTH_BIAS}
               />
             </group>
-            <group
-              position={[
-                rectorigin.x * cw,
-                rectorigin.y * ch,
-                markbasez,
-              ]}
-            >
+            <group position={[rectorigin.x * cw, rectorigin.y * ch, markbasez]}>
               <PillarwMeshes
                 width={selectwidth}
                 char={selectionvolume.char}

@@ -12,14 +12,8 @@ import {
   bridgetab,
   vmadmin,
 } from 'zss/device/api'
-import { CHAT_KIND, normalizechatkind } from 'zss/device/bridge/chattypes'
 import { doasync } from 'zss/device/doasync'
 import { SOFTWARE } from 'zss/device/session'
-import {
-  buildchatstartforkind,
-  resolvechatstartwords,
-} from 'zss/feature/bridgechatcli'
-import { showchatmenu } from 'zss/feature/chatmenu'
 import {
   bridgedeleteprofile,
   bridgereadallprofiles,
@@ -30,6 +24,12 @@ import {
   listwhipendpointaliases,
   resolvewhipendpoint,
 } from 'zss/feature/broadcast/webbroadcastwhipaliases'
+import {
+  buildchatstartforkind,
+  resolvechatstartwords,
+} from 'zss/feature/chat/bridgechatcli'
+import { showchatmenu } from 'zss/feature/chat/chatmenu'
+import { CHAT_KIND, normalizechatkind } from 'zss/feature/chat/chattypes'
 import { FIRMWARE } from 'zss/firmware'
 import {
   BROADCAST_HEAD_KEYWORDS,

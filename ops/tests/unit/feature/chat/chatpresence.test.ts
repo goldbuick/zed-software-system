@@ -5,7 +5,7 @@ import {
   chatpresenceshouldemit,
   chatpresencetouch,
   resetchatpresencefortests,
-} from 'zss/device/bridge/chatpresence'
+} from 'zss/feature/chat/chatpresence'
 import { CHAT_ROSTER_THROTTLE_MS } from 'zss/device/vm/chatrosterformat'
 
 describe('chatpresence', () => {

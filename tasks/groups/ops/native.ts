@@ -8,7 +8,11 @@ import type { TaskContext, TaskDef } from '../../types'
 const DAISY_DIR = 'zss/feature/synth/backend/native/zss'
 const DAISY_WRAPPER = 'zss/feature/synth/backend/native/zss_daisy_synth.cpp'
 const MEDIAPIPE_NATIVE_DIR = 'ops/mediapipe/native'
-const MEDIAPIPE_NATIVE_SKIP = new Set(['build', 'vcpkg_installed'])
+const MEDIAPIPE_NATIVE_SKIP = new Set([
+  'build',
+  'build-peer',
+  'vcpkg_installed',
+])
 const IGNORE_FILE = '.clang-format-ignore'
 
 function loadignore(root: string): string[] {
