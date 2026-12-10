@@ -11,6 +11,9 @@ double jsnumber(const nlohmann::json* value);
 std::string jsstring(const nlohmann::json& value);
 bool jstruthy(const nlohmann::json* value);
 std::string jsnumbertostring(double value);
+// JSON.stringify number form: integral doubles become JSON integers (dump
+// "1280", not "1280.0"); servers like Twitch v3 reject the float form.
+nlohmann::json jsjsonnumbers(nlohmann::json value);
 
 // String length in UTF-16 code units, over UTF-8 input.
 size_t jslength(const std::string& text);

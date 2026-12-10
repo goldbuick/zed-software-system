@@ -8,12 +8,23 @@
       "binaryDir": "${sourceDir}/build",
       "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release"
+        "CMAKE_BUILD_TYPE": "Release",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets"
       },
       "condition": {
         "type": "notEquals",
         "lhs": "${hostSystemName}",
         "rhs": "Windows"
+      }
+    },
+    {
+      "name": "peer",
+      "inherits": "default",
+      "displayName": "mediapipe native + phase 2 peer media (vcpkg feature media)",
+      "binaryDir": "${sourceDir}/build-peer",
+      "cacheVariables": {
+        "VCPKG_MANIFEST_FEATURES": "media",
+        "MEDIAPIPE_PEER": "ON"
       }
     },
     {
@@ -34,6 +45,10 @@
     {
       "name": "default",
       "configurePreset": "default"
+    },
+    {
+      "name": "peer",
+      "configurePreset": "peer"
     },
     {
       "name": "windows",

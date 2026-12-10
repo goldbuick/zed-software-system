@@ -1,0 +1,89 @@
+#pragma once
+
+#include <chrono>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "media/decoder.h"
+#include "media/visualizer.h"
+
+struct NVGcontext;
+
+namespace mediapipe {
+
+class Analyser;
+
+enum class CompositorMode { Placard, Video, Audio };
+
+// statushud.ts MQ_HUD_STATE (secondary is never drawn, so it is not kept).
+struct HudState {
+  std::string phase;
+  std::string detail;
+  std::vector<std::string> metalines;
+};
+
+struct CompositorScene {
+  CompositorMode mode = CompositorMode::Placard;
+  HudState hud;
+  // 0..1 playback fraction, or -1 when unknown / not playing.
+  double progress = -1;
+  std::string vizpreset;
+};
+
+// statushud.ts hudphaselabel.
+std::string hudphaselabel(const std::string& phase, const std::string& detail);
+
+// BT.601 limited-range RGBA (top-down) to tightly packed I420.
+void rgbatoi420(const uint8_t* rgba, int width, int height, uint8_t* i420);
+
+// streamcompositor.ts + statushud.ts + vhspass.ts at BOARDTV_WIDTH x
+// BOARDTV_HEIGHT. Owns GL objects: construct, render, destroy on the thread
+// that holds the current GL context.
+class Compositor {
+public:
+  explicit Compositor(const std::string& fontpath);
+  ~Compositor();
+  Compositor(const Compositor&) = delete;
+  Compositor& operator=(const Compositor&) = delete;
+
+  void setvideo(const RgbaImage& image);
+  void clearvideo();
+  void setartwork(const RgbaImage* image);
+  void resetviz();
+  // Draw one frame; rgba receives BOARDTV_WIDTH x BOARDTV_HEIGHT top-down.
+  void render(const CompositorScene& scene, Analyser& analyser,
+              std::vector<uint8_t>& rgba);
+
+private:
+  void drawhud(const CompositorScene& scene, double now);
+  void drawmarqueeline(const std::string& text, float y, float size,
+                       float lineh, double now);
+  void vhspass(double now);
+
+  NVGcontext* vg_ = nullptr;
+  int font_ = -1;
+  float fontscale_ = 1.0f;
+  int video_ = 0;
+  int videowidth_ = 0;
+  int videoheight_ = 0;
+  int artwork_ = 0;
+  int artworkwidth_ = 0;
+  int artworkheight_ = 0;
+  ClassicVisualizer viz_;
+
+  unsigned scenefbo_ = 0;
+  unsigned scenetex_ = 0;
+  unsigned scenestencil_ = 0;
+  unsigned outfbo_ = 0;
+  unsigned outtex_ = 0;
+  unsigned noisetex_ = 0;
+  unsigned program_ = 0;
+  unsigned vao_ = 0;
+  unsigned vbo_ = 0;
+  int utime_ = -1;
+  std::vector<uint8_t> flip_;
+  std::chrono::steady_clock::time_point start_;
+};
+
+} // namespace mediapipe

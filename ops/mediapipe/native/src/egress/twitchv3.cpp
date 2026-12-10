@@ -1,5 +1,7 @@
 #include "egress/twitchv3.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <regex>
 
@@ -40,7 +42,58 @@ bool endswith(const std::string& value, char ch) {
   return !value.empty() && value.back() == ch;
 }
 
+const char* const TWITCH_SCHEMA_VERSION = "2024-06-04";
+const char* const CLIENT_NAME = "zed-cafe-mediapipe";
+const char* const CLIENT_VERSION = "1.12.19";
+
+// Number(x) || 0
+double numberor0(double value) { return std::isfinite(value) ? value : 0; }
+
 } // namespace
+
+nlohmann::json buildtwitchv3configbody(const TwitchNegotiateOpts& opts,
+                                       const TwitchHostCaps& caps,
+                                       const std::string& starttime) {
+  nlohmann::json gpus = nlohmann::json::array();
+  if (opts.gpu) {
+    const TwitchGpuInfo& gpu = *opts.gpu;
+    const std::string model = trim(gpu.name);
+    gpus.push_back(
+        {{"dedicated_video_memory", numberor0(gpu.dedicatedvideomemory)},
+         {"device_id", numberor0(gpu.deviceid)},
+         {"driver_version",
+          gpu.driverversion.empty() ? "0" : gpu.driverversion},
+         {"model", model.empty() ? "GPU" : model},
+         {"shared_system_memory", numberor0(gpu.sharedsystemmemory)},
+         {"vendor_id", numberor0(gpu.vendorid)}});
+  }
+  return jsjsonnumbers(
+      {{"authentication", trim(opts.streamkey)},
+       {"service", "IVS"},
+       {"schema_version", TWITCH_SCHEMA_VERSION},
+       {"stream_attempt_start_time", starttime},
+       {"client",
+        {{"name", CLIENT_NAME},
+         {"version", CLIENT_VERSION},
+         {"supported_codecs", {"h264"}}}},
+       {"capabilities",
+        {{"cpu", caps.cpu},
+         {"gaming_features",
+          {{"game_dvr_enabled", false}, {"hags_enabled", false}}},
+         {"gpu", gpus},
+         {"memory", {{"free", caps.freememory}, {"total", caps.totalmemory}}},
+         {"system", caps.system}}},
+       {"preferences",
+        {{"canvas_width", opts.width},
+         {"canvas_height", opts.height},
+         {"width", opts.width},
+         {"height", opts.height},
+         {"composition_gpu_index", 0},
+         {"framerate", {{"numerator", opts.fps}, {"denominator", 1}}},
+         {"maximum_video_tracks", 1},
+         {"maximum_streaming_bandwidth", std::max(1.0, opts.bitratek) * 1000},
+         {"vod_track_audio", opts.vodtrackaudio}}}});
+}
 
 std::string classicingest(const std::string& streamkey) {
   return "rtmp://live.twitch.tv/app/" + trim(streamkey);

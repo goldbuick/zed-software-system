@@ -3752,5 +3752,234 @@
       "playedtitles": [],
       "playedsubmittedats": []
     }
-  }
+  },
+  "twitchv3body": [
+    {
+      "opts": {
+        "streamkey": "  live_abc123  ",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "bitratek": 3500,
+        "vodtrackaudio": true,
+        "gpu": {
+          "name": "Apple M2 Pro",
+          "vendorid": 4203,
+          "deviceid": 0,
+          "driverversion": ""
+        }
+      },
+      "starttime": "2026-12-09T12:34:56.789Z",
+      "body": {
+        "authentication": "live_abc123",
+        "service": "IVS",
+        "schema_version": "2024-06-04",
+        "stream_attempt_start_time": "2026-12-09T12:34:56.789Z",
+        "client": {
+          "name": "zed-cafe-mediapipe",
+          "version": "1.12.19",
+          "supported_codecs": [
+            "h264"
+          ]
+        },
+        "capabilities": {
+          "cpu": {
+            "logical_cores": 10,
+            "name": "Apple M2 Pro",
+            "physical_cores": 5,
+            "speed": 24
+          },
+          "gaming_features": {
+            "game_dvr_enabled": false,
+            "hags_enabled": false
+          },
+          "gpu": [
+            {
+              "dedicated_video_memory": 0,
+              "device_id": 0,
+              "driver_version": "0",
+              "model": "Apple M2 Pro",
+              "shared_system_memory": 0,
+              "vendor_id": 4203
+            }
+          ],
+          "memory": {
+            "free": 1234567890,
+            "total": 34359738368
+          },
+          "system": {
+            "arm": true,
+            "arm_emulation": false,
+            "bits": 64,
+            "build": 0,
+            "name": "macOS",
+            "release": "25.6.0",
+            "revision": "0",
+            "version": "25.6.0"
+          }
+        },
+        "preferences": {
+          "canvas_width": 1280,
+          "canvas_height": 720,
+          "width": 1280,
+          "height": 720,
+          "composition_gpu_index": 0,
+          "framerate": {
+            "numerator": 30,
+            "denominator": 1
+          },
+          "maximum_video_tracks": 1,
+          "maximum_streaming_bandwidth": 3500000,
+          "vod_track_audio": true
+        }
+      }
+    },
+    {
+      "opts": {
+        "streamkey": "live_x",
+        "width": 1280,
+        "height": 720,
+        "fps": 60,
+        "bitratek": 0,
+        "vodtrackaudio": false,
+        "gpu": {
+          "name": "",
+          "vendorid": 4318,
+          "deviceid": 9860,
+          "driverversion": " 31.0.15.5222 ",
+          "dedicatedvideomemory": 8589934592,
+          "sharedsystemmemory": 17179869184
+        }
+      },
+      "starttime": "2026-12-09T12:34:56.789Z",
+      "body": {
+        "authentication": "live_x",
+        "service": "IVS",
+        "schema_version": "2024-06-04",
+        "stream_attempt_start_time": "2026-12-09T12:34:56.789Z",
+        "client": {
+          "name": "zed-cafe-mediapipe",
+          "version": "1.12.19",
+          "supported_codecs": [
+            "h264"
+          ]
+        },
+        "capabilities": {
+          "cpu": {
+            "logical_cores": 10,
+            "name": "Apple M2 Pro",
+            "physical_cores": 5,
+            "speed": 24
+          },
+          "gaming_features": {
+            "game_dvr_enabled": false,
+            "hags_enabled": false
+          },
+          "gpu": [
+            {
+              "dedicated_video_memory": 8589934592,
+              "device_id": 9860,
+              "driver_version": " 31.0.15.5222 ",
+              "model": "GPU",
+              "shared_system_memory": 17179869184,
+              "vendor_id": 4318
+            }
+          ],
+          "memory": {
+            "free": 1234567890,
+            "total": 34359738368
+          },
+          "system": {
+            "arm": true,
+            "arm_emulation": false,
+            "bits": 64,
+            "build": 0,
+            "name": "macOS",
+            "release": "25.6.0",
+            "revision": "0",
+            "version": "25.6.0"
+          }
+        },
+        "preferences": {
+          "canvas_width": 1280,
+          "canvas_height": 720,
+          "width": 1280,
+          "height": 720,
+          "composition_gpu_index": 0,
+          "framerate": {
+            "numerator": 60,
+            "denominator": 1
+          },
+          "maximum_video_tracks": 1,
+          "maximum_streaming_bandwidth": 1000,
+          "vod_track_audio": false
+        }
+      }
+    },
+    {
+      "opts": {
+        "streamkey": "live_nogpu",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "bitratek": 6000,
+        "vodtrackaudio": false
+      },
+      "starttime": "2026-12-09T12:34:56.789Z",
+      "body": {
+        "authentication": "live_nogpu",
+        "service": "IVS",
+        "schema_version": "2024-06-04",
+        "stream_attempt_start_time": "2026-12-09T12:34:56.789Z",
+        "client": {
+          "name": "zed-cafe-mediapipe",
+          "version": "1.12.19",
+          "supported_codecs": [
+            "h264"
+          ]
+        },
+        "capabilities": {
+          "cpu": {
+            "logical_cores": 10,
+            "name": "Apple M2 Pro",
+            "physical_cores": 5,
+            "speed": 24
+          },
+          "gaming_features": {
+            "game_dvr_enabled": false,
+            "hags_enabled": false
+          },
+          "gpu": [],
+          "memory": {
+            "free": 1234567890,
+            "total": 34359738368
+          },
+          "system": {
+            "arm": true,
+            "arm_emulation": false,
+            "bits": 64,
+            "build": 0,
+            "name": "macOS",
+            "release": "25.6.0",
+            "revision": "0",
+            "version": "25.6.0"
+          }
+        },
+        "preferences": {
+          "canvas_width": 1280,
+          "canvas_height": 720,
+          "width": 1280,
+          "height": 720,
+          "composition_gpu_index": 0,
+          "framerate": {
+            "numerator": 30,
+            "denominator": 1
+          },
+          "maximum_video_tracks": 1,
+          "maximum_streaming_bandwidth": 6000000,
+          "vod_track_audio": false
+        }
+      }
+    }
+  ]
 }

@@ -205,4 +205,21 @@ const nlohmann::json* jsget(const nlohmann::json& obj, const char* key) {
   return it == obj.end() ? nullptr : &*it;
 }
 
+nlohmann::json jsjsonnumbers(nlohmann::json value) {
+  const double MAX_SAFE = 9007199254740991.0;
+  if (value.is_number_float()) {
+    const double n = value.get<double>();
+    if (std::isfinite(n) && std::trunc(n) == n && std::fabs(n) <= MAX_SAFE) {
+      return static_cast<int64_t>(n);
+    }
+    return value;
+  }
+  if (value.is_structured()) {
+    for (auto& item : value) {
+      item = jsjsonnumbers(std::move(item));
+    }
+  }
+  return value;
+}
+
 } // namespace mediapipe

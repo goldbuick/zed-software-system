@@ -21,4 +21,7 @@ struct RtmpArgOpts {
 // ports before blocking on stdin (avoids start_egress deadlock).
 std::vector<std::string> buildrtmpegressargs(const RtmpArgOpts& opts);
 
+// rtmpegress.ts joinrtmpurl: classic destination base URL + stream key.
+std::string joinrtmpurl(const std::string& base, const std::string& key);
+
 } // namespace mediapipe

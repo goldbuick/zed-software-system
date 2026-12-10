@@ -1,5 +1,6 @@
 #include "egress/rtmpargs.h"
 
+#include "paths.h"
 #include "store/jsvalue.h"
 
 namespace mediapipe {
@@ -39,6 +40,21 @@ std::vector<std::string> buildrtmpegressargs(const RtmpArgOpts& opts) {
                "-f",       "flv",
                opts.dest});
   return args;
+}
+
+std::string joinrtmpurl(const std::string& base, const std::string& key) {
+  std::string trimmed = base;
+  while (!trimmed.empty() && trimmed.back() == '/') {
+    trimmed.pop_back();
+  }
+  const std::string k = trim(key);
+  if (k.empty()) {
+    return trimmed;
+  }
+  if (trimmed.find('?') != std::string::npos) {
+    return trimmed + "&" + k;
+  }
+  return trimmed + "/" + k;
 }
 
 } // namespace mediapipe
