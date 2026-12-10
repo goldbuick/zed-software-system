@@ -78,8 +78,6 @@ import { SOFTWARE } from './session'
 import { synthbroadcastdestination } from './synth'
 
 let broadcastclient: MAYBE<WebBroadcastClient>
-let broadcastivsconnection = 'idle'
-let broadcastlive = false
 
 function setbroadcastclient(client: MAYBE<WebBroadcastClient>) {
   broadcastclient = client
@@ -330,24 +328,15 @@ const bridge = createdevice('bridge', [], (message) => {
         if (ispresent(broadcastclient)) {
           apierror(bridge, message.player, 'bridge', 'stream is already open')
         } else {
-          broadcastivsconnection = 'starting'
-          broadcastlive = false
           const client = createwebbroadcastclient()
           setbroadcastclient(client)
           setIvsBroadcastClient(client)
 
-          client.on('activestatechange', function (activestate: unknown) {
-            broadcastlive = Boolean(activestate)
-          })
-
           client.on('connectionstatechange', function (state: unknown) {
-            broadcastivsconnection = String(state)
             apilog(bridge, message.player, String(state))
           })
 
           client.on('error', function (error: unknown) {
-            broadcastivsconnection = 'error'
-            broadcastlive = false
             apierror(bridge, message.player, 'bridge', String(error))
             client.delete()
             setbroadcastclient(undefined)
@@ -366,8 +355,6 @@ const bridge = createdevice('bridge', [], (message) => {
             )
             client.delete()
             setbroadcastclient(undefined)
-            broadcastivsconnection = 'idle'
-            broadcastlive = false
             clearIvsBroadcastClient()
             return
           }
@@ -384,8 +371,6 @@ const bridge = createdevice('bridge', [], (message) => {
             )
             client.delete()
             setbroadcastclient(undefined)
-            broadcastivsconnection = 'idle'
-            broadcastlive = false
             clearIvsBroadcastClient()
             return
           }
@@ -432,8 +417,6 @@ const bridge = createdevice('bridge', [], (message) => {
               })
             }
           } catch (error) {
-            broadcastivsconnection = 'error'
-            broadcastlive = false
             broadcastconfigclearintab()
             apierror(
               bridge,
@@ -456,8 +439,6 @@ const bridge = createdevice('bridge', [], (message) => {
         broadcastclient.stop()
         broadcastclient.delete()
         setbroadcastclient(undefined)
-        broadcastivsconnection = 'idle'
-        broadcastlive = false
         broadcastconfigclearintab()
         clearIvsBroadcastClient()
         apilog(bridge, message.player, `stream stopped`)

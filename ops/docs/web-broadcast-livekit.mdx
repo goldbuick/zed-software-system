@@ -92,7 +92,7 @@ Consider extending `bridgestreamstart` to accept an object (while keeping a lega
 
 | Area | File | Notes |
 |------|------|--------|
-| Broadcast runtime | [`zss/device/bridge.ts`](../../zss/device/bridge.ts) | Replace or branch off IVS; rename or generalize `broadcastivsconnection` and status text (`ivs=` → neutral connection state). |
+| Broadcast runtime | [`zss/device/bridge.ts`](../../zss/device/bridge.ts) | Replace or branch off IVS. Session presence is `setbroadcastactive` in [`broadcastactive.ts`](../../zss/feature/broadcast/broadcastactive.ts). Connection changes are logged from `connectionstatechange`. |
 | Dependencies | [`package.json`](../../package.json) | Add `livekit-client` (Option A) and/or a WHIP helper for Option B; remove `amazon-ivs-web-broadcast` if IVS is fully dropped. |
 | Public bridge API | [`zss/device/api.ts`](../../zss/device/api.ts) | Extend `bridgestreamstart` payload if you pass token + URL or WHIP URL. |
 | CLI | [`zss/firmware/cli/commands/multiplayer.ts`](../../zss/firmware/cli/commands/multiplayer.ts) | `#broadcast` argument parsing for the new shape. |
