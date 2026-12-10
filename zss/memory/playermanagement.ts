@@ -407,7 +407,11 @@ export function memoryloginplayer(
         primary,
         READ_LAYER.OBJECT,
       )
-      if (ispresent(primaryobj) && isnumber(primaryobj.x) && isnumber(primaryobj.y)) {
+      if (
+        ispresent(primaryobj) &&
+        isnumber(primaryobj.x) &&
+        isnumber(primaryobj.y)
+      ) {
         forcedpx = primaryobj.x
         forcedpy = primaryobj.y
       } else {

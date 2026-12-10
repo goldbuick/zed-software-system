@@ -28,6 +28,7 @@ add_library(mediapipecore STATIC
   src/store/userdatalock.cpp
   src/store/urlnormalize.cpp
   src/fetch/downloadmanager.cpp
+  src/statuslog.cpp
   src/fetch/mediafiles.cpp
   src/fetch/subprocess.cpp
   src/fetch/ytdlpargs.cpp
@@ -73,7 +74,6 @@ if(MEDIAPIPE_PEER)
   find_path(OPENH264_INCLUDE_DIR wels/codec_api.h REQUIRED)
   find_library(OPENH264_LIBRARY NAMES openh264 REQUIRED)
   add_library(mediapipemedia STATIC
-    src/statuslog.cpp
     src/app/mediaapp.cpp
     src/egress/twitchingest.cpp
     src/media/analyser.cpp

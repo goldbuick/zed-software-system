@@ -20,10 +20,10 @@ About 11k lines of TypeScript (Electron already always-headless).
 
 Notable Electron modules the port must absorb (not in older spikes):
 
-- [`ertmp.ts`](../mediapipe/src/main/lib/ertmp.ts) -- Twitch `api/v3/GetClientConfiguration`, minted auth + `clientConfigId`, fail-loud pick helpers
-- [`ffmpegdualprobe.ts`](../mediapipe/src/main/lib/ffmpegdualprobe.ts) / [`ffmpegpath.ts`](../mediapipe/src/main/lib/ffmpegpath.ts) -- vendor ffmpeg major >= 8, dual-AAC FLV probe, `MP_FFMPEG`
-- [`streamsize.ts`](../mediapipe/src/shared/streamsize.ts) -- fixed broadcast encode box 1280x720
-- [`audiopcmbridge.ts`](../mediapipe/ui/audiopcmbridge.ts) -- AudioWorklet (or equivalent) PCM tap to main; live + optional VOD buses
+- ``ertmp.ts`` -- Twitch `api/v3/GetClientConfiguration`, minted auth + `clientConfigId`, fail-loud pick helpers
+- ``ffmpegdualprobe.ts`` / ``ffmpegpath.ts`` -- vendor ffmpeg major >= 8, dual-AAC FLV probe, `MP_FFMPEG`
+- ``streamsize.ts`` -- fixed broadcast encode box 1280x720
+- ``audiopcmbridge.ts`` -- AudioWorklet (or equivalent) PCM tap to main; live + optional VOD buses
 - Cafe [`host.ts`](../../zss/feature/mediapipe/host.ts) -- WHIP-parity capture pump; visible `requestFrame` gated to 30 fps
 
 Chromium currently supplies:
@@ -70,12 +70,12 @@ The native binary never opens a window, shows a Dock icon, or has a tray icon or
 
 These are the things cafe observes. Each one gets a golden fixture before C++ code depends on it.
 
-1. **Peer id.** `mp-netid` seed + Alea hash, then `mp_...` ([`peerid.ts`](../mediapipe/src/main/lib/peerid.ts)). The port must be bit-exact with JavaScript double math and `>>> 0`. Vectors are generated from the TS implementation.
+1. **Peer id.** `mp-netid` seed + Alea hash, then `mp_...` (``peerid.ts``). The port must be bit-exact with JavaScript double math and `>>> 0`. Vectors are generated from the TS implementation.
 2. **userData location and formats.** `mp-netid`, `queue.json`, `destinations.json`, `settings.json`, `cache/mediapipe/`, under product name `Zed Cafe Mediapipe` (`appId` `cafe.zed.mediapipe`). On macOS: `~/Library/Application Support/Zed Cafe Mediapipe`; on Windows: `%APPDATA%\Zed Cafe Mediapipe`. Queue/dest formats do not change. Encode prefs defaults today: `enhanced: true`, `dualformat: false`, `fps: 30`, `bitratek: 3500`.
-3. **PeerJS signaling.** WebSocket `wss://terminal.zed.cafe:443/peerjs?key=peerjs&id=<id>&token=<random>&version=1.5.5`. JSON messages: `OPEN`, `OFFER`, `ANSWER`, `CANDIDATE`, `LEAVE`, `EXPIRE`, `ERROR`, `ID-TAKEN`, `INVALID-KEY`. `HEARTBEAT` every 5s. Offer payload fields: `type` (`media` / `data`), `connectionId` (`mc_` / `dc_`), `metadata`, `label`, `serialization`, `reliable`, `sdp`. ICE is STUN only (`stun:stun.l.google.com:19302`, see [`peerserver.ts`](../mediapipe/ui/peerserver.ts)).
+3. **PeerJS signaling.** WebSocket `wss://terminal.zed.cafe:443/peerjs?key=peerjs&id=<id>&token=<random>&version=1.5.5`. JSON messages: `OPEN`, `OFFER`, `ANSWER`, `CANDIDATE`, `LEAVE`, `EXPIRE`, `ERROR`, `ID-TAKEN`, `INVALID-KEY`. `HEARTBEAT` every 5s. Offer payload fields: `type` (`media` / `data`), `connectionId` (`mc_` / `dc_`), `metadata`, `label`, `serialization`, `reliable`, `sdp`. ICE is STUN only (`stun:stun.l.google.com:19302`, see ``peerserver.ts``).
 4. **DataConnection payloads.** Cafe calls `connect(peerid, { reliable: true })` ([`netterminal.ts`](../../zss/feature/netterminal.ts)), so PeerJS uses **BinaryPack**. Chunking applies above 16300 bytes (`__peerData` envelopes); `{ __peerData: { type: 'close' } }` on close. Decision **D1** keeps this format and ports it natively.
 5. **Call demux.** `metadata.purpose` is `boardtv` or `broadcast`; legacy `kind: 'mediaqueue'` still means board TV.
-6. **Broadcast audio track roles.** `contentHint` is local-only and is not signaled over WebRTC, so roles travel as broadcast `metadata.audiotracks` (decision **D2**); [`wirecafecaptureaudio`](../mediapipe/ui/app.ts) demuxes by that index.
+6. **Broadcast audio track roles.** `contentHint` is local-only and is not signaled over WebRTC, so roles travel as broadcast `metadata.audiotracks` (decision **D2**); ``wirecafecaptureaudio`` demuxes by that index.
 7. **Cafe capture contract.** Broadcast call video is a **1280x720** canvas with letterboxed game content; `captureStream(0)` + WHIP-parity pump (`BroadcastFrameClock` when hidden; R3F after-effect `requestFrame` when visible, **gated to 30 fps**). The native binary must tolerate that stream without assuming encode-follows-native-canvas-size.
 8. **Control protocol `mediapipe/v1`.** All message types in [`protocol.ts`](../../zss/feature/mediapipe/protocol.ts), including `mediapipe:settings:*`, `mediapipe:stream:*`, and `mediapipe:viz:random` / `viz:status`.
 
@@ -85,14 +85,14 @@ These are the things cafe observes. Each one gets a golden fixture before C++ co
 |---|---|---|
 | D1 | DataConnection serialization | **Keep BinaryPack** on the wire (no cafe change). PeerJS 1.5.5 `json` does not chunk -- payloads >= 16300 bytes raise `MessageToBig` -- and `mediapipe:queue:snapshot` with 100 played entries + titles exceeds that. The native side ports `peerjs-js-binarypack` 2.x (`0xa0` raw / `0xb0` str, not msgpack) plus the `{__peerData, n, data, total}` chunker and `__peerData: {type: 'close'}` ([`native/src/peer/`](../mediapipe/native/src/peer/)), byte-checked against JS goldens. **Done** (codec + framer; wired to libdatachannel in phase 2a). |
 | D2 | Broadcast audio roles | Broadcast call `metadata.audiotracks` lists `synth` / `boardtv` per audio track in cafe `addTrack` order ([`host.ts`](../../zss/feature/mediapipe/host.ts)). Mediapipe maps by index, no `contentHint`; missing or mismatched metadata is a link error. **Implemented** -- pending manual `#broadcast` check. |
-| D3 | WebRTC + signaling | `libdatachannel`: `rtc::WebSocket` to `terminal.zed.cafe`; answerer `rtc::PeerConnection` per offer; `H264RtpPacketizer` / `OpusRtpPacketizer`, `RtcpSrReporter`, `RtcpNackResponder`, `PliHandler` for IDR. Receive: H264/Opus depacketizers + `RtcpReceivingSession`. Answers limited to H264 (`packetization-mode=1`) and Opus 48k stereo. No send-side congestion control -- fixed **3000 kbps / 30 fps** for **board-TV send** matching [`playervideocaps.ts`](../mediapipe/ui/playervideocaps.ts) (640x420). Do **not** apply those caps to broadcast RTMP bitrate (default 3500 kbps / 1280x720). Spike gate (phase 2a): if cafe interop fails, pivot the design to prebuilt libwebrtc (design change, not a runtime fallback). |
-| D4 | Codecs / license | MIT app ([`package.json`](../mediapipe/package.json)): openh264 (BSD) encode; libopus encode/decode; libav (avformat, avcodec, swscale, swresample) LGPL shared, **decode only**. No in-process x264. Bundled GPL ffmpeg 8+ stays a separate executable (`MP_FFMPEG` override). |
+| D3 | WebRTC + signaling | `libdatachannel`: `rtc::WebSocket` to `terminal.zed.cafe`; answerer `rtc::PeerConnection` per offer; `H264RtpPacketizer` / `OpusRtpPacketizer`, `RtcpSrReporter`, `RtcpNackResponder`, `PliHandler` for IDR. Receive: H264/Opus depacketizers + `RtcpReceivingSession`. Answers limited to H264 (`packetization-mode=1`) and Opus 48k stereo. No send-side congestion control -- fixed **3000 kbps / 30 fps** for **board-TV send** matching ``playervideocaps.ts`` (640x420). Do **not** apply those caps to broadcast RTMP bitrate (default 3500 kbps / 1280x720). Spike gate (phase 2a): if cafe interop fails, pivot the design to prebuilt libwebrtc (design change, not a runtime fallback). |
+| D4 | Codecs / license | MIT app (``package.json``): openh264 (BSD) encode; libopus encode/decode; libav (avformat, avcodec, swscale, swresample) LGPL shared, **decode only**. No in-process x264. Bundled GPL ffmpeg 8+ stays a separate executable (`MP_FFMPEG` override). |
 | D5 | Windowless GL | Module `glcontext`: OpenGL 3.3 core, FBO-only (no default framebuffer / swap). `glad` for entry points. macOS: CGL (`CGLChoosePixelFormat` + `CGLCreateContext`) -- no NSApplication / Dock. Windows: WGL on a never-shown `CreateWindowEx`. Linux: **developer build only**, EGL surfaceless (not a release packaging target). |
-| D6 | Compositor / HUD / VHS | NanoVG for contain-fit video, [`statushud.ts`](../mediapipe/ui/statushud.ts) (bars, progress, scrolling marquees with `nvgScissor`), and [`vizshared.ts`](../mediapipe/ui/visualizerpresets/vizshared.ts). Port [`vhspass.ts`](../mediapipe/ui/vhspass.ts) to GLSL 330 in `shaders/vhs.frag`. Board-TV output **640x420** FBO, PBO readback, RGBA to I420, openh264. Font: TTF converted once from [`IBMEGA8x14.woff`](../mediapipe/ui/fonts/IBMEGA8x14.woff), NanoVG stb_truetype. |
-| D7 | Audio analysis | pffft or kissfft emulating AnalyserNode (fftSize 2048, Blackman, 0.8 smoothing, -100 to -30 dB byte map) per [`visualizer.ts`](../mediapipe/ui/visualizer.ts). |
+| D6 | Compositor / HUD / VHS | NanoVG for contain-fit video, ``statushud.ts`` (bars, progress, scrolling marquees with `nvgScissor`), and ``vizshared.ts``. Port ``vhspass.ts`` to GLSL 330 in `shaders/vhs.frag`. Board-TV output **640x420** FBO, PBO readback, RGBA to I420, openh264. Font: TTF converted once from ``IBMEGA8x14.woff``, NanoVG stb_truetype. |
+| D7 | Audio analysis | pffft or kissfft emulating AnalyserNode (fftSize 2048, Blackman, 0.8 smoothing, -100 to -30 dB byte map) per ``visualizer.ts``. |
 | D8 | Milkdrop | libprojectM 4 into its own FBO in the same GL context. `contrastblit.ts` is a NanoVG composite (artwork underlay, 0.67 alpha, additive brightness lift). No FFI layer. |
 | D9 | Egress transport | One ffmpeg subprocess per destination (product allows **one enabled dest**). Localhost TCP inputs first (`-f s16le` live, optional second VOD), then `-f rawvideo -pix_fmt rgba` on stdin at **1280x720** and encode fps. Twitch enhanced: dual-FLV probe + libcurl POST `https://ingest.twitch.tv/api/v3/GetClientConfiguration` (schema `2024-06-04`); publish URL uses minted `authentication` + `clientConfigId`; **fail loud** if probe or negotiate cannot grant dual VOD audio -- no classic fallback while enhanced is on. Classic Twitch / YouTube / TikTok / custom: single live AAC. Dual Format `filter_complex` is **deferred** until Electron ships it. |
-| D10 | Orchestration libs | `reproc` (yt-dlp / ffprobe / ffmpeg / deno); libcurl (Twitch **v3** GetClientConfiguration); nlohmann/json; `ada-url` (WHATWG parity with [`urlnormalize.ts`](../mediapipe/src/shared/urlnormalize.ts)); CLI11; `clip` (MIT clipboard, no window); userData lock (`flock` / `CreateMutex`). |
+| D10 | Orchestration libs | `reproc` (yt-dlp / ffprobe / ffmpeg / deno); libcurl (Twitch **v3** GetClientConfiguration); nlohmann/json; `ada-url` (WHATWG parity with ``urlnormalize.ts``); CLI11; `clip` (MIT clipboard, no window); userData lock (`flock` / `CreateMutex`). |
 
 ## Architecture
 
@@ -152,13 +152,13 @@ Aligned with [`desktop-signing.md`](desktop-signing.md):
 - **Windows:** CPack NSIS console installer under `ops/mediapipe/dist`, product name `Zed Cafe Mediapipe` (asset `Zed Cafe Mediapipe_*_x64-setup.exe`). Release job id **`mediaqueue-windows`**, env `MEDIAQUEUE_NSIS_DIR`, SignPath slug **`media-queue-nsis`** ([`.signpath/artifact-configuration-media-queue-nsis.xml`](../../.signpath/artifact-configuration-media-queue-nsis.xml)) stay as-is. Do not rename without an explicit ask.
 - **macOS:** local ZIP (binary + `bin/` sidecars), no app bundle / no dmg. No public macOS release until Apple Developer ID exists; tag CI remains Windows SignPath only. Do not claim CI notarizes macOS today.
 - **Linux:** developer builds only (see D5); not a release artifact.
-- Sidecar pins today ([`fetch-binaries.ts`](../mediapipe/scripts/fetch-binaries.ts)): yt-dlp `2026.12.06`, deno `v2.9.8`, static ffmpeg **8+** (dual-AAC FLV). Tasks: [`tasks/groups/mediapipe.ts`](../../tasks/groups/mediapipe.ts) (`mediapipe:build`, `mediapipe:build:desktop[:mac|:win]`, `mediapipe:dev`, `mediapipe:lint`, `mediapipe:test`).
+- Sidecar pins today (``fetch-binaries.ts``): yt-dlp `2026.12.06`, deno `v2.9.8`, static ffmpeg **8+** (dual-AAC FLV). Tasks: [`tasks/groups/mediapipe.ts`](../../tasks/groups/mediapipe.ts) (`mediapipe:build`, `mediapipe:build:desktop[:mac|:win]`, `mediapipe:dev`, `mediapipe:lint`, `mediapipe:test`).
 
 ## Phases
 
 ### Phase 1 -- C++ core behind Electron (~5 weeks)
 
-Electron main spawns `mediapipe --rpc --userdata ... --resources ...` and talks JSON-lines per `MQ_INVOKE_MAP`. Port: `store` (peerid, queue, destinations, urlnormalize, **`settings.json`**), `fetch` ([`download.ts`](../mediapipe/src/main/lib/download.ts) `DownloadManager`), egress argument builders (including Twitch **v3** URL assembly and fail-loud pick helpers from [`ertmp.ts`](../mediapipe/src/main/lib/ertmp.ts)). RGBA / PCM frame writes stay in Electron this phase. Dual-FLV probe still shells the sidecar ffmpeg the same way Electron does today.
+Electron main spawns `mediapipe --rpc --userdata ... --resources ...` and talks JSON-lines per `MQ_INVOKE_MAP`. Port: `store` (peerid, queue, destinations, urlnormalize, **`settings.json`**), `fetch` (``download.ts`` `DownloadManager`), egress argument builders (including Twitch **v3** URL assembly and fail-loud pick helpers from ``ertmp.ts``). RGBA / PCM frame writes stay in Electron this phase. Dual-FLV probe still shells the sidecar ffmpeg the same way Electron does today.
 
 - Renderer reads cookies via RPC instead of `localStorage`, so persistence matches the native target from phase 1 onward.
 - Ship **D2** against Electron; **D1** needs no wire change (BinaryPack codec + chunker ported with goldens).
@@ -174,11 +174,11 @@ Electron main spawns `mediapipe --rpc --userdata ... --resources ...` and talks 
 
 **2b -- board TV.** libav decode, audio clock as master, audience hold, NanoVG HUD + marquees, VHS GLSL, classic visualizers, one shared encoder fanned to player tracks at 640x420 / ~3000 kbps / 30 fps.
 
-**2c -- broadcast + egress.** Receive cafe broadcast; produce **1280x720 RGBA @ encode fps** plus live (and optional VOD) s16le PCM; one ffmpeg child with TCP PCM inputs before RGBA stdin (match [`rtmpargs.ts`](../mediapipe/src/main/lib/rtmpargs.ts)). Twitch: dual-FLV probe + **v3 negotiate** + dual AAC when enhanced; classic single-mix when enhanced is off; **errors loud** when enhanced cannot run. YouTube / TikTok / custom: classic RTMP. **Dual Format mux is deferred** (Electron compositor prefs only today -- do not invent `filter_complex` here unless Electron ships it first).
+**2c -- broadcast + egress.** Receive cafe broadcast; produce **1280x720 RGBA @ encode fps** plus live (and optional VOD) s16le PCM; one ffmpeg child with TCP PCM inputs before RGBA stdin (match ``rtmpargs.ts``). Twitch: dual-FLV probe + **v3 negotiate** + dual AAC when enhanced; classic single-mix when enhanced is off; **errors loud** when enhanced cannot run. YouTube / TikTok / custom: classic RTMP. **Dual Format mux is deferred** (Electron compositor prefs only today -- do not invent `filter_complex` here unless Electron ships it first).
 
 **2d -- shell (~1 week).** Stdout status, env, CPack. Keep `mediaqueue-windows` / `MEDIAQUEUE_NSIS_DIR` / `media-queue-nsis`. Update [`desktop-signing.md`](desktop-signing.md) wording in place (Electron NSIS -> native NSIS); ask before any macOS CI upload. `mediapipe:dev` runs the native binary.
 
-Single cutover PR: delete Electron `src/`, `ui/` (including dead [`ui/stream/legacy-ms-protocol.ts`](../mediapipe/ui/stream/legacy-ms-protocol.ts) if still present), Electron deps, obsolete Jest suites tied only to the Electron tree, and the `^ops/mediapipe` jest mapper if unused. Update README, [`local-media-helpers.mdx`](local-media-helpers.mdx), and the launch hint in [`mediamenu.ts`](../../zss/feature/mediapipe/mediamenu.ts) if needed.
+Single cutover PR: delete Electron `src/`, `ui/` (including dead ``ui/stream/legacy-ms-protocol.ts`` if still present), Electron deps, obsolete Jest suites tied only to the Electron tree, and the `^ops/mediapipe` jest mapper if unused. Update README, [`local-media-helpers.mdx`](local-media-helpers.mdx), and the launch hint in [`mediamenu.ts`](../../zss/feature/mediapipe/mediamenu.ts) if needed.
 
 **Exit:** host + join cafe tabs watch queued video/audio through the native binary (HUD/VHS match Electron screenshots in the PR); `#broadcast start` to Twitch enhanced yields dual AAC (synth+TV live, synth-only VOD) with v3 ingest; classic dests get single-mix; `#media stop` keeps session `#media` bind; idle RSS recorded in the PR (target well under 100 MB).
 
@@ -202,7 +202,7 @@ libprojectM 4 C API in the existing GL context. Source `.milk` files for `MILKDR
 
 ## Risks
 
-- **CI time:** cold vcpkg builds of libav / libdatachannel / projectM. Prefer prebuilt LGPL shared ffmpeg dev packages via an in-place edit of [`fetch-binaries.ts`](../mediapipe/scripts/fetch-binaries.ts). Ask before adding cache workflow steps.
+- **CI time:** cold vcpkg builds of libav / libdatachannel / projectM. Prefer prebuilt LGPL shared ffmpeg dev packages via an in-place edit of ``fetch-binaries.ts``. Ask before adding cache workflow steps.
 - **Twitch v3 / dual-FLV:** negotiate needs GPU capability fields; enhanced fails loud without a dual-AAC-capable ffmpeg 8+ sidecar on the machine (including CI smoke hosts).
 - **Memory safety:** BinaryPack from any peer that knows the `mp_` id. Bound nesting depth, declared lengths vs remaining bytes, chunk totals, and open chunk sets (`PeerReassembler`); doctest cases for hostile input.
 - **NanoVG** upstream is dormant -- pin a vcpkg version; API surface used is small.

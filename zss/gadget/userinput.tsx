@@ -23,8 +23,8 @@ import {
 } from 'zss/device/displayplayertoast'
 import { afterdisplayplayerchanged } from 'zss/device/gadgetclient'
 import {
-  hostfamilylistcandidates,
   hostfamilycyclenext,
+  hostfamilylistcandidates,
   hostfamilyscrollclearplayer,
   hostfamilyscrollisopen,
 } from 'zss/device/hostfamilyscroll'
@@ -43,7 +43,6 @@ import {
 import { SOFTWARE } from 'zss/device/session'
 import { setdisplayplayer } from 'zss/device/setdisplayplayer'
 import { togglesidebarmode } from 'zss/feature/sidebarmode'
-import { useDeviceData } from 'zss/gadget/device'
 import {
   INPUT,
   INPUT_ALT,
@@ -51,6 +50,7 @@ import {
   INPUT_SHIFT,
 } from 'zss/gadget/data/types'
 import { useTape } from 'zss/gadget/data/zustandstores'
+import { useDeviceData } from 'zss/gadget/device'
 import {
   UserInputContext,
   user,

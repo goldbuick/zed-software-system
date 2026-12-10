@@ -36,7 +36,7 @@ function SidebarPanel({ rect }: { rect: RECT }) {
   const setcursor = useCallback((index: number) => {
     setselected(index)
   }, [])
-  const panelplayer = rect.player || registerreaddisplayplayer()
+  const panelplayer = rect.player ?? registerreaddisplayplayer()
   const scroll = useMemo(
     () => ({
       sendmessage(chip: string, target: string, data: any[]) {

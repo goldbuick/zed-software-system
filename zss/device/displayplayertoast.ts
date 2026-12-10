@@ -32,11 +32,7 @@ export function toastselectcycledisplay(player: string) {
 /** Long-press Select: new sidebar mode + active display player. */
 export function toastselecttoggledsidebarmode(mode: SIDEBAR_MODE) {
   const label = displayplayertoastlabel(registerreaddisplayplayer())
-  apitoast(
-    SOFTWARE,
-    registerreadplayer(),
-    `sidebar ${mode} - view ${label}`,
-  )
+  apitoast(SOFTWARE, registerreadplayer(), `sidebar ${mode} - view ${label}`)
 }
 
 export function toastselectscrollblocked() {

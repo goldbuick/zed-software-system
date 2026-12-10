@@ -18,6 +18,8 @@ export function ScreenUIScrollProvider({
   // Re-read display player when painted gadget changes (Select / auto-switch).
   const gadgetid = useGadgetClient((state) => state.gadget.id)
   const scrolllen = useGadgetClient((state) => state.gadget.scroll?.length ?? 0)
+  void gadgetid
+  void scrolllen
   const player = registerreaddisplayplayer()
   const layout = useScreenChromeLayout(hasscroll, sethasscroll)
 
@@ -34,7 +36,7 @@ export function ScreenUIScrollProvider({
       },
       setcursor() {},
     }),
-    [player, gadgetid, scrolllen],
+    [player],
   )
 
   return (

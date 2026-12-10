@@ -70,11 +70,15 @@ export function useScreenUILayoutContext(): ScreenChromeLayout | null {
   return useContext(ScreenUILayoutContext)
 }
 
-function usegadgetclientfallbackrevision() {
+function useGadgetclientfallbackrevision() {
   const [revision, setrevision] = useState(readgadgetclientfallbackrevision)
-  useEffect(() => subscribegadgetclientfallbacks(() => {
-    setrevision(readgadgetclientfallbackrevision())
-  }), [])
+  useEffect(
+    () =>
+      subscribegadgetclientfallbacks(() => {
+        setrevision(readgadgetclientfallbackrevision())
+      }),
+    [],
+  )
   return revision
 }
 
@@ -89,7 +93,7 @@ export function useScreenChromeLayout(
     (state) => state.connectedlocalplayerids,
   )
   const editoropen = useTape((state) => state.editor.open)
-  const fallbackrevision = usegadgetclientfallbackrevision()
+  const fallbackrevision = useGadgetclientfallbackrevision()
   const displayplayer = registerreaddisplayplayer()
 
   const scroll = useGadgetClient(useEqual((state) => state.gadget.scroll ?? []))
@@ -105,6 +109,8 @@ export function useScreenChromeLayout(
   }, [isscrollempty, sethasscroll])
 
   return useMemo(() => {
+    // Host-family sidebar bags live outside zustand; revision busts this memo.
+    void fallbackrevision
     if (screensize.cols < 10 || screensize.rows < 10) {
       return null
     }

@@ -32,7 +32,7 @@ export function PanelItem({
 }: PanelItemComponentProps) {
   const context = useWriteText()
   const scroll = useContext(ScrollContext)
-  const player = scroll.player || registerreaddisplayplayer()
+  const player = scroll.player ?? registerreaddisplayplayer()
   const overlayownsinput = useGadgetInputBlocked()
 
   setuppanelitem(sidebar, row, context)

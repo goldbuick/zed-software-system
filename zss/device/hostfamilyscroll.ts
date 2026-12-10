@@ -15,7 +15,9 @@ export function hostfamilyisplayer(login: string, player: string) {
   if (!login || !player) {
     return false
   }
-  return player === login || (player.startsWith(login) && player.includes('local'))
+  return (
+    player === login || (player.startsWith(login) && player.includes('local'))
+  )
 }
 
 export function hostfamilyscrollisopen(player: string) {
@@ -55,7 +57,7 @@ export function hostfamilycyclenext(
   if (candidates.length === 0) {
     return current
   }
-  let idx = candidates.indexOf(current)
+  const idx = candidates.indexOf(current)
   if (idx < 0) {
     return candidates[0]
   }

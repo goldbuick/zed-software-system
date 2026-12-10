@@ -6,12 +6,12 @@ import { registerreadplayer } from 'zss/device/registerplayer'
 import type { MESSAGE } from 'zss/device/types'
 import { rundeeplinks } from 'zss/feature/deeplinkrun'
 import { isclimode } from 'zss/feature/detect'
+import { hydratesidebarmode } from 'zss/feature/sidebarmode'
 import {
   storagereadhistorybuffer,
   storagewatchcontent,
 } from 'zss/feature/storage'
 import { hydratetapelayoutby } from 'zss/feature/tapelayout'
-import { hydratesidebarmode } from 'zss/feature/sidebarmode'
 import { hydratetouchsidebarside } from 'zss/feature/touchsidebarside'
 import { useTerminal } from 'zss/gadget/data/zustandstores'
 import { waitfor } from 'zss/mapping/tick'

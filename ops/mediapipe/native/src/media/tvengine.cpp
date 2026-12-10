@@ -49,9 +49,7 @@ void TvEngine::shutdown() {
   if (stopping_.exchange(true)) {
     return;
   }
-  {
-    std::lock_guard<std::mutex> lock(mu_);
-  }
+  { std::lock_guard<std::mutex> lock(mu_); }
   wake_.notify_all();
   if (render_.joinable()) {
     render_.join();
@@ -73,9 +71,7 @@ bool TvEngine::active() { return stopping_ || fanout_.count() > 0; }
 
 int TvEngine::subscribe(MediaSink onvideo, MediaSink onaudio) {
   const int id = fanout_.subscribe(std::move(onvideo), std::move(onaudio));
-  {
-    std::lock_guard<std::mutex> lock(mu_);
-  }
+  { std::lock_guard<std::mutex> lock(mu_); }
   wake_.notify_all();
   return id;
 }

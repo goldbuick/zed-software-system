@@ -40,9 +40,10 @@ type GADGET_PIPE = ReturnType<typeof createjsonpipe<GADGET_STATE>>
 const playerpipes = new Map<string, GADGET_PIPE>()
 const playerfallbacks = new Map<string, GADGET_STATE>()
 
-/** Display player's pipe (legacy name used by apply path). */
-let fallback = emptygadgetstate()
-let gadgetjsonpipe = createjsonpipe<GADGET_STATE>({} as GADGET_STATE, () => true)
+let gadgetjsonpipe = createjsonpipe<GADGET_STATE>(
+  {} as GADGET_STATE,
+  () => true,
+)
 
 function ensureplayerpipe(player: string): GADGET_PIPE {
   let pipe = playerpipes.get(player)
@@ -59,9 +60,6 @@ function readplayerfallback(player: string) {
 
 function writeplayerfallback(player: string, gadget: GADGET_STATE) {
   playerfallbacks.set(player, deepcopy(gadget))
-  if (player === registerreaddisplayplayer()) {
-    fallback = playerfallbacks.get(player)!
-  }
   notifyfallbacklisteners()
 }
 
@@ -121,7 +119,6 @@ export function resetgadgetclientdisplaypipe() {
   gadgetjsonpipe = createjsonpipe<GADGET_STATE>({} as GADGET_STATE, () => true)
   const display = registerreaddisplayplayer()
   playerpipes.set(display, gadgetjsonpipe)
-  fallback = readplayerfallback(display)
   awaitingboardreveal = false
   deferredgadget = undefined
 }
@@ -251,7 +248,6 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
         return
       }
       gadgetjsonpipe = pipe
-      fallback = readplayerfallback(message.player)
       useGadgetClient.setState((state) => {
         const result = maybedefergadgetdisplay(state, gadget)
         if (result.deferred || !ispresent(result.next)) {
@@ -313,7 +309,6 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
         return
       }
       gadgetjsonpipe = pipe
-      fallback = readplayerfallback(message.player)
       useGadgetClient.setState((state) => {
         const result = maybedefergadgetdisplay(state, gadget)
         if (result.deferred || !ispresent(result.next)) {
