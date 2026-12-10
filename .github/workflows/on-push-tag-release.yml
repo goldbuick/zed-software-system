@@ -30,10 +30,13 @@ jobs:
       contents: write
       actions: read
       id-token: write
+      packages: write
     env:
       SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
       SIGNPATH_ORG_ID: ${{ secrets.SIGNPATH_ORG_ID }}
       MEDIAQUEUE_NSIS_DIR: ops/mediapipe/dist
+      VCPKG_FEED_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+      VCPKG_BINARY_SOURCES: clear;nuget,https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json,readwrite
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -45,6 +48,14 @@ jobs:
 
       - name: Install root dependencies
         run: yarn install --frozen-lockfile
+
+      # NuGet feed (not actions/cache): tag-scoped caches never restore across releases.
+      - name: Configure vcpkg binary cache
+        shell: pwsh
+        run: |
+          $nuget = & "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" fetch nuget | Select-Object -Last 1
+          & $nuget sources add -Name github -Source "$env:VCPKG_FEED_URL" -StorePasswordInClearText -UserName "${{ github.repository_owner }}" -Password "${{ secrets.GITHUB_TOKEN }}"
+          & $nuget setapikey "${{ secrets.GITHUB_TOKEN }}" -Source "$env:VCPKG_FEED_URL"
 
       - name: Build Windows installer
         run: yarn task run mediapipe:build:desktop:win

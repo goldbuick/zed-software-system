@@ -1,6 +1,6 @@
 # mediapipe (cafe)
 
-Cafe-side companion bind, board TV queue UX, and stream RPCs for the Electron mediapipe helper (`mp_`, protocol `mediapipe/v1`).
+Cafe-side companion bind, board TV queue UX, and stream RPCs for the native mediapipe helper (`mp_`, protocol `mediapipe/v1`).
 
 | Module | Role |
 |--------|------|

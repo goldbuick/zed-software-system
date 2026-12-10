@@ -6,6 +6,7 @@ import { registerreadplayer } from 'zss/device/registerplayer'
 import type { MESSAGE } from 'zss/device/types'
 import { rundeeplinks } from 'zss/feature/deeplinkrun'
 import { isclimode } from 'zss/feature/detect'
+import { hydratesidebarmode } from 'zss/feature/sidebarmode'
 import {
   storagereadhistorybuffer,
   storagewatchcontent,
@@ -29,6 +30,7 @@ export function handleready(device: DEVICE, message: MESSAGE): void {
     }
     await hydratetapelayoutby()
     await hydratetouchsidebarside()
+    await hydratesidebarmode()
     await syncterminalbookmarkpins()
     await waitfor(256)
     apilog(device, registerreadplayer(), `player ${registerreadplayer()}`)

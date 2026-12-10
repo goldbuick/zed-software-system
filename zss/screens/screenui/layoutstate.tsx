@@ -1,4 +1,14 @@
-import { createContext, useContext, useEffect, useMemo } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import {
+  readgadgetclientfallbackrevision,
+  readgadgetclientplayersidebar,
+  subscribegadgetclientfallbacks,
+} from 'zss/device/gadgetclient'
+import { hostfamilylistcandidates } from 'zss/device/hostfamilyscroll'
+import {
+  registerreaddisplayplayer,
+  registerreadplayer,
+} from 'zss/device/registerplayer'
 import { PANEL_ITEM } from 'zss/gadget/data/types'
 import { useEqual } from 'zss/gadget/data/useequal'
 import { useGadgetClient, useTape } from 'zss/gadget/data/zustandstores'
@@ -9,6 +19,8 @@ import {
   TOUCH_SIDEBAR_COLS,
   readportraitsidebarlayout,
 } from 'zss/screens/touchui/layout'
+
+import { buildsplitsidebarrects } from './splitsidebarrects'
 
 export enum RECT_TYPE {
   PANEL,
@@ -33,6 +45,8 @@ export type RECT = {
   text: PANEL_ITEM[]
   /** Portrait touch: single column inside the dock band. */
   columns?: SIDEBAR_COLUMNS
+  /** Host-family player this panel speaks as (split sidebars). */
+  player?: string
 }
 
 const SIDEBAR_SIZE = TOUCH_SIDEBAR_COLS
@@ -56,13 +70,31 @@ export function useScreenUILayoutContext(): ScreenChromeLayout | null {
   return useContext(ScreenUILayoutContext)
 }
 
+function useGadgetclientfallbackrevision() {
+  const [revision, setrevision] = useState(readgadgetclientfallbackrevision)
+  useEffect(
+    () =>
+      subscribegadgetclientfallbacks(() => {
+        setrevision(readgadgetclientfallbackrevision())
+      }),
+    [],
+  )
+  return revision
+}
+
 export function useScreenChromeLayout(
   hasscroll: boolean,
   sethasscroll: (v: boolean) => void,
 ): ScreenChromeLayout | null {
   const screensize = useScreenSize()
   const showtouchcontrols = useDeviceData((state) => state.showtouchcontrols)
+  const sidebarmode = useDeviceData((state) => state.sidebarmode)
+  const connectedlocals = useDeviceData(
+    (state) => state.connectedlocalplayerids,
+  )
   const editoropen = useTape((state) => state.editor.open)
+  const fallbackrevision = useGadgetclientfallbackrevision()
+  const displayplayer = registerreaddisplayplayer()
 
   const scroll = useGadgetClient(useEqual((state) => state.gadget.scroll ?? []))
   const isscrollempty = scroll.length === 0
@@ -77,6 +109,8 @@ export function useScreenChromeLayout(
   }, [isscrollempty, sethasscroll])
 
   return useMemo(() => {
+    // Host-family sidebar bags live outside zustand; revision busts this memo.
+    void fallbackrevision
     if (screensize.cols < 10 || screensize.rows < 10) {
       return null
     }
@@ -92,8 +126,78 @@ export function useScreenChromeLayout(
     }
 
     const rects: RECT[] = []
+    const login = registerreadplayer()
+    const candidates = hostfamilylistcandidates(login, connectedlocals)
+    const usesplit = sidebarmode === 'split' && candidates.length >= 2
 
-    if (sidebar.length) {
+    if (usesplit) {
+      const sidebarsbyplayer: Record<string, PANEL_ITEM[]> = {}
+      let anycontent = false
+      for (let i = 0; i < candidates.length; ++i) {
+        const id = candidates[i]
+        const lines = readgadgetclientplayersidebar(id)
+        sidebarsbyplayer[id] = lines
+        if (lines.length) {
+          anycontent = true
+        }
+      }
+      if (anycontent) {
+        if (showtouchcontrols) {
+          if (!editoropen && screensize.sidebarcols > 0) {
+            const totalines = candidates.reduce(
+              (sum, id) => sum + (sidebarsbyplayer[id]?.length ?? 0),
+              0,
+            )
+            const portrait = readportraitsidebarlayout({
+              dockrows: screensize.dockrows,
+              linecount: Math.max(1, totalines),
+              sidebarcols: screensize.sidebarcols,
+            })
+            if (portrait.sidebarrows > 0) {
+              const split = buildsplitsidebarrects(
+                {
+                  x: screensize.sidebarx,
+                  y: screensize.rows,
+                  width: portrait.sidebarcols,
+                  height: portrait.sidebarrows,
+                },
+                candidates,
+                sidebarsbyplayer,
+                login,
+              )
+              for (let i = 0; i < split.length; ++i) {
+                const part = split[i]
+                rects.push({
+                  ...part,
+                  type: RECT_TYPE.PANEL,
+                })
+              }
+            }
+          }
+        } else {
+          const stripx = frame.x + frame.width - SIDEBAR_SIZE
+          const split = buildsplitsidebarrects(
+            {
+              x: stripx,
+              y: frame.y,
+              width: SIDEBAR_SIZE,
+              height: frame.height,
+            },
+            candidates,
+            sidebarsbyplayer,
+            login,
+          )
+          frame.width -= SIDEBAR_SIZE
+          for (let i = 0; i < split.length; ++i) {
+            const part = split[i]
+            rects.push({
+              ...part,
+              type: RECT_TYPE.PANEL,
+            })
+          }
+        }
+      }
+    } else if (sidebar.length) {
       if (showtouchcontrols) {
         // Editor open: no sidebar column (full-width dock). Play: left dock band.
         if (!editoropen && screensize.sidebarcols > 0) {
@@ -111,6 +215,7 @@ export function useScreenChromeLayout(
               width: portrait.sidebarcols,
               height: portrait.sidebarrows,
               text: sidebar,
+              player: displayplayer,
               columns: {
                 count: 1,
                 insetx: 0,
@@ -129,6 +234,7 @@ export function useScreenChromeLayout(
           width: SIDEBAR_SIZE,
           height: frame.height,
           text: sidebar,
+          player: displayplayer,
         }
         frame.width -= SIDEBAR_SIZE
         rects.push(rect)
@@ -160,12 +266,16 @@ export function useScreenChromeLayout(
       frame,
     }
   }, [
+    connectedlocals,
+    displayplayer,
     editoropen,
+    fallbackrevision,
     hasscroll,
     isscrollempty,
     screensize,
     scroll,
     showtouchcontrols,
     sidebar,
+    sidebarmode,
   ])
 }

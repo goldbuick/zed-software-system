@@ -249,10 +249,10 @@ Nested shorthand: `yarn task <group> <segment> …` (e.g. `yarn task cafe dev`).
 
 | Task | Description | Tags | Deps | Env |
 |------|-------------|------|------|-----|
-| `yarn task run mediapipe:build` | Install mediapipe Electron helper deps | `deploy` | — | — |
-| `yarn task run mediapipe:build:desktop` | Build mediapipe desktop installers (Electron) for current host OS | `deploy` | `mediapipe:build` | — |
-| `yarn task run mediapipe:build:desktop:mac` | Build mediapipe macOS dmg (Electron) | `deploy` | `mediapipe:build` | — |
-| `yarn task run mediapipe:build:desktop:win` | Build mediapipe Windows nsis installer (Electron) | `deploy` | `mediapipe:build` | — |
-| `yarn task run mediapipe:dev` | Run mediapipe Electron helper in headless dev mode | `dev` | `mediapipe:build` | — |
-| `yarn task run mediapipe:lint` | ESLint + typecheck mediapipe Electron helper | `ci` | `mediapipe:build` | — |
-| `yarn task run mediapipe:test` | Run mediapipe prep-cache unit checks | `ci` | `mediapipe:build` | — |
+| `yarn task run mediapipe:build` | Fetch host yt-dlp / ffmpeg / deno sidecars, then build the native media binary | `deploy` | — | — |
+| `yarn task run mediapipe:build:desktop` | Package the native mediapipe binary for the host OS (NSIS on Windows, ZIP on macOS) | `deploy` | `mediapipe:build` | — |
+| `yarn task run mediapipe:build:desktop:mac` | Package the native mediapipe binary as a macOS ZIP | `deploy` | `mediapipe:build` | — |
+| `yarn task run mediapipe:build:desktop:win` | Package the native mediapipe binary as a Windows NSIS installer | `deploy` | `mediapipe:build` | — |
+| `yarn task run mediapipe:dev` | Build the native media binary and run it headless against ops/mediapipe vendor sidecars | `dev` | — | — |
+| `yarn task run mediapipe:lint` | clang-format check on the native mediapipe sources | `ci` | — | — |
+| `yarn task run mediapipe:test` | Build the native mediapipe core and run its ctest goldens | `ci` | — | — |

@@ -500,12 +500,11 @@ function unregisterhelperpid(pid: number | undefined) {
   )
 }
 
-function helperelectronbin(root: string): string {
-  return path.join(
-    root,
-    'ops/mediapipe/node_modules/.bin',
-    process.platform === 'win32' ? 'electron.cmd' : 'electron',
-  )
+/** Native media binary from `yarn task run mediapipe:dev` / `mediapipe:build`. */
+function helpernativebin(root: string): string {
+  return process.platform === 'win32'
+    ? path.join(root, 'ops/mediapipe/native/build/Release/mediapipe.exe')
+    : path.join(root, 'ops/mediapipe/native/build-peer/mediapipe')
 }
 
 function killpid(pid: number, signal: NodeJS.Signals) {
@@ -779,9 +778,7 @@ async function runflow(ctx: HeadedPlaywrightContext) {
     killlastheadedhelper()
 
     console.log('stage=spawn_helper')
-    const helpercwd = path.join(ctx.root, 'ops/mediapipe')
     const helperenv = { ...process.env }
-    delete helperenv.ELECTRON_RUN_AS_NODE
     helperenv.MQ_PEER_ID_FILE = peeridfile
     helperenv.MQ_NETID_FILE = path.join(tmpdir, 'mq-netid.txt')
     if (mediasource.usedevfixture) {
@@ -795,12 +792,25 @@ async function runflow(ctx: HeadedPlaywrightContext) {
       console.log(`youtube cookies=${helperenv.MQ_COOKIES_BROWSER}`)
     }
     helperenv.MQ_STATUS_TEXT_FILE = statusfile
-    helper = spawn(helperelectronbin(ctx.root), ['.'], {
-      cwd: helpercwd,
-      detached: process.platform !== 'win32',
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: helperenv,
-    })
+    helper = spawn(
+      helpernativebin(ctx.root),
+      [
+        '--userdata',
+        path.join(tmpdir, 'userdata'),
+        '--resources',
+        path.join(ctx.root, 'ops/mediapipe'),
+        '--font',
+        path.join(ctx.root, 'ops/mediapipe/native/fonts/IBMEGA8x14.ttf'),
+        '--presets',
+        path.join(ctx.root, 'ops/mediapipe/native/presets'),
+      ],
+      {
+        cwd: ctx.root,
+        detached: process.platform !== 'win32',
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: helperenv,
+      },
+    )
     rememberhelperpid(helper.pid)
     helper.stdout?.on('data', (chunk) => {
       const text = String(chunk).trim()

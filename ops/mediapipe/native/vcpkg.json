@@ -1,0 +1,47 @@
+{
+  "name": "zed-cafe-mediapipe",
+  "version-string": "0.1.0",
+  "description": "Headless native mediapipe helper for zed.cafe",
+  "dependencies": [
+    "ada-url",
+    "cli11",
+    "doctest",
+    "nlohmann-json",
+    "reproc"
+  ],
+  "features": {
+    "media": {
+      "description": "Phase 2 PeerJS + WebRTC media plane (libdatachannel, openh264, opus, LGPL libav decode, GL + NanoVG, libcurl for Twitch v3, libprojectM for Milkdrop)",
+      "dependencies": [
+        "curl",
+        {
+          "name": "ffmpeg",
+          "default-features": false,
+          "features": [
+            "avcodec",
+            "avformat",
+            "swresample",
+            "swscale"
+          ]
+        },
+        {
+          "name": "glad",
+          "features": [
+            "gl-api-33"
+          ]
+        },
+        {
+          "name": "libdatachannel",
+          "features": [
+            "srtp",
+            "ws"
+          ]
+        },
+        "nanovg",
+        "openh264",
+        "opus",
+        "projectm"
+      ]
+    }
+  }
+}

@@ -7,6 +7,8 @@ import type { TaskContext, TaskDef } from '../../types'
 
 const DAISY_DIR = 'zss/feature/synth/backend/native/zss'
 const DAISY_WRAPPER = 'zss/feature/synth/backend/native/zss_daisy_synth.cpp'
+const MEDIAPIPE_NATIVE_DIR = 'ops/mediapipe/native'
+const MEDIAPIPE_NATIVE_SKIP = new Set(['build', 'vcpkg_installed'])
 const IGNORE_FILE = '.clang-format-ignore'
 
 function loadignore(root: string): string[] {
@@ -42,11 +44,13 @@ function matchesignore(
   return false
 }
 
-function walkcppdir(dir: string, files: string[]) {
+function walkcppdir(dir: string, files: string[], skip?: Set<string>) {
   for (const entry of readdirSync(dir)) {
     const full = path.join(dir, entry)
     if (statSync(full).isDirectory()) {
-      walkcppdir(full, files)
+      if (!skip?.has(entry)) {
+        walkcppdir(full, files, skip)
+      }
       continue
     }
     if (/\.(cpp|h|hpp|cc)$/.test(entry)) {
@@ -65,6 +69,12 @@ function collectcppfiles(root: string, scope: string): string[] {
     const wrapper = path.join(root, DAISY_WRAPPER)
     if (existsSync(wrapper)) {
       files.push(wrapper)
+    }
+  }
+  if (scope === 'all' || scope === 'mediapipe') {
+    const mediapipedir = path.join(root, MEDIAPIPE_NATIVE_DIR)
+    if (existsSync(mediapipedir)) {
+      walkcppdir(mediapipedir, files, MEDIAPIPE_NATIVE_SKIP)
     }
   }
   return [...new Set(files)].sort()
@@ -104,11 +114,11 @@ export function runclangformat(
   scope: string,
 ): number {
   if (mode !== 'check' && mode !== 'fix') {
-    console.error('usage: check|fix [daisy|all]')
+    console.error('usage: check|fix [daisy|mediapipe|all]')
     return 2
   }
-  if (scope !== 'daisy' && scope !== 'all') {
-    console.error('usage: check|fix [daisy|all]')
+  if (scope !== 'daisy' && scope !== 'mediapipe' && scope !== 'all') {
+    console.error('usage: check|fix [daisy|mediapipe|all]')
     return 2
   }
 

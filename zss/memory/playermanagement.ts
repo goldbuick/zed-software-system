@@ -112,6 +112,35 @@ export function memorypurgeplayerboardcopies(
   }
 }
 
+export function memoryislocalplayerid(player: string) {
+  return player.includes('local')
+}
+
+export function memoryprimaryplayerid(player: string) {
+  const idx = player.indexOf('local')
+  return idx > 0 ? player.slice(0, idx) : player
+}
+
+export function memorylistlocalplayersfor(primary: string): string[] {
+  const mainbook = memoryreadmainbook()
+  return (mainbook?.activelist ?? []).filter(
+    (id) => id !== primary && id.startsWith(primary) && id.includes('local'),
+  )
+}
+
+/** Teleport host-family locals onto primary's board/dest (same cell). */
+export function memoryyanklocalplayerstoboard(
+  book: MAYBE<BOOK>,
+  primary: string,
+  board: string,
+  dest: PT,
+) {
+  const locals = memorylistlocalplayersfor(primary)
+  for (let i = 0; i < locals.length; ++i) {
+    memorymoveplayertoboard(book, locals[i], board, dest)
+  }
+}
+
 export function memorymoveplayertoboard(
   book: MAYBE<BOOK>,
   player: string,
@@ -143,6 +172,15 @@ export function memorymoveplayertoboard(
     return false
   }
 
+  // Locals cannot leave the primary's board on their own.
+  if (memoryislocalplayerid(player)) {
+    const primary = memoryprimaryplayerid(player)
+    const primaryboard = memoryreadplayerboard(primary)
+    if (!ispresent(primaryboard) || destboard.id !== primaryboard.id) {
+      return false
+    }
+  }
+
   // make sure named index is created
   memoryensureboardready(destboard)
 
@@ -171,9 +209,16 @@ export function memorymoveplayertoboard(
     memorywritebookplayerboard(mainbook, player, toboard.id)
   }
 
+  function yanklocalsifprimary() {
+    if (!memoryislocalplayerid(player)) {
+      memoryyanklocalplayerstoboard(mainbook, player, toboard.id, dest)
+    }
+  }
+
   // Teleport (#goto / passage / #boardopen): always place; no push, no touch.
   if (!ispresent(pushdir)) {
     placeplayerondest()
+    yanklocalsifprimary()
     return true
   }
 
@@ -231,6 +276,7 @@ export function memorymoveplayertoboard(
   const blocked = ispresent(maybeblocked) && !stillitem
   if (!blocked) {
     placeplayerondest()
+    yanklocalsifprimary()
     const destterrain = memoryreadelement(destboard, dest, READ_LAYER.TERRAIN)
     if (ispresent(destterrain)) {
       memorysendtoelement(
@@ -348,6 +394,36 @@ export function memoryloginplayer(
     return true
   }
 
+  // Locals join on the primary's board/PT when the primary is already placed.
+  let forcedpx: number | undefined
+  let forcedpy: number | undefined
+  if (memoryislocalplayerid(player) && !ispresent(currentboard)) {
+    const primary = memoryprimaryplayerid(player)
+    const primaryboard = memoryreadplayerboard(primary)
+    if (ispresent(primaryboard)) {
+      currentboard = primaryboard
+      const primaryobj = memoryreadelement(
+        primaryboard,
+        primary,
+        READ_LAYER.OBJECT,
+      )
+      if (
+        ispresent(primaryobj) &&
+        isnumber(primaryobj.x) &&
+        isnumber(primaryobj.y)
+      ) {
+        forcedpx = primaryobj.x
+        forcedpy = primaryobj.y
+      } else {
+        const flags = memoryreadflags(mainbook, primary)
+        if (isnumber(flags.enterx) && isnumber(flags.entery)) {
+          forcedpx = flags.enterx
+          forcedpy = flags.entery
+        }
+      }
+    }
+  }
+
   // place on opened book's title, else any title board across loaded books
   if (!ispresent(currentboard)) {
     const titlepage =
@@ -394,14 +470,18 @@ export function memoryloginplayer(
   const starty = currentboard.starty ?? 0
   const px = isheadlessop
     ? -100000
-    : isnumber(startx)
-      ? startx
-      : Math.round(BOARD_WIDTH * 0.5)
+    : isnumber(forcedpx)
+      ? forcedpx
+      : isnumber(startx)
+        ? startx
+        : Math.round(BOARD_WIDTH * 0.5)
   const py = isheadlessop
     ? -100000
-    : isnumber(starty)
-      ? starty
-      : Math.round(BOARD_HEIGHT * 0.5)
+    : isnumber(forcedpy)
+      ? forcedpy
+      : isnumber(starty)
+        ? starty
+        : Math.round(BOARD_HEIGHT * 0.5)
   const obj = memorycreateboardobjectfromkind(
     currentboard,
     {

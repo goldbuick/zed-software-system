@@ -15,6 +15,9 @@ import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
 import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
 import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
 import {
+  MEDIAPIPE_AUDIO_TRACK,
+  type MEDIAPIPE_AUDIO_TRACK_VALUE,
+  type MEDIAPIPE_BROADCAST_METADATA,
   MEDIAPIPE_CALL_PURPOSE,
   MEDIAPIPE_DEFAULT_CAPABILITIES,
   type MEDIAPIPE_MESSAGE,
@@ -46,6 +49,9 @@ import { MAYBE, ispresent } from 'zss/mapping/types'
 let appconn: MAYBE<DataConnection>
 let capturecall: MAYBE<MediaConnection>
 let capturestream: MAYBE<MediaStream>
+// Board TV audio slot: the source track it mirrors and its RTP sender.
+let capturetvsource: MAYBE<MediaStreamTrack>
+let capturetvsender: MAYBE<RTCRtpSender>
 let captureclock: BroadcastFrameClock | undefined
 let capturevisibleunsub: (() => void) | undefined
 let capturenextvisible = 0
@@ -103,10 +109,41 @@ function drawcaptureframe(): void {
   capturectx.drawImage(game, dx, dy, dw, dh)
 }
 
+function readtvaudiosource(): MAYBE<MediaStreamTrack> {
+  return mediaqueuereadaudiostream()?.getAudioTracks()[0]
+}
+
+/** Board TV call bound / redialed / dropped after go-live: swap the slot track. */
+function synccapturetvtrack(): void {
+  if (!ispresent(capturetvsender)) {
+    return
+  }
+  const source = readtvaudiosource()
+  if (source === capturetvsource) {
+    return
+  }
+  capturetvsource = source
+  const prev = capturetvsender.track
+  capturetvsender
+    .replaceTrack(ispresent(source) ? source.clone() : null)
+    .then(() => {
+      prev?.stop()
+    })
+    .catch((err: unknown) => {
+      apierror(
+        SOFTWARE,
+        listenplayer,
+        'broadcast',
+        `board tv audio swap failed: ${String(err)}`,
+      )
+    })
+}
+
 function requestcaptureframe(): void {
   if (!ispresent(capturestream)) {
     return
   }
+  synccapturetvtrack()
   drawcaptureframe()
   const track = capturestream.getVideoTracks()[0]
   if (
@@ -233,6 +270,9 @@ export function mediapipesend(message: MEDIAPIPE_MESSAGE) {
 
 function teardowncapture() {
   stopcaptureframepump()
+  capturetvsender?.track?.stop()
+  capturetvsender = undefined
+  capturetvsource = undefined
   if (ispresent(capturecall)) {
     try {
       capturecall.close()
@@ -249,7 +289,11 @@ function teardowncapture() {
   capturestream = undefined
 }
 
-function buildcapturestream(): MAYBE<MediaStream> {
+function buildcapturestream(): MAYBE<{
+  stream: MediaStream
+  audiotracks: MEDIAPIPE_AUDIO_TRACK_VALUE[]
+  tvslot: MAYBE<MediaStreamTrack>
+}> {
   if (typeof document === 'undefined') {
     return undefined
   }
@@ -260,30 +304,30 @@ function buildcapturestream(): MAYBE<MediaStream> {
   // 0 + requestFrame when supported (hidden-page driver); else timed capture.
   const usecaptureframe = typeof CanvasCaptureMediaStreamTrack !== 'undefined'
   const stream = canvas.captureStream(usecaptureframe ? 0 : CAPTURE_FPS)
+  // Receiver demuxes by index; contentHint does not survive WebRTC.
+  const audiotracks: MEDIAPIPE_AUDIO_TRACK_VALUE[] = []
   const audio = synthbroadcastdestination()
   if (ispresent(audio)) {
     for (const track of audio.stream.getAudioTracks()) {
-      try {
-        track.contentHint = 'music'
-      } catch {
-        // ignore
-      }
       stream.addTrack(track)
+      audiotracks.push(MEDIAPIPE_AUDIO_TRACK.SYNTH)
     }
   }
-  const tv = mediaqueuereadaudiostream()
-  if (ispresent(tv)) {
-    for (const track of tv.getAudioTracks()) {
-      const cloned = track.clone()
-      try {
-        cloned.contentHint = 'speech'
-      } catch {
-        // ignore
-      }
-      stream.addTrack(cloned)
-    }
+  // The board TV m-line must exist at offer time; a TV bound later only
+  // replaceTracks into it (synccapturetvtrack), so idle TV sends silence.
+  const tv = readtvaudiosource()
+  const synthcontext = audio?.context
+  const tvslot = ispresent(tv)
+    ? tv.clone()
+    : synthcontext instanceof AudioContext
+      ? synthcontext.createMediaStreamDestination().stream.getAudioTracks()[0]
+      : undefined
+  if (ispresent(tvslot)) {
+    stream.addTrack(tvslot)
+    audiotracks.push(MEDIAPIPE_AUDIO_TRACK.BOARDTV)
   }
-  return stream
+  capturetvsource = tv
+  return { stream, audiotracks, tvslot }
 }
 
 function pushcapture() {
@@ -291,17 +335,22 @@ function pushcapture() {
   if (!peerid) {
     return
   }
-  const stream = buildcapturestream()
-  if (!ispresent(stream)) {
+  const capture = buildcapturestream()
+  if (!ispresent(capture)) {
     apierror(SOFTWARE, listenplayer, 'broadcast', 'no canvas capture')
     return
   }
-  capturestream = stream
+  capturestream = capture.stream
   startcaptureframepump()
-  const call = netterminalmediacall(peerid, stream, {
+  const metadata: MEDIAPIPE_BROADCAST_METADATA = {
     purpose: MEDIAPIPE_CALL_PURPOSE.BROADCAST,
-  })
+    audiotracks: capture.audiotracks,
+  }
+  const call = netterminalmediacall(peerid, capture.stream, metadata)
   capturecall = call
+  capturetvsender = call?.peerConnection
+    ?.getSenders()
+    .find((sender) => sender.track === capture.tvslot)
 }
 
 function handlemessage(raw: unknown) {

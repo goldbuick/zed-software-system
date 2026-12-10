@@ -1,0 +1,3985 @@
+{
+  "peerid": [
+    {
+      "seed": "",
+      "hash": "KeA3Kzz1Abj6XIEyRtWQ"
+    },
+    {
+      "seed": " ",
+      "hash": "6Yt430lSpSP0fdVwIiKQ"
+    },
+    {
+      "seed": "a",
+      "hash": "aSYglkcu4zT6hl3HlGaf"
+    },
+    {
+      "seed": "hello",
+      "hash": "2UpfHg3bdkPJc9Q89nmO"
+    },
+    {
+      "seed": "0b6f1c8e-6d1f-4c2a-9a63-3f2b8d1e7c55",
+      "hash": "unPbuL5I5VhPnyyc3XqM"
+    },
+    {
+      "seed": "7d9c1f2a-4b3e-4d5f-8a6b-1c2d3e4f5a6b",
+      "hash": "pHslDvoLS18Dt3zBkDND"
+    },
+    {
+      "seed": "ffffffff-ffff-4fff-bfff-ffffffffffff",
+      "hash": "wHRT2EvQWHwQpqywYrZs"
+    },
+    {
+      "seed": "zed.cafe/mediapipe",
+      "hash": "jfKuSarIph4oFJHUUXeE"
+    },
+    {
+      "seed": "café ☃ snow",
+      "hash": "NLWgCNd6XF6qD1HLbRwh"
+    },
+    {
+      "seed": "😀 emoji pair",
+      "hash": "SDwaQLBECzEtH1wMBfEL"
+    }
+  ],
+  "rtmpargs": [
+    {
+      "opts": {
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "bitratek": 3500,
+        "livepcmurl": "tcp://127.0.0.1:9001?listen",
+        "dest": "rtmp://live.twitch.tv/app/sk"
+      },
+      "args": [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "s16le",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-i",
+        "tcp://127.0.0.1:9001?listen",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgba",
+        "-s",
+        "1280x720",
+        "-r",
+        "30",
+        "-i",
+        "pipe:0",
+        "-map",
+        "1:v:0",
+        "-map",
+        "0:a:0",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-tune",
+        "zerolatency",
+        "-b:v",
+        "3500k",
+        "-maxrate",
+        "3500k",
+        "-bufsize",
+        "7000k",
+        "-pix_fmt",
+        "yuv420p",
+        "-g",
+        "60",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "160k",
+        "-f",
+        "flv",
+        "rtmp://live.twitch.tv/app/sk"
+      ]
+    },
+    {
+      "opts": {
+        "width": 1280,
+        "height": 720,
+        "fps": 60,
+        "bitratek": 6000,
+        "livepcmurl": "tcp://127.0.0.1:9001?listen",
+        "vodpcmurl": "tcp://127.0.0.1:9002?listen",
+        "dest": "rtmp://x/app/v1_a?clientConfigId=c"
+      },
+      "args": [
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "s16le",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-i",
+        "tcp://127.0.0.1:9001?listen",
+        "-f",
+        "s16le",
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-i",
+        "tcp://127.0.0.1:9002?listen",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgba",
+        "-s",
+        "1280x720",
+        "-r",
+        "60",
+        "-i",
+        "pipe:0",
+        "-map",
+        "2:v:0",
+        "-map",
+        "0:a:0",
+        "-map",
+        "1:a:0",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-tune",
+        "zerolatency",
+        "-b:v",
+        "6000k",
+        "-maxrate",
+        "6000k",
+        "-bufsize",
+        "12000k",
+        "-pix_fmt",
+        "yuv420p",
+        "-g",
+        "120",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "160k",
+        "-f",
+        "flv",
+        "rtmp://x/app/v1_a?clientConfigId=c"
+      ]
+    }
+  ],
+  "twitchv3": [
+    {
+      "name": "minted",
+      "vodtrackaudio": true,
+      "json": {
+        "ingest_endpoints": [
+          {
+            "protocol": "RTMPS",
+            "url_template": "rtmps://s/app/{stream_key}",
+            "authentication": "v1_s"
+          },
+          {
+            "protocol": "RTMP",
+            "url_template": "rtmp://iad05.contribute.live-video.net/app/{stream_key}",
+            "authentication": "v1_minted_auth"
+          }
+        ],
+        "meta": {
+          "config_id": "cfg-123"
+        },
+        "audio_configurations": {
+          "live": [
+            {
+              "track_id": 0
+            }
+          ],
+          "vod": [
+            {
+              "track_id": 1
+            }
+          ]
+        }
+      },
+      "result": {
+        "url": "rtmp://iad05.contribute.live-video.net/app/v1_minted_auth?clientConfigId=cfg-123",
+        "enhanced": true
+      }
+    },
+    {
+      "name": "novod",
+      "vodtrackaudio": true,
+      "json": {
+        "ingest_endpoints": [
+          {
+            "protocol": "RTMP",
+            "url_template": "rtmp://x/app/{stream_key}",
+            "authentication": "v1_x"
+          }
+        ],
+        "meta": {
+          "config_id": "cfg"
+        },
+        "audio_configurations": {
+          "live": [
+            {}
+          ],
+          "vod": []
+        }
+      },
+      "result": {
+        "url": "",
+        "enhanced": false,
+        "error": "Twitch eRTMP did not grant a VOD audio track. Turn enhanced off for classic, or retry later"
+      }
+    },
+    {
+      "name": "novodnotrequested",
+      "vodtrackaudio": false,
+      "json": {
+        "ingest_endpoints": [
+          {
+            "protocol": "RTMP",
+            "url_template": "rtmp://x/app/",
+            "authentication": "v1_x"
+          }
+        ],
+        "meta": {
+          "config_id": "c d"
+        }
+      },
+      "result": {
+        "url": "rtmp://x/app/v1_x?clientConfigId=c%20d",
+        "enhanced": true
+      }
+    },
+    {
+      "name": "noconfigid",
+      "vodtrackaudio": false,
+      "json": {
+        "ingest_endpoints": []
+      },
+      "result": {
+        "url": "",
+        "enhanced": false,
+        "error": "Twitch eRTMP response missing config_id"
+      }
+    },
+    {
+      "name": "rejected",
+      "vodtrackaudio": true,
+      "json": {
+        "status": {
+          "result": "Error",
+          "html_en_us": "GPU not supported"
+        }
+      },
+      "result": {
+        "url": "",
+        "enhanced": false,
+        "error": "GPU not supported"
+      }
+    },
+    {
+      "name": "noendpoint",
+      "vodtrackaudio": false,
+      "json": {
+        "meta": {
+          "config_id": "c"
+        },
+        "ingest_endpoints": []
+      },
+      "result": {
+        "url": "",
+        "enhanced": false,
+        "error": "Twitch eRTMP response missing ingest endpoint"
+      }
+    },
+    {
+      "name": "querysep",
+      "vodtrackaudio": false,
+      "json": {
+        "meta": {
+          "config_id": "c"
+        },
+        "ingest_endpoints": [
+          {
+            "protocol": "RTMP",
+            "url_template": "rtmp://x/app/{stream_key}?bandwidthtest=1",
+            "authentication": "v1_q"
+          }
+        ]
+      },
+      "result": {
+        "url": "rtmp://x/app/v1_q?bandwidthtest=1&clientConfigId=c",
+        "enhanced": true
+      }
+    }
+  ],
+  "pick": [
+    {
+      "negotiated": {
+        "url": "rtmps://e/app/sk",
+        "enhanced": true
+      },
+      "dualaudio": true,
+      "enhanced": true,
+      "streamkey": " sk ",
+      "result": {
+        "url": "rtmps://e/app/sk",
+        "useDual": true
+      }
+    },
+    {
+      "negotiated": {
+        "url": "rtmps://e/app/sk",
+        "enhanced": true
+      },
+      "dualaudio": false,
+      "enhanced": true,
+      "streamkey": " sk ",
+      "result": {
+        "url": "rtmp://live.twitch.tv/app/sk",
+        "useDual": false,
+        "error": "enhanced needs ffmpeg dual-AAC FLV (probe failed). Turn enhanced off for classic, or install vendor ffmpeg 8 / set MP_FFMPEG"
+      }
+    },
+    {
+      "negotiated": {
+        "url": "rtmp://live.twitch.tv/app/sk",
+        "enhanced": false
+      },
+      "dualaudio": true,
+      "enhanced": true,
+      "streamkey": " sk ",
+      "result": {
+        "url": "rtmp://live.twitch.tv/app/sk",
+        "useDual": false,
+        "error": "enhanced needs Twitch eRTMP ingest; negotiation failed. Turn enhanced off for classic, or retry later"
+      }
+    },
+    {
+      "negotiated": {
+        "url": "rtmps://e/app/sk",
+        "enhanced": true
+      },
+      "dualaudio": false,
+      "enhanced": false,
+      "streamkey": " sk ",
+      "result": {
+        "url": "rtmp://live.twitch.tv/app/sk",
+        "useDual": false
+      }
+    },
+    {
+      "negotiated": {
+        "url": "rtmps://e/app/sk",
+        "enhanced": true
+      },
+      "dualaudio": true,
+      "enhanced": false,
+      "streamkey": " sk ",
+      "result": {
+        "url": "rtmp://live.twitch.tv/app/sk",
+        "useDual": false
+      }
+    }
+  ],
+  "destinations": [
+    {
+      "input": null,
+      "result": {
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "streamkey": "",
+            "enabled": false
+          }
+        ],
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0.5,
+          "fps": 30,
+          "bitratek": 3500
+        }
+      },
+      "public": {
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0.5,
+          "fps": 30,
+          "bitratek": 3500
+        },
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "enabled": false,
+            "haskey": false
+          }
+        ]
+      }
+    },
+    {
+      "input": "nope",
+      "result": {
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "streamkey": "",
+            "enabled": false
+          }
+        ],
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0.5,
+          "fps": 30,
+          "bitratek": 3500
+        }
+      },
+      "public": {
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0.5,
+          "fps": 30,
+          "bitratek": 3500
+        },
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "enabled": false,
+            "haskey": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {},
+      "result": {
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "streamkey": "",
+            "enabled": false
+          }
+        ],
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0.5,
+          "fps": 30,
+          "bitratek": 3500
+        }
+      },
+      "public": {
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0.5,
+          "fps": 30,
+          "bitratek": 3500
+        },
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "enabled": false,
+            "haskey": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "encode": {
+          "enhanced": false,
+          "dualformat": true,
+          "cropoffsetx": 2,
+          "fps": 120,
+          "bitratek": "4500.5"
+        }
+      },
+      "result": {
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "streamkey": "",
+            "enabled": false
+          }
+        ],
+        "encode": {
+          "enhanced": false,
+          "dualformat": true,
+          "cropoffsetx": 1,
+          "fps": 60,
+          "bitratek": 4501
+        }
+      },
+      "public": {
+        "encode": {
+          "enhanced": false,
+          "dualformat": true,
+          "cropoffsetx": 1,
+          "fps": 60,
+          "bitratek": 4501
+        },
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "enabled": false,
+            "haskey": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "encode": {
+          "fps": "x",
+          "bitratek": null,
+          "cropoffsetx": -1
+        }
+      },
+      "result": {
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "streamkey": "",
+            "enabled": false
+          }
+        ],
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0,
+          "fps": 30,
+          "bitratek": 500
+        }
+      },
+      "public": {
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0,
+          "fps": 30,
+          "bitratek": 500
+        },
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "enabled": false,
+            "haskey": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "encode": {
+          "fps": 29.5,
+          "bitratek": 499.4
+        }
+      },
+      "result": {
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "streamkey": "",
+            "enabled": false
+          }
+        ],
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0.5,
+          "fps": 30,
+          "bitratek": 500
+        }
+      },
+      "public": {
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0.5,
+          "fps": 30,
+          "bitratek": 500
+        },
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "Twitch",
+            "rtmpurl": "",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "YouTube",
+            "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "tiktok",
+            "kind": "tiktok",
+            "label": "TikTok",
+            "rtmpurl": "rtmp://live.tiktok.com/live/",
+            "enabled": false,
+            "haskey": false
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "destinations": [
+          null,
+          {
+            "kind": "bogus",
+            "id": "x"
+          },
+          {
+            "kind": "twitch",
+            "streamkey": "  k  ",
+            "enabled": true
+          },
+          {
+            "kind": "custom",
+            "id": "  ",
+            "label": ""
+          },
+          {
+            "kind": "custom",
+            "id": "mine",
+            "label": "  ",
+            "rtmpurl": " rtmp://a/b ",
+            "enabled": "yes"
+          },
+          {
+            "kind": "youtube",
+            "id": 0,
+            "label": 7
+          }
+        ]
+      },
+      "result": {
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "twitch",
+            "rtmpurl": "",
+            "streamkey": "k",
+            "enabled": true
+          },
+          {
+            "id": "mine",
+            "kind": "custom",
+            "label": "mine",
+            "rtmpurl": "rtmp://a/b",
+            "streamkey": "",
+            "enabled": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "7",
+            "rtmpurl": "",
+            "streamkey": "",
+            "enabled": false
+          }
+        ],
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0.5,
+          "fps": 30,
+          "bitratek": 3500
+        }
+      },
+      "public": {
+        "encode": {
+          "enhanced": true,
+          "dualformat": false,
+          "cropoffsetx": 0.5,
+          "fps": 30,
+          "bitratek": 3500
+        },
+        "destinations": [
+          {
+            "id": "twitch",
+            "kind": "twitch",
+            "label": "twitch",
+            "rtmpurl": "",
+            "enabled": true,
+            "haskey": true
+          },
+          {
+            "id": "mine",
+            "kind": "custom",
+            "label": "mine",
+            "rtmpurl": "rtmp://a/b",
+            "enabled": false,
+            "haskey": false
+          },
+          {
+            "id": "youtube",
+            "kind": "youtube",
+            "label": "7",
+            "rtmpurl": "",
+            "enabled": false,
+            "haskey": false
+          }
+        ]
+      }
+    }
+  ],
+  "queue": [
+    {
+      "input": {},
+      "result": {
+        "urls": [],
+        "names": [],
+        "players": [],
+        "titles": [],
+        "durations": [],
+        "submittedats": [],
+        "allowlongs": [],
+        "audioonlys": [],
+        "index": 0,
+        "limit": 5,
+        "pendingurls": [],
+        "pendingnames": [],
+        "pendingplayers": [],
+        "pendingtitles": [],
+        "pendingdurations": [],
+        "pendingsubmittedats": [],
+        "playedurls": [],
+        "playednames": [],
+        "playedtitles": [],
+        "playedsubmittedats": []
+      }
+    },
+    {
+      "input": {
+        "urls": [
+          "a",
+          "b"
+        ],
+        "index": 9,
+        "limit": 999
+      },
+      "result": {
+        "urls": [
+          "a",
+          "b"
+        ],
+        "names": [
+          "",
+          ""
+        ],
+        "players": [
+          "",
+          ""
+        ],
+        "titles": [
+          "",
+          ""
+        ],
+        "durations": [
+          0,
+          0
+        ],
+        "submittedats": [
+          0,
+          0
+        ],
+        "allowlongs": [
+          false,
+          false
+        ],
+        "audioonlys": [
+          false,
+          false
+        ],
+        "index": 1,
+        "limit": 50,
+        "pendingurls": [],
+        "pendingnames": [],
+        "pendingplayers": [],
+        "pendingtitles": [],
+        "pendingdurations": [],
+        "pendingsubmittedats": [],
+        "playedurls": [],
+        "playednames": [],
+        "playedtitles": [],
+        "playedsubmittedats": []
+      }
+    },
+    {
+      "input": {
+        "urls": [
+          "a",
+          3,
+          true,
+          null
+        ],
+        "names": [
+          "n"
+        ],
+        "durations": [
+          "12",
+          null,
+          "x",
+          [
+            4
+          ]
+        ],
+        "allowlongs": [
+          true,
+          1
+        ],
+        "index": -3,
+        "limit": 0.5
+      },
+      "result": {
+        "urls": [
+          "a",
+          "3",
+          "true",
+          "null"
+        ],
+        "names": [
+          "n",
+          "",
+          "",
+          ""
+        ],
+        "players": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "titles": [
+          "",
+          "",
+          "",
+          ""
+        ],
+        "durations": [
+          12,
+          0,
+          0,
+          4
+        ],
+        "submittedats": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "allowlongs": [
+          true,
+          false,
+          false,
+          false
+        ],
+        "audioonlys": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "index": 0,
+        "limit": 1,
+        "pendingurls": [],
+        "pendingnames": [],
+        "pendingplayers": [],
+        "pendingtitles": [],
+        "pendingdurations": [],
+        "pendingsubmittedats": [],
+        "playedurls": [],
+        "playednames": [],
+        "playedtitles": [],
+        "playedsubmittedats": []
+      }
+    },
+    {
+      "input": {
+        "urls": [],
+        "index": 4,
+        "limit": "7"
+      },
+      "result": {
+        "urls": [],
+        "names": [],
+        "players": [],
+        "titles": [],
+        "durations": [],
+        "submittedats": [],
+        "allowlongs": [],
+        "audioonlys": [],
+        "index": 0,
+        "limit": 7,
+        "pendingurls": [],
+        "pendingnames": [],
+        "pendingplayers": [],
+        "pendingtitles": [],
+        "pendingdurations": [],
+        "pendingsubmittedats": [],
+        "playedurls": [],
+        "playednames": [],
+        "playedtitles": [],
+        "playedsubmittedats": []
+      }
+    },
+    {
+      "input": {
+        "pendingurls": [
+          "p1",
+          "p2"
+        ],
+        "pendingdurations": [
+          1.5
+        ],
+        "pendingsubmittedats": [
+          1700000000000
+        ]
+      },
+      "result": {
+        "urls": [],
+        "names": [],
+        "players": [],
+        "titles": [],
+        "durations": [],
+        "submittedats": [],
+        "allowlongs": [],
+        "audioonlys": [],
+        "index": 0,
+        "limit": 5,
+        "pendingurls": [
+          "p1",
+          "p2"
+        ],
+        "pendingnames": [
+          "",
+          ""
+        ],
+        "pendingplayers": [
+          "",
+          ""
+        ],
+        "pendingtitles": [
+          "",
+          ""
+        ],
+        "pendingdurations": [
+          1.5,
+          0
+        ],
+        "pendingsubmittedats": [
+          1700000000000,
+          0
+        ],
+        "playedurls": [],
+        "playednames": [],
+        "playedtitles": [],
+        "playedsubmittedats": []
+      }
+    },
+    {
+      "input": {
+        "playedurls": [
+          "https://p/0",
+          "https://p/1",
+          "https://p/2",
+          "https://p/3",
+          "https://p/4",
+          "https://p/5",
+          "https://p/6",
+          "https://p/7",
+          "https://p/8",
+          "https://p/9",
+          "https://p/10",
+          "https://p/11",
+          "https://p/12",
+          "https://p/13",
+          "https://p/14",
+          "https://p/15",
+          "https://p/16",
+          "https://p/17",
+          "https://p/18",
+          "https://p/19",
+          "https://p/20",
+          "https://p/21",
+          "https://p/22",
+          "https://p/23",
+          "https://p/24",
+          "https://p/25",
+          "https://p/26",
+          "https://p/27",
+          "https://p/28",
+          "https://p/29",
+          "https://p/30",
+          "https://p/31",
+          "https://p/32",
+          "https://p/33",
+          "https://p/34",
+          "https://p/35",
+          "https://p/36",
+          "https://p/37",
+          "https://p/38",
+          "https://p/39",
+          "https://p/40",
+          "https://p/41",
+          "https://p/42",
+          "https://p/43",
+          "https://p/44",
+          "https://p/45",
+          "https://p/46",
+          "https://p/47",
+          "https://p/48",
+          "https://p/49",
+          "https://p/50",
+          "https://p/51",
+          "https://p/52",
+          "https://p/53",
+          "https://p/54",
+          "https://p/55",
+          "https://p/56",
+          "https://p/57",
+          "https://p/58",
+          "https://p/59",
+          "https://p/60",
+          "https://p/61",
+          "https://p/62",
+          "https://p/63",
+          "https://p/64",
+          "https://p/65",
+          "https://p/66",
+          "https://p/67",
+          "https://p/68",
+          "https://p/69",
+          "https://p/70",
+          "https://p/71",
+          "https://p/72",
+          "https://p/73",
+          "https://p/74",
+          "https://p/75",
+          "https://p/76",
+          "https://p/77",
+          "https://p/78",
+          "https://p/79",
+          "https://p/80",
+          "https://p/81",
+          "https://p/82",
+          "https://p/83",
+          "https://p/84",
+          "https://p/85",
+          "https://p/86",
+          "https://p/87",
+          "https://p/88",
+          "https://p/89",
+          "https://p/90",
+          "https://p/91",
+          "https://p/92",
+          "https://p/93",
+          "https://p/94",
+          "https://p/95",
+          "https://p/96",
+          "https://p/97",
+          "https://p/98",
+          "https://p/99",
+          "https://p/100",
+          "https://p/101",
+          "https://p/102",
+          "https://p/103",
+          "https://p/104"
+        ],
+        "playednames": [
+          "nhttps://p/0",
+          "nhttps://p/1",
+          "nhttps://p/2",
+          "nhttps://p/3",
+          "nhttps://p/4",
+          "nhttps://p/5",
+          "nhttps://p/6",
+          "nhttps://p/7",
+          "nhttps://p/8",
+          "nhttps://p/9",
+          "nhttps://p/10",
+          "nhttps://p/11",
+          "nhttps://p/12",
+          "nhttps://p/13",
+          "nhttps://p/14",
+          "nhttps://p/15",
+          "nhttps://p/16",
+          "nhttps://p/17",
+          "nhttps://p/18",
+          "nhttps://p/19",
+          "nhttps://p/20",
+          "nhttps://p/21",
+          "nhttps://p/22",
+          "nhttps://p/23",
+          "nhttps://p/24",
+          "nhttps://p/25",
+          "nhttps://p/26",
+          "nhttps://p/27",
+          "nhttps://p/28",
+          "nhttps://p/29",
+          "nhttps://p/30",
+          "nhttps://p/31",
+          "nhttps://p/32",
+          "nhttps://p/33",
+          "nhttps://p/34",
+          "nhttps://p/35",
+          "nhttps://p/36",
+          "nhttps://p/37",
+          "nhttps://p/38",
+          "nhttps://p/39",
+          "nhttps://p/40",
+          "nhttps://p/41",
+          "nhttps://p/42",
+          "nhttps://p/43",
+          "nhttps://p/44",
+          "nhttps://p/45",
+          "nhttps://p/46",
+          "nhttps://p/47",
+          "nhttps://p/48",
+          "nhttps://p/49",
+          "nhttps://p/50",
+          "nhttps://p/51",
+          "nhttps://p/52",
+          "nhttps://p/53",
+          "nhttps://p/54",
+          "nhttps://p/55",
+          "nhttps://p/56",
+          "nhttps://p/57",
+          "nhttps://p/58",
+          "nhttps://p/59",
+          "nhttps://p/60",
+          "nhttps://p/61",
+          "nhttps://p/62",
+          "nhttps://p/63",
+          "nhttps://p/64",
+          "nhttps://p/65",
+          "nhttps://p/66",
+          "nhttps://p/67",
+          "nhttps://p/68",
+          "nhttps://p/69",
+          "nhttps://p/70",
+          "nhttps://p/71",
+          "nhttps://p/72",
+          "nhttps://p/73",
+          "nhttps://p/74",
+          "nhttps://p/75",
+          "nhttps://p/76",
+          "nhttps://p/77",
+          "nhttps://p/78",
+          "nhttps://p/79",
+          "nhttps://p/80",
+          "nhttps://p/81",
+          "nhttps://p/82",
+          "nhttps://p/83",
+          "nhttps://p/84",
+          "nhttps://p/85",
+          "nhttps://p/86",
+          "nhttps://p/87",
+          "nhttps://p/88",
+          "nhttps://p/89",
+          "nhttps://p/90",
+          "nhttps://p/91",
+          "nhttps://p/92",
+          "nhttps://p/93",
+          "nhttps://p/94",
+          "nhttps://p/95",
+          "nhttps://p/96",
+          "nhttps://p/97",
+          "nhttps://p/98",
+          "nhttps://p/99",
+          "nhttps://p/100",
+          "nhttps://p/101",
+          "nhttps://p/102",
+          "nhttps://p/103",
+          "nhttps://p/104"
+        ],
+        "playedsubmittedats": [
+          1,
+          2,
+          3
+        ]
+      },
+      "result": {
+        "urls": [],
+        "names": [],
+        "players": [],
+        "titles": [],
+        "durations": [],
+        "submittedats": [],
+        "allowlongs": [],
+        "audioonlys": [],
+        "index": 0,
+        "limit": 5,
+        "pendingurls": [],
+        "pendingnames": [],
+        "pendingplayers": [],
+        "pendingtitles": [],
+        "pendingdurations": [],
+        "pendingsubmittedats": [],
+        "playedurls": [
+          "https://p/5",
+          "https://p/6",
+          "https://p/7",
+          "https://p/8",
+          "https://p/9",
+          "https://p/10",
+          "https://p/11",
+          "https://p/12",
+          "https://p/13",
+          "https://p/14",
+          "https://p/15",
+          "https://p/16",
+          "https://p/17",
+          "https://p/18",
+          "https://p/19",
+          "https://p/20",
+          "https://p/21",
+          "https://p/22",
+          "https://p/23",
+          "https://p/24",
+          "https://p/25",
+          "https://p/26",
+          "https://p/27",
+          "https://p/28",
+          "https://p/29",
+          "https://p/30",
+          "https://p/31",
+          "https://p/32",
+          "https://p/33",
+          "https://p/34",
+          "https://p/35",
+          "https://p/36",
+          "https://p/37",
+          "https://p/38",
+          "https://p/39",
+          "https://p/40",
+          "https://p/41",
+          "https://p/42",
+          "https://p/43",
+          "https://p/44",
+          "https://p/45",
+          "https://p/46",
+          "https://p/47",
+          "https://p/48",
+          "https://p/49",
+          "https://p/50",
+          "https://p/51",
+          "https://p/52",
+          "https://p/53",
+          "https://p/54",
+          "https://p/55",
+          "https://p/56",
+          "https://p/57",
+          "https://p/58",
+          "https://p/59",
+          "https://p/60",
+          "https://p/61",
+          "https://p/62",
+          "https://p/63",
+          "https://p/64",
+          "https://p/65",
+          "https://p/66",
+          "https://p/67",
+          "https://p/68",
+          "https://p/69",
+          "https://p/70",
+          "https://p/71",
+          "https://p/72",
+          "https://p/73",
+          "https://p/74",
+          "https://p/75",
+          "https://p/76",
+          "https://p/77",
+          "https://p/78",
+          "https://p/79",
+          "https://p/80",
+          "https://p/81",
+          "https://p/82",
+          "https://p/83",
+          "https://p/84",
+          "https://p/85",
+          "https://p/86",
+          "https://p/87",
+          "https://p/88",
+          "https://p/89",
+          "https://p/90",
+          "https://p/91",
+          "https://p/92",
+          "https://p/93",
+          "https://p/94",
+          "https://p/95",
+          "https://p/96",
+          "https://p/97",
+          "https://p/98",
+          "https://p/99",
+          "https://p/100",
+          "https://p/101",
+          "https://p/102",
+          "https://p/103",
+          "https://p/104"
+        ],
+        "playednames": [
+          "nhttps://p/5",
+          "nhttps://p/6",
+          "nhttps://p/7",
+          "nhttps://p/8",
+          "nhttps://p/9",
+          "nhttps://p/10",
+          "nhttps://p/11",
+          "nhttps://p/12",
+          "nhttps://p/13",
+          "nhttps://p/14",
+          "nhttps://p/15",
+          "nhttps://p/16",
+          "nhttps://p/17",
+          "nhttps://p/18",
+          "nhttps://p/19",
+          "nhttps://p/20",
+          "nhttps://p/21",
+          "nhttps://p/22",
+          "nhttps://p/23",
+          "nhttps://p/24",
+          "nhttps://p/25",
+          "nhttps://p/26",
+          "nhttps://p/27",
+          "nhttps://p/28",
+          "nhttps://p/29",
+          "nhttps://p/30",
+          "nhttps://p/31",
+          "nhttps://p/32",
+          "nhttps://p/33",
+          "nhttps://p/34",
+          "nhttps://p/35",
+          "nhttps://p/36",
+          "nhttps://p/37",
+          "nhttps://p/38",
+          "nhttps://p/39",
+          "nhttps://p/40",
+          "nhttps://p/41",
+          "nhttps://p/42",
+          "nhttps://p/43",
+          "nhttps://p/44",
+          "nhttps://p/45",
+          "nhttps://p/46",
+          "nhttps://p/47",
+          "nhttps://p/48",
+          "nhttps://p/49",
+          "nhttps://p/50",
+          "nhttps://p/51",
+          "nhttps://p/52",
+          "nhttps://p/53",
+          "nhttps://p/54",
+          "nhttps://p/55",
+          "nhttps://p/56",
+          "nhttps://p/57",
+          "nhttps://p/58",
+          "nhttps://p/59",
+          "nhttps://p/60",
+          "nhttps://p/61",
+          "nhttps://p/62",
+          "nhttps://p/63",
+          "nhttps://p/64",
+          "nhttps://p/65",
+          "nhttps://p/66",
+          "nhttps://p/67",
+          "nhttps://p/68",
+          "nhttps://p/69",
+          "nhttps://p/70",
+          "nhttps://p/71",
+          "nhttps://p/72",
+          "nhttps://p/73",
+          "nhttps://p/74",
+          "nhttps://p/75",
+          "nhttps://p/76",
+          "nhttps://p/77",
+          "nhttps://p/78",
+          "nhttps://p/79",
+          "nhttps://p/80",
+          "nhttps://p/81",
+          "nhttps://p/82",
+          "nhttps://p/83",
+          "nhttps://p/84",
+          "nhttps://p/85",
+          "nhttps://p/86",
+          "nhttps://p/87",
+          "nhttps://p/88",
+          "nhttps://p/89",
+          "nhttps://p/90",
+          "nhttps://p/91",
+          "nhttps://p/92",
+          "nhttps://p/93",
+          "nhttps://p/94",
+          "nhttps://p/95",
+          "nhttps://p/96",
+          "nhttps://p/97",
+          "nhttps://p/98",
+          "nhttps://p/99",
+          "nhttps://p/100",
+          "nhttps://p/101",
+          "nhttps://p/102",
+          "nhttps://p/103",
+          "nhttps://p/104"
+        ],
+        "playedtitles": [
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          ""
+        ],
+        "playedsubmittedats": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "input": {
+        "urls": "notarray",
+        "limit": null,
+        "index": null
+      },
+      "result": {
+        "urls": [],
+        "names": [],
+        "players": [],
+        "titles": [],
+        "durations": [],
+        "submittedats": [],
+        "allowlongs": [],
+        "audioonlys": [],
+        "index": 0,
+        "limit": 1,
+        "pendingurls": [],
+        "pendingnames": [],
+        "pendingplayers": [],
+        "pendingtitles": [],
+        "pendingdurations": [],
+        "pendingsubmittedats": [],
+        "playedurls": [],
+        "playednames": [],
+        "playedtitles": [],
+        "playedsubmittedats": []
+      }
+    }
+  ],
+  "binarypack": [
+    {
+      "value": 0,
+      "hex": "00"
+    },
+    {
+      "value": 1,
+      "hex": "01"
+    },
+    {
+      "value": 127,
+      "hex": "7f"
+    },
+    {
+      "value": 128,
+      "hex": "cc80"
+    },
+    {
+      "value": 255,
+      "hex": "ccff"
+    },
+    {
+      "value": 256,
+      "hex": "cd0100"
+    },
+    {
+      "value": 65535,
+      "hex": "cdffff"
+    },
+    {
+      "value": 65536,
+      "hex": "ce00010000"
+    },
+    {
+      "value": 4294967295,
+      "hex": "ceffffffff"
+    },
+    {
+      "value": 4294967296,
+      "hex": "d30000000100000000"
+    },
+    {
+      "value": 9007199254740991,
+      "hex": "d3001fffffffffffff"
+    },
+    {
+      "value": -1,
+      "hex": "ff"
+    },
+    {
+      "value": -32,
+      "hex": "e0"
+    },
+    {
+      "value": -33,
+      "hex": "d0df"
+    },
+    {
+      "value": -128,
+      "hex": "d080"
+    },
+    {
+      "value": -129,
+      "hex": "d1ff7f"
+    },
+    {
+      "value": -32768,
+      "hex": "d18000"
+    },
+    {
+      "value": -32769,
+      "hex": "d2ffff7fff"
+    },
+    {
+      "value": -2147483648,
+      "hex": "d280000000"
+    },
+    {
+      "value": -2147483649,
+      "hex": "d3ffffffff7fffffff"
+    },
+    {
+      "value": 1.5,
+      "hex": "cb3ff8000000000000"
+    },
+    {
+      "value": -0.25,
+      "hex": "cbbfd0000000000000"
+    },
+    {
+      "value": 3.141592653589793,
+      "hex": "cb400921fb54442d18"
+    },
+    {
+      "value": 1e-7,
+      "hex": "cb3e7ad7f29abcaf48"
+    },
+    {
+      "value": 123456.789,
+      "hex": "cb40fe240c9fbe76c9"
+    },
+    {
+      "value": 1.5e-300,
+      "hex": "cb01b01297d23ab683"
+    },
+    {
+      "value": "",
+      "hex": "b0"
+    },
+    {
+      "value": "x",
+      "hex": "b178"
+    },
+    {
+      "value": "fifteen chars!!",
+      "hex": "bf6669667465656e2063686172732121"
+    },
+    {
+      "value": "sixteen chars!!!",
+      "hex": "d800107369787465656e206368617273212121"
+    },
+    {
+      "value": "café ☃ 😀",
+      "hex": "be636166c3a920e2988320f09f9880"
+    },
+    {
+      "value": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "hex": "d8012c7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a"
+    },
+    {
+      "value": true,
+      "hex": "c3"
+    },
+    {
+      "value": false,
+      "hex": "c2"
+    },
+    {
+      "value": null,
+      "hex": "c0"
+    },
+    {
+      "value": [],
+      "hex": "90"
+    },
+    {
+      "value": [
+        1,
+        [
+          2,
+          [
+            3
+          ]
+        ]
+      ],
+      "hex": "920192029103"
+    },
+    {
+      "value": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "hex": "dc0010000102030405060708090a0b0c0d0e0f"
+    },
+    {
+      "value": {},
+      "hex": "80"
+    },
+    {
+      "value": {
+        "type": "mediapipe:hello",
+        "protocol": "mediapipe/v1",
+        "role": "cafe",
+        "peerid": "abc",
+        "capabilities": {
+          "queue": true,
+          "stream": true
+        }
+      },
+      "hex": "85b474797065bf6d65646961706970653a68656c6c6fb870726f746f636f6cbc6d65646961706970652f7631b4726f6c65b463616665b6706565726964b3616263bc6361706162696c697469657382b57175657565c3b673747265616dc3"
+    },
+    {
+      "value": {
+        "k0": 0,
+        "k1": 1,
+        "k2": 2,
+        "k3": 3,
+        "k4": 4,
+        "k5": 5,
+        "k6": 6,
+        "k7": 7,
+        "k8": 8,
+        "k9": 9,
+        "k10": 10,
+        "k11": 11,
+        "k12": 12,
+        "k13": 13,
+        "k14": 14,
+        "k15": 15,
+        "k16": 16
+      },
+      "hex": "de0011b26b3000b26b3101b26b3202b26b3303b26b3404b26b3505b26b3606b26b3707b26b3808b26b3909b36b31300ab36b31310bb36b31320cb36b31330db36b31340eb36b31350fb36b313610"
+    }
+  ],
+  "binarypackraw": {
+    "hex": "81b464617461a5000102feff",
+    "bytes": [
+      0,
+      1,
+      2,
+      254,
+      255
+    ]
+  },
+  "chunking": {
+    "value": {
+      "type": "mediapipe:queue:snapshot",
+      "urls": [
+        "https://p/0",
+        "https://p/1",
+        "https://p/2",
+        "https://p/3",
+        "https://p/4"
+      ],
+      "names": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "index": 0,
+      "limit": 5,
+      "playedurls": [
+        "https://p/0?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/1?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/2?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/3?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/4?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/5?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/6?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/7?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/8?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/9?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/10?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/11?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/12?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/13?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/14?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/15?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/16?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/17?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/18?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/19?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/20?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/21?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/22?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/23?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/24?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/25?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/26?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/27?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/28?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/29?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/30?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/31?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/32?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/33?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/34?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/35?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/36?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/37?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/38?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/39?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/40?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/41?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/42?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/43?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/44?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/45?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/46?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/47?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/48?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/49?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/50?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/51?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/52?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/53?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/54?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/55?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/56?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/57?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/58?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/59?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/60?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/61?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/62?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/63?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/64?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/65?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/66?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/67?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/68?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/69?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/70?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/71?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/72?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/73?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/74?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/75?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/76?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/77?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/78?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/79?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/80?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/81?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/82?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/83?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/84?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/85?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/86?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/87?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/88?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/89?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/90?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/91?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/92?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/93?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/94?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/95?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/96?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/97?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/98?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/99?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/100?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/101?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/102?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/103?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+        "https://p/104?watch=vvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv"
+      ],
+      "playedtitles": [
+        "Played title number 0 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 1 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 2 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 3 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 4 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 5 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 6 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 7 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 8 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 9 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 10 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 11 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 12 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 13 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 14 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 15 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 16 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 17 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 18 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 19 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 20 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 21 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 22 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 23 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 24 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 25 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 26 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 27 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 28 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 29 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 30 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 31 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 32 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 33 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 34 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 35 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 36 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 37 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 38 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 39 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 40 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 41 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 42 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 43 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 44 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 45 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 46 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 47 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 48 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 49 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 50 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 51 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 52 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 53 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 54 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 55 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 56 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 57 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 58 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 59 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 60 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 61 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 62 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 63 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 64 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 65 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 66 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 67 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 68 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 69 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 70 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 71 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 72 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 73 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 74 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 75 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 76 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 77 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 78 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 79 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 80 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 81 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 82 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 83 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 84 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 85 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 86 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 87 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 88 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 89 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 90 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 91 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 92 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 93 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 94 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 95 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 96 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 97 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 98 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 99 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 100 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 101 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 102 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 103 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃",
+        "Played title number 104 ☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃☃"
+      ],
+      "playedsubmittedats": [
+        1700000000000,
+        1700000001000.5,
+        1700000002001,
+        1700000003001.5,
+        1700000004002,
+        1700000005002.5,
+        1700000006003,
+        1700000007003.5,
+        1700000008004,
+        1700000009004.5,
+        1700000010005,
+        1700000011005.5,
+        1700000012006,
+        1700000013006.5,
+        1700000014007,
+        1700000015007.5,
+        1700000016008,
+        1700000017008.5,
+        1700000018009,
+        1700000019009.5,
+        1700000020010,
+        1700000021010.5,
+        1700000022011,
+        1700000023011.5,
+        1700000024012,
+        1700000025012.5,
+        1700000026013,
+        1700000027013.5,
+        1700000028014,
+        1700000029014.5,
+        1700000030015,
+        1700000031015.5,
+        1700000032016,
+        1700000033016.5,
+        1700000034017,
+        1700000035017.5,
+        1700000036018,
+        1700000037018.5,
+        1700000038019,
+        1700000039019.5,
+        1700000040020,
+        1700000041020.5,
+        1700000042021,
+        1700000043021.5,
+        1700000044022,
+        1700000045022.5,
+        1700000046023,
+        1700000047023.5,
+        1700000048024,
+        1700000049024.5,
+        1700000050025,
+        1700000051025.5,
+        1700000052026,
+        1700000053026.5,
+        1700000054027,
+        1700000055027.5,
+        1700000056028,
+        1700000057028.5,
+        1700000058029,
+        1700000059029.5,
+        1700000060030,
+        1700000061030.5,
+        1700000062031,
+        1700000063031.5,
+        1700000064032,
+        1700000065032.5,
+        1700000066033,
+        1700000067033.5,
+        1700000068034,
+        1700000069034.5,
+        1700000070035,
+        1700000071035.5,
+        1700000072036,
+        1700000073036.5,
+        1700000074037,
+        1700000075037.5,
+        1700000076038,
+        1700000077038.5,
+        1700000078039,
+        1700000079039.5,
+        1700000080040,
+        1700000081040.5,
+        1700000082041,
+        1700000083041.5,
+        1700000084042,
+        1700000085042.5,
+        1700000086043,
+        1700000087043.5,
+        1700000088044,
+        1700000089044.5,
+        1700000090045,
+        1700000091045.5,
+        1700000092046,
+        1700000093046.5,
+        1700000094047,
+        1700000095047.5,
+        1700000096048,
+        1700000097048.5,
+        1700000098049,
+        1700000099049.5,
+        1700000100050,
+        1700000101050.5,
+        1700000102051,
+        1700000103051.5,
+        1700000104052
+      ]
+    },
+    "blobsize": 19809,
+    "chunks": [
+      "84ba5f5f706565724461746101b16e00b464617461da3fac88b474797065d800186d65646961706970653a71756575653a736e617073686f74b475726c7395bb68747470733a2f2f702f30bb68747470733a2f2f702f31bb68747470733a2f2f702f32bb68747470733a2f2f702f33bb68747470733a2f2f702f34b56e616d657395b161b162b163b164b165b5696e64657800b56c696d697405ba706c6179656475726c73dc0069d8003a68747470733a2f2f702f303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003a68747470733a2f2f702f313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003a68747470733a2f2f702f323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003a68747470733a2f2f702f333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003a68747470733a2f2f702f343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003a68747470733a2f2f702f353f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003a68747470733a2f2f702f363f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003a68747470733a2f2f702f373f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003a68747470733a2f2f702f383f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003a68747470733a2f2f702f393f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f31303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f31313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f31323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f31333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f31343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f31353f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f31363f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f31373f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f31383f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f31393f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f32303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f32313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f32323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f32333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f32343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f32353f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f32363f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f32373f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f32383f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f32393f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f33303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f33313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f33323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f33333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f33343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f33353f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f33363f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f33373f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f33383f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f33393f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f34303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f34313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f34323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f34333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f34343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f34353f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f34363f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f34373f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f34383f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f34393f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f35303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f35313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f35323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f35333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f35343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f35353f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f35363f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f35373f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f35383f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f35393f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f36303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f36313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f36323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f36333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f36343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f36353f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f36363f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f36373f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f36383f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f36393f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f37303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f37313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f37323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f37333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f37343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f37353f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f37363f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f37373f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f37383f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f37393f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f38303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f38313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f38323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f38333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f38343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f38353f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f38363f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f38373f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f38383f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f38393f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f39303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f39313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f39323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f39333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f39343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f39353f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f39363f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f39373f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f39383f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003b68747470733a2f2f702f39393f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003c68747470733a2f2f702f3130303f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003c68747470733a2f2f702f3130313f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003c68747470733a2f2f702f3130323f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003c68747470733a2f2f702f3130333f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676d8003c68747470733a2f2f702f3130343f77617463683d76767676767676767676767676767676767676767676767676767676767676767676767676767676bc706c617965647469746c6573dc0069d80070506c61796564207469746c65206e756d626572203020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80070506c61796564207469746c65206e756d626572203120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80070506c61796564207469746c65206e756d626572203220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80070506c61796564207469746c65206e756d626572203320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80070506c61796564207469746c65206e756d626572203420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80070506c61796564207469746c65206e756d626572203520e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80070506c61796564207469746c65206e756d626572203620e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80070506c61796564207469746c65206e756d626572203720e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80070506c61796564207469746c65206e756d626572203820e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80070506c61796564207469746c65206e756d626572203920e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220313020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220313120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220313220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220313320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220313420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220313520e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220313620e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220313720e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220313820e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220313920e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220323020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220323120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220323220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220323320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220323420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220323520e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220323620e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220323720e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220323820e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220323920e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220333020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220333120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220333220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220333320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220333420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220333520e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220333620e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220333720e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220333820e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220333920e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220343020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220343120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220343220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220343320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220343420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220343520e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220343620e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220343720e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220343820e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220343920e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220353020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220353120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220353220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220353320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220353420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220353520e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220353620e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220353720e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220353820e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220353920e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220363020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220363120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220363220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220363320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220363420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220363520e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220363620e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220363720e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220363820e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220363920e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220373020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220373120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220373220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220373320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220373420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220373520e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220373620e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220373720e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220373820e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220373920e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220383020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220383120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220383220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206eb5746f74616c02",
+      "84ba5f5f706565724461746101b16e01b464617461da0db5756d62657220383320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220383420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220383520e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220383620e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220383720e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220383820e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220383920e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220393020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220393120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220393220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220393320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220393420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220393520e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220393620e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220393720e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220393820e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80071506c61796564207469746c65206e756d62657220393920e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80072506c61796564207469746c65206e756d6265722031303020e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80072506c61796564207469746c65206e756d6265722031303120e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80072506c61796564207469746c65206e756d6265722031303220e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80072506c61796564207469746c65206e756d6265722031303320e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80072506c61796564207469746c65206e756d6265722031303420e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883e29883d80012706c617965647375626d6974746564617473dc0069d30000018bcfe56800cb4278bcfe56be8800d30000018bcfe56fd1cb4278bcfe573b9800d30000018bcfe577a2cb4278bcfe57b8a800d30000018bcfe57f73cb4278bcfe5835b800d30000018bcfe58744cb4278bcfe58b2c800d30000018bcfe58f15cb4278bcfe592fd800d30000018bcfe596e6cb4278bcfe59ace800d30000018bcfe59eb7cb4278bcfe5a29f800d30000018bcfe5a688cb4278bcfe5aa70800d30000018bcfe5ae59cb4278bcfe5b241800d30000018bcfe5b62acb4278bcfe5ba12800d30000018bcfe5bdfbcb4278bcfe5c1e3800d30000018bcfe5c5cccb4278bcfe5c9b4800d30000018bcfe5cd9dcb4278bcfe5d185800d30000018bcfe5d56ecb4278bcfe5d956800d30000018bcfe5dd3fcb4278bcfe5e127800d30000018bcfe5e510cb4278bcfe5e8f8800d30000018bcfe5ece1cb4278bcfe5f0c9800d30000018bcfe5f4b2cb4278bcfe5f89a800d30000018bcfe5fc83cb4278bcfe6006b800d30000018bcfe60454cb4278bcfe6083c800d30000018bcfe60c25cb4278bcfe6100d800d30000018bcfe613f6cb4278bcfe617de800d30000018bcfe61bc7cb4278bcfe61faf800d30000018bcfe62398cb4278bcfe62780800d30000018bcfe62b69cb4278bcfe62f51800d30000018bcfe6333acb4278bcfe63722800d30000018bcfe63b0bcb4278bcfe63ef3800d30000018bcfe642dccb4278bcfe646c4800d30000018bcfe64aadcb4278bcfe64e95800d30000018bcfe6527ecb4278bcfe65666800d30000018bcfe65a4fcb4278bcfe65e37800d30000018bcfe66220cb4278bcfe66608800d30000018bcfe669f1cb4278bcfe66dd9800d30000018bcfe671c2cb4278bcfe675aa800d30000018bcfe67993cb4278bcfe67d7b800d30000018bcfe68164cb4278bcfe6854c800d30000018bcfe68935cb4278bcfe68d1d800d30000018bcfe69106cb4278bcfe694ee800d30000018bcfe698d7cb4278bcfe69cbf800d30000018bcfe6a0a8cb4278bcfe6a490800d30000018bcfe6a879cb4278bcfe6ac61800d30000018bcfe6b04acb4278bcfe6b432800d30000018bcfe6b81bcb4278bcfe6bc03800d30000018bcfe6bfeccb4278bcfe6c3d4800d30000018bcfe6c7bdcb4278bcfe6cba5800d30000018bcfe6cf8ecb4278bcfe6d376800d30000018bcfe6d75fcb4278bcfe6db47800d30000018bcfe6df30cb4278bcfe6e318800d30000018bcfe6e701cb4278bcfe6eae9800d30000018bcfe6eed2cb4278bcfe6f2ba800d30000018bcfe6f6a3cb4278bcfe6fa8b800d30000018bcfe6fe74b5746f74616c02"
+    ]
+  },
+  "peerclose": "81ba5f5f706565724461746181b474797065b5636c6f7365",
+  "urlnormalize": {
+    "urlcases": [
+      {
+        "input": "",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": ""
+      },
+      {
+        "input": "   ",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": ""
+      },
+      {
+        "input": "not a url",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "not a url"
+      },
+      {
+        "input": "  Hello   World\tTabs  ",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "hello world tabs"
+      },
+      {
+        "input": "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL123&si=abc",
+        "music": false,
+        "cookies": true,
+        "discrete": true,
+        "playlist": false,
+        "normalized": "youtube:dQw4w9WgXcQ"
+      },
+      {
+        "input": "https://youtu.be/dQw4w9WgXcQ?si=track",
+        "music": false,
+        "cookies": true,
+        "discrete": true,
+        "playlist": false,
+        "normalized": "youtube:dQw4w9WgXcQ"
+      },
+      {
+        "input": "https://youtu.be/",
+        "music": false,
+        "cookies": true,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "https://youtu.be/"
+      },
+      {
+        "input": "https://m.youtube.com/shorts/abcDEF123/extra",
+        "music": false,
+        "cookies": true,
+        "discrete": true,
+        "playlist": false,
+        "normalized": "youtube:abcDEF123"
+      },
+      {
+        "input": "https://music.youtube.com/watch?v=xyz789abc",
+        "music": true,
+        "cookies": true,
+        "discrete": true,
+        "playlist": false,
+        "normalized": "youtube:xyz789abc"
+      },
+      {
+        "input": "https://sub.music.youtube.com/playlist?list=OLAK5",
+        "music": true,
+        "cookies": true,
+        "discrete": false,
+        "playlist": true,
+        "normalized": "https://sub.music.youtube.com/playlist?list=OLAK5"
+      },
+      {
+        "input": "https://www.youtube.com/playlist?list=PLxyz",
+        "music": false,
+        "cookies": true,
+        "discrete": false,
+        "playlist": true,
+        "normalized": "https://www.youtube.com/playlist?list=PLxyz"
+      },
+      {
+        "input": "https://www.youtube.com/watch?list=PLonly",
+        "music": false,
+        "cookies": true,
+        "discrete": false,
+        "playlist": true,
+        "normalized": "https://www.youtube.com/watch?list=PLonly"
+      },
+      {
+        "input": "https://www.youtube.com/channel/UC123",
+        "music": false,
+        "cookies": true,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "https://www.youtube.com/channel/UC123"
+      },
+      {
+        "input": "HTTPS://WWW.YOUTUBE.COM/watch?v=CaseID",
+        "music": false,
+        "cookies": true,
+        "discrete": true,
+        "playlist": false,
+        "normalized": "youtube:CaseID"
+      },
+      {
+        "input": "https://soundcloud.com/artist/track-name/",
+        "music": false,
+        "cookies": false,
+        "discrete": true,
+        "playlist": false,
+        "normalized": "https://soundcloud.com/artist/track-name"
+      },
+      {
+        "input": "https://soundcloud.com/artist/sets/album",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": true,
+        "normalized": "https://soundcloud.com/artist/sets/album"
+      },
+      {
+        "input": "https://soundcloud.com/artist",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "https://soundcloud.com/artist"
+      },
+      {
+        "input": "https://m.soundcloud.com/artist/track?utm_source=x&b=2&a=1",
+        "music": false,
+        "cookies": false,
+        "discrete": true,
+        "playlist": false,
+        "normalized": "https://m.soundcloud.com/artist/track?a=1&b=2"
+      },
+      {
+        "input": "https://example.com/path///?b=2&utm_medium=y&a=1&a=3&fbclid=q&Feature=z",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "https://example.com/path?a=1&a=1&b=2"
+      },
+      {
+        "input": "https://example.com",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "https://example.com/"
+      },
+      {
+        "input": "https://example.com/a%20b?q=hello+world&x=%E2%98%83",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "https://example.com/a%20b?q=hello world&x=☃"
+      },
+      {
+        "input": "http://EXAMPLE.com:8080/Path/",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "http://example.com/Path"
+      },
+      {
+        "input": "mailto:someone@example.com",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "mailto://someone@example.com"
+      },
+      {
+        "input": "foo://HostName/p?z=1",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "foo://hostname/p?z=1"
+      },
+      {
+        "input": " https://example.com/nbsp　",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "https://example.com/nbsp"
+      },
+      {
+        "input": "https://bandcamp.com/album/x?utm_campaign=1",
+        "music": false,
+        "cookies": false,
+        "discrete": false,
+        "playlist": false,
+        "normalized": "https://bandcamp.com/album/x"
+      }
+    ],
+    "entrycases": [
+      {
+        "args": [
+          "https://www.youtube.com/watch?v=a",
+          "x",
+          "id",
+          "https://y"
+        ],
+        "result": "https://www.youtube.com/watch?v=a"
+      },
+      {
+        "args": [
+          " https://lead.space",
+          "https://urlfield",
+          "id",
+          ""
+        ],
+        "result": "https://urlfield"
+      },
+      {
+        "args": [
+          "NA",
+          "none",
+          "dQw4w9WgXcQ",
+          "https://www.youtube.com/playlist?list=P"
+        ],
+        "result": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+      },
+      {
+        "args": [
+          "",
+          "",
+          "short",
+          "https://www.youtube.com/playlist?list=P"
+        ],
+        "result": ""
+      },
+      {
+        "args": [
+          "",
+          "https://snd.example/track",
+          "abc_def-12",
+          "https://soundcloud.com/a/sets/b"
+        ],
+        "result": "https://snd.example/track"
+      },
+      {
+        "args": [
+          "",
+          "relative/path",
+          "abc_def-12",
+          "not a url"
+        ],
+        "result": ""
+      },
+      {
+        "args": [
+          "",
+          "",
+          "bad id!!",
+          "https://youtube.com/p"
+        ],
+        "result": ""
+      }
+    ],
+    "flat": {
+      "stdout": "https://www.youtube.com/watch?v=aaa111\tNA\taaa111\tFirst title\t212.5\n\nNA\tNA\tbbb222bbb\tNA\tNA\nNA\tNA\tx\tdropped\t1\n  https://snd.example/t\thttps://snd.example/t\tNA\t  Spaced  \t \r\nNA\thttps://u.example/v\tNA\tnone\t0x10",
+      "playlisturl": "https://www.youtube.com/playlist?list=PL1",
+      "result": [
+        {
+          "id": "aaa111",
+          "url": "https://www.youtube.com/watch?v=aaa111",
+          "title": "First title",
+          "durationsec": 212.5
+        },
+        {
+          "id": "bbb222bbb",
+          "url": "https://www.youtube.com/watch?v=bbb222bbb",
+          "title": "",
+          "durationsec": 0
+        },
+        {
+          "id": "",
+          "url": "https://snd.example/t",
+          "title": "Spaced",
+          "durationsec": 0
+        },
+        {
+          "id": "",
+          "url": "https://u.example/v",
+          "title": "",
+          "durationsec": 16
+        }
+      ]
+    },
+    "probe": {
+      "stdout": "abc123\thttps://www.youtube.com/watch?v=abc123\tA title\t301\t1920\t1080\t2500.5\nNA\tNA\tno id or url\t1\t2\t3\t4\nNA\thttps://snd.example/x\tNA\tNA\tNA\tNA\tNA\nonlyid\nid2\tftp://nope\tT\t12.5e1\tNone\tnull\t-3\r",
+      "result": [
+        {
+          "id": "abc123",
+          "url": "https://www.youtube.com/watch?v=abc123",
+          "title": "A title",
+          "durationsec": 301,
+          "width": 1920,
+          "height": 1080,
+          "vbrkbps": 2500.5
+        },
+        {
+          "id": "",
+          "url": "https://snd.example/x",
+          "title": "",
+          "durationsec": 0,
+          "width": 0,
+          "height": 0,
+          "vbrkbps": 0
+        },
+        {
+          "id": "onlyid",
+          "url": "",
+          "title": "",
+          "durationsec": 0,
+          "width": 0,
+          "height": 0,
+          "vbrkbps": 0
+        },
+        {
+          "id": "id2",
+          "url": "",
+          "title": "T",
+          "durationsec": 125,
+          "width": 0,
+          "height": 0,
+          "vbrkbps": -3
+        }
+      ]
+    }
+  },
+  "download": {
+    "tries": [
+      {
+        "url": "https://www.youtube.com/watch?v=abc",
+        "audioonly": false,
+        "labels": [
+          "video",
+          "audio-aac",
+          "audio-mp3",
+          "audio-opus-mp3"
+        ]
+      },
+      {
+        "url": "https://www.youtube.com/watch?v=abc",
+        "audioonly": true,
+        "labels": [
+          "audio-aac",
+          "audio-mp3",
+          "audio-opus-mp3"
+        ]
+      },
+      {
+        "url": "https://soundcloud.com/a/b",
+        "audioonly": false,
+        "labels": [
+          "video",
+          "audio-aac",
+          "audio-mp3",
+          "audio-opus-mp3"
+        ]
+      },
+      {
+        "url": "https://soundcloud.com/a/b",
+        "audioonly": true,
+        "labels": [
+          "audio-aac",
+          "audio-mp3",
+          "audio-opus-mp3"
+        ]
+      },
+      {
+        "url": "https://music.youtube.com/watch?v=m",
+        "audioonly": false,
+        "labels": [
+          "audio-aac",
+          "audio-mp3",
+          "audio-opus-mp3"
+        ]
+      },
+      {
+        "url": "https://music.youtube.com/watch?v=m",
+        "audioonly": true,
+        "labels": [
+          "audio-aac",
+          "audio-mp3",
+          "audio-opus-mp3"
+        ]
+      }
+    ],
+    "args": [
+      {
+        "ctx": {
+          "ytdlp": "/bin/yt-dlp",
+          "jspath": "deno:/bin/deno",
+          "ytdlphome": "/home",
+          "ffdir": "/bin/ff",
+          "cachedir": "/cache",
+          "attempt": 1,
+          "cookiesbrowser": "chrome",
+          "url": "https://www.youtube.com/watch?v=abc",
+          "allowlong": false
+        },
+        "download": [
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=default,-android_sdkless,-android_vr",
+            "--extractor-args",
+            "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--match-filter",
+            "duration <= 600",
+            "--cookies-from-browser",
+            "chrome",
+            "-f",
+            "bestvideo[height<=720][vcodec~='^(avc|h264)'][ext=mp4]+bestaudio[acodec~='^(mp4a|aac)'][ext=m4a]/bestvideo[width<=720][vcodec~='^(avc|h264)'][ext=mp4]+bestaudio[acodec~='^(mp4a|aac)'][ext=m4a]/bestvideo[height<=720][vcodec~='^(avc|h264)']+bestaudio/bestvideo[width<=720][vcodec~='^(avc|h264)']+bestaudio/best[height<=720][vcodec~='^(avc|h264)'][ext=mp4][acodec~='^(mp4a|aac)']/best[width<=720][vcodec~='^(avc|h264)'][ext=mp4][acodec~='^(mp4a|aac)']/best[height<=720]/best[width<=720]",
+            "--merge-output-format",
+            "mp4",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "Merger+VideoRemuxer:-c:v copy -c:a copy -movflags +faststart",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://www.youtube.com/watch?v=abc"
+          ],
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=default,-android_sdkless,-android_vr",
+            "--extractor-args",
+            "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--match-filter",
+            "duration <= 600",
+            "--cookies-from-browser",
+            "chrome",
+            "-f",
+            "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "ExtractAudio+FixupM4a:-c:a aac -b:a 128k",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://www.youtube.com/watch?v=abc"
+          ],
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=default,-android_sdkless,-android_vr",
+            "--extractor-args",
+            "soundcloud:formats=http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--match-filter",
+            "duration <= 600",
+            "--cookies-from-browser",
+            "chrome",
+            "-f",
+            "bestaudio[ext=mp3]/bestaudio",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "ExtractAudio+FixupM4a:-c:a aac -b:a 128k",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://www.youtube.com/watch?v=abc"
+          ],
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=default,-android_sdkless,-android_vr",
+            "--extractor-args",
+            "soundcloud:formats=http_opus,hls_opus,http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--match-filter",
+            "duration <= 600",
+            "--cookies-from-browser",
+            "chrome",
+            "-f",
+            "bestaudio/best",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "ExtractAudio+FixupM4a:-c:a aac -b:a 128k",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://www.youtube.com/watch?v=abc"
+          ]
+        ],
+        "probe": [
+          "--no-update",
+          "--js-runtimes",
+          "deno:/bin/deno",
+          "--remote-components",
+          "ejs:github",
+          "--extractor-args",
+          "youtube:player_client=default,-android_sdkless,-android_vr",
+          "--extractor-args",
+          "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+          "--cookies-from-browser",
+          "chrome",
+          "--no-playlist",
+          "--skip-download",
+          "--print",
+          "title",
+          "--print",
+          "duration",
+          "--print",
+          "width",
+          "--print",
+          "height",
+          "--print",
+          "vbr",
+          "https://www.youtube.com/watch?v=abc"
+        ],
+        "batch": [
+          "--no-update",
+          "--js-runtimes",
+          "deno:/bin/deno",
+          "--remote-components",
+          "ejs:github",
+          "--extractor-args",
+          "youtube:player_client=default,-android_sdkless,-android_vr",
+          "--extractor-args",
+          "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+          "--cookies-from-browser",
+          "chrome",
+          "--ignore-errors",
+          "--yes-playlist",
+          "-I",
+          "1:1",
+          "--skip-download",
+          "--print",
+          "%(id)s\t%(webpage_url)s\t%(title)s\t%(duration)s\t%(width)s\t%(height)s\t%(vbr)s",
+          "https://www.youtube.com/watch?v=abc"
+        ],
+        "batchcount": -1,
+        "playlist": [
+          "--no-update",
+          "--js-runtimes",
+          "deno:/bin/deno",
+          "--remote-components",
+          "ejs:github",
+          "--extractor-args",
+          "youtube:player_client=default,-android_sdkless,-android_vr",
+          "--extractor-args",
+          "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+          "--cookies-from-browser",
+          "chrome",
+          "--flat-playlist",
+          "--skip-download",
+          "--print",
+          "%(webpage_url)s\t%(url)s\t%(id)s\t%(title)s\t%(duration)s",
+          "https://www.youtube.com/watch?v=abc"
+        ]
+      },
+      {
+        "ctx": {
+          "ytdlp": "/bin/yt-dlp",
+          "jspath": "deno:/bin/deno",
+          "ytdlphome": "/home",
+          "ffdir": "/bin/ff",
+          "cachedir": "/cache",
+          "attempt": 2,
+          "cookiesbrowser": "firefox",
+          "url": "https://soundcloud.com/a/b",
+          "allowlong": true
+        },
+        "download": [
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=tv,web_creator",
+            "--extractor-args",
+            "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--sleep-requests",
+            "1",
+            "-f",
+            "bestvideo[height<=720][vcodec~='^(avc|h264)'][ext=mp4]+bestaudio[acodec~='^(mp4a|aac)'][ext=m4a]/bestvideo[width<=720][vcodec~='^(avc|h264)'][ext=mp4]+bestaudio[acodec~='^(mp4a|aac)'][ext=m4a]/bestvideo[height<=720][vcodec~='^(avc|h264)']+bestaudio/bestvideo[width<=720][vcodec~='^(avc|h264)']+bestaudio/best[height<=720][vcodec~='^(avc|h264)'][ext=mp4][acodec~='^(mp4a|aac)']/best[width<=720][vcodec~='^(avc|h264)'][ext=mp4][acodec~='^(mp4a|aac)']/best[height<=720]/best[width<=720]",
+            "--merge-output-format",
+            "mp4",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "Merger+VideoRemuxer:-c:v libx264 -preset ultrafast -crf 23 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart",
+            "--postprocessor-args",
+            "VideoConvertor:-c:v libx264 -preset ultrafast -crf 23 -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://soundcloud.com/a/b"
+          ],
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=tv,web_creator",
+            "--extractor-args",
+            "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--sleep-requests",
+            "1",
+            "-f",
+            "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "ExtractAudio+FixupM4a:-c:a aac -b:a 128k",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://soundcloud.com/a/b"
+          ],
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=tv,web_creator",
+            "--extractor-args",
+            "soundcloud:formats=http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--sleep-requests",
+            "1",
+            "-f",
+            "bestaudio[ext=mp3]/bestaudio",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "ExtractAudio+FixupM4a:-c:a aac -b:a 128k",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://soundcloud.com/a/b"
+          ],
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=tv,web_creator",
+            "--extractor-args",
+            "soundcloud:formats=http_opus,hls_opus,http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--sleep-requests",
+            "1",
+            "-f",
+            "bestaudio/best",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "ExtractAudio+FixupM4a:-c:a aac -b:a 128k",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://soundcloud.com/a/b"
+          ]
+        ],
+        "probe": [
+          "--no-update",
+          "--js-runtimes",
+          "deno:/bin/deno",
+          "--remote-components",
+          "ejs:github",
+          "--extractor-args",
+          "youtube:player_client=tv,web_creator",
+          "--extractor-args",
+          "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+          "--no-playlist",
+          "--skip-download",
+          "--print",
+          "title",
+          "--print",
+          "duration",
+          "--print",
+          "width",
+          "--print",
+          "height",
+          "--print",
+          "vbr",
+          "https://soundcloud.com/a/b"
+        ],
+        "batch": [
+          "--no-update",
+          "--js-runtimes",
+          "deno:/bin/deno",
+          "--remote-components",
+          "ejs:github",
+          "--extractor-args",
+          "youtube:player_client=tv,web_creator",
+          "--extractor-args",
+          "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+          "--ignore-errors",
+          "--yes-playlist",
+          "-I",
+          "1:2",
+          "--skip-download",
+          "--print",
+          "%(id)s\t%(webpage_url)s\t%(title)s\t%(duration)s\t%(width)s\t%(height)s\t%(vbr)s",
+          "https://soundcloud.com/a/b"
+        ],
+        "batchcount": 2,
+        "playlist": [
+          "--no-update",
+          "--js-runtimes",
+          "deno:/bin/deno",
+          "--remote-components",
+          "ejs:github",
+          "--extractor-args",
+          "youtube:player_client=tv,web_creator",
+          "--extractor-args",
+          "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+          "--flat-playlist",
+          "--skip-download",
+          "--print",
+          "%(webpage_url)s\t%(url)s\t%(id)s\t%(title)s\t%(duration)s",
+          "https://soundcloud.com/a/b"
+        ]
+      },
+      {
+        "ctx": {
+          "ytdlp": "/bin/yt-dlp",
+          "jspath": "deno:/bin/deno",
+          "ytdlphome": "/home",
+          "ffdir": "/bin/ff",
+          "cachedir": "/cache",
+          "attempt": 5,
+          "cookiesbrowser": "",
+          "url": "https://music.youtube.com/watch?v=m",
+          "allowlong": false
+        },
+        "download": [
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=default,-android_sdkless,-android_vr",
+            "--extractor-args",
+            "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--match-filter",
+            "duration <= 600",
+            "--sleep-requests",
+            "1",
+            "-f",
+            "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "ExtractAudio+FixupM4a:-c:a aac -b:a 128k",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://music.youtube.com/watch?v=m"
+          ],
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=default,-android_sdkless,-android_vr",
+            "--extractor-args",
+            "soundcloud:formats=http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--match-filter",
+            "duration <= 600",
+            "--sleep-requests",
+            "1",
+            "-f",
+            "bestaudio[ext=mp3]/bestaudio",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "ExtractAudio+FixupM4a:-c:a aac -b:a 128k",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://music.youtube.com/watch?v=m"
+          ],
+          [
+            "--no-update",
+            "--js-runtimes",
+            "deno:/bin/deno",
+            "--remote-components",
+            "ejs:github",
+            "--extractor-args",
+            "youtube:player_client=default,-android_sdkless,-android_vr",
+            "--extractor-args",
+            "soundcloud:formats=http_opus,hls_opus,http_mp3,hls_mp3",
+            "--retries",
+            "10",
+            "--fragment-retries",
+            "10",
+            "--match-filter",
+            "duration <= 600",
+            "--sleep-requests",
+            "1",
+            "-f",
+            "bestaudio/best",
+            "--force-overwrites",
+            "--postprocessor-args",
+            "ExtractAudio+FixupM4a:-c:a aac -b:a 128k",
+            "--no-playlist",
+            "--progress",
+            "--newline",
+            "--write-thumbnail",
+            "--convert-thumbnails",
+            "jpg",
+            "--ffmpeg-location",
+            "/bin/ff",
+            "-o",
+            "mq-%(id)s.%(ext)s",
+            "--print",
+            "%(title)s\t%(artist)s\t%(album)s\t%(channel)s\t%(uploader)s",
+            "--print",
+            "after_move:filepath",
+            "https://music.youtube.com/watch?v=m"
+          ]
+        ],
+        "probe": [
+          "--no-update",
+          "--js-runtimes",
+          "deno:/bin/deno",
+          "--remote-components",
+          "ejs:github",
+          "--extractor-args",
+          "youtube:player_client=default,-android_sdkless,-android_vr",
+          "--extractor-args",
+          "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+          "--no-playlist",
+          "--skip-download",
+          "--print",
+          "title",
+          "--print",
+          "duration",
+          "--print",
+          "width",
+          "--print",
+          "height",
+          "--print",
+          "vbr",
+          "https://music.youtube.com/watch?v=m"
+        ],
+        "batch": [
+          "--no-update",
+          "--js-runtimes",
+          "deno:/bin/deno",
+          "--remote-components",
+          "ejs:github",
+          "--extractor-args",
+          "youtube:player_client=default,-android_sdkless,-android_vr",
+          "--extractor-args",
+          "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+          "--ignore-errors",
+          "--yes-playlist",
+          "-I",
+          "1:11",
+          "--skip-download",
+          "--print",
+          "%(id)s\t%(webpage_url)s\t%(title)s\t%(duration)s\t%(width)s\t%(height)s\t%(vbr)s",
+          "https://music.youtube.com/watch?v=m"
+        ],
+        "batchcount": 11,
+        "playlist": [
+          "--no-update",
+          "--js-runtimes",
+          "deno:/bin/deno",
+          "--remote-components",
+          "ejs:github",
+          "--extractor-args",
+          "youtube:player_client=default,-android_sdkless,-android_vr",
+          "--extractor-args",
+          "soundcloud:formats=http_aac,hls_aac,http_opus,hls_opus,http_mp3,hls_mp3",
+          "--flat-playlist",
+          "--skip-download",
+          "--print",
+          "%(webpage_url)s\t%(url)s\t%(id)s\t%(title)s\t%(duration)s",
+          "https://music.youtube.com/watch?v=m"
+        ]
+      }
+    ],
+    "staticframe": [
+      {
+        "args": [
+          1080,
+          1080,
+          40
+        ],
+        "result": true
+      },
+      {
+        "args": [
+          1920,
+          1080,
+          2500
+        ],
+        "result": false
+      },
+      {
+        "args": [
+          0,
+          0,
+          100
+        ],
+        "result": false
+      },
+      {
+        "args": [
+          640,
+          360,
+          0
+        ],
+        "result": false
+      },
+      {
+        "args": [
+          640,
+          360,
+          34
+        ],
+        "result": true
+      },
+      {
+        "args": [
+          640,
+          360,
+          35
+        ],
+        "result": false
+      }
+    ],
+    "files": [
+      {
+        "name": "mq-a.MP4",
+        "media": true,
+        "artwork": false
+      },
+      {
+        "name": "mq-a.webm",
+        "media": true,
+        "artwork": false
+      },
+      {
+        "name": "mq-a.part",
+        "media": false,
+        "artwork": false
+      },
+      {
+        "name": "a.mp4",
+        "media": false,
+        "artwork": false
+      },
+      {
+        "name": "mq-x.JPEG",
+        "media": false,
+        "artwork": true
+      },
+      {
+        "name": "mq-x.jpg",
+        "media": false,
+        "artwork": true
+      },
+      {
+        "name": "mq-noext",
+        "media": false,
+        "artwork": false
+      },
+      {
+        "name": "mq-.png",
+        "media": false,
+        "artwork": false
+      }
+    ],
+    "timeouts": [
+      {
+        "count": -5,
+        "ms": 36000
+      },
+      {
+        "count": 0,
+        "ms": 36000
+      },
+      {
+        "count": 1,
+        "ms": 36000
+      },
+      {
+        "count": 10,
+        "ms": 90000
+      },
+      {
+        "count": 25,
+        "ms": 180000
+      },
+      {
+        "count": 26,
+        "ms": 180000
+      },
+      {
+        "count": 100,
+        "ms": 180000
+      }
+    ],
+    "errors": [
+      {
+        "stderr": "",
+        "code": null,
+        "result": "probe failed with status -1"
+      },
+      {
+        "stderr": "",
+        "code": 1,
+        "result": "probe failed with status 1"
+      },
+      {
+        "stderr": "WARNING: x\nERROR: [youtube] abc123: Video unavailable. This video is private\n",
+        "code": 1,
+        "result": "Video unavailable. This video is private"
+      },
+      {
+        "stderr": "ERROR: [soundcloud] 12345: This video is DRM protected; please report this issue on https://x",
+        "code": 1,
+        "result": "this track is DRM protected"
+      },
+      {
+        "stderr": "some progress\r\nlast line only\r\n",
+        "code": 2,
+        "result": "last line only"
+      },
+      {
+        "stderr": "ERROR: long reason long reason long reason long reason long reason long reason long reason long reason long reason long reason long reason long reason ",
+        "code": 1,
+        "result": "long reason long reason long reason long reason long reason long reason long reason lon..."
+      },
+      {
+        "stderr": "ERROR: [generic] id:   ",
+        "code": 1,
+        "result": "ERROR: [generic] id:"
+      },
+      {
+        "stderr": "ERROR: [x] y: this videotape",
+        "code": 1,
+        "result": "this videotape"
+      }
+    ]
+  },
+  "defaults": {
+    "destinations": {
+      "destinations": [
+        {
+          "id": "twitch",
+          "kind": "twitch",
+          "label": "Twitch",
+          "rtmpurl": "",
+          "streamkey": "",
+          "enabled": false
+        },
+        {
+          "id": "youtube",
+          "kind": "youtube",
+          "label": "YouTube",
+          "rtmpurl": "rtmps://a.rtmp.youtube.com/live2",
+          "streamkey": "",
+          "enabled": false
+        },
+        {
+          "id": "tiktok",
+          "kind": "tiktok",
+          "label": "TikTok",
+          "rtmpurl": "rtmp://live.tiktok.com/live/",
+          "streamkey": "",
+          "enabled": false
+        }
+      ],
+      "encode": {
+        "enhanced": true,
+        "dualformat": false,
+        "cropoffsetx": 0.5,
+        "fps": 30,
+        "bitratek": 3500
+      }
+    },
+    "queue": {
+      "urls": [],
+      "names": [],
+      "players": [],
+      "titles": [],
+      "durations": [],
+      "submittedats": [],
+      "allowlongs": [],
+      "audioonlys": [],
+      "index": 0,
+      "limit": 5,
+      "pendingurls": [],
+      "pendingnames": [],
+      "pendingplayers": [],
+      "pendingtitles": [],
+      "pendingdurations": [],
+      "pendingsubmittedats": [],
+      "playedurls": [],
+      "playednames": [],
+      "playedtitles": [],
+      "playedsubmittedats": []
+    }
+  },
+  "twitchv3body": [
+    {
+      "opts": {
+        "streamkey": "  live_abc123  ",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "bitratek": 3500,
+        "vodtrackaudio": true,
+        "gpu": {
+          "name": "Apple M2 Pro",
+          "vendorid": 4203,
+          "deviceid": 0,
+          "driverversion": ""
+        }
+      },
+      "starttime": "2026-12-09T12:34:56.789Z",
+      "body": {
+        "authentication": "live_abc123",
+        "service": "IVS",
+        "schema_version": "2024-06-04",
+        "stream_attempt_start_time": "2026-12-09T12:34:56.789Z",
+        "client": {
+          "name": "zed-cafe-mediapipe",
+          "version": "1.12.19",
+          "supported_codecs": [
+            "h264"
+          ]
+        },
+        "capabilities": {
+          "cpu": {
+            "logical_cores": 10,
+            "name": "Apple M2 Pro",
+            "physical_cores": 5,
+            "speed": 24
+          },
+          "gaming_features": {
+            "game_dvr_enabled": false,
+            "hags_enabled": false
+          },
+          "gpu": [
+            {
+              "dedicated_video_memory": 0,
+              "device_id": 0,
+              "driver_version": "0",
+              "model": "Apple M2 Pro",
+              "shared_system_memory": 0,
+              "vendor_id": 4203
+            }
+          ],
+          "memory": {
+            "free": 1234567890,
+            "total": 34359738368
+          },
+          "system": {
+            "arm": true,
+            "arm_emulation": false,
+            "bits": 64,
+            "build": 0,
+            "name": "macOS",
+            "release": "25.6.0",
+            "revision": "0",
+            "version": "25.6.0"
+          }
+        },
+        "preferences": {
+          "canvas_width": 1280,
+          "canvas_height": 720,
+          "width": 1280,
+          "height": 720,
+          "composition_gpu_index": 0,
+          "framerate": {
+            "numerator": 30,
+            "denominator": 1
+          },
+          "maximum_video_tracks": 1,
+          "maximum_streaming_bandwidth": 3500000,
+          "vod_track_audio": true
+        }
+      }
+    },
+    {
+      "opts": {
+        "streamkey": "live_x",
+        "width": 1280,
+        "height": 720,
+        "fps": 60,
+        "bitratek": 0,
+        "vodtrackaudio": false,
+        "gpu": {
+          "name": "",
+          "vendorid": 4318,
+          "deviceid": 9860,
+          "driverversion": " 31.0.15.5222 ",
+          "dedicatedvideomemory": 8589934592,
+          "sharedsystemmemory": 17179869184
+        }
+      },
+      "starttime": "2026-12-09T12:34:56.789Z",
+      "body": {
+        "authentication": "live_x",
+        "service": "IVS",
+        "schema_version": "2024-06-04",
+        "stream_attempt_start_time": "2026-12-09T12:34:56.789Z",
+        "client": {
+          "name": "zed-cafe-mediapipe",
+          "version": "1.12.19",
+          "supported_codecs": [
+            "h264"
+          ]
+        },
+        "capabilities": {
+          "cpu": {
+            "logical_cores": 10,
+            "name": "Apple M2 Pro",
+            "physical_cores": 5,
+            "speed": 24
+          },
+          "gaming_features": {
+            "game_dvr_enabled": false,
+            "hags_enabled": false
+          },
+          "gpu": [
+            {
+              "dedicated_video_memory": 8589934592,
+              "device_id": 9860,
+              "driver_version": " 31.0.15.5222 ",
+              "model": "GPU",
+              "shared_system_memory": 17179869184,
+              "vendor_id": 4318
+            }
+          ],
+          "memory": {
+            "free": 1234567890,
+            "total": 34359738368
+          },
+          "system": {
+            "arm": true,
+            "arm_emulation": false,
+            "bits": 64,
+            "build": 0,
+            "name": "macOS",
+            "release": "25.6.0",
+            "revision": "0",
+            "version": "25.6.0"
+          }
+        },
+        "preferences": {
+          "canvas_width": 1280,
+          "canvas_height": 720,
+          "width": 1280,
+          "height": 720,
+          "composition_gpu_index": 0,
+          "framerate": {
+            "numerator": 60,
+            "denominator": 1
+          },
+          "maximum_video_tracks": 1,
+          "maximum_streaming_bandwidth": 1000,
+          "vod_track_audio": false
+        }
+      }
+    },
+    {
+      "opts": {
+        "streamkey": "live_nogpu",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "bitratek": 6000,
+        "vodtrackaudio": false
+      },
+      "starttime": "2026-12-09T12:34:56.789Z",
+      "body": {
+        "authentication": "live_nogpu",
+        "service": "IVS",
+        "schema_version": "2024-06-04",
+        "stream_attempt_start_time": "2026-12-09T12:34:56.789Z",
+        "client": {
+          "name": "zed-cafe-mediapipe",
+          "version": "1.12.19",
+          "supported_codecs": [
+            "h264"
+          ]
+        },
+        "capabilities": {
+          "cpu": {
+            "logical_cores": 10,
+            "name": "Apple M2 Pro",
+            "physical_cores": 5,
+            "speed": 24
+          },
+          "gaming_features": {
+            "game_dvr_enabled": false,
+            "hags_enabled": false
+          },
+          "gpu": [],
+          "memory": {
+            "free": 1234567890,
+            "total": 34359738368
+          },
+          "system": {
+            "arm": true,
+            "arm_emulation": false,
+            "bits": 64,
+            "build": 0,
+            "name": "macOS",
+            "release": "25.6.0",
+            "revision": "0",
+            "version": "25.6.0"
+          }
+        },
+        "preferences": {
+          "canvas_width": 1280,
+          "canvas_height": 720,
+          "width": 1280,
+          "height": 720,
+          "composition_gpu_index": 0,
+          "framerate": {
+            "numerator": 30,
+            "denominator": 1
+          },
+          "maximum_video_tracks": 1,
+          "maximum_streaming_bandwidth": 6000000,
+          "vod_track_audio": false
+        }
+      }
+    }
+  ]
+}

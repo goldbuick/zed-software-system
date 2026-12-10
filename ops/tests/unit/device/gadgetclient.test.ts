@@ -1,6 +1,8 @@
 jest.mock('zss/device/registerplayer', () => ({
   registerreadplayer: jest.fn(() => 'p1'),
+  registerreaddisplayplayer: jest.fn(() => 'p1'),
   registerwriteplayer: jest.fn(),
+  registerwritedisplayplayer: jest.fn(),
 }))
 
 jest.mock('zss/gadget/fx/crtanim', () => ({

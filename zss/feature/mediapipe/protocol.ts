@@ -13,6 +13,20 @@ export const MEDIAPIPE_CALL_PURPOSE = {
 export type MEDIAPIPE_CALL_PURPOSE_VALUE =
   (typeof MEDIAPIPE_CALL_PURPOSE)[keyof typeof MEDIAPIPE_CALL_PURPOSE]
 
+/** Broadcast metadata.audiotracks: one entry per audio track, in addTrack order. */
+export const MEDIAPIPE_AUDIO_TRACK = {
+  SYNTH: 'synth',
+  BOARDTV: 'boardtv',
+} as const
+
+export type MEDIAPIPE_AUDIO_TRACK_VALUE =
+  (typeof MEDIAPIPE_AUDIO_TRACK)[keyof typeof MEDIAPIPE_AUDIO_TRACK]
+
+export type MEDIAPIPE_BROADCAST_METADATA = {
+  purpose: typeof MEDIAPIPE_CALL_PURPOSE.BROADCAST
+  audiotracks: MEDIAPIPE_AUDIO_TRACK_VALUE[]
+}
+
 export type MEDIAPIPE_CAPABILITIES = {
   queue: boolean
   stream: boolean
