@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
 #include <iterator>
 #include <mutex>
 #include <set>
@@ -35,25 +36,13 @@ const auto SHUTDOWN_WAIT = std::chrono::seconds(10);
 
 const char* const COOKIE_BROWSERS[] = {"safari", "chrome",   "firefox",
                                        "brave",  "chromium", "edge"};
+const auto COOKIE_JAR_MAX_AGE = std::chrono::seconds(60);
 
-// Chrome/Safari cookie DB is single-reader; serialize every
-// cookies-from-browser yt-dlp (download, prep, probe, playlist expand/batch).
-std::mutex& cookiesessionmutex() {
-  static std::mutex mu;
-  return mu;
-}
-
-bool argvhascookies(const std::vector<std::string>& argv) {
-  return std::find(argv.begin(), argv.end(), "--cookies-from-browser") !=
-         argv.end();
-}
-
-SubprocessResult runytdlpsubprocess(SubprocessOpts opts) {
-  std::unique_lock<std::mutex> cookielock;
-  if (argvhascookies(opts.argv)) {
-    cookielock = std::unique_lock<std::mutex>(cookiesessionmutex());
-  }
-  return runsubprocess(std::move(opts));
+bool isnetscapecookiefile(const fs::path& path) {
+  std::ifstream in(path);
+  std::string line;
+  std::getline(in, line);
+  return line.find("Netscape HTTP Cookie File") != std::string::npos;
 }
 
 json readjobstate(const DownloadJob& job) {
@@ -160,30 +149,120 @@ DownloadManager::DownloadManager(std::string resourceroot, std::string cachedir,
 DownloadManager::~DownloadManager() { shutdown(); }
 
 void DownloadManager::shutdown() {
-  Lock lock(mu_);
-  shuttingdown_ = true;
-  canceljob(*playback_);
-  for (auto& [url, job] : prepjobs_) {
-    canceljob(*job);
+  std::vector<std::thread> threads;
+  {
+    Lock lock(mu_);
+    shuttingdown_ = true;
+    canceljob(*playback_);
+    for (auto& [url, job] : prepjobs_) {
+      canceljob(*job);
+    }
+    retrygen_ += 1;
+    cv_.notify_all();
+    cv_.wait_for(lock, SHUTDOWN_WAIT, [&] { return workers_ == 0; });
+    threads.swap(threads_);
   }
-  retrygen_ += 1;
-  cv_.notify_all();
-  cv_.wait_for(lock, SHUTDOWN_WAIT, [&] { return workers_ == 0; });
+  for (std::thread& thread : threads) {
+    if (thread.joinable()) {
+      thread.join();
+    }
+  }
 }
 
 void DownloadManager::spawnworker(std::function<void()> work) {
   Lock lock(mu_);
+  if (shuttingdown_) {
+    return;
+  }
   workers_ += 1;
-  std::thread([this, work = std::move(work)] {
-    work();
-    Lock done(mu_);
+  try {
+    // Capacity first so creating the thread cannot fail inside push_back
+    // and destroy a still-joinable std::thread.
+    threads_.reserve(threads_.size() + 1);
+    threads_.push_back(std::thread([this, work = std::move(work)] {
+      work();
+      Lock done(mu_);
+      workers_ -= 1;
+      cv_.notify_all();
+    }));
+  } catch (...) {
     workers_ -= 1;
     cv_.notify_all();
-  }).detach();
+    throw;
+  }
 }
 
 std::map<std::string, std::string> DownloadManager::ytdlpenv() const {
   return {{"XDG_CACHE_HOME", ytdlphome_}};
+}
+
+void DownloadManager::bindcookiejar(YtdlpCtx& ctx) {
+  if (ctx.cookiesbrowser.empty() || !mqurlwantscookies(ctx.url)) {
+    ctx.cookiesfile.clear();
+    return;
+  }
+  const std::string browser = ctx.cookiesbrowser;
+  ctx.cookiesfile = ensurecookiejar(browser, ctx.ytdlp, ctx.jspath);
+  ctx.cookiesbrowser.clear();
+}
+
+std::string DownloadManager::ensurecookiejar(const std::string& browser,
+                                             const std::string& ytdlp,
+                                             const std::string& jspath) {
+  const fs::path live = fs::path(ytdlphome_) / "cookies.txt";
+  const fs::path part = fs::path(ytdlphome_) / "cookies.txt.part";
+  std::lock_guard<std::mutex> lock(cookiemu_);
+  for (int attempt = 0; attempt < 2; ++attempt) {
+    const uint64_t gen = cookiegen_.load();
+    std::error_code exists;
+    const bool fresh =
+        cookiejarbrowser_ == browser && cookiegenseen_ == gen &&
+        fs::is_regular_file(live, exists) &&
+        std::chrono::steady_clock::now() - cookiejartime_ < COOKIE_JAR_MAX_AGE;
+    if (fresh) {
+      return live.string();
+    }
+    if (shuttingdown_.load()) {
+      throw std::runtime_error("shutting down");
+    }
+    std::error_code ec;
+    fs::remove(part, ec);
+    SubprocessOpts opts;
+    opts.argv = buildytdlpcookieexportargs(jspath, browser, part.string());
+    opts.argv.insert(opts.argv.begin(), ytdlp);
+    opts.cwd = cachedir_;
+    opts.env = ytdlpenv();
+    opts.timeoutms = MQ_PROBE_TIMEOUT_MS;
+    opts.shouldstop = [this] { return shuttingdown_.load(); };
+    const SubprocessResult result = runsubprocess(std::move(opts));
+    if (cookiegen_.load() != gen) {
+      fs::remove(part, ec);
+      continue;
+    }
+    if (!result.spawnerror.empty()) {
+      throw std::runtime_error(result.spawnerror);
+    }
+    if (result.stopped) {
+      throw std::runtime_error("cookie export stopped");
+    }
+    if (result.timedout) {
+      throw std::runtime_error("cookie export timed out");
+    }
+    if (result.code != 0 || !isnetscapecookiefile(part)) {
+      fs::remove(part, ec);
+      const std::string detail =
+          probeerrormessage(result.stderrtext, result.code);
+      throw std::runtime_error("cookie export failed: " + detail);
+    }
+    fs::rename(part, live);
+    fs::permissions(live, fs::perms::owner_read | fs::perms::owner_write,
+                    fs::perm_options::replace, ec);
+    cookiejarbrowser_ = browser;
+    cookiegenseen_ = gen;
+    cookiejartime_ = std::chrono::steady_clock::now();
+    return live.string();
+  }
+  throw std::runtime_error("cookie export failed: cookies browser changed");
 }
 
 DownloadManager::JobPtr
@@ -233,6 +312,10 @@ void DownloadManager::setcookiesbrowser(const std::string& browser) {
       std::find(std::begin(COOKIE_BROWSERS), std::end(COOKIE_BROWSERS),
                 trimmed) != std::end(COOKIE_BROWSERS);
   cookiesbrowser_ = trimmed.empty() || known ? trimmed : "";
+  cookiegen_.fetch_add(1);
+  std::error_code ec;
+  fs::remove(fs::path(ytdlphome_) / "cookies.txt", ec);
+  fs::remove(fs::path(ytdlphome_) / "cookies.txt.part", ec);
 }
 
 std::string DownloadManager::readcookiesbrowser() {
@@ -625,6 +708,9 @@ std::optional<json> DownloadManager::runjobdownload(const JobPtr& job,
   ctx.cookiesbrowser = cookiesbrowser_;
   ctx.url = trimmed;
   ctx.allowlong = allowlong;
+  lock.unlock();
+  bindcookiejar(ctx);
+  lock.lock();
   const auto halted = [&] { return job->cancelled || stop->load(); };
 
   std::string profile = "video";
@@ -682,7 +768,7 @@ std::optional<json> DownloadManager::runjobdownload(const JobPtr& job,
       }
     };
     lock.unlock();
-    const SubprocessResult result = runytdlpsubprocess(std::move(opts));
+    const SubprocessResult result = runsubprocess(std::move(opts));
     lock.lock();
     const double tryms = std::chrono::duration<double, std::milli>(
                              std::chrono::steady_clock::now() - trystart)
@@ -945,6 +1031,12 @@ json DownloadManager::probeduration(const std::string& url) {
   ctx.ytdlphome = ytdlphome_;
   ctx.cachedir = cachedir_;
   ctx.url = trimmed;
+  const std::string cookies = ctx.cookiesbrowser;
+  try {
+    bindcookiejar(ctx);
+  } catch (const std::exception& err) {
+    return probefailure(err.what());
+  }
   SubprocessOpts opts;
   opts.argv = buildytdlpprobeargs(ctx);
   opts.argv.insert(opts.argv.begin(), ctx.ytdlp);
@@ -953,10 +1045,9 @@ json DownloadManager::probeduration(const std::string& url) {
   opts.timeoutms = MQ_PROBE_TIMEOUT_MS;
   opts.shouldstop = [this] { return shuttingdown_.load(); };
   const auto t0 = std::chrono::steady_clock::now();
-  tracejson({{"event", "playlist:probe"},
-             {"url", trimmed},
-             {"cookies", ctx.cookiesbrowser}});
-  const SubprocessResult result = runytdlpsubprocess(std::move(opts));
+  tracejson(
+      {{"event", "playlist:probe"}, {"url", trimmed}, {"cookies", cookies}});
+  const SubprocessResult result = runsubprocess(std::move(opts));
   tracejson({{"event", "playlist:probeend"},
              {"url", trimmed},
              {"ms", std::chrono::duration<double, std::milli>(
@@ -1009,6 +1100,12 @@ json DownloadManager::probebatch(const std::string& url, double count) {
   ctx.ytdlphome = ytdlphome_;
   ctx.cachedir = cachedir_;
   ctx.url = trimmed;
+  const std::string cookies = ctx.cookiesbrowser;
+  try {
+    bindcookiejar(ctx);
+  } catch (const std::exception& err) {
+    return {{"entries", json::array()}, {"error", err.what()}};
+  }
   int resolved = 0;
   const auto total = static_cast<int64_t>(count);
   SubprocessOpts opts;
@@ -1030,8 +1127,8 @@ json DownloadManager::probebatch(const std::string& url, double count) {
   tracejson({{"event", "playlist:batch"},
              {"url", trimmed},
              {"count", count},
-             {"cookies", ctx.cookiesbrowser}});
-  const SubprocessResult result = runytdlpsubprocess(std::move(opts));
+             {"cookies", cookies}});
+  const SubprocessResult result = runsubprocess(std::move(opts));
   tracejson({{"event", "playlist:batchend"},
              {"url", trimmed},
              {"ms", std::chrono::duration<double, std::milli>(
@@ -1074,6 +1171,8 @@ json DownloadManager::expandplaylist(const std::string& url) {
   ctx.ytdlphome = ytdlphome_;
   ctx.cachedir = cachedir_;
   ctx.url = trimmed;
+  const std::string cookies = ctx.cookiesbrowser;
+  bindcookiejar(ctx);
   SubprocessOpts opts;
   opts.argv = buildytdlpplaylistargs(ctx);
   opts.argv.insert(opts.argv.begin(), ctx.ytdlp);
@@ -1082,10 +1181,9 @@ json DownloadManager::expandplaylist(const std::string& url) {
   opts.timeoutms = MQ_PLAYLIST_EXPAND_TIMEOUT_MS;
   opts.shouldstop = [this] { return shuttingdown_.load(); };
   const auto t0 = std::chrono::steady_clock::now();
-  tracejson({{"event", "playlist:expand"},
-             {"url", trimmed},
-             {"cookies", ctx.cookiesbrowser}});
-  const SubprocessResult result = runytdlpsubprocess(std::move(opts));
+  tracejson(
+      {{"event", "playlist:expand"}, {"url", trimmed}, {"cookies", cookies}});
+  const SubprocessResult result = runsubprocess(std::move(opts));
   tracejson({{"event", "playlist:expandend"},
              {"url", trimmed},
              {"ms", std::chrono::duration<double, std::milli>(

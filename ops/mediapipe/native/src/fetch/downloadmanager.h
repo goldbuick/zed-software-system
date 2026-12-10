@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <functional>
 #include <map>
@@ -8,10 +9,13 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
 #include <nlohmann/json.hpp>
+
+#include "fetch/ytdlpargs.h"
 
 namespace mediapipe {
 
@@ -115,6 +119,11 @@ private:
                                                bool allowlong, bool audioonly);
   void spawnworker(std::function<void()> work);
   std::map<std::string, std::string> ytdlpenv() const;
+  // One browser read, then yt-dlp jobs share the Netscape file.
+  void bindcookiejar(YtdlpCtx& ctx);
+  std::string ensurecookiejar(const std::string& browser,
+                              const std::string& ytdlp,
+                              const std::string& jspath);
 
   const std::string resourceroot_;
   const std::string cachedir_;
@@ -125,8 +134,16 @@ private:
   std::condition_variable_any cv_;
   std::atomic<bool> shuttingdown_{false};
   int workers_ = 0;
+  // Joined by shutdown. Detach would let a worker touch this after destroy.
+  std::vector<std::thread> threads_;
 
   std::string cookiesbrowser_;
+  // Export-only. Download / probe / playlist jobs do not take this.
+  std::mutex cookiemu_;
+  std::string cookiejarbrowser_;
+  std::chrono::steady_clock::time_point cookiejartime_{};
+  uint64_t cookiegenseen_ = 0;
+  std::atomic<uint64_t> cookiegen_{0};
   JobPtr playback_;
   // Prep job startdownload is waiting on (promoted to mq-download-*).
   JobPtr adoptedprep_;

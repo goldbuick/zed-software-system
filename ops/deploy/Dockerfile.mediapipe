@@ -1,0 +1,81 @@
+# Headless native mediapipe peer (Mesa llvmpipe). Build:
+#   yarn task run ops:deploy:docker:mediapipe:build
+# Runtime needs --network host for STUN / WebRTC on a Linux Docker host.
+
+FROM debian:bookworm AS builder
+
+ARG TARGETARCH
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    ca-certificates \
+    cmake \
+    curl \
+    git \
+    libegl-dev \
+    libgl-dev \
+    libopengl-dev \
+    mesa-common-dev \
+    ninja-build \
+    pkg-config \
+    python3 \
+    tar \
+    unzip \
+    xz-utils \
+    zip \
+  && rm -rf /var/lib/apt/lists/*
+
+# Node 22 + tsx for tasks/lib/mediapipe/fetchbinaries.ts (no full yarn install).
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+  && apt-get install -y --no-install-recommends nodejs \
+  && npm install -g tsx \
+  && rm -rf /var/lib/apt/lists/*
+
+ENV VCPKG_ROOT=/opt/vcpkg
+RUN git clone --depth 1 https://github.com/microsoft/vcpkg.git "${VCPKG_ROOT}" \
+  && "${VCPKG_ROOT}/bootstrap-vcpkg.sh" -disableMetrics
+
+WORKDIR /src
+# package.json "type": "module" so tsx loads the fetch CLI as ESM.
+COPY package.json /src/package.json
+COPY ops/mediapipe /src/ops/mediapipe
+COPY tasks/lib/mediapipe/fetchbinaries.ts /src/tasks/lib/mediapipe/fetchbinaries.ts
+COPY tasks/lib/mediapipe/fetchbinaries-cli.ts /src/tasks/lib/mediapipe/fetchbinaries-cli.ts
+
+# Docker TARGETARCH: amd64 -> linux-x64, arm64 -> linux-arm64
+RUN case "${TARGETARCH}" in \
+      amd64) echo 'linux-x64' > /tmp/mq-target ;; \
+      arm64) echo 'linux-arm64' > /tmp/mq-target ;; \
+      *) echo "unsupported TARGETARCH=${TARGETARCH}" >&2; exit 1 ;; \
+    esac
+
+RUN MQ_FETCH_TARGETS="$(cat /tmp/mq-target)" \
+    tsx /src/tasks/lib/mediapipe/fetchbinaries-cli.ts /src/ops/mediapipe
+
+WORKDIR /src/ops/mediapipe/native
+RUN cmake --preset peer \
+  && cmake --build --preset peer \
+  && cmake --install build-peer --prefix /opt/mediapipe
+
+FROM debian:bookworm-slim AS runtime
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    libegl1 \
+    libgl1 \
+    libgl1-mesa-dri \
+    libglib2.0-0 \
+    libgomp1 \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /opt/mediapipe /opt/mediapipe
+
+ENV LIBGL_ALWAYS_SOFTWARE=1 \
+    GALLIUM_DRIVER=llvmpipe \
+    MP_PEER_ID_FILE=/data/peerid \
+    PATH="/opt/mediapipe:/opt/mediapipe/bin:${PATH}"
+
+WORKDIR /opt/mediapipe
+VOLUME ["/data"]
+
+CMD ["mediapipe", "--userdata", "/data", "--cache", "/data/cache", "--resources", "/opt/mediapipe"]

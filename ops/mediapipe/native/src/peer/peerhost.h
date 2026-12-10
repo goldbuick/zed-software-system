@@ -8,6 +8,7 @@
 
 #include "media/mediatypes.h"
 #include "peer/binarypack.h"
+#include "peer/callpurpose.h"
 #include "peer/loop.h"
 
 namespace mediapipe {
@@ -17,9 +18,6 @@ struct PeerSession;
 
 // Matches ops/mediapipe/ui/playercallice.ts PLAYER_CALL_DISCONNECT_MS.
 const int PLAYER_CALL_DISCONNECT_MS = 3000;
-
-const char* const CALL_PURPOSE_BOARDTV = "boardtv";
-const char* const CALL_PURPOSE_BROADCAST = "broadcast";
 
 struct PeerCallInfo {
   std::string connectionid;

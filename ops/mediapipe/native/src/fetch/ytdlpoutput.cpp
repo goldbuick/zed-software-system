@@ -6,6 +6,7 @@
 
 #include "fetch/ytdlpargs.h"
 #include "store/jsvalue.h"
+#include "store/queuestate.h"
 #include "store/urlnormalize.h"
 
 namespace mediapipe {

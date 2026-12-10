@@ -6,6 +6,7 @@
 #include <regex>
 
 #include "store/jsvalue.h"
+#include "store/queuestate.h"
 #include "store/urlnormalize.h"
 
 namespace mediapipe {
@@ -126,8 +127,17 @@ void applyytdlpdownloadargs(std::vector<std::string>& args, int attempt,
 }
 
 void applyytdlpcookies(std::vector<std::string>& args,
-                       const std::string& browser, const std::string& url) {
-  if (!browser.empty() && mqurlwantscookies(url)) {
+                       const std::string& browser, const std::string& url,
+                       const std::string& cookiefile) {
+  if (!mqurlwantscookies(url)) {
+    return;
+  }
+  if (!cookiefile.empty()) {
+    args.push_back("--cookies");
+    args.push_back(cookiefile);
+    return;
+  }
+  if (!browser.empty()) {
     args.push_back("--cookies-from-browser");
     args.push_back(browser);
   }
@@ -204,7 +214,7 @@ std::vector<std::string> buildytdlpargs(const YtdlpCtx& ctx,
   applyytdlpbaseargs(args, ctx.jspath, ctx.attempt,
                      formattry.soundcloudformats);
   applyytdlpdownloadargs(args, ctx.attempt, ctx.allowlong);
-  applyytdlpcookies(args, ctx.cookiesbrowser, ctx.url);
+  applyytdlpcookies(args, ctx.cookiesbrowser, ctx.url, ctx.cookiesfile);
   if (formattry.profile == "audio") {
     args.insert(args.end(), {"-f", formattry.format, "--force-overwrites"});
     pushpostprocessorargs(args, FFMPEG_POST_ARGS_AUDIO);
@@ -231,7 +241,7 @@ std::vector<std::string> buildytdlpargs(const YtdlpCtx& ctx,
 std::vector<std::string> buildytdlpprobeargs(const YtdlpCtx& ctx) {
   std::vector<std::string> args;
   applyytdlpbaseargs(args, ctx.jspath, ctx.attempt, SOUNDCLOUD_FORMATS_AAC);
-  applyytdlpcookies(args, ctx.cookiesbrowser, ctx.url);
+  applyytdlpcookies(args, ctx.cookiesbrowser, ctx.url, ctx.cookiesfile);
   args.insert(args.end(), {"--no-playlist", "--skip-download", "--print",
                            "title", "--print", "duration", "--print", "width",
                            "--print", "height", "--print", "vbr", ctx.url});
@@ -242,7 +252,7 @@ std::vector<std::string> buildytdlpprobebatchargs(const YtdlpCtx& ctx,
                                                   double count) {
   std::vector<std::string> args;
   applyytdlpbaseargs(args, ctx.jspath, ctx.attempt, SOUNDCLOUD_FORMATS_AAC);
-  applyytdlpcookies(args, ctx.cookiesbrowser, ctx.url);
+  applyytdlpcookies(args, ctx.cookiesbrowser, ctx.url, ctx.cookiesfile);
   args.insert(args.end(),
               {"--ignore-errors", "--yes-playlist", "-I",
                "1:" + jsnumbertostring(std::max(count, 1.0)), "--skip-download",
@@ -256,11 +266,23 @@ std::vector<std::string> buildytdlpprobebatchargs(const YtdlpCtx& ctx,
 std::vector<std::string> buildytdlpplaylistargs(const YtdlpCtx& ctx) {
   std::vector<std::string> args;
   applyytdlpbaseargs(args, ctx.jspath, ctx.attempt, SOUNDCLOUD_FORMATS_AAC);
-  applyytdlpcookies(args, ctx.cookiesbrowser, ctx.url);
+  applyytdlpcookies(args, ctx.cookiesbrowser, ctx.url, ctx.cookiesfile);
   args.insert(args.end(),
               {"--flat-playlist", "--skip-download", "--print",
                "%(webpage_url)s\t%(url)s\t%(id)s\t%(title)s\t%(duration)s",
                ctx.url});
+  return args;
+}
+
+std::vector<std::string> buildytdlpcookieexportargs(const std::string& jspath,
+                                                    const std::string& browser,
+                                                    const std::string& dest) {
+  std::vector<std::string> args;
+  applyytdlpbaseargs(args, jspath, 1, SOUNDCLOUD_FORMATS_AAC);
+  args.insert(args.end(),
+              {"--cookies-from-browser", browser, "--cookies", dest,
+               "--skip-download", "--no-warnings", "--no-playlist", "--print",
+               "id", "https://www.youtube.com/watch?v=jNQXAC9IVRw"});
   return args;
 }
 

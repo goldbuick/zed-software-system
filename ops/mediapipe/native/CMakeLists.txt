@@ -40,6 +40,7 @@ add_library(mediapipecore STATIC
   src/egress/rtmpargs.cpp
   src/egress/twitchv3.cpp
   src/peer/binarypack.cpp
+  src/peer/callpurpose.cpp
   src/peer/chunker.cpp
   src/rpc/rpc.cpp
 )
@@ -101,6 +102,8 @@ if(MEDIAPIPE_PEER)
     target_compile_definitions(mediapipemedia PRIVATE GL_SILENCE_DEPRECATION)
   elseif(WIN32)
     target_link_libraries(mediapipemedia PUBLIC opengl32 dxgi advapi32)
+  elseif(UNIX)
+    target_link_libraries(mediapipemedia PUBLIC EGL GL ${CMAKE_DL_LIBS})
   endif()
   target_compile_definitions(mediapipe PRIVATE MEDIAPIPE_MEDIA=1)
   target_link_libraries(mediapipe PRIVATE mediapipemedia)
@@ -130,6 +133,7 @@ if(MEDIAPIPE_PEER)
     set(MEDIAPIPE_SIDECAR_KEY "win32-x64")
   else()
     set(MEDIAPIPE_SIDECAR_KEY "linux-${MEDIAPIPE_SIDECAR_ARCH}")
+    set_target_properties(mediapipe PROPERTIES INSTALL_RPATH "$ORIGIN")
   endif()
   set(MEDIAPIPE_SIDECAR_DIR
     "${CMAKE_CURRENT_SOURCE_DIR}/../vendor/${MEDIAPIPE_SIDECAR_KEY}")
@@ -176,6 +180,7 @@ enable_testing()
 add_executable(mediapipetests
   tests/testmain.cpp
   tests/test_binarypack.cpp
+  tests/test_callpurpose.cpp
   tests/test_download.cpp
   tests/test_peerid.cpp
   tests/test_egress.cpp

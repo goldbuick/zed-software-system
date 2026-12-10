@@ -20,6 +20,21 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const FAKE_YTDLP = R"(#!/bin/sh
+printf '%s\n' "$*" >> "$PWD/invocations.log"
+cookiefile=
+prev=
+for arg in "$@"; do
+  if [ "$prev" = "--cookies" ]; then
+    cookiefile=$arg
+  fi
+  prev=$arg
+done
+case "$*" in
+  *--cookies-from-browser*)
+    printf '# Netscape HTTP Cookie File\n' > "$cookiefile"
+    exit 0
+    ;;
+esac
 for last; do :; done
 case "$*" in
   *--flat-playlist*)
@@ -218,6 +233,72 @@ TEST_CASE("DownloadManager cancel stops the child without an error event") {
   CHECK(std::find(names.begin(), names.end(), "mq-download-error") ==
         names.end());
   CHECK(dm.readstate()["phase"] == "idle");
+}
+
+TEST_CASE("DownloadManager shutdown joins a running prep worker") {
+  Fixture fx;
+  Events events;
+  mediapipe::DownloadManager dm(fx.resources, fx.cache, events.emitter());
+  CHECK(dm.startprep("https://example.com/slow", false, false)["phase"] ==
+        "downloading");
+  {
+    std::unique_lock<std::mutex> lock(events.mu);
+    const bool started =
+        events.cv.wait_for(lock, std::chrono::seconds(10), [&] {
+          for (const auto& event : events.list) {
+            if (event.first == "mq-prep-progress" &&
+                event.second["percent"] == 1) {
+              return true;
+            }
+          }
+          return false;
+        });
+    REQUIRE(started);
+  }
+  const auto start = std::chrono::steady_clock::now();
+  dm.shutdown();
+  CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(8));
+  dm.shutdown();
+  const json after =
+      dm.startprep("https://example.com/after-shutdown", false, false);
+  CHECK(after["url"] != "https://example.com/after-shutdown");
+}
+
+TEST_CASE("youtube jobs share one cookie snapshot") {
+  Fixture fx;
+  Events events;
+  mediapipe::DownloadManager dm(fx.resources, fx.cache, events.emitter());
+  dm.setcookiesbrowser("chrome");
+  dm.startdownload("https://example.com/a", false, false, [](const json&) {});
+  const std::string watch = "https://www.youtube.com/watch?v=abcdefghijk";
+  dm.startdownload(watch, false, false, [](const json&) {});
+  CHECK(events.last("mq-download-ready").is_object());
+  dm.startdownload(watch, false, false, [](const json&) {});
+  dm.setcookiesbrowser("firefox");
+  dm.startdownload(watch, false, false, [](const json&) {});
+
+  std::ifstream in(fs::path(fx.cache) / "invocations.log");
+  std::string line;
+  int exports = 0;
+  int jars = 0;
+  bool exampleusedcookies = false;
+  while (std::getline(in, line)) {
+    const bool exportline =
+        line.find("--cookies-from-browser") != std::string::npos;
+    if (exportline) {
+      exports += 1;
+    } else if (line.find("--cookies ") != std::string::npos) {
+      jars += 1;
+    }
+    if (line.find("example.com") != std::string::npos &&
+        line.find("--cookies") != std::string::npos) {
+      exampleusedcookies = true;
+    }
+  }
+  CHECK(exports == 2);
+  CHECK(jars == 3);
+  CHECK_FALSE(exampleusedcookies);
+  CHECK(fs::is_regular_file(fs::path(fx.cache) / "ytdlp-home" / "cookies.txt"));
 }
 
 TEST_CASE("missing sidecars fail loud") {

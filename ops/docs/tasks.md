@@ -126,6 +126,7 @@ Nested shorthand: `yarn task <group> <segment> …` (e.g. `yarn task cafe dev`).
 | `yarn task run ops:deploy:cloudflare:zns:verify` | Deploy zns worker then verify production tenant DNS and HTTPS | `deploy` | `ops:deploy:cloudflare:zns` | — |
 | `yarn task run ops:deploy:docker:build` | Build linux CLI and local Docker image | `deploy` | `headless:build:linux`, `ops:deploy:docker:build:image` | — |
 | `yarn task run ops:deploy:docker:build:image` | Docker build zss:local (internal) | — | — | — |
+| `yarn task run ops:deploy:docker:mediapipe:build` | Docker build headless mediapipe:local (Linux peer + Mesa llvmpipe) | `deploy` | — | — |
 | `yarn task run ops:deploy:docker:run` | Run local Docker container | `deploy` | — | — |
 | `yarn task run ops:deploy:docker:shell` | Build and open shell in local Docker image | `deploy` | `ops:deploy:docker:build`, `ops:deploy:docker:shell:exec` | — |
 | `yarn task run ops:deploy:docker:shell:exec` | Docker run interactive shell (internal) | — | — | — |

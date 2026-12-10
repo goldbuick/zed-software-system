@@ -49,7 +49,9 @@ void TvEngine::shutdown() {
   if (stopping_.exchange(true)) {
     return;
   }
-  { std::lock_guard<std::mutex> lock(mu_); }
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+  }
   wake_.notify_all();
   if (render_.joinable()) {
     render_.join();
@@ -71,7 +73,9 @@ bool TvEngine::active() { return stopping_ || fanout_.count() > 0; }
 
 int TvEngine::subscribe(MediaSink onvideo, MediaSink onaudio) {
   const int id = fanout_.subscribe(std::move(onvideo), std::move(onaudio));
-  { std::lock_guard<std::mutex> lock(mu_); }
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+  }
   wake_.notify_all();
   return id;
 }
@@ -246,7 +250,12 @@ void TvEngine::renderloop() {
     } else {
       scene.progress = -1;
     }
-    compositor->render(scene, analyser_, rgba);
+    try {
+      compositor->render(scene, analyser_, rgba);
+    } catch (const std::exception& err) {
+      events_.onfatal(std::string("board TV readback: ") + err.what());
+      return;
+    }
     rgbatoi420(rgba.data(), BOARDTV_WIDTH, BOARDTV_HEIGHT, i420.data());
     const MediaClock at(seconds());
     const MediaBytes au =

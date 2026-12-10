@@ -53,7 +53,8 @@ layout(location = 0) in vec2 position;
 out vec2 vUv;
 void main() {
   vUv = position * 0.5 + 0.5;
-  gl_Position = vec4(position, 0.0, 1.0);
+  // Pack the image top-down. glReadPixels origin is the bottom row.
+  gl_Position = vec4(position.x, -position.y, 0.0, 1.0);
 }
 )";
 
@@ -522,11 +523,28 @@ Compositor::Compositor(const std::string& fontpath, std::string presetsdir)
   glEnableVertexAttribArray(0);
   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
   glBindVertexArray(0);
+
+  const GLsizeiptr nbytes = GLsizeiptr(size_t(W) * H * 4);
+  glGenBuffers(2, pbo_);
+  for (unsigned buf : pbo_) {
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, buf);
+    glBufferData(GL_PIXEL_PACK_BUFFER, nbytes, nullptr, GL_STREAM_READ);
+  }
+  glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   viz_.reset();
 }
 
 Compositor::~Compositor() {
+  for (void*& fence : pbofence_) {
+    if (fence) {
+      glClientWaitSync(reinterpret_cast<GLsync>(fence),
+                       GL_SYNC_FLUSH_COMMANDS_BIT, 2000000000ull);
+      glDeleteSync(reinterpret_cast<GLsync>(fence));
+      fence = nullptr;
+    }
+  }
+  glDeleteBuffers(2, pbo_);
   if (milkdropimage_) {
     nvgDeleteImage(vg_, milkdropimage_);
   }
@@ -720,6 +738,48 @@ void Compositor::vhspass(double now) {
   glActiveTexture(GL_TEXTURE0);
 }
 
+void Compositor::readback(std::vector<uint8_t>& rgba) {
+  const size_t nbytes = size_t(W) * H * 4;
+  rgba.resize(nbytes);
+  glPixelStorei(GL_PACK_ALIGNMENT, 1);
+
+  const int write = pbowrite_;
+  if (pbofence_[write]) {
+    glDeleteSync(reinterpret_cast<GLsync>(pbofence_[write]));
+    pbofence_[write] = nullptr;
+  }
+  glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo_[write]);
+  glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+  pbofence_[write] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+  pbofilled_[write] = true;
+  glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+
+  // First frame has nothing finished yet, so wait on the read just issued.
+  // After that, copy the previous read. Its DMA overlapped the last encode.
+  const int prev = write ^ 1;
+  const int src = pbofilled_[prev] ? prev : write;
+  const GLsync fence = reinterpret_cast<GLsync>(pbofence_[src]);
+  if (fence) {
+    const GLuint64 waitns = 2000000000ull;
+    const GLenum waited =
+        glClientWaitSync(fence, GL_SYNC_FLUSH_COMMANDS_BIT, waitns);
+    if (waited == GL_TIMEOUT_EXPIRED || waited == GL_WAIT_FAILED) {
+      throw std::runtime_error("board TV readback timed out");
+    }
+  }
+  glBindBuffer(GL_PIXEL_PACK_BUFFER, pbo_[src]);
+  const void* pixels = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0,
+                                        GLsizeiptr(nbytes), GL_MAP_READ_BIT);
+  if (!pixels) {
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    throw std::runtime_error("board TV readback map failed");
+  }
+  std::memcpy(rgba.data(), pixels, nbytes);
+  glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+  glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+  pbowrite_ ^= 1;
+}
+
 void Compositor::render(const CompositorScene& scene, Analyser& analyser,
                         std::vector<uint8_t>& rgba) {
   const double now =
@@ -757,16 +817,7 @@ void Compositor::render(const CompositorScene& scene, Analyser& analyser,
   drawhud(scene, now);
   nvgEndFrame(vg_);
   vhspass(now);
-
-  rgba.resize(size_t(W) * H * 4);
-  flip_.resize(rgba.size());
-  glPixelStorei(GL_PACK_ALIGNMENT, 1);
-  glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, flip_.data());
-  const size_t stride = size_t(W) * 4;
-  for (int y = 0; y < H; ++y) {
-    std::memcpy(rgba.data() + size_t(y) * stride,
-                flip_.data() + size_t(H - 1 - y) * stride, stride);
-  }
+  readback(rgba);
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 

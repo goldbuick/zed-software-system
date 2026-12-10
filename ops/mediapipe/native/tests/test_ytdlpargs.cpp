@@ -1,5 +1,8 @@
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <iterator>
+
 #include "fetch/ytdlpargs.h"
 #include "goldens.h"
 
@@ -55,6 +58,33 @@ TEST_CASE("yt-dlp arg builders match TS goldens") {
     CHECK(mediapipe::buildytdlpplaylistargs(ctx) ==
           item.at("playlist").get<std::vector<std::string>>());
   }
+}
+
+TEST_CASE("cookie file replaces a live browser read") {
+  mediapipe::YtdlpCtx ctx;
+  ctx.jspath = "deno:/deno";
+  ctx.ffdir = "/ff";
+  ctx.attempt = 1;
+  ctx.cookiesbrowser = "chrome";
+  ctx.url = "https://www.youtube.com/watch?v=abcdefghijk";
+  auto live = mediapipe::buildytdlpprobeargs(ctx);
+  CHECK(std::find(live.begin(), live.end(), "--cookies-from-browser") !=
+        live.end());
+  ctx.cookiesfile = "/tmp/mq-cookies.txt";
+  auto snapshot = mediapipe::buildytdlpprobeargs(ctx);
+  CHECK(std::find(snapshot.begin(), snapshot.end(), "--cookies-from-browser") ==
+        snapshot.end());
+  const auto cookies = std::find(snapshot.begin(), snapshot.end(), "--cookies");
+  REQUIRE(cookies != snapshot.end());
+  REQUIRE(std::next(cookies) != snapshot.end());
+  CHECK(*std::next(cookies) == "/tmp/mq-cookies.txt");
+
+  const auto exported = mediapipe::buildytdlpcookieexportargs(
+      ctx.jspath, "chrome", "/tmp/mq-cookies.txt.part");
+  CHECK(std::find(exported.begin(), exported.end(), "--cookies-from-browser") !=
+        exported.end());
+  CHECK(std::find(exported.begin(), exported.end(),
+                  "/tmp/mq-cookies.txt.part") != exported.end());
 }
 
 TEST_CASE("download pure helpers match TS goldens") {
