@@ -1,6 +1,6 @@
 # Desktop helper signing
 
-Windows installers for the Electron **mediapipe** helper ship on GitHub Releases (`v*` tags). Tag CI builds Windows only. macOS `.dmg` is local (`yarn task run mediapipe:build:desktop:mac`) until an Apple Developer ID and notarization exist.
+Windows installers for the native **mediapipe** helper ship on GitHub Releases (`v*` tags). Tag CI builds Windows only. macOS `.zip` is local (`yarn task run mediapipe:build:desktop:mac`) until an Apple Developer ID and notarization exist.
 
 ## Windows (SignPath OSS)
 
@@ -74,13 +74,13 @@ signtool verify /pa /v "Zed Cafe Mediapipe_*_x64-setup.exe"
 |-----|------------|------------------------|
 | `mediaqueue-windows` | `mediapipe:build:desktop:win` | `media-queue-nsis` |
 
-The job builds the Electron NSIS installer under `ops/mediapipe/dist`, uploads the unsigned `.exe` as a named workflow artifact, and when secrets are set submits to SignPath. The signed `.exe` is attached to the GitHub Release.
+The job builds the CPack NSIS installer under `ops/mediapipe/dist` (vcpkg binaries cached on the GitHub Packages NuGet feed), uploads the unsigned `.exe` as a named workflow artifact, and when secrets are set submits to SignPath. The signed `.exe` is attached to the GitHub Release.
 
 ## macOS
 
 Apple does not offer a SignPath-style free Developer ID for open source. An unsigned or ad-hoc `.app` downloaded in a browser is quarantined; Gatekeeper on Apple Silicon reports it as damaged (no Open Anyway). Tag CI therefore does not upload macOS artifacts.
 
-Local pack remains `yarn task run mediapipe:build:desktop:mac`. Public GitHub `.dmg` needs an Apple Developer Program membership ($99/year), Developer ID Application cert, notarization, and a staple step in CI.
+Local pack remains `yarn task run mediapipe:build:desktop:mac`. Public GitHub macOS builds need an Apple Developer Program membership ($99/year), Developer ID Application cert, notarization, and a staple step in CI.
 
 ## Related
 

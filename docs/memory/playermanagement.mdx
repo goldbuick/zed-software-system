@@ -52,6 +52,7 @@ Used by `#goto` (passages), `#boardopen`, and `vm:playermovetoboard`.
 - Never pushes dest objects.
 - Never sends arrival `touch`.
 - Does not refuse for blocking terrain or non-item occupants (player can co-occupy the cell).
+- After a successful **non-local** move, host-family locals (`${primary}localN`) are yanked to the same board and dest cell. Locals cannot leave the primary's board on their own.
 
 ### Edge entry (`pushdir` set)
 

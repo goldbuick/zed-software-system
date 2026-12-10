@@ -192,7 +192,7 @@
 - [Desktop helper signing](https://zed.cafe/docs/ops/desktop-signing)
 - [Firmware commands summary](https://zed.cafe/docs/ops/commands-summary)
 - [LiveKit Ingress (WHIP) → YouTube Live](https://zed.cafe/docs/ops/livekit-ingress-whip-youtube-live)
-- [Local mediapipe helper on Electron](https://zed.cafe/docs/ops/local-media-helpers)
+- [Local native mediapipe helper](https://zed.cafe/docs/ops/local-media-helpers)
 - [Web broadcast → LiveKit migration (ZSS)](https://zed.cafe/docs/ops/web-broadcast-livekit)
 
 ### Parse
