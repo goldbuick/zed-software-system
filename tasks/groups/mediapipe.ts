@@ -185,6 +185,10 @@ export const MEDIAPIPE_TASKS: TaskDef[] = [
     tags: ['ci'],
     run: handler((ctx) => runclangformat(ctx, 'check', 'mediapipe')),
   }),
+  def('mediapipe:lint:fix', {
+    description: 'Apply clang-format to the native mediapipe sources',
+    run: handler((ctx) => runclangformat(ctx, 'fix', 'mediapipe')),
+  }),
   def('mediapipe:test', {
     description: 'Build the native mediapipe core and run its ctest goldens',
     tags: ['ci'],

@@ -213,8 +213,8 @@ Nested shorthand: `yarn task <group> <segment> …` (e.g. `yarn task cafe dev`).
 
 | Task | Description | Tags | Deps | Env |
 |------|-------------|------|------|-----|
-| `yarn task run ops:native:lint` | clang-format check on first-party C++ (all targets) | `ci` | — | — |
-| `yarn task run ops:native:lint:fix` | Apply clang-format to first-party C++ (all targets) | — | — | — |
+| `yarn task run ops:native:lint` | clang-format check on synth native C++ | `ci` | — | — |
+| `yarn task run ops:native:lint:fix` | Apply clang-format to synth native C++ | — | — | — |
 
 
 ### sloc
@@ -256,4 +256,5 @@ Nested shorthand: `yarn task <group> <segment> …` (e.g. `yarn task cafe dev`).
 | `yarn task run mediapipe:build:desktop:win` | Package the native mediapipe binary as a Windows NSIS installer | `deploy` | `mediapipe:build` | — |
 | `yarn task run mediapipe:dev` | Build the native media binary and run it headless against ops/mediapipe vendor sidecars | `dev` | — | — |
 | `yarn task run mediapipe:lint` | clang-format check on the native mediapipe sources | `ci` | — | — |
+| `yarn task run mediapipe:lint:fix` | Apply clang-format to the native mediapipe sources | — | — | — |
 | `yarn task run mediapipe:test` | Build the native mediapipe core and run its ctest goldens | `ci` | — | — |

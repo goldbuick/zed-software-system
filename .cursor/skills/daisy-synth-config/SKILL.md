@@ -63,11 +63,12 @@ If you multiply bells/drip/pluck (etc.) by `voiceenv`, type-switch defaults must
 
 ## Native lint (macOS)
 
-`clang-format` is often under Homebrew LLVM, not on `PATH`:
+CI uses clang-format 18. The lint tasks reject any other major version. Unversioned Homebrew `llvm` is often newer.
 
 ```bash
-CLANG_FORMAT=/opt/homebrew/opt/llvm/bin/clang-format yarn task run ops:native:lint:fix
-CLANG_FORMAT=/opt/homebrew/opt/llvm/bin/clang-format yarn task run ops:native:lint
+brew install llvm@18
+CLANG_FORMAT="$(brew --prefix llvm@18)/bin/clang-format" yarn task run ops:native:lint:fix
+CLANG_FORMAT="$(brew --prefix llvm@18)/bin/clang-format" yarn task run ops:native:lint
 ```
 
 Or set `CLANG_FORMAT` in the environment permanently.

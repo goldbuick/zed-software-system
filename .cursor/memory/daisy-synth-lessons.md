@@ -57,7 +57,7 @@ Selecting `#synth bells` must install Tone-parity `0.01/3/0.3/6` once `voiceenv`
 ## Tooling
 
 - After native C++: `ops:daisy:build` + hard-refresh (`daisybuildid`)
-- Native lint: `CLANG_FORMAT=/opt/homebrew/opt/llvm/bin/clang-format yarn task run ops:native:lint[:fix]` when `clang-format` not on PATH
+- Native lint: CI uses clang-format 18. `CLANG_FORMAT="$(brew --prefix llvm@18)/bin/clang-format" yarn task run ops:native:lint[:fix]`. Unversioned Homebrew llvm is rejected.
 - Synth Blume docs: hardlinked to `zss/feature/synth/docs/` — edit once
 
 ## Verification habit
