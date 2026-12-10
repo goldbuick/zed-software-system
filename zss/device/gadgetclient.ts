@@ -11,12 +11,9 @@ import {
 import { SOFTWARE } from 'zss/device/session'
 import { createjsonpipe } from 'zss/feature/jsonpipe/observe'
 import { decodepatchwire } from 'zss/feature/jsonpipe/wire'
+import { type GADGET_STATE, attachcontroltogadget } from 'zss/gadget/data/types'
 import {
-  type GADGET_STATE,
-  type LAYER,
-  attachcontroltogadget,
-} from 'zss/gadget/data/types'
-import {
+  type CACHED_BOARD_LAYERS,
   applylayercacheupdate,
   emptygadgetstate,
   ismaybeblankgadgetstate,
@@ -146,6 +143,7 @@ function commitgadgetdisplay(gadget: GADGET_STATE) {
       state.layercachemap,
       withcontrol?.board ?? '',
       withcontrol?.layers ?? [],
+      withcontrol?.over ?? [],
     )
     return {
       gadget: withcontrol,
@@ -166,7 +164,7 @@ function flushdeferredgadget() {
 
 type GADGET_DISPLAY_STATE = {
   gadget: GADGET_STATE
-  layercachemap: Map<string, LAYER[]>
+  layercachemap: Map<string, CACHED_BOARD_LAYERS>
 }
 
 function maybedefergadgetdisplay(
@@ -185,6 +183,7 @@ function maybedefergadgetdisplay(
       state.layercachemap,
       nextboard,
       withcontrol?.layers ?? [],
+      withcontrol?.over ?? [],
     )
     return {
       deferred: false,
@@ -206,6 +205,7 @@ function maybedefergadgetdisplay(
     state.layercachemap,
     nextboard,
     withcontrol?.layers ?? [],
+    withcontrol?.over ?? [],
   )
   return {
     deferred: false,

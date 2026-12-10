@@ -19,6 +19,28 @@ export function normalizelayerzvariant(value: unknown): GRAPHICS_MODES {
   }
 }
 
+/** Lift a neighbor's over-board layers above that board's mid stack. */
+export function exitpreviewlayerz(
+  layer: LAYER,
+  mode: GRAPHICS_MODES,
+  isover: boolean,
+): number {
+  const z = maptolayerz(layer, mode)
+  if (!isover) {
+    return z
+  }
+  const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
+  switch (mode) {
+    case 'mode7':
+      return z + drawheight * 1.75
+    case 'flat':
+      // Flat mid dither already sits at drawheight + 1.
+      return z + drawheight + 2
+    default:
+      return z + drawheight + 1
+  }
+}
+
 export function maptolayerz(layer: LAYER, mode: GRAPHICS_MODES): number {
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
   switch (layer.type) {

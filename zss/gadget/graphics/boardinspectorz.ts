@@ -1,6 +1,10 @@
 import { RUNTIME } from 'zss/config'
 import type { LAYER } from 'zss/gadget/data/types'
-import { type GRAPHICS_MODES, maptolayerz } from 'zss/gadget/graphics/layerz'
+import {
+  type GRAPHICS_MODES,
+  exitpreviewlayerz,
+  maptolayerz,
+} from 'zss/gadget/graphics/layerz'
 
 /** Padding above the highest board layer Z for flat ortho stacks (Z is draw order, not height). */
 export const BOARD_INSPECTOR_Z_BUFFER = 200
@@ -22,7 +26,7 @@ export function boardinspectorzfromgadgetstacks(
   variant: GRAPHICS_MODES,
   boardlayers: LAYER[],
   over: LAYER[],
-  exitpreviewlayerlists: LAYER[][],
+  exitpreviews: { layers: LAYER[]; overstart?: number }[],
 ): number {
   if (variant === 'fpv') {
     return BOARD_INSPECTOR_Z_FPV
@@ -41,9 +45,13 @@ export function boardinspectorzfromgadgetstacks(
   for (const layer of over) {
     maxz = Math.max(maxz, maptolayerz(layer, variant) + overboost)
   }
-  for (const list of exitpreviewlayerlists) {
-    for (const layer of list) {
-      maxz = Math.max(maxz, maptolayerz(layer, variant))
+  for (const preview of exitpreviews) {
+    const overstart = preview.overstart ?? preview.layers.length
+    for (let i = 0; i < preview.layers.length; ++i) {
+      maxz = Math.max(
+        maxz,
+        exitpreviewlayerz(preview.layers[i], variant, i >= overstart),
+      )
     }
   }
   return maxz + BOARD_INSPECTOR_Z_CLEARANCE

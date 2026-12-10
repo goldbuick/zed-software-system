@@ -59,18 +59,28 @@ export function layersstrippedplayersprites(layers: LAYER[]): LAYER[] {
   })
 }
 
+/** Mid layers plus the over board captured the last time this board was shown. */
+export type CACHED_BOARD_LAYERS = {
+  layers: LAYER[]
+  over: LAYER[]
+}
+
 export function applylayercacheupdate(
-  map: Map<string, LAYER[]>,
+  map: Map<string, CACHED_BOARD_LAYERS>,
   board: string,
   layers: LAYER[],
-): Map<string, LAYER[]> {
+  over: LAYER[] = [],
+): Map<string, CACHED_BOARD_LAYERS> {
   if (!board) {
     return map
   }
   if (map.has(board)) {
     map.delete(board)
   }
-  map.set(board, layersstrippedplayersprites(layers))
+  map.set(board, {
+    layers: layersstrippedplayersprites(layers),
+    over: layersstrippedplayersprites(over),
+  })
   while (map.size > LAYERCACHE_MAX_ENTRIES) {
     const oldest = map.keys().next().value!
     map.delete(oldest)
@@ -80,7 +90,7 @@ export function applylayercacheupdate(
 
 export const useGadgetClient = create<{
   gadget: GADGET_STATE
-  layercachemap: Map<string, LAYER[]>
+  layercachemap: Map<string, CACHED_BOARD_LAYERS>
   zsswords: GADGET_ZSS_WORDS
 }>(() => ({
   gadget: emptygadgetstate(),

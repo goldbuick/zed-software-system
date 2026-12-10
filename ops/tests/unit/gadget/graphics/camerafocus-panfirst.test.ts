@@ -9,6 +9,7 @@ import {
   stepfocuswithboardtransition,
   worldcellfromlocal,
 } from 'zss/gadget/graphics/camerafocus'
+import type { CACHED_BOARD_LAYERS } from 'zss/gadget/data/zustandstores'
 import { buildexitpreviewgroups } from 'zss/gadget/graphics/exitpreviewgroups'
 import {
   biasfrompendingboardchange,
@@ -21,7 +22,7 @@ import {
   tickerboardcelllocal,
   tickerprojectlocaltoscreentile,
 } from 'zss/gadget/graphics/tickeranchors'
-import type { LAYER } from 'zss/gadget/data/types'
+import { createtiles, type LAYER } from 'zss/gadget/data/types'
 import { markboardfaderesetorigin } from 'zss/gadget/fx/boardfade'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { Group, OrthographicCamera, Vector3 } from 'three'
@@ -429,7 +430,7 @@ describe('panviewsync coherence', () => {
 })
 
 describe('buildexitpreviewgroups world slots', () => {
-  const emptycache = new Map<string, LAYER[]>()
+  const emptycache = new Map<string, CACHED_BOARD_LAYERS>()
   const drawwidth = 1
   const drawheight = 1
 
@@ -545,6 +546,36 @@ describe('buildexitpreviewgroups world slots', () => {
       settled.find((g) => g.position[0] === -BOARD_WIDTH * drawwidth),
     ).toBeUndefined()
     expect(settled.find((g) => g.key === 'e2')).toBeUndefined()
+  })
+
+  it('draws every neighbor over board, including corners', () => {
+    const mid = createtiles('p', 0, BOARD_WIDTH, BOARD_HEIGHT)
+    mid.id = 'mid'
+    const over = createtiles('p', 1, BOARD_WIDTH, BOARD_HEIGHT)
+    over.id = 'over'
+    const cache = new Map<string, CACHED_BOARD_LAYERS>([
+      ['e', { layers: [mid], over: [over] }],
+      ['corner', { layers: [mid], over: [over] }],
+    ])
+    const groups = buildexitpreviewgroups(
+      { ...gadgetbase(), exitne: 'corner' },
+      cache,
+      drawwidth,
+      drawheight,
+      { boardgridx: 0, boardgridy: 0 },
+    )
+    const east = groups.find((g) => g.key === 'e')
+    expect(east?.preview.layers.map((layer) => layer.id)).toEqual([
+      'mid',
+      'over',
+    ])
+    expect(east?.preview.overstart).toBe(1)
+    const corner = groups.find((g) => g.key === 'ne')
+    expect(corner?.preview.layers.map((layer) => layer.id)).toEqual([
+      'mid',
+      'over',
+    ])
+    expect(corner?.preview.overstart).toBe(1)
   })
 })
 

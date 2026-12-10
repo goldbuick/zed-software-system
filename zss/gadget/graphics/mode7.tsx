@@ -27,7 +27,11 @@ import {
 } from 'zss/gadget/graphics/exitpreviewgroups'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { FramingAabbDebug } from 'zss/gadget/graphics/framingaabbdebug'
-import { maptolayerz, maxspriteslayerz } from 'zss/gadget/graphics/layerz'
+import {
+  exitpreviewlayerz,
+  maptolayerz,
+  maxspriteslayerz,
+} from 'zss/gadget/graphics/layerz'
 import { Mode7Layer } from 'zss/gadget/graphics/mode7layer'
 import {
   MODE7_Z_FAR,
@@ -397,7 +401,7 @@ export const Mode7Graphics = memo(function Mode7Graphics({
     'mode7',
     layers,
     over,
-    exitpreviewgroups.map((g) => g.preview.layers),
+    exitpreviewgroups.map((g) => g.preview),
   )
 
   const layersindex = under.length * 2 + 2
@@ -481,12 +485,16 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                         key={`${exitpreviewepoch}-${key}`}
                         position={position}
                       >
-                        {preview.layers.map((layer) => (
+                        {preview.layers.map((layer, i) => (
                           <Mode7Layer
                             key={layer.id}
                             id={layer.id}
                             layers={preview.layers}
-                            z={maptolayerz(layer, 'mode7')}
+                            z={exitpreviewlayerz(
+                              layer,
+                              'mode7',
+                              i >= preview.overstart,
+                            )}
                             viewwidth={viewwidth}
                             viewheight={viewheight}
                           />

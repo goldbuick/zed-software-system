@@ -28,7 +28,11 @@ import {
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { FramingAabbDebug } from 'zss/gadget/graphics/framingaabbdebug'
 import { IsoLayer } from 'zss/gadget/graphics/isolayer'
-import { maptolayerz, maxspriteslayerz } from 'zss/gadget/graphics/layerz'
+import {
+  exitpreviewlayerz,
+  maptolayerz,
+  maxspriteslayerz,
+} from 'zss/gadget/graphics/layerz'
 import {
   PANVIEW_IDLE,
   type PanView,
@@ -382,7 +386,7 @@ export const IsoGraphics = memo(function IsoGraphics({
     'iso',
     layers,
     over,
-    exitpreviewgroups.map((g) => g.preview.layers),
+    exitpreviewgroups.map((g) => g.preview),
   )
 
   const layersindex = under.length * 2 + 2
@@ -464,12 +468,16 @@ export const IsoGraphics = memo(function IsoGraphics({
                           key={`${exitpreviewepoch}-${key}`}
                           position={position}
                         >
-                          {preview.layers.map((layer) => (
+                          {preview.layers.map((layer, i) => (
                             <IsoLayer
                               key={layer.id}
                               id={layer.id}
                               layers={preview.layers}
-                              z={maptolayerz(layer, 'iso')}
+                              z={exitpreviewlayerz(
+                                layer,
+                                'iso',
+                                i >= preview.overstart,
+                              )}
                             />
                           ))}
                         </group>

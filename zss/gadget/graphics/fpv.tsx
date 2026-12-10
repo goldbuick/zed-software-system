@@ -54,7 +54,11 @@ import {
   type FPV_PANE_RECT,
   fpvsplitbuildpanes,
 } from 'zss/gadget/graphics/fpvsplit'
-import { maptolayerz, maxspriteslayerz } from 'zss/gadget/graphics/layerz'
+import {
+  exitpreviewlayerz,
+  maptolayerz,
+  maxspriteslayerz,
+} from 'zss/gadget/graphics/layerz'
 import {
   PANVIEW_IDLE,
   type PanView,
@@ -489,7 +493,7 @@ const FPVPane = memo(function FPVPane({
     'fpv',
     layers,
     over,
-    exitpreviewgroups.map((g) => g.preview.layers),
+    exitpreviewgroups.map((g) => g.preview),
   )
 
   const multi = over.length > 0
@@ -585,12 +589,16 @@ const FPVPane = memo(function FPVPane({
                       key={`${exitpreviewepoch}-${key}`}
                       position={position}
                     >
-                      {preview.layers.map((layer) => (
+                      {preview.layers.map((layer, i) => (
                         <FPVLayer
                           key={layer.id}
                           id={layer.id}
                           layers={preview.layers}
-                          z={maptolayerz(layer, 'fpv')}
+                          z={exitpreviewlayerz(
+                            layer,
+                            'fpv',
+                            i >= preview.overstart,
+                          )}
                           multi={multi}
                           focusplayer={player}
                           facing={control.facing}
