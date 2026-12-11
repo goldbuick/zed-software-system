@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { DepthOfField } from '@react-three/postprocessing'
 import { damp, damp3, dampE } from 'maath/easing'
 import { DepthOfFieldEffect } from 'postprocessing'
@@ -27,6 +27,12 @@ import {
 } from 'zss/gadget/graphics/exitpreviewgroups'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { FramingAabbDebug } from 'zss/gadget/graphics/framingaabbdebug'
+import {
+  MODE7_NDC_EDGE_SLACK_X,
+  MODE7_NDC_EDGE_SLACK_Y,
+  mode7framingoptions,
+  withmode7destlens,
+} from 'zss/gadget/graphics/framingrig'
 import {
   exitpreviewlayerz,
   maptolayerz,
@@ -61,9 +67,6 @@ import { clamp } from 'zss/mapping/number'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 import { useShallow } from 'zustand/react/shallow'
-
-const MODE7_NDC_EDGE_SLACK_X = 0.055
-const MODE7_NDC_EDGE_SLACK_Y = 0.055
 
 const _camworld = new Vector3()
 
@@ -100,6 +103,7 @@ export const Mode7Graphics = memo(function Mode7Graphics({
   width,
   height,
 }: GraphicsProps) {
+  const dpr = useThree((state) => state.viewport.dpr)
   const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
   const viewwidth = width * drawwidth
@@ -151,20 +155,6 @@ export const Mode7Graphics = memo(function Mode7Graphics({
     const userdata = (cameraref.current.userData ??= {})
     initfocusifneeded(userdata, control, currentboard)
 
-    damp3(
-      cameraref.current.position,
-      [0, 0, mapviewtoz(control.viewscale)],
-      FOCUS_ANIM_RATE,
-      delta,
-    )
-
-    dampE(
-      tiltref.current.rotation,
-      [mapviewtotilt(control.viewscale), 0, 0],
-      FOCUS_ANIM_RATE,
-      delta,
-    )
-
     cameraref.current.rotation.z = Math.PI
     cameraref.current.updateProjectionMatrix()
     cameraref.current.updateMatrixWorld(true)
@@ -178,24 +168,36 @@ export const Mode7Graphics = memo(function Mode7Graphics({
     rootref.current.updateMatrixWorld(true)
     cornerref.current.updateWorldMatrix(true, false)
 
-    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
-      camera: cameraref.current,
-      corner: cornerref.current,
-      viewwidth,
-      viewheight,
-      drawwidth,
-      drawheight,
-      boardwidth: BOARD_WIDTH,
-      boardheight: BOARD_HEIGHT,
-      controlfocusx: control.focusx,
-      controlfocusy: control.focusy,
-      edgeslack: MODE7_NDC_EDGE_SLACK_X,
-      edgeslacky: 0.01, //mapviewtoedgeslacky(control.viewscale),
-      covertop: true,
-      coverbottom: false,
-      // Keep left/right insets stable while walking north/south.
-      xcoveragefocusy: BOARD_HEIGHT * 0.5,
-    })
+    // Clamp at the destination Z and tilt, then ease the live lens toward them.
+    const destz = mapviewtoz(control.viewscale)
+    const desttilt = mapviewtotilt(control.viewscale)
+    const camera = cameraref.current
+    const tilt = tiltref.current
+    const corner = cornerref.current
+    const { tfocusx, tfocusy } = withmode7destlens(
+      camera,
+      tilt,
+      destz,
+      desttilt,
+      () =>
+        projectedtargetfocusfromcorners({
+          camera,
+          corner,
+          viewwidth,
+          viewheight,
+          drawwidth,
+          drawheight,
+          boardwidth: BOARD_WIDTH,
+          boardheight: BOARD_HEIGHT,
+          controlfocusx: control.focusx,
+          controlfocusy: control.focusy,
+          ...mode7framingoptions(drawheight),
+          dpr,
+        }),
+    )
+
+    damp3(camera.position, [0, 0, destz], FOCUS_ANIM_RATE, delta)
+    dampE(tilt.rotation, [desttilt, 0, 0], FOCUS_ANIM_RATE, delta)
 
     if (FRAMING_AABB_DEBUG) {
       const savedx = cornerref.current.position.x

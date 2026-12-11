@@ -335,4 +335,42 @@ describe('flatcamerabounds', () => {
       spy.mockRestore()
     })
   })
+
+  it('keeps the player cell inside the clamped edges at the destination viewscale', () => {
+    const drawwidth = 16
+    const drawheight = 28
+    const viewwidth = 30 * drawwidth
+    const viewheight = 18 * drawheight
+    const cells = [
+      [0, 0],
+      [59, 0],
+      [0, 24],
+      [59, 24],
+    ]
+    for (const viewscale of [1, 1.5, 3]) {
+      for (const [controlfocusx, controlfocusy] of cells) {
+        const { tfocusx, tfocusy } = flatcameratargetfocus({
+          viewwidth,
+          viewheight,
+          drawwidth,
+          drawheight,
+          viewscale,
+          boardwidth: BOARD_W,
+          boardheight: BOARD_H,
+          controlfocusx,
+          controlfocusy,
+        })
+        const px =
+          (controlfocusx + 0.5 - (tfocusx + 0.5)) * drawwidth * viewscale
+        const py =
+          (controlfocusy + 0.5 - (tfocusy + 0.5)) * drawheight * viewscale
+        expect(Math.abs(px)).toBeLessThanOrEqual(
+          viewwidth * 0.5 + drawwidth * viewscale,
+        )
+        expect(Math.abs(py)).toBeLessThanOrEqual(
+          viewheight * 0.5 + drawheight * viewscale,
+        )
+      }
+    }
+  })
 })

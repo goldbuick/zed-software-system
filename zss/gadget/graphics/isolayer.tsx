@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { RUNTIME } from 'zss/config'
 import { LAYER, LAYER_TYPE } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
+import { ISO_SPRITE_SCALE } from 'zss/gadget/graphics/framingrig'
 import { ispresent } from 'zss/mapping/types'
 import { BOARD_SIZE, BOARD_WIDTH } from 'zss/memory/types'
 import { recordfilterrebuild } from 'zss/perf/renderupdatestats'
@@ -207,9 +208,9 @@ export function IsoLayer({ id, z, from, layers }: GraphicsLayerProps) {
               drawheight * -0.75 + 0.5,
             ]}
           </ShadowMeshes>
-          <SpriteMeshes sprites={othersprites} scale={1.25} />
+          <SpriteMeshes sprites={othersprites} scale={ISO_SPRITE_SCALE} />
           <group position-z={drawheight * -1}>
-            <SpriteMeshes sprites={watersprites} scale={1.25} />
+            <SpriteMeshes sprites={watersprites} scale={ISO_SPRITE_SCALE} />
           </group>
         </group>
       )

@@ -1,16 +1,16 @@
 import type { Camera, Group } from 'three'
-import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three'
+import { OrthographicCamera, PerspectiveCamera, Vector3, Vector4 } from 'three'
+import {
+  readmodelviewm00,
+  spritepointhalfndc,
+} from 'zss/gadget/graphics/framingrig'
 import { clamp } from 'zss/mapping/number'
 
 const EPS = 1e-5
-const BINARY_ITERS = 24
 /** Default NDC inset vs exact ±1 (float + tilt); call sites may override. */
 const DEFAULT_NDC_EDGE_SLACK = 0.045
 /** Only letterbox when projected span is clearly under full view. */
 const DEFAULT_LETTERBOX_SPAN_MARGIN = 0.12
-const GAUSS_SEIDEL_PASSES = 3
-/** Samples to locate a feasible focus when ok only in the middle of [0, board]. */
-const RANGE_PROBE_SAMPLES = 32
 
 /** Axis-aligned bounds in NDC (`Vector3.project`). */
 export type NdcAxisAlignedRect = {
@@ -21,6 +21,8 @@ export type NdcAxisAlignedRect = {
 }
 
 const _local = new Vector3()
+const _clipa = new Vector4()
+const _clipb = new Vector4()
 /** Floor + optional top-of-geometry corners (iso walls sit at +Z). */
 const _corners = [
   new Vector3(),
@@ -195,187 +197,124 @@ export function projectcelltondc(
   }
 }
 
-/**
- * Largest t in [lo, hi] where `ok(t)` (assumes ok true near lo or already true at hi).
- */
-function largestwhereok(
-  ok: (t: number) => boolean,
-  lo: number,
-  hi: number,
-): number {
-  if (ok(hi)) {
-    return hi
+/** NDC of an arbitrary board-local point under a trial look-at. Mutates `corner.position`. */
+export function projectboardlocaltondc(
+  camera: Camera,
+  corner: Group,
+  lookatx: number,
+  lookaty: number,
+  localx: number,
+  localy: number,
+  localz: number,
+  draww: number,
+  drawh: number,
+): { x: number; y: number } {
+  const lx = (lookatx + 0.5) * draww
+  const ly = (lookaty + 0.5) * drawh
+  corner.position.set(-lx, -ly, 0)
+  corner.updateWorldMatrix(true, true)
+  _local.set(localx, localy, localz)
+  _local.applyMatrix4(corner.matrixWorld).project(camera)
+  const flipx = cameranegativeaspect(camera)
+  return {
+    x: flipx ? -_local.x : _local.x,
+    y: _local.y,
   }
-  if (!ok(lo)) {
-    return NaN
-  }
-  let a = lo
-  let b = hi
-  for (let i = 0; i < BINARY_ITERS; i++) {
-    const mid = (a + b) * 0.5
-    if (ok(mid)) {
-      a = mid
-    } else {
-      b = mid
-    }
-  }
-  return a
 }
 
-/**
- * Smallest t in [lo, hi] where `ok(t)` (assumes ok true near hi or already true at lo).
- */
-function smallestwhereok(
-  ok: (t: number) => boolean,
-  lo: number,
-  hi: number,
-): number {
-  if (ok(lo)) {
-    return lo
-  }
-  if (!ok(hi)) {
-    return NaN
-  }
-  let a = lo
-  let b = hi
-  for (let i = 0; i < BINARY_ITERS; i++) {
-    const mid = (a + b) * 0.5
-    if (ok(mid)) {
-      b = mid
-    } else {
-      a = mid
+type FocusInterval = { lo: number; hi: number }
+
+function mergeintervals(ivs: FocusInterval[]): FocusInterval[] {
+  const sorted = ivs
+    .filter((iv) => iv.lo <= iv.hi + 1e-8)
+    .sort((a, b) => a.lo - b.lo)
+  const out: FocusInterval[] = []
+  for (const iv of sorted) {
+    const last = out[out.length - 1]
+    if (!last || iv.lo > last.hi + 1e-5) {
+      out.push({ lo: iv.lo, hi: iv.hi })
+    } else if (iv.hi > last.hi) {
+      last.hi = iv.hi
     }
   }
-  return b
+  return out
 }
 
-/**
- * Contiguous focus range where `ok` holds. Handles true-at-low, true-at-high,
- * all-true, and true-in-middle (probe). Empty → NaN bounds.
- */
-function focusokrange(
-  ok: (t: number) => boolean,
-  boardmax: number,
-): { flo: number; fhi: number } {
-  const ok0 = ok(0)
-  const okw = ok(boardmax)
-  if (ok0 && okw) {
-    return { flo: 0, fhi: boardmax }
-  }
-  if (ok0 && !okw) {
-    const fhi = largestwhereok(ok, 0, boardmax)
-    return { flo: 0, fhi }
-  }
-  if (!ok0 && okw) {
-    const flo = smallestwhereok(ok, 0, boardmax)
-    return { flo, fhi: boardmax }
-  }
-  let seed = NaN
-  for (let i = 1; i < RANGE_PROBE_SAMPLES; i++) {
-    const t = (boardmax * i) / RANGE_PROBE_SAMPLES
-    if (ok(t)) {
-      seed = t
-      break
-    }
-  }
-  if (!Number.isFinite(seed)) {
-    return { flo: NaN, fhi: NaN }
-  }
-  const flo = smallestwhereok(ok, 0, seed)
-  const fhi = largestwhereok(ok, seed, boardmax)
-  return { flo, fhi }
-}
-
-/**
- * When no focus fully satisfies one-sided Y cover, pick the sample that
- * minimizes remaining void on the required edge(s).
- */
-function besteffortfocusy(
-  ndcat: (fx: number, fy: number) => NdcAxisAlignedRect,
-  fx: number,
-  boardheight: number,
-  boardcentery: number,
-  covertop: boolean,
-  coverbottom: boolean,
-  toplimit: number,
-  bottomlimit: number,
-): number {
-  let bestfy = boardcentery
-  let bestscore = Infinity
-  for (let i = 0; i <= RANGE_PROBE_SAMPLES; i++) {
-    const fy = (boardheight * i) / RANGE_PROBE_SAMPLES
-    const b = ndcat(fx, fy)
-    let score = 0
-    if (coverbottom) {
-      score += Math.max(0, b.miny - bottomlimit)
-    }
-    if (covertop) {
-      score += Math.max(0, toplimit - b.maxy)
-    }
-    if (score < bestscore) {
-      bestscore = score
-      bestfy = fy
-    }
-  }
-  return bestfy
-}
-
-/**
- * Focus Y when projected board height fits the view.
- *
- * Dual-edge (iso): pick fy so AABB midpoint matches the cover mid — under tilt,
- * `boardcentery` alone parks the board high in NDC.
- * One-sided (mode7): clamp control focus into the fy range that covers the
- * required edge(s). That pins visual-near just enough to kill mid-float, without
- * besteffort yanking look-at to the board rim (which clips the near edge).
- */
-function letterboxfocusy(
-  ndcat: (fx: number, fy: number) => NdcAxisAlignedRect,
-  fx: number,
-  boardheight: number,
-  boardcentery: number,
-  controlfocusy: number,
-  covertop: boolean,
-  coverbottom: boolean,
-  toplimit: number,
-  bottomlimit: number,
-): number {
-  if (covertop && coverbottom) {
-    const targetmid = (toplimit + bottomlimit) * 0.5
-    let bestfy = boardcentery
-    let bestscore = Infinity
-    for (let i = 0; i <= RANGE_PROBE_SAMPLES; i++) {
-      const fy = (boardheight * i) / RANGE_PROBE_SAMPLES
-      const b = ndcat(fx, fy)
-      const mid = (b.miny + b.maxy) * 0.5
-      const score = Math.abs(mid - targetmid)
-      if (score < bestscore) {
-        bestscore = score
-        bestfy = fy
+function intersectsets(
+  a: FocusInterval[],
+  b: FocusInterval[],
+): FocusInterval[] {
+  const out: FocusInterval[] = []
+  for (const i of a) {
+    for (const j of b) {
+      const lo = Math.max(i.lo, j.lo)
+      const hi = Math.min(i.hi, j.hi)
+      if (lo <= hi + 1e-8) {
+        out.push({ lo, hi })
       }
     }
-    return bestfy
   }
-  const yok = (fy: number) => {
-    const b = ndcat(fx, fy)
-    const topok = !covertop || b.maxy >= toplimit
-    const bottomok = !coverbottom || b.miny <= bottomlimit
-    return topok && bottomok
+  return mergeintervals(out)
+}
+
+function closestfocus(value: number, ivs: FocusInterval[], empty: number) {
+  if (ivs.length === 0) {
+    return empty
   }
-  const { flo, fhi } = focusokrange(yok, boardheight)
-  if (!Number.isFinite(flo) || !Number.isFinite(fhi) || flo > fhi + 1e-4) {
-    return besteffortfocusy(
-      ndcat,
-      fx,
-      boardheight,
-      boardcentery,
-      covertop,
-      coverbottom,
-      toplimit,
-      bottomlimit,
-    )
+  let best = empty
+  let bestd = Infinity
+  for (const iv of ivs) {
+    const c = clamp(value, iv.lo, iv.hi)
+    const d = Math.abs(c - value)
+    if (d < bestd) {
+      bestd = d
+      best = c
+    }
   }
-  return clamp(controlfocusy, flo, fhi)
+  return best
+}
+
+type ClipLine = {
+  x0: number
+  y0: number
+  w0: number
+  x1: number
+  y1: number
+  w1: number
+}
+
+/** `A + B*f <= 0` and clip w > 0, clipped to `[0, boardmax]`. */
+function halfspaceinterval(
+  a: number,
+  b: number,
+  w0: number,
+  w1: number,
+  boardmax: number,
+): FocusInterval | null {
+  let lo = 0
+  let hi = boardmax
+  if (Math.abs(b) < 1e-12) {
+    if (a > 1e-5) {
+      return null
+    }
+  } else if (b > 0) {
+    hi = Math.min(hi, -a / b)
+  } else {
+    lo = Math.max(lo, -a / b)
+  }
+  if (Math.abs(w1) < 1e-12) {
+    if (w0 <= 1e-8) {
+      return null
+    }
+  } else if (w1 > 0) {
+    lo = Math.max(lo, -w0 / w1)
+  } else {
+    hi = Math.min(hi, -w0 / w1)
+  }
+  if (lo > hi + 1e-6) {
+    return null
+  }
+  return { lo, hi }
 }
 
 export type ProjectedTargetFocusFromCornersInput = {
@@ -411,16 +350,11 @@ export type ProjectedTargetFocusFromCornersInput = {
    */
   coverbottom?: boolean
   /**
-   * Focus Y used only when measuring X coverage / letterbox. Default tracks the
-   * evolving Y focus (tilt couples axes). Pass board center so side insets stay
-   * stable as the player walks north/south (mode7 / iso).
+   * Focus Y used only when measuring X coverage. Default is the control focus
+   * Y. Pass board center so side insets stay stable while walking north/south
+   * (mode7). Iso leaves this unset: the 45 degree turn couples X and Y.
    */
   xcoveragefocusy?: number
-  /**
-   * Iso: on overflow, clamp look-at so the controlfocus cell stays in NDC
-   * (player in view) instead of yanking look-at for board AABB edge cover.
-   */
-  keepplayerinview?: boolean
   /**
    * Local +Z of board top geometry included in the projected AABB (iso wall
    * caps at `drawheight`). Default 0 = floor quad only.
@@ -432,16 +366,25 @@ export type ProjectedTargetFocusFromCornersInput = {
    */
   coverinsetx?: number
   /**
-   * When > 0: after AABB cover, if the controlfocus cell projects outside this
-   * NDC margin, pull look-at toward controlfocus (smallest blend that restores
-   * the player). AABB preferred; player on-screen is the hard floor.
+   * When > 0 and no sprite point is given: keep the control cell center inside
+   * this NDC margin. The sprite point size replaces this when set.
    */
   playerfloormargin?: number
   /**
-   * Local +Z of the player sprite marker included in the floor check (iso
-   * SPRITES layer is `drawheight * 0.75`). Floor uses z=0 and this top.
+   * Local +Z of the player sprite marker (iso SPRITES layer is `drawheight * 0.75`).
    */
   playertopz?: number
+  /**
+   * Sprite point height in world units (`pointSize.y`, production draw height).
+   * When set, the clamp pads by the on-screen point instead of `playerfloormargin`.
+   */
+  spritepointheight?: number
+  /** Multiplies the dpr uniform (iso sprites use 1.25). */
+  spritescale?: number
+  /** Device pixel ratio. Numerator and framebuffer both use it. */
+  dpr?: number
+  /** Mode7 billboards size from FOV and clip w, not the ortho point formula. */
+  spritebillboard?: boolean
   padleft?: number
   padright?: number
   padtop?: number
@@ -449,10 +392,10 @@ export type ProjectedTargetFocusFromCornersInput = {
 }
 
 /**
- * Target focus for projected board framing. X always dual-edge AABB cover
- * (empty range → board center). Y letterboxes when span fits; on overflow
- * clamps for edge cover (or `keepplayerinview`). Optional `playerfloormargin`
- * then pulls look-at toward the player if cover would eject them. Restores
+ * Target focus for projected board framing. At a fixed lens, NDC of a board
+ * point is a homography in focus (linear for ortho). Clamp the look-at to the
+ * projected AABB; the player sprite extent is the hard limit and board-edge
+ * cover is soft. Empty X cover falls back to the board center. Restores
  * corner.position and camera projection.
  */
 export function projectedtargetfocusfromcorners(
@@ -477,11 +420,14 @@ export function projectedtargetfocusfromcorners(
     covertop = true,
     coverbottom = true,
     xcoveragefocusy,
-    keepplayerinview = false,
     boardtopz = 0,
     coverinsetx = 0,
     playerfloormargin = 0,
     playertopz = 0,
+    spritepointheight = 0,
+    spritescale = 1,
+    dpr = 1,
+    spritebillboard = false,
     padleft = 0,
     padright = 0,
     padtop = 0,
@@ -518,15 +464,40 @@ export function projectedtargetfocusfromcorners(
 
   const boardcenterx = boardwidth * 0.5
   const boardcentery = boardheight * 0.5
-  let tfocusx = boardcenterx
-  let tfocusy = boardcentery
-  let fyforx = controlfocusy
-
   // coverinsetx softens X cover vs the view rim (side gap; less look-at yank).
   const leftlimit = -1 + mxl + edgeslack + coverinsetx + EPS
   const rightlimit = 1 - mxr - edgeslack - coverinsetx - EPS
   const toplimit = 1 - myt - edgeslackytop - EPS
   const bottomlimit = -1 + myb + edgeslackybottom + EPS
+
+  const spriteon = spritepointheight > 0
+  const flipx = cameranegativeaspect(camera)
+  let orthohalfx = 0
+  let orthohalfy = 0
+  let billkx = 0
+  let billky = 0
+  if (spriteon && spritebillboard && camera instanceof PerspectiveCamera) {
+    const fovrad = (camera.fov * Math.PI) / 180
+    const tanhalf = Math.tan(fovrad * 0.5)
+    const screenheight = viewheight * dpr
+    const heightofnear = tanhalf > 0 ? screenheight / (2 * tanhalf) : 0
+    const glbase = heightofnear * spritepointheight
+    const fbovw = viewwidth * dpr
+    const fbovh = viewheight * dpr
+    billkx = fbovw > 0 ? Math.abs(glbase / fbovw) : 0
+    billky = fbovh > 0 ? Math.abs(glbase / fbovh) : 0
+  } else if (spriteon) {
+    const half = spritepointhalfndc({
+      pointheight: spritepointheight,
+      modelm00: readmodelviewm00(camera, corner),
+      dpr,
+      viewwidth,
+      viewheight,
+      spritescale,
+    })
+    orthohalfx = half.halfx
+    orthohalfy = half.halfy
+  }
 
   function ndcat(fx: number, fy: number) {
     return projectboardtondcrect(
@@ -542,160 +513,487 @@ export function projectedtargetfocusfromcorners(
     )
   }
 
-  function playerndcat(lookatx: number, lookaty: number, cellz = 0) {
-    return projectcelltondc(
-      camera,
-      corner,
-      lookatx,
-      lookaty,
-      controlfocusx,
-      controlfocusy,
-      drawwidth,
-      drawheight,
-      cellz,
-    )
+  function fillclip(
+    out: Vector4,
+    localx: number,
+    localy: number,
+    localz: number,
+    fx: number,
+    fy: number,
+  ) {
+    corner.position.set(-(fx + 0.5) * drawwidth, -(fy + 0.5) * drawheight, 0)
+    corner.updateWorldMatrix(true, true)
+    _local.set(localx, localy, localz).applyMatrix4(corner.matrixWorld)
+    out.set(_local.x, _local.y, _local.z, 1)
+    out.applyMatrix4(camera.matrixWorldInverse)
+    out.applyMatrix4(camera.projectionMatrix)
   }
 
-  const floorminx = -1 + mxl + playerfloormargin
-  const floormaxx = 1 - mxr - playerfloormargin
-  const floorminy = -1 + myb + playerfloormargin
-  const floormaxy = 1 - myt - playerfloormargin
-
-  function ndcinside(p: { x: number; y: number }) {
-    return (
-      p.x >= floorminx &&
-      p.x <= floormaxx &&
-      p.y >= floorminy &&
-      p.y <= floormaxy
-    )
+  function clipline(
+    localx: number,
+    localy: number,
+    localz: number,
+    vary: 'x' | 'y',
+    fixed: number,
+  ): ClipLine {
+    const fx0 = vary === 'x' ? 0 : fixed
+    const fy0 = vary === 'y' ? 0 : fixed
+    const fx1 = vary === 'x' ? 1 : fixed
+    const fy1 = vary === 'y' ? 1 : fixed
+    fillclip(_clipa, localx, localy, localz, fx0, fy0)
+    const ax = _clipa.x
+    const ay = _clipa.y
+    const aw = _clipa.w
+    fillclip(_clipb, localx, localy, localz, fx1, fy1)
+    return {
+      x0: ax,
+      y0: ay,
+      w0: aw,
+      x1: _clipb.x - ax,
+      y1: _clipb.y - ay,
+      w1: _clipb.w - aw,
+    }
   }
 
-  // Floor cell + sprite top (iso tilt moves +Z into NDC Y).
-  function playerinside(fx: number, fy: number) {
-    if (!ndcinside(playerndcat(fx, fy, 0))) {
-      return false
-    }
-    if (playertopz !== 0 && !ndcinside(playerndcat(fx, fy, playertopz))) {
-      return false
-    }
-    return true
-  }
-
-  // X always dual-edge AABB cover (no independent letterbox). When cover is
-  // impossible (board narrower than view), empty range falls back to center.
-  // Y: letterbox when projected span fits; overflow clamps. One-sided Y
-  // (mode7) pins the required edge; both-required empty range → center.
-  const letterboxyboth = covertop && coverbottom
-  const xmeasurey = xcoveragefocusy ?? undefined
-
-  for (let pass = 0; pass < GAUSS_SEIDEL_PASSES; pass++) {
-    const fyx = xmeasurey ?? fyforx
-    if (keepplayerinview) {
-      const xok = (fx: number) => {
-        const p = playerndcat(fx, fyx)
-        return p.x >= leftlimit && p.x <= rightlimit
-      }
-      const { flo, fhi } = focusokrange(xok, boardwidth)
-      if (!Number.isFinite(flo) || !Number.isFinite(fhi) || flo > fhi + 1e-4) {
-        tfocusx = clamp(controlfocusx, 0, boardwidth)
-      } else {
-        tfocusx = clamp(controlfocusx, flo, fhi)
-      }
-    } else {
-      const xok = (fx: number) => {
-        const b = ndcat(fx, fyx)
-        return b.minx <= leftlimit && b.maxx >= rightlimit
-      }
-      const { flo, fhi } = focusokrange(xok, boardwidth)
-      if (!Number.isFinite(flo) || !Number.isFinite(fhi) || flo > fhi + 1e-4) {
-        tfocusx = boardcenterx
-      } else {
-        tfocusx = clamp(controlfocusx, flo, fhi)
-      }
-    }
-
-    const fx = tfocusx
-    // Fit test at board-center Y (flat analog: board height vs view). Under
-    // perspective, span at extreme focus Y can inflate and falsely "overflow".
-    const byfit = ndcat(fx, boardcentery)
-    const spany = byfit.maxy - byfit.miny
-    if (spany <= availy - letterboxmargin) {
-      tfocusy = letterboxfocusy(
-        ndcat,
-        fx,
-        boardheight,
-        boardcentery,
-        controlfocusy,
-        covertop,
-        coverbottom,
-        toplimit,
-        bottomlimit,
+  function ndcinterval(
+    line: ClipLine,
+    axis: 'x' | 'y',
+    limit: number,
+    le: boolean,
+    kextra: number,
+    boardmax: number,
+  ): FocusInterval | null {
+    const signed = axis === 'x' && flipx ? -1 : 1
+    const c0 = signed * (axis === 'x' ? line.x0 : line.y0)
+    const c1 = signed * (axis === 'x' ? line.x1 : line.y1)
+    if (le) {
+      return halfspaceinterval(
+        c0 + kextra - limit * line.w0,
+        c1 - limit * line.w1,
+        line.w0,
+        line.w1,
+        boardmax,
       )
-    } else if (keepplayerinview) {
-      const yok = (fy: number) => {
-        const p = playerndcat(fx, fy)
-        return p.y >= bottomlimit && p.y <= toplimit
-      }
-      const { flo, fhi } = focusokrange(yok, boardheight)
-      if (!Number.isFinite(flo) || !Number.isFinite(fhi) || flo > fhi + 1e-4) {
-        tfocusy = clamp(controlfocusy, 0, boardheight)
-      } else {
-        tfocusy = clamp(controlfocusy, flo, fhi)
-      }
-    } else {
-      const yok = (fy: number) => {
-        const b = ndcat(fx, fy)
-        const topok = !covertop || b.maxy >= toplimit
-        const bottomok = !coverbottom || b.miny <= bottomlimit
-        return topok && bottomok
-      }
-      const { flo, fhi } = focusokrange(yok, boardheight)
-      if (!Number.isFinite(flo) || !Number.isFinite(fhi) || flo > fhi + 1e-4) {
-        tfocusy = letterboxyboth
-          ? boardcentery
-          : besteffortfocusy(
-              ndcat,
-              fx,
-              boardheight,
-              boardcentery,
-              covertop,
-              coverbottom,
-              toplimit,
-              bottomlimit,
-            )
-      } else {
-        tfocusy = clamp(controlfocusy, flo, fhi)
-      }
     }
-
-    fyforx = tfocusy
+    return halfspaceinterval(
+      -(c0 - kextra - limit * line.w0),
+      -(c1 - limit * line.w1),
+      line.w0,
+      line.w1,
+      boardmax,
+    )
   }
 
-  // Player hard floor: AABB look-at may eject the control cell under iso skew
-  // (wide aspect + tip). Blend toward controlfocus only as far as needed.
-  if (playerfloormargin > 0 && !playerinside(tfocusx, tfocusy)) {
-    if (playerinside(controlfocusx, controlfocusy)) {
-      const aabbx = tfocusx
-      const aabby = tfocusy
-      let lo = 0
-      let hi = 1
-      for (let i = 0; i < BINARY_ITERS; i++) {
-        const mid = (lo + hi) * 0.5
-        const fx = aabbx + (controlfocusx - aabbx) * mid
-        const fy = aabby + (controlfocusy - aabby) * mid
-        if (playerinside(fx, fy)) {
-          hi = mid
-        } else {
-          lo = mid
+  function boardlocals() {
+    const zs = boardtopz !== 0 ? [0, boardtopz] : [0]
+    const pts: { x: number; y: number; z: number }[] = []
+    for (const z of zs) {
+      pts.push(
+        { x: 0, y: 0, z },
+        { x: boarddrawwidth, y: 0, z },
+        { x: 0, y: boarddrawheight, z },
+        { x: boarddrawwidth, y: boarddrawheight, z },
+      )
+    }
+    return pts
+  }
+
+  function playersamples() {
+    const mx = (controlfocusx + 0.5) * drawwidth
+    const my = (controlfocusy + 0.5) * drawheight
+    const out: {
+      x: number
+      y: number
+      z: number
+      insetx: number
+      insety: number
+      bill: boolean
+    }[] = []
+    if (spriteon) {
+      out.push({
+        x: mx,
+        y: my,
+        z: playertopz,
+        insetx: spritebillboard ? 0 : orthohalfx,
+        insety: spritebillboard ? 0 : orthohalfy,
+        bill: spritebillboard,
+      })
+      const zs = playertopz !== 0 ? [0, playertopz] : [0]
+      for (const qz of zs) {
+        for (const ox of [0, 1]) {
+          for (const oy of [0, 1]) {
+            out.push({
+              x: (controlfocusx + ox) * drawwidth,
+              y: (controlfocusy + oy) * drawheight,
+              z: qz,
+              insetx: 0,
+              insety: 0,
+              bill: false,
+            })
+          }
         }
       }
-      tfocusx = aabbx + (controlfocusx - aabbx) * hi
-      tfocusy = aabby + (controlfocusy - aabby) * hi
+    } else if (playerfloormargin > 0) {
+      out.push({
+        x: mx,
+        y: my,
+        z: 0,
+        insetx: playerfloormargin,
+        insety: playerfloormargin,
+        bill: false,
+      })
+      if (playertopz !== 0) {
+        out.push({
+          x: mx,
+          y: my,
+          z: playertopz,
+          insetx: playerfloormargin,
+          insety: playerfloormargin,
+          bill: false,
+        })
+      }
+    }
+    return out
+  }
+
+  function coveronaxis(axis: 'x' | 'y', fixed: number): FocusInterval[] {
+    const boardmax = axis === 'x' ? boardwidth : boardheight
+    const pts = boardlocals()
+    if (axis === 'x') {
+      const lefts: FocusInterval[] = []
+      const rights: FocusInterval[] = []
+      for (const p of pts) {
+        const line = clipline(p.x, p.y, p.z, 'x', fixed)
+        const left = ndcinterval(line, 'x', leftlimit, true, 0, boardmax)
+        const right = ndcinterval(line, 'x', rightlimit, false, 0, boardmax)
+        if (left) {
+          lefts.push(left)
+        }
+        if (right) {
+          rights.push(right)
+        }
+      }
+      return intersectsets(mergeintervals(lefts), mergeintervals(rights))
+    }
+    let acc: FocusInterval[] | null = null
+    if (covertop) {
+      const tops: FocusInterval[] = []
+      for (const p of pts) {
+        const line = clipline(p.x, p.y, p.z, 'y', fixed)
+        const top = ndcinterval(line, 'y', toplimit, false, 0, boardmax)
+        if (top) {
+          tops.push(top)
+        }
+      }
+      acc = mergeintervals(tops)
+    }
+    if (coverbottom) {
+      const bots: FocusInterval[] = []
+      for (const p of pts) {
+        const line = clipline(p.x, p.y, p.z, 'y', fixed)
+        const bot = ndcinterval(line, 'y', bottomlimit, true, 0, boardmax)
+        if (bot) {
+          bots.push(bot)
+        }
+      }
+      const merged = mergeintervals(bots)
+      acc = acc ? intersectsets(acc, merged) : merged
+    }
+    return acc ?? [{ lo: 0, hi: boardmax }]
+  }
+
+  function playeronaxis(axis: 'x' | 'y', fixed: number): FocusInterval[] {
+    const samples = playersamples()
+    const boardmax = axis === 'x' ? boardwidth : boardheight
+    if (samples.length === 0) {
+      return [{ lo: 0, hi: boardmax }]
+    }
+    let acc: FocusInterval[] = [{ lo: 0, hi: boardmax }]
+    for (const s of samples) {
+      const line = clipline(s.x, s.y, s.z, axis, fixed)
+      const kextra = s.bill ? (axis === 'x' ? billkx : billky) : 0
+      const inset = axis === 'x' ? s.insetx : s.insety
+      const upper = ndcinterval(line, axis, 1 - inset, true, kextra, boardmax)
+      const lower = ndcinterval(line, axis, -1 + inset, false, kextra, boardmax)
+      if (!upper || !lower) {
+        return []
+      }
+      acc = intersectsets(acc, intersectsets([upper], [lower]))
+      if (acc.length === 0) {
+        return []
+      }
+    }
+    return acc
+  }
+
+  function pickfocus(
+    cover: FocusInterval[],
+    player: FocusInterval[] | null,
+    control: number,
+    empty: number,
+  ) {
+    if (player && player.length > 0) {
+      const both = cover.length > 0 ? intersectsets(cover, player) : []
+      return closestfocus(control, both.length > 0 ? both : player, empty)
+    }
+    return closestfocus(control, cover, empty)
+  }
+
+  function bestefforty(fx: number) {
+    let best = boardcentery
+    let bestscore = Infinity
+    for (const fy of [0, boardcentery, boardheight]) {
+      const b = ndcat(fx, fy)
+      let score = 0
+      if (coverbottom) {
+        score += Math.max(0, b.miny - bottomlimit)
+      }
+      if (covertop) {
+        score += Math.max(0, toplimit - b.maxy)
+      }
+      if (score < bestscore) {
+        bestscore = score
+        best = fy
+      }
+    }
+    return best
+  }
+
+  function solvey1d(fx: number) {
+    const b0 = ndcat(fx, boardcentery)
+    const b1 = ndcat(fx, boardcentery + 1)
+    const spany = b0.maxy - b0.miny
+    if (covertop && coverbottom && spany <= availy - letterboxmargin) {
+      const targetmid = (toplimit + bottomlimit) * 0.5
+      const mid0 = (b0.miny + b0.maxy) * 0.5
+      const mid1 = (b1.miny + b1.maxy) * 0.5
+      const dmid = mid1 - mid0
+      if (Math.abs(dmid) < 1e-8) {
+        return clamp(controlfocusy, 0, boardheight)
+      }
+      return clamp(boardcentery + (targetmid - mid0) / dmid, 0, boardheight)
+    }
+    let lo = 0
+    let hi = boardheight
+    const dminy = b1.miny - b0.miny
+    const dmaxy = b1.maxy - b0.maxy
+    if (coverbottom && Math.abs(dminy) > 1e-8) {
+      const bound = boardcentery + (bottomlimit - b0.miny) / dminy
+      if (dminy > 0) {
+        hi = Math.min(hi, bound)
+      } else {
+        lo = Math.max(lo, bound)
+      }
+    }
+    if (covertop && Math.abs(dmaxy) > 1e-8) {
+      const bound = boardcentery + (toplimit - b0.maxy) / dmaxy
+      if (dmaxy > 0) {
+        lo = Math.max(lo, bound)
+      } else {
+        hi = Math.min(hi, bound)
+      }
+    }
+    if (lo > hi + 1e-4) {
+      return bestefforty(fx)
+    }
+    return clamp(controlfocusy, lo, hi)
+  }
+
+  function solveortho() {
+    const refx = boardcenterx
+    const refy = boardcentery
+    const origin = projectcelltondc(
+      camera,
+      corner,
+      refx,
+      refy,
+      refx,
+      refy,
+      drawwidth,
+      drawheight,
+      0,
+    )
+    const stepx = projectcelltondc(
+      camera,
+      corner,
+      refx + 1,
+      refy,
+      refx,
+      refy,
+      drawwidth,
+      drawheight,
+      0,
+    )
+    const stepy = projectcelltondc(
+      camera,
+      corner,
+      refx,
+      refy + 1,
+      refx,
+      refy,
+      drawwidth,
+      drawheight,
+      0,
+    )
+    const jxx = stepx.x - origin.x
+    const jyx = stepx.y - origin.y
+    const jxy = stepy.x - origin.x
+    const jyy = stepy.y - origin.y
+    const b0 = ndcat(refx, refy)
+    const spanx = b0.maxx - b0.minx
+    const spany = b0.maxy - b0.miny
+    const xempty = spanx + 1e-4 < rightlimit - leftlimit
+    const useplayer = spriteon || playerfloormargin > 0
+    if (!useplayer && xempty) {
+      return { x: boardcenterx, y: solvey1d(boardcenterx) }
+    }
+    let sxlo = -Infinity
+    let sxhi = Infinity
+    if (!xempty) {
+      sxlo = rightlimit - b0.maxx
+      sxhi = leftlimit - b0.minx
+    }
+    const yletter =
+      covertop &&
+      coverbottom &&
+      (spany <= availy - letterboxmargin ||
+        spany + 1e-4 < toplimit - bottomlimit)
+    let sylo = -Infinity
+    let syhi = Infinity
+    if (yletter) {
+      const targetmid = (toplimit + bottomlimit) * 0.5
+      const mid0 = (b0.miny + b0.maxy) * 0.5
+      const sy = targetmid - mid0
+      sylo = sy
+      syhi = sy
     } else {
-      tfocusx = clamp(controlfocusx, 0, boardwidth)
-      tfocusy = clamp(controlfocusy, 0, boardheight)
+      if (coverbottom) {
+        syhi = Math.min(syhi, bottomlimit - b0.miny)
+      }
+      if (covertop) {
+        sylo = Math.max(sylo, toplimit - b0.maxy)
+      }
+    }
+    let pxlo = -Infinity
+    let pxhi = Infinity
+    let pylo = -Infinity
+    let pyhi = Infinity
+    if (useplayer) {
+      for (const s of playersamples()) {
+        const p0 = projectboardlocaltondc(
+          camera,
+          corner,
+          refx,
+          refy,
+          s.x,
+          s.y,
+          s.z,
+          drawwidth,
+          drawheight,
+        )
+        pxlo = Math.max(pxlo, -1 + s.insetx - p0.x)
+        pxhi = Math.min(pxhi, 1 - s.insetx - p0.x)
+        pylo = Math.max(pylo, -1 + s.insety - p0.y)
+        pyhi = Math.min(pyhi, 1 - s.insety - p0.y)
+      }
+    }
+    const playerok = pxlo <= pxhi + 1e-4 && pylo <= pyhi + 1e-4
+    let usexlo = sxlo
+    let usexhi = sxhi
+    let useylo = sylo
+    let useyhi = syhi
+    if (useplayer && playerok) {
+      if (xempty || sxlo > sxhi + 1e-4) {
+        usexlo = pxlo
+        usexhi = pxhi
+      } else {
+        const ilo = Math.max(sxlo, pxlo)
+        const ihi = Math.min(sxhi, pxhi)
+        if (ilo <= ihi + 1e-4) {
+          usexlo = ilo
+          usexhi = ihi
+        } else {
+          usexlo = pxlo
+          usexhi = pxhi
+        }
+      }
+      if (sylo > syhi + 1e-4) {
+        useylo = pylo
+        useyhi = pyhi
+      } else {
+        const ilo = Math.max(sylo, pylo)
+        const ihi = Math.min(syhi, pyhi)
+        if (ilo <= ihi + 1e-4) {
+          useylo = ilo
+          useyhi = ihi
+        } else {
+          useylo = pylo
+          useyhi = pyhi
+        }
+      }
+    }
+    const dfx = controlfocusx - refx
+    const dfy = controlfocusy - refy
+    let scx = jxx * dfx + jxy * dfy
+    let scy = jyx * dfx + jyy * dfy
+    if (usexlo <= usexhi) {
+      scx = clamp(scx, usexlo, usexhi)
+    }
+    if (useylo <= useyhi) {
+      scy = clamp(scy, useylo, useyhi)
+    }
+    const det = jxx * jyy - jxy * jyx
+    if (Math.abs(det) < 1e-8) {
+      return {
+        x: clamp(controlfocusx, 0, boardwidth),
+        y: clamp(controlfocusy, 0, boardheight),
+      }
+    }
+    return {
+      x: clamp(refx + (jyy * scx - jxy * scy) / det, 0, boardwidth),
+      y: clamp(refy + (jxx * scy - jyx * scx) / det, 0, boardheight),
     }
   }
+
+  function solveperspective() {
+    const wantplayer = spriteon || playerfloormargin > 0
+    const yforx = xcoveragefocusy ?? controlfocusy
+    const xcover = coveronaxis('x', yforx)
+    const xplayer = wantplayer ? playeronaxis('x', yforx) : null
+    let fx = pickfocus(xcover, xplayer, controlfocusx, boardcenterx)
+    if (!wantplayer) {
+      const xcheck = ndcat(fx, yforx)
+      const xcovers =
+        xcheck.minx <= leftlimit + 1e-3 && xcheck.maxx >= rightlimit - 1e-3
+      if (!xcovers) {
+        const mid = ndcat(boardcenterx, yforx)
+        if (mid.maxx - mid.minx + 1e-3 < rightlimit - leftlimit) {
+          fx = boardcenterx
+        }
+      }
+    }
+    const ycover = coveronaxis('y', fx)
+    const yplayer = wantplayer ? playeronaxis('y', fx) : null
+    let fy = pickfocus(ycover, yplayer, controlfocusy, bestefforty(fx))
+    if (wantplayer) {
+      const xplayer2 = playeronaxis('x', fy)
+      const xcover2 =
+        xcoveragefocusy === undefined ? coveronaxis('x', fy) : xcover
+      fx = pickfocus(xcover2, xplayer2, controlfocusx, boardcenterx)
+      const ycover2 = coveronaxis('y', fx)
+      const yplayer2 = playeronaxis('y', fx)
+      fy = pickfocus(ycover2, yplayer2, controlfocusy, bestefforty(fx))
+    }
+    return {
+      x: clamp(fx, 0, boardwidth),
+      y: clamp(fy, 0, boardheight),
+    }
+  }
+
+  const solved =
+    camera instanceof OrthographicCamera ? solveortho() : solveperspective()
+  const tfocusx = solved.x
+  const tfocusy = solved.y
 
   corner.position.set(savedx, savedy, savedz)
   corner.updateWorldMatrix(true, true)

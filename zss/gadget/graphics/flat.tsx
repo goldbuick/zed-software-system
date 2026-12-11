@@ -105,13 +105,12 @@ export const FlatGraphics = memo(function FlatGraphics({
     // zoom
     damp3(zoomref.current.scale, control.viewscale, FOCUS_ANIM_RATE, delta)
 
-    const viewscale = zoomref.current.scale.x
     const { tfocusx, tfocusy } = flatcameratargetfocus({
       viewwidth,
       viewheight,
       drawwidth,
       drawheight,
-      viewscale,
+      viewscale: control.viewscale,
       boardwidth: BOARD_WIDTH,
       boardheight: BOARD_HEIGHT,
       controlfocusx: control.focusx,
