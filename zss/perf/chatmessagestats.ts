@@ -1,4 +1,4 @@
-import { CHAT_KIND } from 'zss/device/bridge/chattypes'
+import { CHAT_KIND } from 'zss/feature/chat/chattypes'
 
 const byKind: Record<CHAT_KIND, number> = {
   [CHAT_KIND.TWITCH]: 0,

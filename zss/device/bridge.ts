@@ -1,29 +1,6 @@
 import { objectFromEntries } from 'ts-extras'
 import { createdevice } from 'zss/device'
-import { createblueskyfeedconnector } from 'zss/device/bridge/blueskyfeedconnector'
-import type { CHAT_CONNECTOR } from 'zss/device/bridge/chatconnector'
-import {
-  chatpresenceclear,
-  chatpresenceformat,
-  chatpresencemarkemit,
-  chatpresenceshouldemit,
-  chatpresencetouch,
-} from 'zss/device/bridge/chatpresence'
-import {
-  ALL_CHAT_KINDS,
-  CHAT_KIND,
-  normalizechatkind,
-  parsechatstartpayload,
-} from 'zss/device/bridge/chattypes'
-import { createmastodonfeedconnector } from 'zss/device/bridge/mastodonfeedconnector'
-import { createrssfeedconnector } from 'zss/device/bridge/rssfeedconnector'
-import {
-  type TWITCH_CHAT_HANDLERS,
-  createtwitchchatconnector,
-} from 'zss/device/bridge/twitchchatconnector'
-import { settwitchchatlive } from 'zss/device/bridge/twitchchatstate'
 import { doasync } from 'zss/device/doasync'
-import { formatchatmessagebody } from 'zss/device/vm/chatmessageformat'
 import { setbroadcastactive } from 'zss/feature/broadcast/broadcastactive'
 import {
   broadcastconfigapplyintab,
@@ -34,6 +11,7 @@ import {
   parsebroadcaststartpayload,
 } from 'zss/feature/broadcast/webbroadcastclient'
 import type { WebBroadcastClient } from 'zss/feature/broadcast/webbroadcastclient'
+import { saychat, startchat, stopchat } from 'zss/feature/chat/chatsession'
 import {
   type ARMED_CLIPBOARD,
   armclipboardtext,
@@ -76,13 +54,11 @@ import {
   sessionlistsethosting,
   sessionlistsettoken,
 } from 'zss/feature/sessionlist/service'
-import { chattextcontainsslur } from 'zss/feature/slurfilter'
 import { isjoin } from 'zss/feature/url'
 import { write, writecopyit } from 'zss/feature/writeui'
 import { zssheaderlines, zssoptionline } from 'zss/feature/zsstextui'
 import { waitfor } from 'zss/mapping/tick'
 import { MAYBE, isarray, ispresent, isstring } from 'zss/mapping/types'
-import { recordChatMessage } from 'zss/perf/chatmessagestats'
 import {
   clearIvsBroadcastClient,
   setIvsBroadcastClient,
@@ -101,10 +77,7 @@ import { registerreadplayer } from './registerplayer'
 import { SOFTWARE } from './session'
 import { synthbroadcastdestination } from './synth'
 
-const chatslots = new Map<CHAT_KIND, CHAT_CONNECTOR>()
 let broadcastclient: MAYBE<WebBroadcastClient>
-let broadcastivsconnection = 'idle'
-let broadcastlive = false
 
 function setbroadcastclient(client: MAYBE<WebBroadcastClient>) {
   broadcastclient = client
@@ -234,137 +207,6 @@ function writejoinurlheadless(joinurl: string): Promise<boolean> {
   )
 }
 
-function emitchatroster(player: string, routekey: string, force: boolean) {
-  const nowms = Date.now()
-  if (!force && !chatpresenceshouldemit(routekey, nowms)) {
-    return
-  }
-  const body = chatpresenceformat(routekey, nowms)
-  chatpresencemarkemit(routekey, nowms)
-  vmloader(bridge, player, undefined, 'text', `chat:roster:${routekey}`, body)
-}
-
-function pushchatline(
-  player: string,
-  kind: CHAT_KIND,
-  routekey: string,
-  mode: 'message' | 'action',
-  user: string,
-  text: string,
-) {
-  if (chattextcontainsslur(text)) {
-    return
-  }
-  recordChatMessage(kind)
-  const prefix = mode === 'action' ? 'chat:action' : 'chat:message'
-  vmloader(
-    bridge,
-    player,
-    undefined,
-    'text',
-    `${prefix}:${routekey}`,
-    formatchatmessagebody(user, '', text),
-  )
-  chatpresencetouch(routekey, user, Date.now())
-  emitchatroster(player, routekey, false)
-}
-
-function makechathandlers(
-  player: string,
-  kind: CHAT_KIND,
-): TWITCH_CHAT_HANDLERS {
-  return {
-    onconnect: (routekey) => {
-      apilog(
-        bridge,
-        player,
-        kind === CHAT_KIND.TWITCH
-          ? 'twitch chat socket open'
-          : 'chat connected',
-      )
-      vmloader(
-        bridge,
-        player,
-        undefined,
-        'text',
-        `chat:connect:${routekey}`,
-        '',
-      )
-    },
-    ondisconnect: (routekey) => {
-      apilog(
-        bridge,
-        player,
-        kind === CHAT_KIND.TWITCH
-          ? 'twitch chat socket closed'
-          : 'chat disconnected',
-      )
-      chatpresenceclear(routekey)
-      vmloader(
-        bridge,
-        player,
-        undefined,
-        'text',
-        `chat:disconnect:${routekey}`,
-        '',
-      )
-      emitchatroster(player, routekey, true)
-    },
-    onmessage: (routekey, mode, user, text) =>
-      pushchatline(player, kind, routekey, mode, user, text),
-    onnotice: (msg) => apilog(bridge, player, msg),
-    onerror: (msg) => apierror(bridge, player, 'bridge', msg),
-  }
-}
-
-function feedpollintervalms(sec: number | undefined) {
-  const s =
-    typeof sec === 'number' && Number.isFinite(sec) && sec > 0 ? sec : 120
-  return Math.max(30_000, Math.min(3_600_000, Math.floor(s * 1000)))
-}
-
-const TWITCH_SAY_MAX = 500
-
-function twitchsayrejectreason(text: string): string {
-  if (!text) {
-    return 'chat say needs text'
-  }
-  if (text.length > TWITCH_SAY_MAX) {
-    return 'chat say text is longer than 500 characters'
-  }
-  for (let i = 0; i < text.length; ++i) {
-    const c = text.charCodeAt(i)
-    if (c < 32 || c > 126) {
-      return 'chat say text must be printable ascii'
-    }
-  }
-  return ''
-}
-
-/** Post one message on the twitch slot. Fails loud when it cannot speak. */
-export function twitchchatsay(player: string, text: string) {
-  const trimmed = text.trim()
-  const reason = twitchsayrejectreason(trimmed)
-  if (reason) {
-    apierror(bridge, player, 'bridge', reason)
-    return
-  }
-  const conn = chatslots.get(CHAT_KIND.TWITCH)
-  if (!ispresent(conn) || !conn.canspeak?.() || !conn.say) {
-    apierror(
-      bridge,
-      player,
-      'bridge',
-      'twitch chat cannot speak without a token',
-    )
-    return
-  }
-  void conn.say(trimmed).catch((err: unknown) => {
-    const message = err instanceof Error ? err.message : String(err)
-    apierror(bridge, player, 'bridge', `twitch chat say failed: ${message}`)
-  })
-}
-
 const bridge = createdevice('bridge', [], (message) => {
   if (!bridge.session(message)) {
     return
@@ -462,214 +304,14 @@ const bridge = createdevice('bridge', [], (message) => {
       }
       break
     }
-    case 'chatstart': {
-      const parsed = parsechatstartpayload(message.data)
-      if (!parsed) {
-        apierror(
-          bridge,
-          message.player,
-          'bridge',
-          'invalid bridge chat start (need twitch channel string or { kind, routekey, … })',
-        )
-        break
-      }
-      const prev = chatslots.get(parsed.kind)
-      if (ispresent(prev)) {
-        apilog(
-          bridge,
-          message.player,
-          `replacing ${parsed.kind} chat connector`,
-        )
-        prev.disconnect()
-        chatslots.delete(parsed.kind)
-        if (parsed.kind === CHAT_KIND.TWITCH) {
-          settwitchchatlive(undefined)
-        }
-      }
-      if (parsed.kind === CHAT_KIND.TWITCH) {
-        const channel = parsed.channel?.trim() ?? parsed.routekey
-        apilog(
-          bridge,
-          message.player,
-          `twitch chat starting routekey=${parsed.routekey} channel=${channel}`,
-        )
-        const conn = createtwitchchatconnector(
-          parsed.routekey,
-          channel,
-          makechathandlers(message.player, CHAT_KIND.TWITCH),
-          parsed.twitchtoken,
-        )
-        chatslots.set(CHAT_KIND.TWITCH, conn)
-        settwitchchatlive(conn)
-        break
-      }
-      if (parsed.kind === CHAT_KIND.RSS) {
-        const feedurl = parsed.feedurl?.trim() ?? ''
-        if (!feedurl) {
-          apierror(
-            bridge,
-            message.player,
-            'bridge',
-            'rss needs feedurl (browser fetch; URL must allow CORS or be same-origin)',
-          )
-          break
-        }
-        let feedok = false
-        try {
-          new URL(feedurl)
-          feedok = true
-        } catch {
-          feedok = false
-        }
-        if (!feedok) {
-          apierror(bridge, message.player, 'bridge', 'rss feedurl is invalid')
-          break
-        }
-        const pollms = feedpollintervalms(parsed.pollintervalsec)
-        apilog(
-          bridge,
-          message.player,
-          `rss feed starting routekey=${parsed.routekey} pollMs=${pollms}`,
-        )
-        chatslots.set(
-          CHAT_KIND.RSS,
-          createrssfeedconnector({
-            routekey: parsed.routekey,
-            feedurl,
-            pollintervalms: pollms,
-            handlers: makechathandlers(message.player, CHAT_KIND.RSS),
-          }),
-        )
-        break
-      }
-      if (parsed.kind === CHAT_KIND.MASTODON) {
-        const instance = parsed.mastodoninstance?.trim() ?? ''
-        const account = parsed.mastodonaccount?.trim() ?? ''
-        const hashtag = parsed.mastodonhashtag?.trim() ?? ''
-        if (!instance || (!account && !hashtag)) {
-          apierror(
-            bridge,
-            message.player,
-            'bridge',
-            'mastodon needs mastodoninstance and mastodonaccount or mastodonhashtag',
-          )
-          break
-        }
-        const pollms = feedpollintervalms(parsed.pollintervalsec)
-        apilog(
-          bridge,
-          message.player,
-          `mastodon feed starting routekey=${parsed.routekey} pollMs=${pollms}`,
-        )
-        chatslots.set(
-          CHAT_KIND.MASTODON,
-          createmastodonfeedconnector({
-            routekey: parsed.routekey,
-            instanceorigin: instance,
-            hashtag,
-            account,
-            accesstoken: parsed.mastodontoken,
-            pollintervalms: pollms,
-            handlers: makechathandlers(message.player, CHAT_KIND.MASTODON),
-          }),
-        )
-        break
-      }
-      if (parsed.kind === CHAT_KIND.BLUESKY) {
-        const handle = parsed.blueskyhandle?.trim() ?? ''
-        if (!handle) {
-          apierror(
-            bridge,
-            message.player,
-            'bridge',
-            'bluesky needs blueskyhandle',
-          )
-          break
-        }
-        const feeduri = parsed.blueskyfeeduri?.trim() ?? ''
-        if (feeduri && !feeduri.startsWith('at://')) {
-          apierror(
-            bridge,
-            message.player,
-            'bridge',
-            'blueskyfeeduri must be an at:// URI',
-          )
-          break
-        }
-        const pollms = feedpollintervalms(parsed.pollintervalsec)
-        apilog(
-          bridge,
-          message.player,
-          `bluesky feed starting routekey=${parsed.routekey} pollMs=${pollms}`,
-        )
-        chatslots.set(
-          CHAT_KIND.BLUESKY,
-          createblueskyfeedconnector({
-            routekey: parsed.routekey,
-            handle,
-            feeduri: feeduri !== '' ? feeduri : undefined,
-            pollintervalms: pollms,
-            handlers: makechathandlers(message.player, CHAT_KIND.BLUESKY),
-          }),
-        )
-        break
-      }
+    case 'chatstart':
+      startchat(bridge, message.player, message.data)
       break
-    }
-    case 'chatstop': {
-      const kind = normalizechatkind(String(message.data ?? ''))
-      if (!kind) {
-        apierror(
-          bridge,
-          message.player,
-          'bridge',
-          'bridge chat stop requires kind: twitch, rss, mastodon, bluesky',
-        )
-        break
-      }
-      const conn = chatslots.get(kind)
-      if (!ispresent(conn)) {
-        apierror(
-          bridge,
-          message.player,
-          'bridge',
-          `chat is already stopped for ${kind}`,
-        )
-        break
-      }
-      conn.disconnect()
-      chatslots.delete(kind)
-      if (kind === CHAT_KIND.TWITCH) {
-        settwitchchatlive(undefined)
-      }
-      apilog(bridge, message.player, `${kind} chat stopped`)
+    case 'chatstop':
+      stopchat(bridge, message.player, message.data)
       break
-    }
     case 'chatsay':
-      twitchchatsay(message.player, isstring(message.data) ? message.data : '')
-      break
-    case 'status':
-      for (let i = 0; i < ALL_CHAT_KINDS.length; ++i) {
-        const k = ALL_CHAT_KINDS[i]
-        const slot = chatslots.get(k)
-        if (ispresent(slot)) {
-          const s = slot.describestatus()
-          apilog(
-            bridge,
-            message.player,
-            `${s.kind}: connected=${s.connected} routekey=${s.routekey}` +
-              (s.phase ? ` phase=${s.phase}` : '') +
-              (s.detail ? ` detail=${s.detail}` : ''),
-          )
-        } else {
-          apilog(bridge, message.player, `${k}: idle`)
-        }
-      }
-      apilog(
-        bridge,
-        message.player,
-        `broadcast: client=${ispresent(broadcastclient) ? 'present' : 'absent'} ivs=${broadcastivsconnection} live=${broadcastlive} mediapipe=${mediapipestreamingactive() ? 'live' : 'idle'}`,
-      )
+      saychat(bridge, message.player, message.data)
       break
     case 'streamstart':
       doasync(bridge, message.player, async () => {
@@ -686,24 +328,15 @@ const bridge = createdevice('bridge', [], (message) => {
         if (ispresent(broadcastclient)) {
           apierror(bridge, message.player, 'bridge', 'stream is already open')
         } else {
-          broadcastivsconnection = 'starting'
-          broadcastlive = false
           const client = createwebbroadcastclient()
           setbroadcastclient(client)
           setIvsBroadcastClient(client)
 
-          client.on('activestatechange', function (activestate: unknown) {
-            broadcastlive = Boolean(activestate)
-          })
-
           client.on('connectionstatechange', function (state: unknown) {
-            broadcastivsconnection = String(state)
             apilog(bridge, message.player, String(state))
           })
 
           client.on('error', function (error: unknown) {
-            broadcastivsconnection = 'error'
-            broadcastlive = false
             apierror(bridge, message.player, 'bridge', String(error))
             client.delete()
             setbroadcastclient(undefined)
@@ -722,8 +355,6 @@ const bridge = createdevice('bridge', [], (message) => {
             )
             client.delete()
             setbroadcastclient(undefined)
-            broadcastivsconnection = 'idle'
-            broadcastlive = false
             clearIvsBroadcastClient()
             return
           }
@@ -740,8 +371,6 @@ const bridge = createdevice('bridge', [], (message) => {
             )
             client.delete()
             setbroadcastclient(undefined)
-            broadcastivsconnection = 'idle'
-            broadcastlive = false
             clearIvsBroadcastClient()
             return
           }
@@ -788,8 +417,6 @@ const bridge = createdevice('bridge', [], (message) => {
               })
             }
           } catch (error) {
-            broadcastivsconnection = 'error'
-            broadcastlive = false
             broadcastconfigclearintab()
             apierror(
               bridge,
@@ -812,8 +439,6 @@ const bridge = createdevice('bridge', [], (message) => {
         broadcastclient.stop()
         broadcastclient.delete()
         setbroadcastclient(undefined)
-        broadcastivsconnection = 'idle'
-        broadcastlive = false
         broadcastconfigclearintab()
         clearIvsBroadcastClient()
         apilog(bridge, message.player, `stream stopped`)

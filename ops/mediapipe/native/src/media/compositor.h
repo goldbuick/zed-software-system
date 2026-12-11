@@ -53,6 +53,8 @@ public:
   void setartwork(const RgbaImage* image);
   void resetviz();
   // Draw one frame; rgba receives BOARDTV_WIDTH x BOARDTV_HEIGHT top-down.
+  // The first call returns that frame. Later calls return the previous frame
+  // so the pixel read can stay on the GPU while the caller encodes.
   void render(const CompositorScene& scene, Analyser& analyser,
               std::vector<uint8_t>& rgba);
 
@@ -61,6 +63,7 @@ private:
   void drawmarqueeline(const std::string& text, float y, float size,
                        float lineh, double now);
   void vhspass(double now);
+  void readback(std::vector<uint8_t>& rgba);
   // Render the scene's milkdrop preset; returns its NanoVG image.
   int rendermilkdrop(const std::string& name, Analyser& analyser);
 
@@ -89,7 +92,11 @@ private:
   unsigned vao_ = 0;
   unsigned vbo_ = 0;
   int utime_ = -1;
-  std::vector<uint8_t> flip_;
+  // Double-buffered GL_PIXEL_PACK_BUFFER. pbofence_ is a GLsync.
+  unsigned pbo_[2] = {};
+  void* pbofence_[2] = {};
+  bool pbofilled_[2] = {};
+  int pbowrite_ = 0;
   std::chrono::steady_clock::time_point start_;
 };
 

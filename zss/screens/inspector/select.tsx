@@ -4,7 +4,9 @@ import {
   DoubleSide,
   FrontSide,
   Group,
+  Matrix4,
   Mesh,
+  Object3D,
   Ray,
   Raycaster,
   SphereGeometry,
@@ -21,6 +23,7 @@ import {
 } from 'zss/gadget/data/zustandstores'
 import { useDeviceData } from 'zss/gadget/device'
 import { StaticDither } from 'zss/gadget/graphics/dither'
+import { PillarwMeshes } from 'zss/gadget/graphics/pillarmeshes'
 import { Tiles } from 'zss/gadget/graphics/tiles'
 import { noraycastmesh } from 'zss/gadget/noraycastmesh'
 import { indextopt, pttoindex } from 'zss/mapping/2d'
@@ -35,17 +38,59 @@ import {
   createpixelquadgeometry,
 } from './boardpickgeometry'
 import {
+  INSPECTOR_MARK_BLOCK,
+  INSPECTOR_MARK_DEPTH_BIAS,
+  INSPECTOR_MARK_RING_ALPHA,
+  inspectormarkbasez,
+  inspectormarkfillz,
+  inspectormarkpartial,
+  inspectormarkpickmargin,
+  inspectormarkprojectstofloor,
+  inspectormarktopz,
+  rayplanez,
+  solidmarkchars,
+} from './inspectormark'
+import {
   commitinspectorinspect,
   parkinspectorselection,
   ptininspectrect,
 } from './inspectselection'
 
 const point = new Vector3()
+const localorigin = new Vector3()
+const localdir = new Vector3()
+const invmatrix = new Matrix4()
+
+/** Write the ray's floor hit into `point`, in the pick mesh's local space. */
+function projectraytofloor(mesh: Object3D, ray: Ray, floorz: number): boolean {
+  mesh.updateWorldMatrix(true, false)
+  invmatrix.copy(mesh.matrixWorld).invert()
+  localorigin.copy(ray.origin).applyMatrix4(invmatrix)
+  localdir.copy(ray.direction).transformDirection(invmatrix)
+  const hit = rayplanez(
+    localorigin.x,
+    localorigin.y,
+    localorigin.z,
+    localdir.x,
+    localdir.y,
+    localdir.z,
+    floorz,
+  )
+  if (!hit) {
+    return false
+  }
+  point.set(hit.x, hit.y, floorz)
+  return true
+}
 
 /** Wireframe pick sheet + selection quad colors when `ZSS_DEBUG_RAYCAST_PICKSHEET` is on. */
 const selectionmeshdebug = RAYCAST_DEBUG_PICKSHEET
 
-const HOVER_CURSOR_CHAR = 197
+const HOVER_PILLAR = {
+  char: [INSPECTOR_MARK_BLOCK],
+  color: [COLOR.BLGREEN],
+  bg: [COLOR.BLGREEN],
+}
 const SELECTION_DITHER_OUTER_ALPHA = 0.25
 const SELECTION_DITHER_INNER_ALPHA = 0.3
 /**
@@ -78,7 +123,7 @@ function inspectorhit(e: ThreeEvent<PointerEvent>) {
   return e.intersections.find((i) => i.object.userData?.inspectpick === true)
 }
 
-export function InspectorSelect() {
+export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
   const [debughit, setdebughit] = useState<{ x: number; y: number } | null>(
     null,
   )
@@ -96,8 +141,13 @@ export function InspectorSelect() {
   const pickw = control.width > 0 ? control.width : BOARD_WIDTH
   const pickh = control.height > 0 ? control.height : BOARD_HEIGHT
   const pickgeo = useMemo(
-    () => createboardpickgeometry(pickw, pickh),
-    [pickw, pickh],
+    () =>
+      createboardpickgeometry(
+        pickw,
+        pickh,
+        inspectormarkpickmargin(control.graphics, stackz),
+      ),
+    [pickw, pickh, control.graphics, stackz],
   )
   useEffect(() => {
     return () => {
@@ -108,7 +158,15 @@ export function InspectorSelect() {
   const pickmeshref = useRef<Mesh>(null)
   const hovergroupref = useRef<Group>(null)
   const hoverrayref = useRef<Ray | null>(null)
-  const metricsref = useRef({ pickw, pickh, cw: 0, ch: 0 })
+  const metricsref = useRef({
+    pickw,
+    pickh,
+    cw: 0,
+    ch: 0,
+    hoverz: 2,
+    projectfloor: false,
+    floorz: 0,
+  })
 
   const [cursor, select] = useInspector(
     useShallow((state) => [state.cursor, state.select]),
@@ -134,9 +192,30 @@ export function InspectorSelect() {
   // Highlight meshes align to the same tile grid as `coordstileorigin` (row r → y ∈ [r*ch,(r+1)*ch)).
   const rectorigin = selectstart
 
+  const markpartial = inspectormarkpartial(control.graphics)
+  const markbasez = inspectormarkbasez(control.graphics, stackz)
+  const marktopz = inspectormarktopz(control.graphics, stackz)
+  const markfillz = inspectormarkfillz(control.graphics, stackz)
+  const selectionvolume = useMemo(
+    () => ({
+      char: solidmarkchars(selectionborder.char),
+      color: selectionborder.color,
+      bg: selectionborder.color,
+    }),
+    [selectionborder],
+  )
+
   const cw = RUNTIME.DRAW_CHAR_WIDTH()
   const ch = RUNTIME.DRAW_CHAR_HEIGHT()
-  metricsref.current = { pickw, pickh, cw, ch }
+  metricsref.current = {
+    pickw,
+    pickh,
+    cw,
+    ch,
+    hoverz: markbasez,
+    projectfloor: inspectormarkprojectstofloor(control.graphics),
+    floorz: markbasez,
+  }
   const debugdotradius = useMemo(() => Math.min(cw, ch) * 0.25, [cw, ch])
   const debugdotgeo = useMemo(
     () => new SphereGeometry(debugdotradius, 12, 12),
@@ -209,7 +288,7 @@ export function InspectorSelect() {
     const group = hovergroupref.current
     if (group) {
       group.visible = true
-      group.position.set(pt.x * metrics.cw, pt.y * metrics.ch, 2)
+      group.position.set(pt.x * metrics.cw, pt.y * metrics.ch, metrics.hoverz)
     }
     sethovertile((prev) =>
       prev?.x === pt.x && prev?.y === pt.y ? prev : { x: pt.x, y: pt.y },
@@ -230,6 +309,17 @@ export function InspectorSelect() {
     sethovertile((prev) => (prev === null ? prev : null))
   }
 
+  function applypickpoint(object: Object3D, ray: Ray, hitpoint: Vector3) {
+    const metrics = metricsref.current
+    if (
+      metrics.projectfloor &&
+      projectraytofloor(object, ray, metrics.floorz)
+    ) {
+      return
+    }
+    object.worldToLocal(point.copy(hitpoint))
+  }
+
   useFrame(() => {
     const mesh = pickmeshref.current
     const ray = hoverrayref.current
@@ -248,7 +338,7 @@ export function InspectorSelect() {
       clearhovertile()
       return
     }
-    hit.object.worldToLocal(point.copy(hit.point))
+    applypickpoint(mesh, ray, hit.point)
     if (RAYCAST_DEBUG_DOT) {
       const x = point.x
       const y = point.y
@@ -276,7 +366,7 @@ export function InspectorSelect() {
               return
             }
             storehoverray(e.ray)
-            hit.object.worldToLocal(point.copy(hit.point))
+            applypickpoint(hit.object, e.ray, hit.point)
             if (RAYCAST_DEBUG_DOT) {
               setdebughit({ x: point.x, y: point.y })
             }
@@ -300,7 +390,7 @@ export function InspectorSelect() {
             const hit = inspectorhit(e)
             if (hit) {
               storehoverray(e.ray)
-              hit.object.worldToLocal(point.copy(hit.point))
+              applypickpoint(hit.object, e.ray, hit.point)
               if (RAYCAST_DEBUG_DOT) {
                 setdebughit({ x: point.x, y: point.y })
               }
@@ -350,17 +440,31 @@ export function InspectorSelect() {
       {inspector && hovertile && (
         <group
           ref={hovergroupref}
-          position={[hovertile.x * cw, hovertile.y * ch, 2]}
+          position={[hovertile.x * cw, hovertile.y * ch, markbasez]}
         >
-          <Tiles
+          <PillarwMeshes
             width={1}
-            height={1}
-            char={[HOVER_CURSOR_CHAR]}
-            color={[COLOR.BLGREEN]}
-            bg={[COLOR.ONCLEAR]}
+            char={HOVER_PILLAR.char}
+            color={HOVER_PILLAR.color}
+            bg={HOVER_PILLAR.bg}
+            partial={markpartial}
+            scaleuv={false}
+            ditheralpha={INSPECTOR_MARK_RING_ALPHA}
+            limit={1}
             skipraycast
-            mediasource="ui"
           />
+          <group position-z={marktopz - markbasez}>
+            <Tiles
+              width={1}
+              height={1}
+              char={HOVER_PILLAR.char}
+              color={HOVER_PILLAR.color}
+              bg={HOVER_PILLAR.bg}
+              skipraycast
+              depthbias={INSPECTOR_MARK_DEPTH_BIAS * 2}
+              ditheralpha={INSPECTOR_MARK_RING_ALPHA}
+            />
+          </group>
         </group>
       )}
       {ispresent(cursor) &&
@@ -398,20 +502,21 @@ export function InspectorSelect() {
           </>
         ) : (
           <>
-            <group position={[rectorigin.x * cw, rectorigin.y * ch, 1]}>
+            <group position={[rectorigin.x * cw, rectorigin.y * ch, markfillz]}>
               <StaticDither
                 width={selectwidth}
                 height={selectheight}
                 alpha={SELECTION_DITHER_OUTER_ALPHA}
                 color="white"
                 raycast={noraycastmesh}
+                depthbias={INSPECTOR_MARK_DEPTH_BIAS / 2}
               />
             </group>
             <group
               position={[
                 (rectorigin.x + 0.25) * cw,
                 (rectorigin.y + 0.25) * ch,
-                2,
+                markfillz + 0.05,
               ]}
               scale={[
                 (selectwidth - 0.5) / selectwidth,
@@ -425,18 +530,33 @@ export function InspectorSelect() {
                 alpha={SELECTION_DITHER_INNER_ALPHA}
                 color="black"
                 raycast={noraycastmesh}
+                depthbias={INSPECTOR_MARK_DEPTH_BIAS}
               />
             </group>
-            <group position={[rectorigin.x * cw, rectorigin.y * ch, 3]}>
-              <Tiles
+            <group position={[rectorigin.x * cw, rectorigin.y * ch, markbasez]}>
+              <PillarwMeshes
                 width={selectwidth}
-                height={selectheight}
-                char={selectionborder.char}
-                color={selectionborder.color}
-                bg={selectionborder.bg}
+                char={selectionvolume.char}
+                color={selectionvolume.color}
+                bg={selectionvolume.bg}
+                partial={markpartial}
+                scaleuv={false}
+                ditheralpha={INSPECTOR_MARK_RING_ALPHA}
+                limit={selectionvolume.char.length}
                 skipraycast
-                mediasource="ui"
               />
+              <group position-z={marktopz - markbasez}>
+                <Tiles
+                  width={selectwidth}
+                  height={selectheight}
+                  char={selectionvolume.char}
+                  color={selectionvolume.color}
+                  bg={selectionvolume.bg}
+                  skipraycast
+                  depthbias={INSPECTOR_MARK_DEPTH_BIAS * 2}
+                  ditheralpha={INSPECTOR_MARK_RING_ALPHA}
+                />
+              </group>
             </group>
           </>
         ))}

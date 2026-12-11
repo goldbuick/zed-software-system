@@ -5,8 +5,6 @@
 
 namespace mediapipe {
 
-constexpr double MQ_MAX_DURATION_SEC = 10 * 60;
-
 struct YtdlpFormatTry {
   std::string profile;
   std::string format;
@@ -22,6 +20,9 @@ struct YtdlpCtx {
   std::string cachedir;
   int attempt = 1;
   std::string cookiesbrowser;
+  // Netscape jar from one browser read. When set, yt-dlp does not open the
+  // browser cookie database.
+  std::string cookiesfile;
   std::string url;
   bool allowlong = false;
 };
@@ -41,6 +42,10 @@ std::vector<std::string> buildytdlpprobeargs(const YtdlpCtx& ctx);
 std::vector<std::string> buildytdlpprobebatchargs(const YtdlpCtx& ctx,
                                                   double count);
 std::vector<std::string> buildytdlpplaylistargs(const YtdlpCtx& ctx);
+// One short yt-dlp run: read the browser jar and write it to dest.
+std::vector<std::string> buildytdlpcookieexportargs(const std::string& jspath,
+                                                    const std::string& browser,
+                                                    const std::string& dest);
 // Primes yt-dlp's EJS / player cache with a known public video.
 std::vector<std::string> buildytdlpwarmargs(const std::string& jspath);
 

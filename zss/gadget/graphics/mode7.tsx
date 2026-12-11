@@ -27,9 +27,16 @@ import {
 } from 'zss/gadget/graphics/exitpreviewgroups'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { FramingAabbDebug } from 'zss/gadget/graphics/framingaabbdebug'
-import { maptolayerz, maxspriteslayerz } from 'zss/gadget/graphics/layerz'
+import {
+  exitpreviewlayerz,
+  maptolayerz,
+  maxspriteslayerz,
+} from 'zss/gadget/graphics/layerz'
 import { Mode7Layer } from 'zss/gadget/graphics/mode7layer'
 import {
+  MODE7_TILT_FAR,
+  MODE7_TILT_MID,
+  MODE7_TILT_NEAR,
   MODE7_Z_FAR,
   MODE7_Z_MID,
   MODE7_Z_NEAR,
@@ -80,12 +87,12 @@ function mapviewtoz(viewscale: number) {
 function mapviewtotilt(viewscale: number) {
   switch (viewscale as VIEWSCALE) {
     case VIEWSCALE.NEAR:
-      return 0.888
+      return MODE7_TILT_NEAR
     default:
     case VIEWSCALE.MID:
-      return 0.777
+      return MODE7_TILT_MID
     case VIEWSCALE.FAR:
-      return 0.444
+      return MODE7_TILT_FAR
   }
 }
 
@@ -397,7 +404,7 @@ export const Mode7Graphics = memo(function Mode7Graphics({
     'mode7',
     layers,
     over,
-    exitpreviewgroups.map((g) => g.preview.layers),
+    exitpreviewgroups.map((g) => g.preview),
   )
 
   const layersindex = under.length * 2 + 2
@@ -481,12 +488,16 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                         key={`${exitpreviewepoch}-${key}`}
                         position={position}
                       >
-                        {preview.layers.map((layer) => (
+                        {preview.layers.map((layer, i) => (
                           <Mode7Layer
                             key={layer.id}
                             id={layer.id}
                             layers={preview.layers}
-                            z={maptolayerz(layer, 'mode7')}
+                            z={exitpreviewlayerz(
+                              layer,
+                              'mode7',
+                              i >= preview.overstart,
+                            )}
                             viewwidth={viewwidth}
                             viewheight={viewheight}
                           />

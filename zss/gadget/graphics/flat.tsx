@@ -28,7 +28,7 @@ import {
   flatcameratargetfocus,
 } from 'zss/gadget/graphics/flatcamerabounds'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
-import { maptolayerz } from 'zss/gadget/graphics/layerz'
+import { exitpreviewlayerz } from 'zss/gadget/graphics/layerz'
 import {
   PANVIEW_IDLE,
   type PanView,
@@ -308,8 +308,12 @@ export const FlatGraphics = memo(function FlatGraphics({
 
   let maxcornerz = maintopz
   for (const { preview } of exitpreviewgroups) {
-    for (const layer of preview.layers) {
-      maxcornerz = Math.max(maxcornerz, exitzbase + maptolayerz(layer, 'flat'))
+    for (let i = 0; i < preview.layers.length; ++i) {
+      maxcornerz = Math.max(
+        maxcornerz,
+        exitzbase +
+          exitpreviewlayerz(preview.layers[i], 'flat', i >= preview.overstart),
+      )
     }
   }
   const inspectorz = maxcornerz + BOARD_INSPECTOR_Z_BUFFER
@@ -370,12 +374,19 @@ export const FlatGraphics = memo(function FlatGraphics({
               {exitpreviewgroups.map(({ key, preview, position }) =>
                 preview.layers.length > 0 ? (
                   <group key={`${exitpreviewepoch}-${key}`} position={position}>
-                    {preview.layers.map((layer) => (
+                    {preview.layers.map((layer, i) => (
                       <FlatLayer
                         key={layer.id}
                         id={layer.id}
                         layers={preview.layers}
-                        z={exitzbase + maptolayerz(layer, 'flat')}
+                        z={
+                          exitzbase +
+                          exitpreviewlayerz(
+                            layer,
+                            'flat',
+                            i >= preview.overstart,
+                          )
+                        }
                       />
                     ))}
                   </group>

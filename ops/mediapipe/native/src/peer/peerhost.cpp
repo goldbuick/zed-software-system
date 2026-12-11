@@ -51,26 +51,6 @@ std::string statename(rtc::PeerConnection::State state) {
   return "unknown";
 }
 
-// app.ts isqueueplayercall + handlemediacall demux.
-std::string callpurpose(const json& metadata) {
-  const json meta = metadata.is_object() ? metadata : json::object();
-  const std::string purpose =
-      meta.contains("purpose") && meta["purpose"].is_string()
-          ? meta["purpose"].get<std::string>()
-          : "";
-  const std::string kind = meta.contains("kind") && meta["kind"].is_string()
-                               ? meta["kind"].get<std::string>()
-                               : "";
-  if (purpose == CALL_PURPOSE_BROADCAST) {
-    return CALL_PURPOSE_BROADCAST;
-  }
-  if (purpose == CALL_PURPOSE_BOARDTV || kind == "mediaqueue" ||
-      (purpose.empty() && kind.empty())) {
-    return CALL_PURPOSE_BOARDTV;
-  }
-  return "";
-}
-
 } // namespace
 
 struct PeerSession {

@@ -21,6 +21,8 @@ type DitherProps = {
   materialref?: React.MutableRefObject<ShaderMaterial | null>
   /** Initial `fade` uniform (default 1). Use 0 when the parent will damp fade in. */
   initialfade?: number
+  /** Negative polygon-offset factor/units so the wash wins against the floor. */
+  depthbias?: number
 }
 
 export function Dither({
@@ -31,6 +33,7 @@ export function Dither({
   color,
   materialref,
   initialfade = 1,
+  depthbias,
 }: DitherProps) {
   const [material] = useState(() => {
     const next = createDitherMaterial()
@@ -73,6 +76,15 @@ export function Dither({
     material.uniforms.color.value.set(color)
   }, [material, color])
 
+  useEffect(() => {
+    if (depthbias === undefined) {
+      return
+    }
+    material.polygonOffset = true
+    material.polygonOffsetFactor = depthbias
+    material.polygonOffsetUnits = depthbias
+  }, [material, depthbias])
+
   // Bake DRAW_CHAR_* into verts; must rebuild when scale flips on resize.
   const drawscale = RUNTIME.DRAW_CHAR_SCALE
 
@@ -103,6 +115,7 @@ type StaticDitherProps = {
   color?: Color | string
   materialref?: React.MutableRefObject<ShaderMaterial | null>
   initialfade?: number
+  depthbias?: number
 }
 
 export function StaticDither({
@@ -113,6 +126,7 @@ export function StaticDither({
   color,
   materialref,
   initialfade,
+  depthbias,
 }: StaticDitherProps) {
   const alphas = useMemo(
     () => new Array(width * height).fill(alpha),
@@ -127,6 +141,7 @@ export function StaticDither({
       color={color}
       materialref={materialref}
       initialfade={initialfade}
+      depthbias={depthbias}
     />
   )
 }

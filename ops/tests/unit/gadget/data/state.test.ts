@@ -1,6 +1,7 @@
 import {
   TAPE_DISPLAY,
   TAPE_MAX_LINES,
+  type CACHED_BOARD_LAYERS,
   applylayercacheupdate,
   layersstrippedplayersprites,
   useEditor,
@@ -143,18 +144,25 @@ describe('state', () => {
     })
 
     it('applylayercacheupdate stores layers without player sprites', () => {
-      const map = new Map<string, LAYER[]>()
-      applylayercacheupdate(map, 'board-a', [
-        tileslayer,
-        spriteswithmixed,
-      ] as LAYER[])
+      const map = new Map<string, CACHED_BOARD_LAYERS>()
+      applylayercacheupdate(
+        map,
+        'board-a',
+        [tileslayer, spriteswithmixed] as LAYER[],
+        [spriteswithmixed],
+      )
       const cached = map.get('board-a')
       expect(cached).toBeDefined()
-      const sp = cached!.find((l) => l.type === LAYER_TYPE.SPRITES)
+      const sp = cached!.layers.find((l) => l.type === LAYER_TYPE.SPRITES)
       expect(sp?.type).toBe(LAYER_TYPE.SPRITES)
       if (sp?.type === LAYER_TYPE.SPRITES) {
         expect(sp.sprites.every((s) => s.pid === undefined)).toBe(true)
         expect(sp.sprites).toHaveLength(1)
+      }
+      const oversp = cached!.over.find((l) => l.type === LAYER_TYPE.SPRITES)
+      expect(oversp?.type).toBe(LAYER_TYPE.SPRITES)
+      if (oversp?.type === LAYER_TYPE.SPRITES) {
+        expect(oversp.sprites.every((s) => s.pid === undefined)).toBe(true)
       }
     })
   })

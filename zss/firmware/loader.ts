@@ -12,8 +12,8 @@ import {
   gadgetclientzap,
   registerinput,
 } from 'zss/device/api'
-import { twitchchatstatus } from 'zss/device/bridge/twitchchatstate'
 import { SOFTWARE } from 'zss/device/session'
+import { twitchchatstatus } from 'zss/feature/chat/twitchchatstate'
 import { mediaqueuereadstate } from 'zss/feature/mediapipe/queue'
 import { createfirmware } from 'zss/firmware'
 import { USERINPUT_ACTIONS } from 'zss/firmware/autocompleteconstants'

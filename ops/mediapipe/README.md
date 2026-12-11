@@ -31,6 +31,14 @@ yarn task run mediapipe:build   # fetch vendor/ sidecars (yt-dlp, ffmpeg, ffprob
 yarn task run mediapipe:dev     # build + run against ops/mediapipe/vendor
 yarn task run mediapipe:test    # core build + ctest goldens
 yarn task run mediapipe:build:desktop   # ZIP (macOS) / NSIS (Windows) under ops/mediapipe/dist/
+yarn task run ops:deploy:docker:mediapipe:build   # Linux image mediapipe:local (Mesa llvmpipe)
+```
+
+Remote always-on peer (Linux Docker host, host networking for STUN/WebRTC):
+
+```bash
+docker run --rm --network host -v mediapipe-data:/data mediapipe:local
+# then from a cafe tab elsewhere: #media <contents of /data/peerid>
 ```
 
 Presets: `default` (core + tests, no media), `peer` (macOS / Linux media binary in `native/build-peer/`), `windows` (MSVC media binary). Overlay triplets in `native/triplets/` keep deps static except LGPL libav / projectM, which ship as shared libraries beside the binary.

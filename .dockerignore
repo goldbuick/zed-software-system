@@ -1,0 +1,31 @@
+# Shared by ops/deploy Dockerfiles (context is repo root).
+node_modules
+tmp
+dist
+ops/headless/dist
+!dist/*.tar.gz
+dist-bin
+dist-server
+oclif.manifest.json
+*.local
+
+.git
+.github
+.vscode
+.idea
+.DS_Store
+
+.zss-data
+
+# Mediapipe host build trees / desktop vendor (image fetches linux sidecars).
+ops/mediapipe/native/build
+ops/mediapipe/native/build-peer
+ops/mediapipe/dist
+ops/mediapipe/vendor/darwin-arm64
+ops/mediapipe/vendor/darwin-x64
+ops/mediapipe/vendor/win32-x64
+
+cafe/dist
+docs-site
+ops/fixtures
+**/*.map

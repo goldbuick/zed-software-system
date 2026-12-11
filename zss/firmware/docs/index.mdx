@@ -21,7 +21,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 
 <a id="all-commands"></a>
 
-## All commands (163)
+## All commands (162)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -56,12 +56,11 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#books`](/firmware/cli#books) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | all books |
 | [`#booktrash`](/firmware/cli#booktrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a book by address (operator only) |
 | [`#bookzztexport`](/firmware/cli#bookzztexport) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | entire book as .zzt world (operator only) |
-| [`#bridge`](/firmware/cli#bridge) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | bridge integrations (operator only) |
 | [`#broadcast`](/firmware/cli#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mediapipe RTMP, whip, or IVS broadcast (operator only) |
 | [`#build`](/firmware/board#build) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | create board and link to stat. optional source board. |
 | [`#change`](/firmware/board#change) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | optional dir scope, then group to kind (use empty kind to delete; builtins all/terrain/object ok) |
 | [`#char`](/firmware/element#char) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | character (self or at direction) |
-| [`#chat`](/firmware/cli#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | chat bridge: twitch / feeds (operator only) |
+| [`#chat`](/firmware/cli#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | slot menu, or start, stop, say, and profile (operator only) |
 | [`#clear`](/firmware/element#clear) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | variables (set to 0), or drop an array index |
 | [`#color`](/firmware/element#color) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | color (self or at direction) |
 | [`#copy`](/firmware/transforms#copy) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | region from source to current board |

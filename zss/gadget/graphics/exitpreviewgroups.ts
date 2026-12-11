@@ -1,4 +1,5 @@
-import type { GADGET_STATE, LAYER } from 'zss/gadget/data/types'
+import type { GADGET_STATE } from 'zss/gadget/data/types'
+import type { CACHED_BOARD_LAYERS } from 'zss/gadget/data/zustandstores'
 import type { FocusExitSnap, GridBias } from 'zss/gadget/graphics/camerafocus'
 import {
   type ExitPreviewResolve,
@@ -98,7 +99,7 @@ function slotkey(x: number, y: number): string {
  */
 export function buildexitpreviewgroups(
   gadget: ExitBoardGadget,
-  layercachemap: Map<string, LAYER[]>,
+  layercachemap: Map<string, CACHED_BOARD_LAYERS>,
   drawwidth: number,
   drawheight: number,
   opts: ExitPreviewBuildOpts = {},
@@ -131,6 +132,7 @@ export function buildexitpreviewgroups(
         layercachemap,
         fogdirforkey(key),
         hasunderboard,
+        true,
       ),
       position: [absx, absy, 0],
     })

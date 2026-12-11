@@ -143,7 +143,7 @@ ops/mediapipe/native/
   tests/              # doctest + golden fixtures from TS (generator in /tmp)
 ```
 
-No `ui/` directory. Naming: lowercaseoneword functions/variables, `UPPER_SNAKE_CASE` constants, PascalCase types, namespace `mediapipe` (see [naming-conventions](../../.cursor/rules/naming-conventions.mdc) and [`zss_voice.cpp`](../../zss/feature/synth/backend/native/zss/zss_voice.cpp)). clang-format via existing `ops:native:lint` by extending `collectcppfiles` in [`tasks/groups/ops/native.ts`](../../tasks/groups/ops/native.ts) to walk `ops/mediapipe/native` in scope `all` (in-place edit, not a new task).
+No `ui/` directory. Naming: lowercaseoneword functions/variables, `UPPER_SNAKE_CASE` constants, PascalCase types, namespace `mediapipe` (see [naming-conventions](../../.cursor/rules/naming-conventions.mdc) and [`zss_voice.cpp`](../../zss/feature/synth/backend/native/zss/zss_voice.cpp)). clang-format for these sources is `mediapipe:lint` and `mediapipe:lint:fix`. `ops:native:lint` stays on the synth native tree.
 
 ## Packaging and CI continuity
 
@@ -151,8 +151,8 @@ Aligned with [`desktop-signing.md`](desktop-signing.md):
 
 - **Windows:** CPack NSIS console installer under `ops/mediapipe/dist`, product name `Zed Cafe Mediapipe` (asset `Zed Cafe Mediapipe_*_x64-setup.exe`). Release job id **`mediaqueue-windows`**, env `MEDIAQUEUE_NSIS_DIR`, SignPath slug **`media-queue-nsis`** ([`.signpath/artifact-configuration-media-queue-nsis.xml`](../../.signpath/artifact-configuration-media-queue-nsis.xml)) stay as-is. Do not rename without an explicit ask.
 - **macOS:** local ZIP (binary + `bin/` sidecars), no app bundle / no dmg. No public macOS release until Apple Developer ID exists; tag CI remains Windows SignPath only. Do not claim CI notarizes macOS today.
-- **Linux:** developer builds only (see D5); not a release artifact.
-- Sidecar pins today (``fetch-binaries.ts``): yt-dlp `2026.12.06`, deno `v2.9.8`, static ffmpeg **8+** (dual-AAC FLV). Tasks: [`tasks/groups/mediapipe.ts`](../../tasks/groups/mediapipe.ts) (`mediapipe:build`, `mediapipe:build:desktop[:mac|:win]`, `mediapipe:dev`, `mediapipe:lint`, `mediapipe:test`).
+- **Linux:** EGL surfaceless + Mesa llvmpipe in `ops/deploy/Dockerfile.mediapipe`; local `ops:deploy:docker:mediapipe:build` (`mediapipe:local`) and tag job `publish-mediapipe-docker` (`zed-cafe-mediapipe`). Desktop ZIP/NSIS remain macOS/Windows only.
+- Sidecar pins today (``fetch-binaries.ts``): yt-dlp `2026.12.06`, deno `v2.9.8`, static ffmpeg **8+** (dual-AAC FLV). Tasks: [`tasks/groups/mediapipe.ts`](../../tasks/groups/mediapipe.ts) (`mediapipe:build`, `mediapipe:build:desktop[:mac|:win]`, `mediapipe:dev`, `mediapipe:lint`, `mediapipe:lint:fix`, `mediapipe:test`).
 
 ## Phases
 

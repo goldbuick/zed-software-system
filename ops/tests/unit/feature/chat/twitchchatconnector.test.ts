@@ -1,4 +1,4 @@
-import { striptext } from 'zss/device/bridge/twitchchatstrip'
+import { striptext } from 'zss/feature/chat/twitchchatstrip'
 
 describe('twitchchatstrip striptext', () => {
   it('preserves https urls after emote strip', () => {

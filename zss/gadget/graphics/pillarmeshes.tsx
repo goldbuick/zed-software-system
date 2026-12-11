@@ -16,6 +16,10 @@ type PillarwMeshesProps = {
   color: number[]
   bg: number[]
   partial?: number
+  /** When false, `partial` changes height only. Scaling the glyph UV walks off the character. */
+  scaleuv?: boolean
+  /** Bayer coverage. Below 1, the face keeps its color and drops the other pixels. */
+  ditheralpha?: number
   limit?: number
   skipraycast?: boolean
 }
@@ -32,6 +36,8 @@ export function PillarwMeshes({
   color,
   bg,
   partial,
+  scaleuv = true,
+  ditheralpha,
   limit = BOARD_SIZE,
   skipraycast = false,
 }: PillarwMeshesProps) {
@@ -54,6 +60,13 @@ export function PillarwMeshes({
     material.needsUpdate = true
   }, [palette, charset, material, imageWidth, imageHeight])
 
+  useEffect(() => {
+    if (ditheralpha === undefined) {
+      return
+    }
+    material.uniforms.ditheralpha.value = ditheralpha
+  }, [material, ditheralpha])
+
   // create buffer geo attributes
   const { position, uv } = useMemo(() => {
     const shape = createPillarBufferGeometryAttributes(1, 1)
@@ -61,10 +74,14 @@ export function PillarwMeshes({
       shape.position = shape.position.map((v, index) =>
         index % 3 === 2 ? v * partial : v,
       )
-      shape.uv = shape.uv.map((v, index) => (index % 2 === 1 ? v * partial : v))
+      if (scaleuv) {
+        shape.uv = shape.uv.map((v, index) =>
+          index % 2 === 1 ? v * partial : v,
+        )
+      }
     }
     return shape
-  }, [partial])
+  }, [partial, scaleuv])
 
   const [meshes, setmeshes] = useState<InstancedMesh>()
   // process tiles
@@ -106,16 +123,18 @@ export function PillarwMeshes({
     const maxrows = Math.ceil(limit / width)
     const bx = width * drawwidth
     const by = maxrows * drawheight
-    pillarbbmin.set(0, 0, -0.5)
-    pillarbbmax.set(bx, by, 0.5)
+    const zspan = drawheight * (partial && partial > 0 ? partial : 1)
+    pillarbbmin.set(0, 0, 0)
+    pillarbbmax.set(bx, by, zspan)
     meshes.boundingBox ??= new Box3()
     meshes.boundingBox.set(pillarbbmin, pillarbbmax)
-    pillarspherecenter.set(bx * 0.5, by * 0.5, 0)
+    pillarspherecenter.set(bx * 0.5, by * 0.5, zspan * 0.5)
     meshes.boundingSphere ??= new Sphere()
     meshes.boundingSphere.center.copy(pillarspherecenter)
-    meshes.boundingSphere.radius = Math.hypot(bx * 0.5, by * 0.5, 0.5) + 0.001
+    meshes.boundingSphere.radius =
+      Math.hypot(bx * 0.5, by * 0.5, zspan * 0.5) + 0.001
     meshes.visible = !!meshes.count
-  }, [meshes, char, color, bg, width, limit])
+  }, [meshes, char, color, bg, width, limit, partial])
 
   return (
     <instancedMesh

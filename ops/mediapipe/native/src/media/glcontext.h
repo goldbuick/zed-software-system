@@ -5,10 +5,11 @@
 namespace mediapipe {
 
 // Windowless OpenGL 3.3 core context (CGL on macOS, hidden-window WGL on
-// Windows) with glad loaded. Bind it on the one thread that renders.
+// Windows, EGL surfaceless on Linux) with glad loaded. Bind it on the one
+// thread that renders. Linux containers use Mesa llvmpipe.
 class GlContext {
 public:
-  // Throws std::runtime_error when no accelerated 3.3 core context exists.
+  // Throws std::runtime_error when no 3.3 core context exists.
   GlContext();
   ~GlContext();
   GlContext(const GlContext&) = delete;

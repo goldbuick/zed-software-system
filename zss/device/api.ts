@@ -2,8 +2,8 @@
 what is api? a set of common helper functions to send messages to devices
 without having to include device code
 */
-import type { BRIDGE_CHAT_START_OBJECT } from 'zss/device/bridge/chattypes'
 import type { DEVICELIKE } from 'zss/device/types'
+import type { BRIDGE_CHAT_START_OBJECT } from 'zss/feature/chat/chattypes'
 import type { SESSIONLIST_ROW } from 'zss/feature/sessionlist/protocol'
 import type { ZNS_SCROLL_PAYLOAD } from 'zss/feature/znsscroll'
 import type { INPUT, SYNTH_STATE } from 'zss/gadget/data/types'
@@ -166,10 +166,6 @@ export function bridgesessionlisttoken(
   token: string,
 ) {
   device.emit(player, 'bridge:sessionlisttoken', token)
-}
-
-export function bridgestatus(device: DEVICELIKE, player: string) {
-  device.emit(player, 'bridge:status', undefined)
 }
 
 /** Host -> peers: player/peer roster for join clique. */

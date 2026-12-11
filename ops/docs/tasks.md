@@ -126,6 +126,7 @@ Nested shorthand: `yarn task <group> <segment> …` (e.g. `yarn task cafe dev`).
 | `yarn task run ops:deploy:cloudflare:zns:verify` | Deploy zns worker then verify production tenant DNS and HTTPS | `deploy` | `ops:deploy:cloudflare:zns` | — |
 | `yarn task run ops:deploy:docker:build` | Build linux CLI and local Docker image | `deploy` | `headless:build:linux`, `ops:deploy:docker:build:image` | — |
 | `yarn task run ops:deploy:docker:build:image` | Docker build zss:local (internal) | — | — | — |
+| `yarn task run ops:deploy:docker:mediapipe:build` | Docker build headless mediapipe:local (Linux peer + Mesa llvmpipe) | `deploy` | — | — |
 | `yarn task run ops:deploy:docker:run` | Run local Docker container | `deploy` | — | — |
 | `yarn task run ops:deploy:docker:shell` | Build and open shell in local Docker image | `deploy` | `ops:deploy:docker:build`, `ops:deploy:docker:shell:exec` | — |
 | `yarn task run ops:deploy:docker:shell:exec` | Docker run interactive shell (internal) | — | — | — |
@@ -212,8 +213,8 @@ Nested shorthand: `yarn task <group> <segment> …` (e.g. `yarn task cafe dev`).
 
 | Task | Description | Tags | Deps | Env |
 |------|-------------|------|------|-----|
-| `yarn task run ops:native:lint` | clang-format check on first-party C++ (all targets) | `ci` | — | — |
-| `yarn task run ops:native:lint:fix` | Apply clang-format to first-party C++ (all targets) | — | — | — |
+| `yarn task run ops:native:lint` | clang-format check on synth native C++ | `ci` | — | — |
+| `yarn task run ops:native:lint:fix` | Apply clang-format to synth native C++ | — | — | — |
 
 
 ### sloc
@@ -255,4 +256,5 @@ Nested shorthand: `yarn task <group> <segment> …` (e.g. `yarn task cafe dev`).
 | `yarn task run mediapipe:build:desktop:win` | Package the native mediapipe binary as a Windows NSIS installer | `deploy` | `mediapipe:build` | — |
 | `yarn task run mediapipe:dev` | Build the native media binary and run it headless against ops/mediapipe vendor sidecars | `dev` | — | — |
 | `yarn task run mediapipe:lint` | clang-format check on the native mediapipe sources | `ci` | — | — |
+| `yarn task run mediapipe:lint:fix` | Apply clang-format to the native mediapipe sources | — | — | — |
 | `yarn task run mediapipe:test` | Build the native mediapipe core and run its ctest goldens | `ci` | — | — |

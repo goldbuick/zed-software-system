@@ -246,7 +246,12 @@ void TvEngine::renderloop() {
     } else {
       scene.progress = -1;
     }
-    compositor->render(scene, analyser_, rgba);
+    try {
+      compositor->render(scene, analyser_, rgba);
+    } catch (const std::exception& err) {
+      events_.onfatal(std::string("board TV readback: ") + err.what());
+      return;
+    }
     rgbatoi420(rgba.data(), BOARDTV_WIDTH, BOARDTV_HEIGHT, i420.data());
     const MediaClock at(seconds());
     const MediaBytes au =

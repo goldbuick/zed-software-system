@@ -111,6 +111,9 @@ export function tickerpublishfromtickers(args: {
   cols: number
   rows: number
   boardz?: number
+  /** Shift projected anchors into full-frame tile space (FPV split pane origin). */
+  offsetcols?: number
+  offsetrows?: number
 }) {
   const {
     tickers,
@@ -122,6 +125,8 @@ export function tickerpublishfromtickers(args: {
     cols,
     rows,
     boardz = 0,
+    offsetcols = 0,
+    offsetrows = 0,
   } = args
 
   boardgroup.updateMatrixWorld(true)
@@ -150,8 +155,8 @@ export function tickerpublishfromtickers(args: {
     )
     // quantize to stabilize layout against camera damping noise
     next[ticker.id] = {
-      sx: Math.round(anchor.sx * 4) / 4,
-      sy: Math.round(anchor.sy * 4) / 4,
+      sx: Math.round((anchor.sx + offsetcols) * 4) / 4,
+      sy: Math.round((anchor.sy + offsetrows) * 4) / 4,
       visible: anchor.visible,
     }
   }
@@ -187,8 +192,8 @@ export function tickerpublishfromtickers(args: {
       if (!projected.visible) {
         continue
       }
-      const qx = Math.round(projected.sx * 4) / 4
-      const qy = Math.round(projected.sy * 4) / 4
+      const qx = Math.round((projected.sx + offsetcols) * 4) / 4
+      const qy = Math.round((projected.sy + offsetrows) * 4) / 4
       const tilex = tickertileat(qx)
       const tiley = tickertileat(qy)
       const key = `${tilex},${tiley}`

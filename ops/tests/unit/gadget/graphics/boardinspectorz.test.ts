@@ -40,7 +40,9 @@ describe('boardinspectorzfromgadgetstacks', () => {
 
   it('fpv ignores exit preview layers and hugs the floor', () => {
     const exitlayer = createsprites('e', 0)
-    const z = boardinspectorzfromgadgetstacks('fpv', [], [], [[exitlayer]])
+    const z = boardinspectorzfromgadgetstacks('fpv', [], [], [
+      { layers: [exitlayer] },
+    ])
     expect(z).toBe(BOARD_INSPECTOR_Z_FPV)
   })
 })

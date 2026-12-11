@@ -35,6 +35,10 @@ type TilesProps = {
   mediasource?: TILES_MEDIA_SOURCE
   /** Partial upload cell indices when PERF_TILE_SUBIMAGE is enabled. */
   dirtycells?: Iterable<number>
+  /** Negative polygon-offset factor/units so a coplanar glyph wins the depth test. */
+  depthbias?: number
+  /** Bayer coverage. Below 1, the glyph keeps its color and drops the other pixels. */
+  ditheralpha?: number
 }
 
 export function Tiles({
@@ -50,6 +54,8 @@ export function Tiles({
   tilesversion = 0,
   mediasource = 'board',
   dirtycells,
+  depthbias,
+  ditheralpha,
 }: TilesProps) {
   const boardpalette = useMedia((state) => state.palettedata)
   const boardcharset = useMedia((state) => state.charsetdata)
@@ -128,6 +134,22 @@ export function Tiles({
     material.clippingPlanes = clippingplanes ?? []
     material.needsUpdate = true
   }, [material, clippingplanes])
+
+  useEffect(() => {
+    if (depthbias === undefined) {
+      return
+    }
+    material.polygonOffset = true
+    material.polygonOffsetFactor = depthbias
+    material.polygonOffsetUnits = depthbias
+  }, [material, depthbias])
+
+  useEffect(() => {
+    if (ditheralpha === undefined) {
+      return
+    }
+    material.uniforms.ditheralpha.value = ditheralpha
+  }, [material, ditheralpha])
 
   // Bake DRAW_CHAR_* into verts; must rebuild when scale flips on resize.
   const drawscale = RUNTIME.DRAW_CHAR_SCALE

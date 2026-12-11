@@ -2,7 +2,7 @@ import {
   type BRIDGE_CHAT_START_OBJECT,
   CHAT_KIND,
   striptwitchoauthprefix,
-} from 'zss/device/bridge/chattypes'
+} from 'zss/feature/chat/chattypes'
 
 export type KEYVAL_PARTITION = {
   positional: string[]

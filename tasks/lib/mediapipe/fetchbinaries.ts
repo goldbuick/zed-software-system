@@ -6,10 +6,12 @@
 import { execFileSync } from 'node:child_process'
 import {
   chmodSync,
+  copyFileSync,
   createWriteStream,
   existsSync,
   mkdirSync,
   renameSync,
+  rmSync,
   unlinkSync,
 } from 'node:fs'
 import path from 'node:path'
@@ -89,6 +91,12 @@ function denoasset(plat: PLATFORM_TARGET) {
   if (plat.os === 'win32' && plat.arch === 'x64') {
     return 'deno-x86_64-pc-windows-msvc.zip'
   }
+  if (plat.os === 'linux' && plat.arch === 'arm64') {
+    return 'deno-aarch64-unknown-linux-gnu.zip'
+  }
+  if (plat.os === 'linux' && plat.arch === 'x64') {
+    return 'deno-x86_64-unknown-linux-gnu.zip'
+  }
   throw new Error(`unsupported platform for deno: ${plat.os}-${plat.arch}`)
 }
 
@@ -123,7 +131,8 @@ async function fetchdeno(outdir: string, plat: PLATFORM_TARGET) {
 function readffmpegmajor(binpath: string): number {
   try {
     const ver = execFileSync(binpath, ['-version'], { encoding: 'utf8' })
-    return Number((/ffmpeg version (\d+)/.exec(ver) || [])[1] || 0)
+    // BtbN prints "n8.1-..."; evermeet / Martin Riedl print "8.0-...".
+    return Number((/ffmpeg version n?(\d+)/.exec(ver) || [])[1] || 0)
   } catch {
     return 0
   }
@@ -132,7 +141,7 @@ function readffmpegmajor(binpath: string): number {
 function readffprobemajor(binpath: string): number {
   try {
     const ver = execFileSync(binpath, ['-version'], { encoding: 'utf8' })
-    return Number((/ffprobe version (\d+)/.exec(ver) || [])[1] || 0)
+    return Number((/ffprobe version n?(\d+)/.exec(ver) || [])[1] || 0)
   } catch {
     return 0
   }
@@ -221,6 +230,50 @@ function assertffmpegmajor(outdir: string, binname: string): void {
   console.log(`vendor ${binname} major ${major}`)
 }
 
+/** BtbN static linux gpl 8.1 (same family as the Windows pin). */
+async function fetchbtbnlinux(
+  outdir: string,
+  plat: PLATFORM_TARGET,
+  bin: 'ffmpeg' | 'ffprobe',
+  destname: string,
+) {
+  const archslug = plat.arch === 'arm64' ? 'linuxarm64' : 'linux64'
+  const archivename = `ffmpeg-n8.1-latest-${archslug}-gpl-8.1.tar.xz`
+  const archive = path.join(outdir, archivename)
+  const extractdir = path.join(outdir, `ffmpeg-extract-${archslug}`)
+  if (bin === 'ffmpeg' || !existsSync(extractdir)) {
+    await download(
+      `https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/${archivename}`,
+      archive,
+    )
+    rmSync(extractdir, { recursive: true, force: true })
+    mkdirSync(extractdir, { recursive: true })
+    execFileSync('tar', ['-xJf', archive, '-C', extractdir], {
+      stdio: 'inherit',
+    })
+  }
+  const candidates = execFileSync(
+    'find',
+    [extractdir, '-type', 'f', '-path', `*/bin/${bin}`],
+    { encoding: 'utf8' },
+  )
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+  const found = candidates[0]
+  if (!found) {
+    throw new Error(`BtbN extract missing bin/${bin} under ${extractdir}`)
+  }
+  const dest = path.join(outdir, destname)
+  try {
+    unlinkSync(dest)
+  } catch {
+    // ignore
+  }
+  copyFileSync(found, dest)
+  chmodSync(dest, 0o755)
+}
+
 async function fetchffmpeg(outdir: string, plat: PLATFORM_TARGET) {
   const ffmpegname = plat.os === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
   clearffmpegstamp(outdir)
@@ -258,6 +311,11 @@ async function fetchffmpeg(outdir: string, plat: PLATFORM_TARGET) {
       ],
       { stdio: 'inherit' },
     )
+  } else if (
+    plat.os === 'linux' &&
+    (plat.arch === 'x64' || plat.arch === 'arm64')
+  ) {
+    await fetchbtbnlinux(outdir, plat, 'ffmpeg', ffmpegname)
   } else {
     throw new Error(`unsupported os for ffmpeg fetch: ${plat.os}-${plat.arch}`)
   }
@@ -297,6 +355,11 @@ async function fetchffprobe(outdir: string, plat: PLATFORM_TARGET) {
       ],
       { stdio: 'inherit' },
     )
+  } else if (
+    plat.os === 'linux' &&
+    (plat.arch === 'x64' || plat.arch === 'arm64')
+  ) {
+    await fetchbtbnlinux(outdir, plat, 'ffprobe', probename)
   } else {
     throw new Error(`unsupported os for ffprobe fetch: ${plat.os}-${plat.arch}`)
   }

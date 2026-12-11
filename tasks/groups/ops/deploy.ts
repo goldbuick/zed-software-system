@@ -1187,6 +1187,14 @@ export const OPS_DEPLOY_TASKS: TaskDef[] = [
       tags: ['deploy'],
     },
   ),
+  def('ops:deploy:docker:mediapipe:build', {
+    description:
+      'Docker build headless mediapipe:local (Linux peer + Mesa llvmpipe)',
+    tags: ['deploy'],
+    run: shell(
+      'docker build -f ops/deploy/Dockerfile.mediapipe -t mediapipe:local .',
+    ),
+  }),
   def('ops:deploy:docker:run', {
     description: 'Run local Docker container',
     tags: ['deploy'],

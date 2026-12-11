@@ -16,3 +16,11 @@ oclif.manifest.json
 
 .zss-data
 
+# Mediapipe host build trees / desktop vendor (image fetches linux sidecars).
+ops/mediapipe/native/build
+ops/mediapipe/native/build-peer
+ops/mediapipe/dist
+ops/mediapipe/vendor/darwin-arm64
+ops/mediapipe/vendor/darwin-x64
+ops/mediapipe/vendor/win32-x64
+
