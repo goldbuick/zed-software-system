@@ -62,7 +62,7 @@ Availability depends on loader format:
 
 | Command | Where | Description |
 |--------|-------|-------------|
-| [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | chat bridge: twitch / feeds (operator only) |
+| [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | slot menu, or start, stop, say, and profile (operator only) |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
 | [`#hyperlink`](#hyperlink) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | clickable link in scroll or log |
 | [`#media`](#media) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Mediapipe menu, bind peer, cookies/cache, or board TV |
@@ -174,7 +174,7 @@ Board TV attach / admin. Runs as the operator (`elementfocus`), so the loader sc
 
 **Args:** …
 
-Chat bridge (`#chat say` from loaders; other forms are CLI).
+Bare `#chat` is the operator slot menu. Loaders keep `#chat say`.
 
 Example:
 

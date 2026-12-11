@@ -15,7 +15,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 
 <a id="module-commands"></a>
 
-## All commands (55)
+## All commands (54)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -35,9 +35,8 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#books`](#books) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | all books |
 | [`#booktrash`](#booktrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a book by address (operator only) |
 | [`#bookzztexport`](#bookzztexport) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | entire book as .zzt world (operator only) |
-| [`#bridge`](#bridge) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | bridge integrations (operator only) |
 | [`#broadcast`](#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mediapipe RTMP, whip, or IVS broadcast (operator only) |
-| [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | chat bridge: twitch / feeds (operator only) |
+| [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | slot menu, or start, stop, say, and profile (operator only) |
 | [`#dev`](#dev) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | dev mode / halt execution |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
 | [`#export`](#export) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | export menu (operator only) |
@@ -337,21 +336,15 @@ Open the `cpu #sessions` scroll of active multiplayer games for this book (same 
 
 #### #chat
 
-**Args:** [channel]
+**Args:** `[channel|start|stop|say|profile]`
 
-Start/stop chat.
+Bare `#chat` opens a slot menu: twitch, rss, mastodon, and bluesky. Connected slots show routekey, phase, and detail, plus a Stop link. Saved profiles start and delete from links. Tokens, app passwords, and feed secrets are not shown. Type `#chat <channel>`, `#chat start rss|mastodon|bluesky ...`, `#chat say <text>`, or `#chat profile save ...` when the menu cannot fill in a secret.
 
 #### #broadcast
 
 **Args:** `[twitch|youtube|tiktok|custom|enhanced|dualformat|crop|start|stop|whip|ivs-ll|ivs-rt|status]`
 
-Bare `#broadcast` opens a status table (one active path) plus encode/start/stop actions. Mediapipe RTMP needs `#media` first; setting a dest replaces any previous enabled dest (no multi-stream). `dualformat` is same-dest H+V, not multi-platform. In-tab WHIP/IVS is an alternate single path. Keys are never echoed to the tape.
-
-#### #bridge
-
-**Args:** …
-
-Bridge integrations (operator).
+Bare `#broadcast` (or `#broadcast status`) opens a status table (one active path) plus encode/start/stop actions. Mediapipe RTMP needs `#media` first; setting a dest replaces any previous enabled dest (no multi-stream). `dualformat` is same-dest H+V, not multi-platform. In-tab WHIP/IVS is an alternate single path. Keys are never echoed to the tape.
 
 #### #media
 

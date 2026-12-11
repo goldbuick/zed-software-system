@@ -1852,7 +1852,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 
 <a id="all-commands"></a>
 
-## All commands (163)
+## All commands (162)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -1887,12 +1887,11 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#books`](/firmware/cli#books) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | all books |
 | [`#booktrash`](/firmware/cli#booktrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a book by address (operator only) |
 | [`#bookzztexport`](/firmware/cli#bookzztexport) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | entire book as .zzt world (operator only) |
-| [`#bridge`](/firmware/cli#bridge) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | bridge integrations (operator only) |
 | [`#broadcast`](/firmware/cli#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mediapipe RTMP, whip, or IVS broadcast (operator only) |
 | [`#build`](/firmware/board#build) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | create board and link to stat. optional source board. |
 | [`#change`](/firmware/board#change) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | optional dir scope, then group to kind (use empty kind to delete; builtins all/terrain/object ok) |
 | [`#char`](/firmware/element#char) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | character (self or at direction) |
-| [`#chat`](/firmware/cli#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | chat bridge: twitch / feeds (operator only) |
+| [`#chat`](/firmware/cli#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | slot menu, or start, stop, say, and profile (operator only) |
 | [`#clear`](/firmware/element#clear) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | variables (set to 0), or drop an array index |
 | [`#color`](/firmware/element#color) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | color (self or at direction) |
 | [`#copy`](/firmware/transforms#copy) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | region from source to current board |
@@ -2522,7 +2521,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 
 <a id="module-commands"></a>
 
-## All commands (55)
+## All commands (54)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -2542,9 +2541,8 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#books`](#books) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | all books |
 | [`#booktrash`](#booktrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a book by address (operator only) |
 | [`#bookzztexport`](#bookzztexport) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | entire book as .zzt world (operator only) |
-| [`#bridge`](#bridge) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | bridge integrations (operator only) |
 | [`#broadcast`](#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mediapipe RTMP, whip, or IVS broadcast (operator only) |
-| [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | chat bridge: twitch / feeds (operator only) |
+| [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | slot menu, or start, stop, say, and profile (operator only) |
 | [`#dev`](#dev) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | dev mode / halt execution |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
 | [`#export`](#export) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | export menu (operator only) |
@@ -2844,21 +2842,15 @@ Open the `cpu #sessions` scroll of active multiplayer games for this book (same 
 
 #### #chat
 
-**Args:** [channel]
+**Args:** `[channel|start|stop|say|profile]`
 
-Start/stop chat.
+Bare `#chat` opens a slot menu: twitch, rss, mastodon, and bluesky. Connected slots show routekey, phase, and detail, plus a Stop link. Saved profiles start and delete from links. Tokens, app passwords, and feed secrets are not shown. Type `#chat <channel>`, `#chat start rss|mastodon|bluesky ...`, `#chat say <text>`, or `#chat profile save ...` when the menu cannot fill in a secret.
 
 #### #broadcast
 
 **Args:** `[twitch|youtube|tiktok|custom|enhanced|dualformat|crop|start|stop|whip|ivs-ll|ivs-rt|status]`
 
-Bare `#broadcast` opens a status table (one active path) plus encode/start/stop actions. Mediapipe RTMP needs `#media` first; setting a dest replaces any previous enabled dest (no multi-stream). `dualformat` is same-dest H+V, not multi-platform. In-tab WHIP/IVS is an alternate single path. Keys are never echoed to the tape.
-
-#### #bridge
-
-**Args:** …
-
-Bridge integrations (operator).
+Bare `#broadcast` (or `#broadcast status`) opens a status table (one active path) plus encode/start/stop actions. Mediapipe RTMP needs `#media` first; setting a dest replaces any previous enabled dest (no multi-stream). `dualformat` is same-dest H+V, not multi-platform. In-tab WHIP/IVS is an alternate single path. Keys are never echoed to the tape.
 
 #### #media
 
@@ -3350,7 +3342,7 @@ Availability depends on loader format:
 
 | Command | Where | Description |
 |--------|-------|-------------|
-| [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | chat bridge: twitch / feeds (operator only) |
+| [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | slot menu, or start, stop, say, and profile (operator only) |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
 | [`#hyperlink`](#hyperlink) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | clickable link in scroll or log |
 | [`#media`](#media) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Mediapipe menu, bind peer, cookies/cache, or board TV |
@@ -3462,7 +3454,7 @@ Board TV attach / admin. Runs as the operator (`elementfocus`), so the loader sc
 
 **Args:** …
 
-Chat bridge (`#chat say` from loaders; other forms are CLI).
+Bare `#chat` is the operator slot menu. Loaders keep `#chat say`.
 
 Example:
 
@@ -8051,7 +8043,7 @@ ops/mediapipe/native/
   tests/              # doctest + golden fixtures from TS (generator in /tmp)
 ```
 
-No `ui/` directory. Naming: lowercaseoneword functions/variables, `UPPER_SNAKE_CASE` constants, PascalCase types, namespace `mediapipe` (see [naming-conventions](../../.cursor/rules/naming-conventions.mdc) and [`zss_voice.cpp`](../../zss/feature/synth/backend/native/zss/zss_voice.cpp)). clang-format via existing `ops:native:lint` by extending `collectcppfiles` in [`tasks/groups/ops/native.ts`](../../tasks/groups/ops/native.ts) to walk `ops/mediapipe/native` in scope `all` (in-place edit, not a new task).
+No `ui/` directory. Naming: lowercaseoneword functions/variables, `UPPER_SNAKE_CASE` constants, PascalCase types, namespace `mediapipe` (see [naming-conventions](../../.cursor/rules/naming-conventions.mdc) and [`zss_voice.cpp`](../../zss/feature/synth/backend/native/zss/zss_voice.cpp)). clang-format for these sources is `mediapipe:lint` and `mediapipe:lint:fix`. `ops:native:lint` stays on the synth native tree.
 
 ## Packaging and CI continuity
 
@@ -8059,8 +8051,8 @@ Aligned with [`desktop-signing.md`](desktop-signing.md):
 
 - **Windows:** CPack NSIS console installer under `ops/mediapipe/dist`, product name `Zed Cafe Mediapipe` (asset `Zed Cafe Mediapipe_*_x64-setup.exe`). Release job id **`mediaqueue-windows`**, env `MEDIAQUEUE_NSIS_DIR`, SignPath slug **`media-queue-nsis`** ([`.signpath/artifact-configuration-media-queue-nsis.xml`](../../.signpath/artifact-configuration-media-queue-nsis.xml)) stay as-is. Do not rename without an explicit ask.
 - **macOS:** local ZIP (binary + `bin/` sidecars), no app bundle / no dmg. No public macOS release until Apple Developer ID exists; tag CI remains Windows SignPath only. Do not claim CI notarizes macOS today.
-- **Linux:** developer builds only (see D5); not a release artifact.
-- Sidecar pins today (``fetch-binaries.ts``): yt-dlp `2026.12.06`, deno `v2.9.8`, static ffmpeg **8+** (dual-AAC FLV). Tasks: [`tasks/groups/mediapipe.ts`](../../tasks/groups/mediapipe.ts) (`mediapipe:build`, `mediapipe:build:desktop[:mac|:win]`, `mediapipe:dev`, `mediapipe:lint`, `mediapipe:test`).
+- **Linux:** EGL surfaceless + Mesa llvmpipe in `ops/deploy/Dockerfile.mediapipe`; local `ops:deploy:docker:mediapipe:build` (`mediapipe:local`) and tag job `publish-mediapipe-docker` (`zed-cafe-mediapipe`). Desktop ZIP/NSIS remain macOS/Windows only.
+- Sidecar pins today (``fetch-binaries.ts``): yt-dlp `2026.12.06`, deno `v2.9.8`, static ffmpeg **8+** (dual-AAC FLV). Tasks: [`tasks/groups/mediapipe.ts`](../../tasks/groups/mediapipe.ts) (`mediapipe:build`, `mediapipe:build:desktop[:mac|:win]`, `mediapipe:dev`, `mediapipe:lint`, `mediapipe:lint:fix`, `mediapipe:test`).
 
 ## Phases
 
@@ -8586,7 +8578,7 @@ Consider extending `bridgestreamstart` to accept an object (while keeping a lega
 
 | Area | File | Notes |
 |------|------|--------|
-| Broadcast runtime | [`zss/device/bridge.ts`](../../zss/device/bridge.ts) | Replace or branch off IVS; rename or generalize `broadcastivsconnection` and status text (`ivs=` → neutral connection state). |
+| Broadcast runtime | [`zss/device/bridge.ts`](../../zss/device/bridge.ts) | Replace or branch off IVS. Session presence is `setbroadcastactive` in [`broadcastactive.ts`](../../zss/feature/broadcast/broadcastactive.ts). Connection changes are logged from `connectionstatechange`. |
 | Dependencies | [`package.json`](../../package.json) | Add `livekit-client` (Option A) and/or a WHIP helper for Option B; remove `amazon-ivs-web-broadcast` if IVS is fully dropped. |
 | Public bridge API | [`zss/device/api.ts`](../../zss/device/api.ts) | Extend `bridgestreamstart` payload if you pass token + URL or WHIP URL. |
 | CLI | [`zss/firmware/cli/commands/multiplayer.ts`](../../zss/firmware/cli/commands/multiplayer.ts) | `#broadcast` argument parsing for the new shape. |

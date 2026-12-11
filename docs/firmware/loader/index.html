@@ -161,7 +161,7 @@
 <tr>
 <td><a href="#chat"><code>#chat</code></a></td>
 <td><span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span></td>
-<td>chat bridge: twitch / feeds (operator only)</td>
+<td>slot menu, or start, stop, say, and profile (operator only)</td>
 </tr>
 <tr>
 <td><a href="#endgame"><code>#endgame</code></a></td>
@@ -351,7 +351,7 @@
 <p>Board TV attach / admin. Runs as the operator (<code>elementfocus</code>), so the loader script has to decide who may call it.</p>
 <h4 id="chat"><a class="blume-heading-anchor" href="#chat">#chat</a></h4>
 <p><strong>Args:</strong> …</p>
-<p>Chat bridge (<code>#chat say</code> from loaders; other forms are CLI).</p>
+<p>Bare <code>#chat</code> is the operator slot menu. Loaders keep <code>#chat say</code>.</p>
 <p>Example:</p>
 <pre class="astro-code astro-code-themes github-dark github-dark" style="--shiki-light:#e1e4e8;--shiki-dark:#e1e4e8;--shiki-light-bg:#24292e;--shiki-dark-bg:#24292e;overflow-x:auto" tabindex="0" data-language="plaintext"><code><span class="line"><span>#withplayerboard</span></span>
 <span class="line"><span>#watch player https://example.com/clip.mp4</span></span>
