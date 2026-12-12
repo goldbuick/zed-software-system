@@ -14,8 +14,8 @@ import {
 } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { twitchchatstatus } from 'zss/feature/chat/twitchchatstate'
-import { zedlinkjointokens } from 'zss/feature/zedlinkparse'
 import { mediaqueuereadstate } from 'zss/feature/mediapipe/queue'
+import { zedlinkjointokens } from 'zss/feature/zedlinkparse'
 import { createfirmware } from 'zss/firmware'
 import { USERINPUT_ACTIONS } from 'zss/firmware/autocompleteconstants'
 import { INPUT } from 'zss/gadget/data/types'
@@ -207,11 +207,7 @@ const LOADER_BASE = createfirmware({
     const linkstr = zedlinkjointokens(
       words.map((word) => chip.template([maptostring(word)], true)),
     )
-    apichat(
-      SOFTWARE,
-      READ_CONTEXT.elementfocus,
-      `!${linkstr};${labelstr}`,
-    )
+    apichat(SOFTWARE, READ_CONTEXT.elementfocus, `!${linkstr};${labelstr}`)
     return 0
   })
   .command(
