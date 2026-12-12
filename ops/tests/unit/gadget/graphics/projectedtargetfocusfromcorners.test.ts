@@ -1,4 +1,23 @@
 import { Group, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three'
+import { RUNTIME } from 'zss/config'
+import {
+  ISO_NDC_EDGE_SLACK,
+  ISO_PLAYER_FLOOR_MARGIN,
+  ISO_SPRITE_SCALE,
+  billboardpointhalfndc,
+  buildisoframingrig,
+  buildmode7framingrig,
+  fpvfocusposition,
+  isocoverinsetx,
+  isoframingoptions,
+  isoplayertopz,
+  isozoomfromviewscale,
+  mode7framingoptions,
+  mode7spritez,
+  readcellclipw,
+  readmodelviewm00,
+  spritepointhalfndc,
+} from 'zss/gadget/graphics/framingrig'
 import {
   MODE7_TILT_FAR,
   MODE7_TILT_MID,
@@ -8,6 +27,7 @@ import {
   MODE7_Z_NEAR,
 } from 'zss/gadget/graphics/mode7viewscale'
 import {
+  projectboardlocaltondc,
   projectboardtondcrect,
   projectcelltondc,
   projectedtargetfocusfromcorners,
@@ -22,21 +42,6 @@ const VIEW_H = 1176
 /** Sidebar shift used by Mode7Graphics centerx. */
 const MODE7_SIDEBAR_NUDGE = 332
 const MODE7_NDC_EDGE_SLACK = 0.055
-const ISO_NDC_EDGE_SLACK = 0.02
-const ISO_X_INSET_SCALE = 0.24
-const ISO_PLAYER_FLOOR_MARGIN = 0.12
-
-function isocoverinsetx(viewwidth: number, viewheight: number) {
-  if (viewwidth <= 0) {
-    return 0
-  }
-  return ISO_X_INSET_SCALE * (viewheight / viewwidth)
-}
-const ISO_SCENE_ROTATION: [number, number, number] = [
-  Math.PI * 0.25,
-  0,
-  Math.PI * -0.25,
-]
 
 function covershorizontal(
   ndc: { minx: number; maxx: number },
@@ -101,56 +106,25 @@ function buildmode7scene(
   return { camera, center, corner }
 }
 
-/** Iso zoom stops used in fixtures (matches iso.tsx maptoscale). */
-const ISO_SCALE_NEAR = 3
-const ISO_SCALE_MID = 1.75
+/** Iso zoom stops (far / mid / near). */
+const ISO_SCALE_FAR = isozoomfromviewscale(1)
+const ISO_SCALE_MID = isozoomfromviewscale(1.5)
+const ISO_SCALE_NEAR = isozoomfromviewscale(3)
 
 function setupisocameraandcorner(
   zoomscale: number = ISO_SCALE_MID,
   viewcols = 40,
   viewrows = 20,
 ) {
-  const drawwidth = 8
-  const drawheight = 16
-  const viewwidth = viewcols * drawwidth
-  const viewheight = viewrows * drawheight
-
-  const camera = new OrthographicCamera(
-    viewwidth * -0.5,
-    viewwidth * 0.5,
-    viewheight * -0.5,
-    viewheight * 0.5,
-    0.1,
-    2000,
-  )
-  camera.position.set(0, 0, 1000)
-  camera.updateProjectionMatrix()
-  camera.updateMatrixWorld(true)
-
-  const root = new Group()
-  const rotation = new Group()
-  rotation.rotation.set(
-    ISO_SCENE_ROTATION[0],
-    ISO_SCENE_ROTATION[1],
-    ISO_SCENE_ROTATION[2],
-  )
-  const zoom = new Group()
-  zoom.scale.setScalar(zoomscale)
-  const corner = new Group()
-  corner.position.set(-120, -80, 0)
-  zoom.add(corner)
-  rotation.add(zoom)
-  root.add(rotation)
-  root.updateMatrixWorld(true)
-
-  return {
-    camera,
-    corner,
-    viewwidth,
-    viewheight,
+  const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
+  const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
+  return buildisoframingrig({
+    zoomscale,
+    viewwidth: viewcols * drawwidth,
+    viewheight: viewrows * drawheight,
     drawwidth,
     drawheight,
-  }
+  })
 }
 
 /** Production iso framing options (AABB cover; X uses evolving Y). */
@@ -173,7 +147,7 @@ function isoproductioninput(
     edgeslack: ISO_NDC_EDGE_SLACK,
     coverinsetx: isocoverinsetx(scene.viewwidth, scene.viewheight),
     playerfloormargin: ISO_PLAYER_FLOOR_MARGIN,
-    playertopz: scene.drawheight * 0.75,
+    playertopz: isoplayertopz(scene.drawheight),
     boardtopz: scene.drawheight,
   }
 }
@@ -646,5 +620,260 @@ describe('projectedtargetfocusfromcorners — iso AABB cover', () => {
     )
     expect(Math.abs(p.x)).toBeLessThan(0.35)
     expect(Math.abs(p.y)).toBeLessThan(0.35)
+  })
+})
+
+const NDC_EDGE = 1 + 1e-3
+
+function expectndc(label: string, x: number, y: number) {
+  if (Math.abs(x) > NDC_EDGE || Math.abs(y) > NDC_EDGE) {
+    throw new Error(`${label} left NDC (${x}, ${y})`)
+  }
+}
+
+const FRAMING_ASPECTS = [
+  { name: 'tall', cols: 20, rows: 40 },
+  { name: 'square', cols: 30, rows: 30 },
+  { name: 'wide', cols: 80, rows: 20 },
+  { name: 'shortwide', cols: 100, rows: 12 },
+]
+const FRAMING_DPRS = [1, 2]
+const FRAMING_CELLS = [
+  [0, 0],
+  [BOARD_WIDTH - 1, 0],
+  [0, BOARD_HEIGHT - 1],
+  [BOARD_WIDTH - 1, BOARD_HEIGHT - 1],
+  [(BOARD_WIDTH - 1) / 2, 0],
+  [(BOARD_WIDTH - 1) / 2, BOARD_HEIGHT - 1],
+  [0, (BOARD_HEIGHT - 1) / 2],
+  [BOARD_WIDTH - 1, (BOARD_HEIGHT - 1) / 2],
+]
+
+function expectcellquad(
+  camera: OrthographicCamera | PerspectiveCamera,
+  corner: Group,
+  lookx: number,
+  looky: number,
+  cellx: number,
+  celly: number,
+  drawwidth: number,
+  drawheight: number,
+  playertopz: number,
+  label: string,
+) {
+  const zs = playertopz !== 0 ? [0, playertopz] : [0]
+  for (const z of zs) {
+    for (const ox of [0, 1]) {
+      for (const oy of [0, 1]) {
+        const p = projectboardlocaltondc(
+          camera,
+          corner,
+          lookx,
+          looky,
+          (cellx + ox) * drawwidth,
+          (celly + oy) * drawheight,
+          z,
+          drawwidth,
+          drawheight,
+        )
+        expectndc(`${label} quad`, p.x, p.y)
+      }
+    }
+  }
+}
+
+describe('settled sprite extent', () => {
+  it('iso sprite point and cell quad stay in NDC at each aspect and DPR', () => {
+    const zooms = [ISO_SCALE_FAR, ISO_SCALE_MID, ISO_SCALE_NEAR]
+    for (const aspect of FRAMING_ASPECTS) {
+      for (const zoom of zooms) {
+        for (const dpr of FRAMING_DPRS) {
+          for (const [cellx, celly] of FRAMING_CELLS) {
+            const scene = setupisocameraandcorner(zoom, aspect.cols, aspect.rows)
+            const label = `iso ${aspect.name} zoom ${zoom} dpr ${dpr} cell ${cellx},${celly}`
+            const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
+              ...isoframingoptions(
+                scene.viewwidth,
+                scene.viewheight,
+                scene.drawheight,
+              ),
+              camera: scene.camera,
+              corner: scene.corner,
+              viewwidth: scene.viewwidth,
+              viewheight: scene.viewheight,
+              drawwidth: scene.drawwidth,
+              drawheight: scene.drawheight,
+              boardwidth: BOARD_WIDTH,
+              boardheight: BOARD_HEIGHT,
+              controlfocusx: cellx,
+              controlfocusy: celly,
+              dpr,
+            })
+            const m00 = readmodelviewm00(scene.camera, scene.corner)
+            const half = spritepointhalfndc({
+              pointheight: scene.drawheight,
+              modelm00: m00,
+              dpr,
+              viewwidth: scene.viewwidth,
+              viewheight: scene.viewheight,
+              spritescale: ISO_SPRITE_SCALE,
+            })
+            const pixels =
+              Math.abs(scene.drawheight * m00 * dpr) * ISO_SPRITE_SCALE
+            expect(half.halfx).toBeCloseTo(pixels / (scene.viewwidth * dpr), 6)
+            expect(half.halfy).toBeCloseTo(
+              pixels / (scene.viewheight * dpr),
+              6,
+            )
+            const topz = isoplayertopz(scene.drawheight)
+            const center = projectcelltondc(
+              scene.camera,
+              scene.corner,
+              tfocusx,
+              tfocusy,
+              cellx,
+              celly,
+              scene.drawwidth,
+              scene.drawheight,
+              topz,
+            )
+            expectndc(`${label} point`, center.x - half.halfx, center.y - half.halfy)
+            expectndc(`${label} point`, center.x + half.halfx, center.y - half.halfy)
+            expectndc(`${label} point`, center.x - half.halfx, center.y + half.halfy)
+            expectndc(`${label} point`, center.x + half.halfx, center.y + half.halfy)
+            expectcellquad(
+              scene.camera,
+              scene.corner,
+              tfocusx,
+              tfocusy,
+              cellx,
+              celly,
+              scene.drawwidth,
+              scene.drawheight,
+              topz,
+              label,
+            )
+          }
+        }
+      }
+    }
+  })
+
+  it('mode7 sprite point and cell quad stay in NDC at each aspect and DPR', () => {
+    const stops = [
+      { z: MODE7_Z_FAR, tilt: MODE7_TILT_FAR },
+      { z: MODE7_Z_MID, tilt: MODE7_TILT_MID },
+      { z: MODE7_Z_NEAR, tilt: MODE7_TILT_NEAR },
+    ]
+    for (const aspect of FRAMING_ASPECTS) {
+      for (const stop of stops) {
+        for (const dpr of FRAMING_DPRS) {
+          for (const [cellx, celly] of FRAMING_CELLS) {
+            const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
+            const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
+            const viewwidth = aspect.cols * drawwidth
+            const viewheight = aspect.rows * drawheight
+            const scene = buildmode7framingrig({
+              camerz: stop.z,
+              tiltx: stop.tilt,
+              viewwidth,
+              viewheight,
+              drawwidth,
+              drawheight,
+            })
+            const label = `mode7 ${aspect.name} z ${stop.z} dpr ${dpr} cell ${cellx},${celly}`
+            const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
+              ...mode7framingoptions(drawheight),
+              camera: scene.camera,
+              corner: scene.corner,
+              viewwidth,
+              viewheight,
+              drawwidth,
+              drawheight,
+              boardwidth: BOARD_WIDTH,
+              boardheight: BOARD_HEIGHT,
+              controlfocusx: cellx,
+              controlfocusy: celly,
+              dpr,
+            })
+            const topz = mode7spritez(drawheight)
+            const clipw = readcellclipw(
+              scene.camera,
+              scene.corner,
+              tfocusx,
+              tfocusy,
+              (cellx + 0.5) * drawwidth,
+              (celly + 0.5) * drawheight,
+              topz,
+              drawwidth,
+              drawheight,
+            )
+            const fovrad = (scene.camera.fov * Math.PI) / 180
+            const half = billboardpointhalfndc({
+              pointheight: drawheight,
+              clipw,
+              fovrad,
+              viewwidth,
+              viewheight,
+              dpr,
+            })
+            const tanhalf = Math.tan(fovrad * 0.5)
+            const screenheight = viewheight * dpr
+            const heightofnear = screenheight / (2 * tanhalf)
+            const glpoint = (heightofnear * drawheight) / clipw
+            expect(half.halfy).toBeCloseTo(
+              Math.abs(glpoint) / (viewheight * dpr),
+              6,
+            )
+            expect(half.halfx).toBeCloseTo(
+              Math.abs(glpoint) / (viewwidth * dpr),
+              6,
+            )
+            const center = projectcelltondc(
+              scene.camera,
+              scene.corner,
+              tfocusx,
+              tfocusy,
+              cellx,
+              celly,
+              drawwidth,
+              drawheight,
+              topz,
+            )
+            expectndc(`${label} point`, center.x - half.halfx, center.y - half.halfy)
+            expectndc(`${label} point`, center.x + half.halfx, center.y - half.halfy)
+            expectndc(`${label} point`, center.x - half.halfx, center.y + half.halfy)
+            expectndc(`${label} point`, center.x + half.halfx, center.y + half.halfy)
+            expectcellquad(
+              scene.camera,
+              scene.corner,
+              tfocusx,
+              tfocusy,
+              cellx,
+              celly,
+              drawwidth,
+              drawheight,
+              topz,
+              label,
+            )
+          }
+        }
+      }
+    }
+  })
+
+  it('fpv camera position stays on the focus cell at every facing', () => {
+    const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
+    const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
+    const focusx = 4
+    const focusy = 9
+    const expectedx = (focusx + 0.5) * drawwidth
+    const expectedy = -((focusy + 0.5) * drawheight)
+    for (const facing of [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5]) {
+      const at = fpvfocusposition(focusx, focusy, drawwidth, drawheight)
+      expect(at.x).toBe(expectedx)
+      expect(at.y).toBe(expectedy)
+      expect(facing + at.x).toBeCloseTo(facing + expectedx, 6)
+    }
   })
 })

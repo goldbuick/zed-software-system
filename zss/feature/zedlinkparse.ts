@@ -60,6 +60,19 @@ export function zedlinksplittokens(s: string): string[] {
   return out
 }
 
+/** Quote a token so `zedlinksplittokens` returns the same word. */
+function zedlinkquotetoken(word: string): string {
+  if (word.length > 0 && !/[\s"]/.test(word)) {
+    return word
+  }
+  return `"${word.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+}
+
+/** Join command words into a bang-line command fragment. */
+export function zedlinkjointokens(words: string[]): string {
+  return words.map(zedlinkquotetoken).join(' ')
+}
+
 function parselegacynosemi(body: string, defaultchip: string): ParsedZedLink {
   let label = 'PRESS ME'
   const words: string[] = []
@@ -106,7 +119,7 @@ export function parsezedlinkline(
   }
 
   const head = scrolllinkunescapefrag(rest.slice(0, semi).trimEnd())
-  const label = scrolllinkunescapefrag(rest.slice(semi + 1).trim())
+  const label = scrolllinkunescapefrag(rest.slice(semi + 1).trimEnd())
 
   let chip = defaultchip
   let modemprefix = ''

@@ -244,8 +244,10 @@ export const RUNTIME_FIRMWARE = createfirmware({
   })
   .command('hyperlink', ['clickable link in scroll or log'], (chip, args) => {
     const [label, ...words] = args
-    const labelstr = chip.template(maptostring(label).split(' '))
-    const wordsstr = chip.template(words)
+    const labelstr = chip.template([maptostring(label)], true)
+    const linkwords = words.map((word) =>
+      chip.template([maptostring(word)], true),
+    )
     // Terrain once-shots key elementid by board index; scroll queues on the player
     const gadgetid = memoryboardelementisobject(READ_CONTEXT.element)
       ? READ_CONTEXT.elementid
@@ -255,7 +257,7 @@ export const RUNTIME_FIRMWARE = createfirmware({
       gadgetid,
       chip.id(),
       labelstr,
-      wordsstr.split(' '),
+      linkwords,
       (_typ, name) => chip.get(name),
       (_typ, name, value) => {
         chip.set(name, value)

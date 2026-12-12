@@ -1,4 +1,5 @@
 import { CodeWithSourceMap, SourceNode } from 'source-map'
+import { zedlinksplittokens } from 'zss/feature/zedlinkparse'
 import { escapesinglequoted } from 'zss/mapping/string'
 import { MAYBE, ispresent } from 'zss/mapping/types'
 import { flagnamefromtoken, tokenize } from 'zss/words/textformat'
@@ -742,10 +743,7 @@ function transformnode(ast: CodeNode): SourceNode {
         `  `,
         writeApi(ast, `hyperlink`, [
           writetemplatestring(ast.text),
-          ...ast.link
-            .split(' ')
-            .filter((str: string) => str.length > 0)
-            .map(writestring),
+          ...zedlinksplittokens(ast.link).map(writestring),
         ]),
         `;\n`,
       ])

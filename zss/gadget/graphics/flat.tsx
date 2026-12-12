@@ -1,44 +1,26 @@
 import { useFrame } from '@react-three/fiber'
-import { damp, damp3 } from 'maath/easing'
 import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import {
   Group,
   OrthographicCamera as OrthographicCameraImpl,
   Vector3,
 } from 'three'
-import { FLAT_CAMERA_ORTHO_ASSERT, RUNTIME } from 'zss/config'
+import { RUNTIME } from 'zss/config'
 import { BoardTvSink } from 'zss/gadget/boardtvsink'
-import { LAYER_TYPE, readgadgetcontrol } from 'zss/gadget/data/types'
+import { LAYER_TYPE } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { BOARD_INSPECTOR_Z_BUFFER } from 'zss/gadget/graphics/boardinspectorz'
-import {
-  FOCUS_ANIM_RATE,
-  initfocusifneeded,
-  isfocuspanphase,
-  readgridbias,
-  stashfocusexitsnap,
-  stepfocuswithboardtransition,
-} from 'zss/gadget/graphics/camerafocus'
-import {
-  buildexitpreviewgroups,
-  gadgettoexitsnap,
-} from 'zss/gadget/graphics/exitpreviewgroups'
-import {
-  flatcameradevassertboardinortho,
-  flatcameratargetfocus,
-} from 'zss/gadget/graphics/flatcamerabounds'
+import { buildexitpreviewgroups } from 'zss/gadget/graphics/exitpreviewgroups'
+import { stepflatcamera } from 'zss/gadget/graphics/flatcameraframe'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { exitpreviewlayerz } from 'zss/gadget/graphics/layerz'
 import {
   PANVIEW_IDLE,
   type PanView,
-  panviewequals,
   readboardgridforrender,
   resolvepanviewforrender,
   syncliveboardworldoffset,
 } from 'zss/gadget/graphics/panviewsync'
-import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
-import { clamp } from 'zss/mapping/number'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 
@@ -92,154 +74,28 @@ export const FlatGraphics = memo(function FlatGraphics({
       return
     }
 
-    const gadget = useGadgetClient.getState().gadget
-    const control = readgadgetcontrol(gadget)
-    const currentboard = gadget.board
-
-    // tracking state
-    const userdata = (cameraref.current.userData ??= {})
-    if (initfocusifneeded(userdata, control, currentboard)) {
-      zoomref.current.scale.setScalar(control.viewscale)
-    }
-
-    // zoom
-    damp3(zoomref.current.scale, control.viewscale, FOCUS_ANIM_RATE, delta)
-
-    const viewscale = zoomref.current.scale.x
-    const { tfocusx, tfocusy } = flatcameratargetfocus({
+    stepflatcamera({
+      camera: cameraref.current,
+      zoom: zoomref.current,
+      corner: cornerref.current,
+      under: underref.current,
+      liveboard: liveboardref.current,
+      looktarget: looktarget.current,
+      delta,
       viewwidth,
       viewheight,
       drawwidth,
       drawheight,
-      viewscale,
-      boardwidth: BOARD_WIDTH,
-      boardheight: BOARD_HEIGHT,
-      controlfocusx: control.focusx,
-      controlfocusy: control.focusy,
+      boarddrawwidth,
+      boarddrawheight,
+      centerx,
+      centery,
+      width,
+      height,
+      panviewref,
+      setpanview,
+      setexitpreviewepoch,
     })
-
-    const boardchanged = currentboard !== userdata.currentboard
-    stepfocuswithboardtransition(
-      userdata,
-      control,
-      currentboard,
-      tfocusx,
-      tfocusy,
-      delta,
-    )
-    // Live board world offset: useLayoutEffect only (useFrame ahead of React remount = void).
-    stashfocusexitsnap(userdata, gadgettoexitsnap(gadget))
-
-    const bias = readgridbias(userdata)
-    const panphase = isfocuspanphase(userdata)
-    const nextpanview: PanView = {
-      panphase,
-      biasdx: bias.dx,
-      biasdy: bias.dy,
-    }
-    // Schedule React commit only -- never flushSync mid-useFrame (remount race = void).
-    // Live board offset waits for useLayoutEffect after the strip mounts.
-    if (!panviewequals(nextpanview, panviewref.current)) {
-      setpanview(nextpanview)
-    }
-    if (boardchanged) {
-      // panview may already be idle while grid snapped -- force preview remount.
-      setexitpreviewepoch((epoch) => epoch + 1)
-    }
-    const visualpan = resolvepanviewforrender(
-      panviewref.current,
-      userdata,
-      currentboard,
-    )
-
-    const fx = (userdata.focusx + 0.5) * drawwidth
-    const fy = (userdata.focusy + 0.5) * drawheight
-
-    // Focus cell center at portal origin: center + scale * (corner + local) = 0
-    const targetcornerx = -centerx / viewscale - fx
-    const targetcornery = -centery / viewscale - fy
-
-    // #goto / non-edge: hard snap corner. Edge pan: damp along travel axis.
-    if (boardchanged && !panphase) {
-      cornerref.current.position.set(targetcornerx, targetcornery, 0)
-    } else if (visualpan.panphase && visualpan.biasdx !== 0) {
-      // Cardinal east/west: damp X only; hold Y so corner cannot drift diagonal.
-      cornerref.current.position.y = targetcornery
-      damp(
-        cornerref.current.position,
-        'x',
-        targetcornerx,
-        FOCUS_ANIM_RATE,
-        delta,
-      )
-    } else if (visualpan.panphase && visualpan.biasdy !== 0) {
-      cornerref.current.position.x = targetcornerx
-      damp(
-        cornerref.current.position,
-        'y',
-        targetcornery,
-        FOCUS_ANIM_RATE,
-        delta,
-      )
-    } else {
-      damp3(
-        cornerref.current.position,
-        [targetcornerx, targetcornery, 0],
-        FOCUS_ANIM_RATE,
-        delta,
-      )
-    }
-
-    if (FLAT_CAMERA_ORTHO_ASSERT) {
-      const boardwscaled = BOARD_WIDTH * drawwidth * viewscale
-      const boardhscaled = BOARD_HEIGHT * drawheight * viewscale
-      flatcameradevassertboardinortho({
-        centerx,
-        centery,
-        viewscale,
-        cornerx: cornerref.current.position.x,
-        cornery: cornerref.current.position.y,
-        drawwidth,
-        drawheight,
-        boardwidth: BOARD_WIDTH,
-        boardheight: BOARD_HEIGHT,
-        viewwidth,
-        viewheight,
-        cellepsilon: drawwidth * viewscale,
-        checkhoriz: viewwidth <= boardwscaled,
-        checkvert: viewheight <= boardhscaled,
-      })
-    }
-
-    const cam = cameraref.current
-    cam.up.set(0, 1, 0)
-    looktarget.current.set(0, 0, 0)
-    cam.position.set(0, 0, 1000)
-    cam.lookAt(looktarget.current)
-    cam.updateMatrixWorld()
-
-    if (liveboardref.current) {
-      tickerpublishfromtickers({
-        tickers: gadget.tickers ?? [],
-        layers: gadget.layers ?? [],
-        boardgroup: liveboardref.current,
-        camera: cam,
-        drawwidth,
-        drawheight,
-        cols: width,
-        rows: height,
-      })
-    }
-
-    // under board corner inset (same framing as iso / mode7 / fpv)
-    const xscale = clamp(viewwidth / boarddrawwidth, 1.0, 10.0)
-    const yscale = clamp(viewheight / boarddrawheight, 1.0, 10.0)
-    const rscale = Math.max(xscale, yscale)
-    const rwidth = boarddrawwidth * rscale
-    const rheight = boarddrawheight * rscale
-    underref.current.position.x = viewwidth - rwidth
-    underref.current.position.y = viewheight - rheight
-    underref.current.scale.setScalar(rscale)
   })
 
   // re-render when board or layer counts change (board change must trigger re-render)

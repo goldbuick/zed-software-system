@@ -17,7 +17,11 @@ jest.mock('zss/words/reader', () => ({
   },
 }))
 
-import { parsezedlinkline } from 'zss/feature/zedlinkparse'
+import {
+  parsezedlinkline,
+  zedlinkjointokens,
+  zedlinksplittokens,
+} from 'zss/feature/zedlinkparse'
 
 describe('parsezedlinkline', () => {
   it('splits payload and label on the first semicolon', () => {
@@ -64,6 +68,17 @@ describe('parsezedlinkline', () => {
     const parsed = parsezedlinkline('!menu hk 1 " 1 " next;$greenGo')
     expect(parsed?.words[0]).toBe('menu')
     expect(parsed?.words[3]).toBe(' 1 ')
+  })
+
+  it('round-trips a quoted badge through join and split', () => {
+    const words = zedlinksplittokens('menu hk 1 " 1 " next')
+    expect(words[3]).toBe(' 1 ')
+    expect(zedlinksplittokens(zedlinkjointokens(words))).toEqual(words)
+  })
+
+  it('keeps leading and internal label spaces after the semicolon', () => {
+    const parsed = parsezedlinkline('!menu hk ie; $green   banana')
+    expect(parsed?.label).toBe(' $green   banana')
   })
 
   it('uses legacy tokenize when there is no semicolon', () => {

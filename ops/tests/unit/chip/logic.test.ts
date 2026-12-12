@@ -305,3 +305,26 @@ describe('chip has comparison', () => {
     expect(chip.ishas(1, 'up')).toBe(0)
   })
 })
+
+describe('chip.template whitespace', () => {
+  beforeEach(() => {
+    for (const key of Object.keys(chipflagstore)) {
+      delete chipflagstore[key]
+    }
+    READ_CONTEXT.get = undefined
+  })
+
+  afterEach(() => {
+    READ_CONTEXT.get = undefined
+  })
+
+  it('collapses internal spaces by default', () => {
+    const chip = makechip('template_collapse')
+    expect(chip.template(['$green   banana'])).toBe('$green banana')
+  })
+
+  it('keeps internal spaces when keepspaces is set', () => {
+    const chip = makechip('template_keep')
+    expect(chip.template(['$green   banana'], true)).toBe('$green   banana')
+  })
+})

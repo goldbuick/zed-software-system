@@ -54,6 +54,7 @@ import {
   type FPV_PANE_RECT,
   fpvsplitbuildpanes,
 } from 'zss/gadget/graphics/fpvsplit'
+import { fpvfocusposition } from 'zss/gadget/graphics/framingrig'
 import {
   exitpreviewlayerz,
   maptolayerz,
@@ -305,11 +306,15 @@ const FPVPane = memo(function FPVPane({
       setexitpreviewepoch((epoch) => epoch + 1)
     }
 
-    const fx = ((userdata.focusx ?? control.focusx) + 0.5) * drawwidth
-    const fy = ((userdata.focusy ?? control.focusy) + 0.5) * drawheight
+    const at = fpvfocusposition(
+      userdata.focusx ?? control.focusx,
+      userdata.focusy ?? control.focusy,
+      drawwidth,
+      drawheight,
+    )
     const srange = 1.2
 
-    positionref.current.position.set(fx, -fy, cameraz)
+    positionref.current.position.set(at.x, at.y, cameraz)
     // Board change: drop leftover head bob. Focus is already on the cell.
     if (boardchanged && !panphase) {
       const rsx = Math.sin(userdata.sway ?? 0) * srange

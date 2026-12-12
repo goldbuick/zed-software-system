@@ -31,6 +31,13 @@ describe('brace flag template codegen', () => {
     expect(code).toContain("api.command('set'")
   })
 
+  it('emits a quoted hotkey badge as one hyperlink argument', () => {
+    const code = emit('!menu hk 1 " 1 " next;Go\n')
+    expect(code).toContain("api.hyperlink(")
+    expect(code).toContain("' 1 '")
+    expect(code).not.toContain(`'"'`)
+  })
+
   it('still emits key$color as prefix join', () => {
     const code = emit('#set "key$color"\n')
     expect(code).toContain("api.print(api.get('color'), 'color')")

@@ -1,4 +1,4 @@
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { DepthOfField } from '@react-three/postprocessing'
 import { damp, damp3 } from 'maath/easing'
 import { DepthOfFieldEffect } from 'postprocessing'
@@ -27,6 +27,14 @@ import {
 } from 'zss/gadget/graphics/exitpreviewgroups'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { FramingAabbDebug } from 'zss/gadget/graphics/framingaabbdebug'
+import {
+  ISO_NDC_EDGE_SLACK,
+  ISO_SCENE_ROTATION,
+  isocoverinsetx,
+  isoframingoptions,
+  isozoomfromviewscale,
+  withdestzoom,
+} from 'zss/gadget/graphics/framingrig'
 import { IsoLayer } from 'zss/gadget/graphics/isolayer'
 import {
   exitpreviewlayerz,
@@ -54,57 +62,18 @@ import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 import { useShallow } from 'zustand/react/shallow'
 
-/** Scene tilt for isometric view (π/4 on X, −π/4 on Z). */
-const ISO_SCENE_ROTATION: [number, number, number] = [
-  Math.PI * 0.25,
-  0,
-  Math.PI * -0.25,
-]
-
-/** NDC coverage slack for iso portal offset + diamond projection. */
-const ISO_NDC_EDGE_SLACK = 0.02
-/**
- * X cover inset scale. Converted to NDC via height/width so the side gap
- * tracks view aspect (equal pixel margin vs a square reference).
- */
-const ISO_X_INSET_SCALE = 0.24
-/** NDC margin: pull look-at toward player if AABB cover would eject them. */
-const ISO_PLAYER_FLOOR_MARGIN = 0.12
-
 const _camworld = new Vector3()
-/** Matches isolayer SPRITES `maptolayerz` (drawheight * 0.75). */
-function isoplayertopz(drawheight: number) {
-  return drawheight * 0.75
-}
-
-function isocoverinsetx(viewwidth: number, viewheight: number) {
-  if (viewwidth <= 0) {
-    return 0
-  }
-  return ISO_X_INSET_SCALE * (viewheight / viewwidth)
-}
 
 type GraphicsProps = {
   width: number
   height: number
 }
 
-function maptoscale(viewscale: VIEWSCALE): number {
-  switch (viewscale) {
-    case VIEWSCALE.NEAR:
-      return 3
-    default:
-    case VIEWSCALE.MID:
-      return 1.75
-    case VIEWSCALE.FAR:
-      return 1
-  }
-}
-
 export const IsoGraphics = memo(function IsoGraphics({
   width,
   height,
 }: GraphicsProps) {
+  const dpr = useThree((state) => state.viewport.dpr)
   const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
   const viewwidth = width * drawwidth
@@ -167,34 +136,35 @@ export const IsoGraphics = memo(function IsoGraphics({
       zoomref.current.scale.setScalar(control.viewscale)
     }
 
-    damp3(zoomref.current.scale, maptoscale(control.viewscale), animrate, delta)
-
     cornerref.current.updateWorldMatrix(true, false)
     cameraref.current.updateProjectionMatrix()
     cameraref.current.updateWorldMatrix(true, false)
 
-    // Iso wall caps / pillars sit at local +Z = drawheight (see isolayer TILES).
-    const boardtopz = drawheight
-    const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
-      camera: cameraref.current,
-      corner: cornerref.current,
-      viewwidth,
-      viewheight,
-      drawwidth,
-      drawheight,
-      boardwidth: BOARD_WIDTH,
-      boardheight: BOARD_HEIGHT,
-      controlfocusx: control.focusx,
-      controlfocusy: control.focusy,
-      edgeslack: ISO_NDC_EDGE_SLACK,
-      coverinsetx: isocoverinsetx(viewwidth, viewheight),
-      playerfloormargin: ISO_PLAYER_FLOOR_MARGIN,
-      playertopz: isoplayertopz(drawheight),
-      // Do not pass xcoveragefocusy: iso X/Y couple under tilt, so X cover must
-      // be evaluated at the evolving focus Y (mid-Y "ok" can fail at SE/NW tips).
-      boardtopz,
-    })
+    // Clamp at the destination zoom, then ease the live lens toward that stop.
+    const destzoom = isozoomfromviewscale(control.viewscale)
+    const camera = cameraref.current
+    const corner = cornerref.current
+    const zoom = zoomref.current
+    const { tfocusx, tfocusy } = withdestzoom(zoom, destzoom, () =>
+      projectedtargetfocusfromcorners({
+        camera,
+        corner,
+        viewwidth,
+        viewheight,
+        drawwidth,
+        drawheight,
+        boardwidth: BOARD_WIDTH,
+        boardheight: BOARD_HEIGHT,
+        controlfocusx: control.focusx,
+        controlfocusy: control.focusy,
+        // X/Y couple under the 45 degree turn, so X cover uses the solved Y.
+        ...isoframingoptions(viewwidth, viewheight, drawheight),
+        dpr,
+      }),
+    )
+    damp3(zoom.scale, destzoom, animrate, delta)
 
+    const boardtopz = drawheight
     if (FRAMING_AABB_DEBUG) {
       const savedx = cornerref.current.position.x
       const savedy = cornerref.current.position.y
