@@ -99,7 +99,35 @@ describe('shot / partyshot remap via playerpartyinteraction', () => {
     shot!.party = 'pid_hero'
     memorysendtoelement(shot!, lion!, 'shot')
     expect(mockedmemorymessagechip).toHaveBeenCalledWith(
-      expect.objectContaining({ target: 'sid_lion:shot' }),
+      expect.objectContaining({
+        target: 'sid_lion:shot',
+        player: 'pid_hero',
+      }),
+    )
+  })
+
+  it('does not focus the target when the bullet party is not a player', () => {
+    const board = setupkinds('@object\n', '@bullet\n')
+    const other = memorycreateboardobjectfromkind(
+      board,
+      { x: 2, y: 1 },
+      'object',
+      'sid_other',
+    )
+    const shot = memorycreateboardobjectfromkind(
+      board,
+      { x: 2, y: 2 },
+      'bullet',
+      'sid_shot',
+    )
+    shot!.party = 'sid_lion'
+    other!.kind = 'object'
+    memorysendtoelement(shot!, other!, 'shot')
+    expect(mockedmemorymessagechip).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: 'sid_other:shot',
+        player: '',
+      }),
     )
   })
 

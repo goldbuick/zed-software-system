@@ -14,6 +14,7 @@ import {
 } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { twitchchatstatus } from 'zss/feature/chat/twitchchatstate'
+import { zedlinkjointokens } from 'zss/feature/zedlinkparse'
 import { mediaqueuereadstate } from 'zss/feature/mediapipe/queue'
 import { createfirmware } from 'zss/firmware'
 import { USERINPUT_ACTIONS } from 'zss/firmware/autocompleteconstants'
@@ -202,11 +203,14 @@ const LOADER_BASE = createfirmware({
   })
   .command('hyperlink', ['clickable link in scroll or log'], (chip, args) => {
     const [label, ...words] = args
-    const labelstr = chip.template(maptostring(label).split(' '))
+    const labelstr = chip.template([maptostring(label)], true)
+    const linkstr = zedlinkjointokens(
+      words.map((word) => chip.template([maptostring(word)], true)),
+    )
     apichat(
       SOFTWARE,
       READ_CONTEXT.elementfocus,
-      `!${chip.template(words)};${labelstr}`,
+      `!${linkstr};${labelstr}`,
     )
     return 0
   })

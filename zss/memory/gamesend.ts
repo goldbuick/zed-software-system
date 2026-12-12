@@ -147,6 +147,11 @@ export function memorysendtoelement(
       } else {
         withplayer = fromelementplayer
       }
+      // Player #shoot stamps party with the shooter id. The bullet is the sender,
+      // so copy that id into focus when the target is not itself a player.
+      if (!withplayer && !istoplayer && ispid(fromelement.party)) {
+        withplayer = fromelement.party
+      }
       break
     }
     case 'touch': {

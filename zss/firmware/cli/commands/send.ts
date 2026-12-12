@@ -13,6 +13,7 @@ import { SOFTWARE } from 'zss/device/session'
 import { formatchatmessagebody } from 'zss/device/vm/chatmessageformat'
 import { mediaischatqueueurl } from 'zss/feature/mediapipe/urlnormalize'
 import { chattextcontainsslur } from 'zss/feature/slurfilter'
+import { zedlinkjointokens } from 'zss/feature/zedlinkparse'
 import { FIRMWARE } from 'zss/firmware'
 import { ispresent, isstring } from 'zss/mapping/types'
 import { maptostring } from 'zss/mapping/value'
@@ -169,8 +170,10 @@ export function registersendcommands(fw: FIRMWARE): FIRMWARE {
     })
     .command('hyperlink', ['clickable link in scroll or log'], (chip, args) => {
       const [label, ...words] = args
-      const labelstr = chip.template(maptostring(label).split(' '))
-      const linkstr = chip.template(words)
+      const labelstr = chip.template([maptostring(label)], true)
+      const linkstr = zedlinkjointokens(
+        words.map((word) => chip.template([maptostring(word)], true)),
+      )
       if (
         READ_CONTEXT.elementisplayer &&
         chattextcontainsslur(`${labelstr} ${linkstr}`)

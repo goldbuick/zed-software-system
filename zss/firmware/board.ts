@@ -166,8 +166,10 @@ function commandshoot(chip: CHIP, words: WORD[], arg?: WORD): 0 | 1 {
     }
     // always cycle 1
     bullet.cycle = 1
-    // write party info
-    bullet.party = READ_CONTEXT.element.party ?? READ_CONTEXT.element.id ?? ''
+    // Only a player shooter owns the bullet.
+    if (ispid(READ_CONTEXT.element.id)) {
+      bullet.party = READ_CONTEXT.element.id
+    }
     // ensure correct collision type; breakable stays from kind (@isbreakable / @notbreakable)
     bullet.collision = COLLISION.ISBULLET
     // set walking direction

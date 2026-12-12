@@ -40,7 +40,7 @@ describe('#shoot collision vs breakable', () => {
     memoryresetbooks([])
   })
 
-  function setupshooter(pages: string[]) {
+  function setupshooter(pages: string[], id = 'oid_gun') {
     const codepages = pages.map((code) => memorycreatecodepage(code, {}))
     const boardpage = memorycreatecodepage('@board arena\n', {})
     const book = memorycreatebook([...codepages, boardpage])
@@ -53,7 +53,7 @@ describe('#shoot collision vs breakable', () => {
       board,
       { x: 5, y: 5 },
       'gun',
-      'oid_gun',
+      id,
     )!
     READ_CONTEXT.book = book
     READ_CONTEXT.board = board
@@ -82,6 +82,47 @@ describe('#shoot collision vs breakable', () => {
     expect(shot?.kind).toBe('bullet')
     expect(memoryreadelementstat(shot, 'collision')).toBe(COLLISION.ISBULLET)
     expect(memoryreadelementstat(shot, 'breakable')).toBe(1)
+  })
+
+  it('leaves party unset when a non-player shoots', () => {
+    const { board, self } = setupshooter([
+      '@gun\n@cycle 1\n#end\n',
+      '@bullet\n@cycle 1\n@char 248\n#end\n',
+    ])
+    self.party = 'pid_hero'
+    const chip = makechip()
+    const shoot = BOARD_FIRMWARE.getcommand('shoot')!
+    shoot(chip, ['e', 'bullet'])
+    const shot = memoryreadelement(board, { x: 6, y: 5 }, READ_LAYER.OBJECT)
+    expect(shot?.party).toBeUndefined()
+  })
+
+  it('stamps the player id when a player shoots', () => {
+    const { board } = setupshooter(
+      [
+        '@gun\n@cycle 1\n#end\n',
+        '@bullet\n@cycle 1\n@char 248\n#end\n',
+      ],
+      'pid_hero',
+    )
+    const chip = makechip()
+    const shoot = BOARD_FIRMWARE.getcommand('shoot')!
+    shoot(chip, ['e', 'bullet'])
+    const shot = memoryreadelement(board, { x: 6, y: 5 }, READ_LAYER.OBJECT)
+    expect(shot?.party).toBe('pid_hero')
+  })
+
+  it('leaves party unset when a player puts an object', () => {
+    const { board } = setupshooter(
+      ['@gun\n@cycle 1\n#end\n', '@gem\n@cycle 1\n#end\n'],
+      'pid_hero',
+    )
+    const chip = makechip()
+    const put = BOARD_FIRMWARE.getcommand('put')!
+    put(chip, ['e', 'gem'])
+    const placed = memoryreadelement(board, { x: 6, y: 5 }, READ_LAYER.OBJECT)
+    expect(placed?.kind).toBe('gem')
+    expect(placed?.party).toBeUndefined()
   })
 
   it('forces ISBULLET but keeps @notbreakable from kind', () => {

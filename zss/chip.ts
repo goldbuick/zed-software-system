@@ -242,9 +242,10 @@ export type CHIP = {
   /**
    * Processes a template string, replacing variables (prefixed with special characters) with their values.
    * @param words - The words to process as a template
+   * @param keepspaces - When true, keep internal whitespace (hyperlink labels). Default collapses runs to one space.
    * @returns The processed template string
    */
-  template: (words: WORD[]) => string
+  template: (words: WORD[], keepspaces?: boolean) => string
 
   /**
    * Executes a command by name with the given arguments.
@@ -907,8 +908,8 @@ export function createchip(
     print(value, name) {
       return formatprintvalue(value, name)
     },
-    template(words) {
-      const result = tokenize(words.join(' '), true)
+    template(words, keepspaces = false) {
+      const result = tokenize(words.join(' '), !keepspaces)
       return result.tokens
         .map((token) => {
           const flagname = flagnamefromtoken(token)
@@ -920,7 +921,7 @@ export function createchip(
           }
           return token.image
         })
-        .join(' ')
+        .join(keepspaces ? '' : ' ')
     },
     command(...words) {
       // 0 - continue
