@@ -10,7 +10,7 @@ add co-located `__fixtures__` trees beside implementation code.
 |------|----------|
 | `lang/integration/` | Integration oracle outputs (e.g. `simple_chat_player.*`) + `manifest.json` |
 | `lang/scripts/` | Integration-tier `.zss` sources (edge-case scripts) |
-| `lang/coolregionsbow/` | 53-chip book corpus + `manifest.json` |
+| `lang/coolregionsbow/` | Element-library corpus + `manifest.json` |
 | `synth/wasm/` | Daisy drum parity metrics JSON |
 | `synth/daisy/` | Daisy voice fixtures JSON |
 | `parse/` | Parse test assets (e.g. `twomeasures.mid`) |
