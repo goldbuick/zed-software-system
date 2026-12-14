@@ -1,4 +1,4 @@
-import { apierror } from 'zss/device/api'
+import { apierror, apilog } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { getclimode } from 'zss/feature/detect'
 import { shuffle, unique } from 'zss/mapping/array'
@@ -33,6 +33,8 @@ import {
   memorycheckelementpushable,
   memoryreadboardbyaddress,
   memoryreadelementstat,
+  memoryreadoverboard,
+  memoryreadunderboard,
 } from './boards'
 import { memoryupdateboardvisuals } from './boardvisuals'
 import {
@@ -639,6 +641,69 @@ export function memoryreadplayerboard(player: string) {
     CODE_PAGE_TYPE.BOARD,
   )
   return memoryreadcodepagedata<CODE_PAGE_TYPE.BOARD>(codepage)
+}
+
+export type GADGET_EDIT_BOARD = 'mid' | 'over' | 'under'
+
+export function memoryreadeditboard(player: string): GADGET_EDIT_BOARD {
+  const value = memoryreadflag(memoryreadmainbook(), player, 'editboard')
+  if (value === 'over' || value === 'under') {
+    return value
+  }
+  return 'mid'
+}
+
+export function memoryreadgadgetboard(player: string) {
+  const playerboard = memoryreadplayerboard(player)
+  const editboard = memoryreadeditboard(player)
+  if (editboard === 'over') {
+    return memoryreadoverboard(playerboard)
+  }
+  if (editboard === 'under') {
+    return memoryreadunderboard(playerboard)
+  }
+  return playerboard
+}
+
+export function memorywritegadgetboard(
+  player: string,
+  layer: GADGET_EDIT_BOARD,
+): boolean {
+  const playerboard = memoryreadplayerboard(player)
+  if (layer === 'over' && !ispresent(memoryreadoverboard(playerboard))) {
+    apilog(SOFTWARE, player, 'this board has no over board')
+    return false
+  }
+  if (layer === 'under' && !ispresent(memoryreadunderboard(playerboard))) {
+    apilog(SOFTWARE, player, 'this board has no under board')
+    return false
+  }
+  memorywriteflag(memoryreadmainbook(), player, 'editboard', layer)
+  const board = memoryreadgadgetboard(player)
+  const name = board?.name ?? ''
+  if (layer === 'over') {
+    apilog(SOFTWARE, player, `editing over $26 ${name}`)
+  } else if (layer === 'under') {
+    apilog(SOFTWARE, player, `editing under $26 ${name}`)
+  } else {
+    apilog(SOFTWARE, player, `editing board $26 ${name}`)
+  }
+  return true
+}
+
+export function memorycycleditboard(player: string) {
+  const playerboard = memoryreadplayerboard(player)
+  const order: GADGET_EDIT_BOARD[] = ['mid']
+  if (ispresent(memoryreadoverboard(playerboard))) {
+    order.push('over')
+  }
+  if (ispresent(memoryreadunderboard(playerboard))) {
+    order.push('under')
+  }
+  const current = memoryreadeditboard(player)
+  const idx = order.indexOf(current)
+  const next = order[(idx < 0 ? 0 : idx + 1) % order.length]
+  memorywritegadgetboard(player, next)
 }
 
 const WITHPLAYERBOARD_TRACKING = 'withplayerboard'

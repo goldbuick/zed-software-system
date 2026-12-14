@@ -344,6 +344,7 @@ export const Mode7Graphics = memo(function Mode7Graphics({
   useGadgetClient((state) => state.gadget.over?.length ?? 0)
   useGadgetClient((state) => state.gadget.under?.length ?? 0)
   useGadgetClient((state) => state.gadget.layers?.length ?? 0)
+  const editboard = useGadgetClient((state) => state.gadget.editboard)
   // const controlviewscale = useGadgetClient(
   //   (state) => readgadgetcontrol(state.gadget).viewscale,
   // )
@@ -481,7 +482,9 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                         viewheight={viewheight}
                       />
                     ))}
-                    <InspectorComponent z={inspectorz} />
+                    {editboard === 'under' ? null : (
+                      <InspectorComponent z={inspectorz} />
+                    )}
                     <BoardTvSink graphics="mode7" />
                   </group>
                   {exitpreviewgroups.map(({ key, preview, position }) =>
@@ -517,6 +520,7 @@ export const Mode7Graphics = memo(function Mode7Graphics({
         {under.map((layer, i) => (
           <FlatLayer key={layer.id} id={layer.id} from="under" z={i * 2} />
         ))}
+        {editboard === 'under' ? <InspectorComponent z={0} /> : null}
       </group>
     </>
   )

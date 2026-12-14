@@ -297,6 +297,7 @@ export const IsoGraphics = memo(function IsoGraphics({
   useGadgetClient((state) => state.gadget.over?.length ?? 0)
   useGadgetClient((state) => state.gadget.under?.length ?? 0)
   useGadgetClient((state) => state.gadget.layers?.length ?? 0)
+  const editboard = useGadgetClient((state) => state.gadget.editboard)
   useGadgetClient(
     useShallow((state) => ({
       exiteast: state.gadget.exiteast,
@@ -429,7 +430,9 @@ export const IsoGraphics = memo(function IsoGraphics({
                           z={maptolayerz(layer, 'iso') + drawheight + 1}
                         />
                       ))}
-                      <InspectorComponent z={inspectorz} />
+                      {editboard === 'under' ? null : (
+                        <InspectorComponent z={inspectorz} />
+                      )}
                       <BoardTvSink graphics="iso" />
                     </group>
                     {exitpreviewgroups.map(({ key, preview, position }) =>
@@ -464,6 +467,7 @@ export const IsoGraphics = memo(function IsoGraphics({
         {under.map((layer, i) => (
           <FlatLayer key={layer.id} from="under" id={layer.id} z={i * 2} />
         ))}
+        {editboard === 'under' ? <InspectorComponent z={0} /> : null}
       </group>
     </>
   )

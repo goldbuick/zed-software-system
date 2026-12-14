@@ -1,14 +1,19 @@
 import {
+  apilog,
   registerfindany,
   registerinspector,
   registerperfmonitor,
 } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { FIRMWARE } from 'zss/firmware'
-import { isarray } from 'zss/mapping/types'
+import { isarray, isstring } from 'zss/mapping/types'
+import {
+  memorycycleditboard,
+  memorywritegadgetboard,
+} from 'zss/memory/playermanagement'
 import { ispt } from 'zss/words/dir'
 import { READ_CONTEXT, readargs } from 'zss/words/reader'
-import { ARG_TYPE } from 'zss/words/types'
+import { ARG_TYPE, NAME } from 'zss/words/types'
 
 export function registereditorcommands(fw: FIRMWARE): FIRMWARE {
   return fw
@@ -16,6 +21,25 @@ export function registereditorcommands(fw: FIRMWARE): FIRMWARE {
       registerinspector(SOFTWARE, READ_CONTEXT.elementfocus, undefined)
       return 0
     })
+    .command(
+      'editboard',
+      [ARG_TYPE.MAYBE_NAME, 'mid, over, or under'],
+      (_, words) => {
+        const player = READ_CONTEXT.elementfocus
+        const [layer] = readargs(words, 0, [ARG_TYPE.MAYBE_NAME])
+        if (!isstring(layer) || layer.length === 0) {
+          memorycycleditboard(player)
+          return 0
+        }
+        const name = NAME(layer)
+        if (name === 'mid' || name === 'over' || name === 'under') {
+          memorywritegadgetboard(player, name)
+          return 0
+        }
+        apilog(SOFTWARE, player, 'editboard is mid, over, or under')
+        return 0
+      },
+    )
     .command('perf', ['performance monitor overlay'], () => {
       registerperfmonitor(SOFTWARE, READ_CONTEXT.elementfocus, undefined)
       return 0

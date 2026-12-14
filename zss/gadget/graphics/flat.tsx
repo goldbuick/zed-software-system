@@ -103,6 +103,7 @@ export const FlatGraphics = memo(function FlatGraphics({
   useGadgetClient((state) => state.gadget.over?.length ?? 0)
   useGadgetClient((state) => state.gadget.under?.length ?? 0)
   useGadgetClient((state) => state.gadget.layers?.length ?? 0)
+  const editboard = useGadgetClient((state) => state.gadget.editboard)
   useGadgetClient((state) => state.gadget.exiteast)
   useGadgetClient((state) => state.gadget.exitwest)
   useGadgetClient((state) => state.gadget.exitnorth)
@@ -224,7 +225,9 @@ export const FlatGraphics = memo(function FlatGraphics({
                     z={1 + layers.length + i * 2}
                   />
                 ))}
-                <InspectorComponent z={inspectorz} />
+                {editboard === 'under' ? null : (
+                  <InspectorComponent z={inspectorz} />
+                )}
                 <BoardTvSink graphics="flat" />
               </group>
               {exitpreviewgroups.map(({ key, preview, position }) =>
@@ -256,6 +259,7 @@ export const FlatGraphics = memo(function FlatGraphics({
         {under.map((layer, i) => (
           <FlatLayer key={layer.id} from="under" id={layer.id} z={i * 2} />
         ))}
+        {editboard === 'under' ? <InspectorComponent z={0} /> : null}
       </group>
     </>
   )

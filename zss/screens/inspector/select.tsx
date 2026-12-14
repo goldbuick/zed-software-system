@@ -42,6 +42,7 @@ import {
   INSPECTOR_MARK_DEPTH_BIAS,
   INSPECTOR_MARK_RING_ALPHA,
   inspectormarkbasez,
+  inspectormarkeditlift,
   inspectormarkfillz,
   inspectormarkpartial,
   inspectormarkpickmargin,
@@ -134,10 +135,13 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
   const inspector = useTape((state) => state.inspector)
   const showtouchcontrols = useDeviceData((state) => state.showtouchcontrols)
   const gadgetlayers = useGadgetClient((s) => s.gadget.layers)
+  const editboard = useGadgetClient((s) => s.gadget.editboard)
+  const layerslength = useGadgetClient((s) => s.gadget.layers?.length ?? 0)
   const control = useMemo(
     () => layersreadcontrol(gadgetlayers ?? []),
     [gadgetlayers],
   )
+  const markgraphics = editboard === 'under' ? 'flat' : control.graphics
   const pickw = control.width > 0 ? control.width : BOARD_WIDTH
   const pickh = control.height > 0 ? control.height : BOARD_HEIGHT
   const pickgeo = useMemo(
@@ -192,10 +196,15 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
   // Highlight meshes align to the same tile grid as `coordstileorigin` (row r → y ∈ [r*ch,(r+1)*ch)).
   const rectorigin = selectstart
 
-  const markpartial = inspectormarkpartial(control.graphics)
-  const markbasez = inspectormarkbasez(control.graphics, stackz)
-  const marktopz = inspectormarktopz(control.graphics, stackz)
-  const markfillz = inspectormarkfillz(control.graphics, stackz)
+  const markpartial = inspectormarkpartial(markgraphics)
+  const editlift = inspectormarkeditlift(
+    control.graphics,
+    editboard,
+    layerslength,
+  )
+  const markbasez = inspectormarkbasez(markgraphics, stackz) + editlift
+  const marktopz = inspectormarktopz(markgraphics, stackz) + editlift
+  const markfillz = inspectormarkfillz(markgraphics, stackz) + editlift
   const selectionvolume = useMemo(
     () => ({
       char: solidmarkchars(selectionborder.char),
@@ -213,7 +222,7 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
     cw,
     ch,
     hoverz: markbasez,
-    projectfloor: inspectormarkprojectstofloor(control.graphics),
+    projectfloor: inspectormarkprojectstofloor(markgraphics),
     floorz: markbasez,
   }
   const debugdotradius = useMemo(() => Math.min(cw, ch) * 0.25, [cw, ch])

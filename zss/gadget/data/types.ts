@@ -300,6 +300,8 @@ export type GADGET_STATE = {
   id: string
   board: string
   boardname: string
+  /** Inspector writes this layer: the current board, its over, or its under. */
+  editboard?: 'mid' | 'over' | 'under'
   /** Derived from layers on gadgetclient patch; avoids per-frame layer scan. */
   control?: GADGET_CONTROL
   exiteast: string

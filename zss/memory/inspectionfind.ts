@@ -6,7 +6,7 @@ import { scrollwritelines } from 'zss/gadget/data/scrollwritelines'
 import { isnumber, ispresent, isstring } from 'zss/mapping/types'
 
 import { memorycreateinspectionconfig } from './inspectionconfig'
-import { memoryreadplayerboard } from './playermanagement'
+import { memoryreadgadgetboard } from './playermanagement'
 
 export type FINDANY_CONFIG = {
   expr1: string
@@ -29,7 +29,7 @@ export async function memoryfindany(
   path: keyof FINDANY_CONFIG,
   player: string,
 ) {
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }
@@ -80,7 +80,7 @@ registerhyperlinksharedbridge(
 export async function memoryfindanymenu(player: string) {
   await findanyconfig.load()
 
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }

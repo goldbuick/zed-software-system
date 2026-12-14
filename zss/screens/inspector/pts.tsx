@@ -12,6 +12,7 @@ import {
   INSPECTOR_MARK_DEPTH_BIAS,
   INSPECTOR_MARK_RING_ALPHA,
   inspectormarkbasez,
+  inspectormarkeditlift,
   inspectormarkpartial,
   inspectormarktopz,
 } from './inspectormark'
@@ -19,10 +20,15 @@ import {
 export function InspectorPts({ stackz = 0 }: { stackz?: number }) {
   const pts = useInspector(useShallow((state) => state.pts))
   const gadgetlayers = useGadgetClient((state) => state.gadget.layers)
+  const editboard = useGadgetClient((state) => state.gadget.editboard)
+  const layerslength = useGadgetClient(
+    (state) => state.gadget.layers?.length ?? 0,
+  )
   const graphics = useMemo(
     () => layersreadcontrol(gadgetlayers ?? []).graphics,
     [gadgetlayers],
   )
+  const markgraphics = editboard === 'under' ? 'flat' : graphics
   const marks = useMemo(() => {
     const char = new Array<number>(BOARD_SIZE).fill(0)
     const color = new Array<number>(BOARD_SIZE).fill(COLOR.BLPURPLE)
@@ -39,9 +45,10 @@ export function InspectorPts({ stackz = 0 }: { stackz?: number }) {
     return { char, color, bg }
   }, [pts])
 
-  const partial = inspectormarkpartial(graphics)
-  const basez = inspectormarkbasez(graphics, stackz)
-  const topz = inspectormarktopz(graphics, stackz)
+  const partial = inspectormarkpartial(markgraphics)
+  const editlift = inspectormarkeditlift(graphics, editboard, layerslength)
+  const basez = inspectormarkbasez(markgraphics, stackz) + editlift
+  const topz = inspectormarktopz(markgraphics, stackz) + editlift
 
   return (
     <>

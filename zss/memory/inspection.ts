@@ -51,6 +51,8 @@ import {
   memoryinitboard,
   memoryreadboardbyaddress,
   memoryreadelementstat,
+  memoryreadoverboard,
+  memoryreadunderboard,
 } from './boards'
 import { memoryreadcodepage, memoryreadelementcodepage } from './bookoperations'
 import { memoryensuremainbook } from './books'
@@ -66,7 +68,11 @@ import {
 } from './deltadirstat'
 import { memoryhassecretheap } from './inspectionbatch'
 import { memoryloadermatches } from './loader'
-import { memoryreadplayerboard } from './playermanagement'
+import {
+  memoryreadeditboard,
+  memoryreadgadgetboard,
+  memoryreadplayerboard,
+} from './playermanagement'
 import {
   memorycodepagetoprefix,
   memoryelementtodisplayprefix,
@@ -104,7 +110,47 @@ function memoryinspectjoinlinkwords(words: WORD[]): string {
     .join(' ')
 }
 
-export function memoryinspectboardlines(board: string): string[] {
+function memoryinspecteditboardlines(player: string): string[] {
+  const playerboard = memoryreadplayerboard(player)
+  if (!ispresent(playerboard)) {
+    return []
+  }
+  const editboard = memoryreadeditboard(player)
+  const lines: string[] = []
+  if (editboard !== 'mid') {
+    lines.push(zsszedlinklinechip('batch', 'editboard:mid', 'edit this board'))
+  }
+  if (editboard !== 'over') {
+    const over = memoryreadoverboard(playerboard)
+    if (ispresent(over)) {
+      lines.push(
+        zsszedlinklinechip(
+          'batch',
+          'editboard:over',
+          `edit over: ${over.name}`,
+        ),
+      )
+    }
+  }
+  if (editboard !== 'under') {
+    const under = memoryreadunderboard(playerboard)
+    if (ispresent(under)) {
+      lines.push(
+        zsszedlinklinechip(
+          'batch',
+          'editboard:under',
+          `edit under: ${under.name}`,
+        ),
+      )
+    }
+  }
+  return lines
+}
+
+export function memoryinspectboardlines(
+  player: string,
+  board: string,
+): string[] {
   const boardcodepage = memoryreadcodepage(
     memoryreadbooklist(),
     board,
@@ -122,6 +168,7 @@ export function memoryinspectboardlines(board: string): string[] {
       `istargetless copyit ${board}`,
       `board id ${board}`,
     ),
+    ...memoryinspecteditboardlines(player),
   ]
 }
 
@@ -433,7 +480,7 @@ export async function memoryinspect(player: string, p1: PT, p2: PT) {
     return
   }
 
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }
@@ -470,7 +517,7 @@ export async function memoryinspect(player: string, p1: PT, p2: PT) {
           'copy coords',
         ),
         ...memoryinspectloaderlines(p1, p2),
-        ...memoryinspectboardlines(board.id),
+        ...memoryinspectboardlines(player, board.id),
       ]
       scrollwritelines(player, 'inspect', zsstexttape(emptylines), 'refscroll')
       return
@@ -492,7 +539,7 @@ export function memoryinspectarea(
     return
   }
 
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }
@@ -573,7 +620,7 @@ export function memoryinspectarea(
     }
   }
 
-  lines.push(...memoryinspectboardlines(board.id))
+  lines.push(...memoryinspectboardlines(player, board.id))
 
   scrollwritelines(player, 'inspect', zsstexttape(lines), groupchip)
 }
@@ -583,7 +630,7 @@ export function memoryinspectcommand(path: string, player: string) {
   if (!ispresent(mainbook)) {
     return
   }
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }
@@ -807,7 +854,7 @@ export function memoryinspectelement(
       ),
     )
   }
-  lines.push(...memoryinspectboardlines(board.id))
+  lines.push(...memoryinspectboardlines(player, board.id))
 
   scrollwritelines(player, 'inspect', zsstexttape(lines), chip)
 }
@@ -823,7 +870,7 @@ export function memoryinspectempty(
     return
   }
 
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }
@@ -873,7 +920,7 @@ export function memoryinspectemptymenu(player: string, p1: PT, p2: PT) {
     return
   }
 
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }

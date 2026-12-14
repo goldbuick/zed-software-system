@@ -10,7 +10,7 @@ import { memoryboardelementisobject } from './boardelement'
 import { memoryreadelementdisplay } from './bookoperations'
 import { memoryreadsecretheap } from './inspectionbatch'
 import { memorycreateinspectionconfig } from './inspectionconfig'
-import { memoryreadplayerboard } from './playermanagement'
+import { memoryreadgadgetboard } from './playermanagement'
 
 type STYLE_CONFIG = {
   stylechars: number
@@ -31,7 +31,7 @@ export async function memoryinspectstyle(
   mode: string,
 ) {
   await styleconfig.save()
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   const secretheap = await memoryreadsecretheap()
   if (!ispresent(board) || !ispresent(secretheap)) {
     return

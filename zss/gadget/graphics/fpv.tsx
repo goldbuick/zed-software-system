@@ -430,6 +430,9 @@ const FPVPane = memo(function FPVPane({
   useGadgetClient((state) =>
     isdisplay ? (state.gadget.layers?.length ?? 0) : 0,
   )
+  const editboard = useGadgetClient((state) =>
+    isdisplay ? state.gadget.editboard : undefined,
+  )
   useGadgetClient(
     useShallow((state) =>
       isdisplay
@@ -527,6 +530,9 @@ const FPVPane = memo(function FPVPane({
             <FlatLayer key={layer.id} from="under" id={layer.id} z={i * 2} />
           ),
         )}
+        {isdisplay && editboard === 'under' ? (
+          <InspectorComponent z={0} />
+        ) : null}
       </group>
       <group position-z={layersindex}>
         {boardcamera && (
@@ -584,7 +590,9 @@ const FPVPane = memo(function FPVPane({
                     facing={control.facing}
                   />
                 ))}
-                {isdisplay && <InspectorComponent z={inspectorz} />}
+                {isdisplay && editboard !== 'under' && (
+                  <InspectorComponent z={inspectorz} />
+                )}
                 <BoardTvSink graphics="fpv" />
               </group>
               {exitpreviewgroups.map(({ key, preview, position }) => {

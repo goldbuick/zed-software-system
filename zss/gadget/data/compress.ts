@@ -94,6 +94,7 @@ enum GADGET_STATE_KEYS {
   exitwest2,
   exitnorth2,
   exitsouth2,
+  editboard,
 }
 
 export function exportgadgetstate(

@@ -13,7 +13,7 @@ import { PT } from 'zss/words/types'
 
 import { memoryreadboardbyaddress } from './boards'
 import { memorycreateinspectionconfig } from './inspectionconfig'
-import { memoryreadplayerboard } from './playermanagement'
+import { memoryreadgadgetboard } from './playermanagement'
 import { memoryreadmainbook, memoryreadoperator } from './session'
 
 type REMIX_CONFIG = {
@@ -29,7 +29,7 @@ const remixconfig = memorycreateinspectionconfig<REMIX_CONFIG>('remixconfig', {
 })
 
 export async function memoryinspectremixcommand(path: string, player: string) {
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }
