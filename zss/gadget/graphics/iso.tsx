@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { DepthOfField } from '@react-three/postprocessing'
-import { damp, damp3 } from 'maath/easing'
+import { damp3 } from 'maath/easing'
 import { DepthOfFieldEffect } from 'postprocessing'
 import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -14,17 +14,14 @@ import { LAYER_TYPE, VIEWSCALE, readgadgetcontrol } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { boardinspectorzfromgadgetstacks } from 'zss/gadget/graphics/boardinspectorz'
 import {
+  slidecornertofocus,
+  stepboardview,
+} from 'zss/gadget/graphics/boardviewstep'
+import {
   FOCUS_ANIM_RATE,
   initfocusifneeded,
-  isfocuspanphase,
-  readgridbias,
-  stashfocusexitsnap,
-  stepfocuswithboardtransition,
 } from 'zss/gadget/graphics/camerafocus'
-import {
-  buildexitpreviewgroups,
-  gadgettoexitsnap,
-} from 'zss/gadget/graphics/exitpreviewgroups'
+import { buildexitpreviewgroups } from 'zss/gadget/graphics/exitpreviewgroups'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { FramingAabbDebug } from 'zss/gadget/graphics/framingaabbdebug'
 import {
@@ -45,10 +42,8 @@ import {
 import {
   PANVIEW_IDLE,
   type PanView,
-  panviewequals,
   readboardgridforrender,
   resolvepanviewforrender,
-  setdofplayerworld,
   syncliveboardworldoffset,
 } from 'zss/gadget/graphics/panviewsync'
 import {
@@ -57,13 +52,9 @@ import {
   projectedtargetfocusfromcorners,
 } from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
-import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
-import { clamp } from 'zss/mapping/number'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 import { useShallow } from 'zustand/react/shallow'
-
-const _camworld = new Vector3()
 
 type GraphicsProps = {
   width: number
@@ -116,15 +107,6 @@ export const IsoGraphics = memo(function IsoGraphics({
     ) {
       return
     }
-
-    // Board renders in the RenderTexture portal scene; the camera lives under
-    // the screen layout groups. Pin the board origin under the camera so the
-    // look-at cell is the view center for any layout (dock, margins, sidebar).
-    cameraref.current.updateWorldMatrix(true, false)
-    cameraref.current.getWorldPosition(_camworld)
-    rootref.current.position.x = _camworld.x
-    rootref.current.position.y = _camworld.y
-    rootref.current.updateMatrixWorld(true)
 
     const gadget = useGadgetClient.getState().gadget
     const control = readgadgetcontrol(gadget)
@@ -185,112 +167,67 @@ export const IsoGraphics = memo(function IsoGraphics({
       cornerref.current.updateWorldMatrix(true, true)
     }
 
-    const boardchanged = currentboard !== userdata.currentboard
-    stepfocuswithboardtransition(
+    const playerspritez = maxspriteslayerz(gadget.layers ?? [], 'iso')
+    const dofrange = control.viewscale === VIEWSCALE.FAR ? 2250 : 1500
+    stepboardview({
       userdata,
       control,
+      gadget,
       currentboard,
-      tfocusx,
-      tfocusy,
       delta,
-    )
-    // Live board world offset: useLayoutEffect only (useFrame ahead of React remount = void).
-    stashfocusexitsnap(userdata, gadgettoexitsnap(gadget))
-
-    const bias = readgridbias(userdata)
-    const panphase = isfocuspanphase(userdata)
-    const nextpanview: PanView = {
-      panphase,
-      biasdx: bias.dx,
-      biasdy: bias.dy,
-    }
-    if (!panviewequals(nextpanview, panviewref.current)) {
-      setpanview(nextpanview)
-    }
-    if (boardchanged) {
-      setexitpreviewepoch((epoch) => epoch + 1)
-    }
-
-    const fx = (userdata.focusx! + 0.5) * drawwidth
-    const fy = (userdata.focusy! + 0.5) * drawheight
-    const targetcornerx = -fx
-    const targetcornery = -fy
-
-    // #goto / non-edge: hard snap corner. Edge pan: damp along travel axis.
-    if (boardchanged && !panphase) {
-      cornerref.current.position.set(targetcornerx, targetcornery, 0)
-    } else if (panphase && bias.dx !== 0) {
-      cornerref.current.position.y = targetcornery
-      damp(cornerref.current.position, 'x', targetcornerx, animrate, delta)
-    } else if (panphase && bias.dy !== 0) {
-      cornerref.current.position.x = targetcornerx
-      damp(cornerref.current.position, 'y', targetcornery, animrate, delta)
-    } else {
-      damp3(cornerref.current.position, [-fx, -fy, 0], animrate, delta)
-    }
-
-    // update dof (range/bokeh per zoom; focus distance tracks player in world space)
-    switch (control.viewscale) {
-      case VIEWSCALE.NEAR:
-        depthoffield.current.bokehScale = 5
-        depthoffield.current.cocMaterial.worldFocusRange = 1500
-        break
-      default:
-      case VIEWSCALE.MID:
-        depthoffield.current.bokehScale = 5
-        depthoffield.current.cocMaterial.worldFocusRange = 1500
-        break
-      case VIEWSCALE.FAR:
-        depthoffield.current.bokehScale = 5
-        depthoffield.current.cocMaterial.worldFocusRange = 2250
-        break
-    }
-
-    const gadgetlayers = gadget.layers ?? []
-    const playerspritez = maxspriteslayerz(gadgetlayers, 'iso')
-    if (
-      depthoffield.current &&
-      setdofplayerworld(
-        dofplayerworld.current,
-        liveboardref.current,
-        control.focusx,
-        control.focusy,
-        drawwidth,
-        drawheight,
-        playerspritez,
-      )
-    ) {
-      cameraref.current.getWorldPosition(dofcamworld.current)
-      depthoffield.current.cocMaterial.focusDistance =
-        dofcamworld.current.distanceTo(dofplayerworld.current)
-    }
-
-    if (liveboardref.current) {
-      tickerpublishfromtickers({
-        tickers: gadget.tickers ?? [],
-        layers: gadgetlayers,
-        boardgroup: liveboardref.current,
+      localfocusx: tfocusx,
+      localfocusy: tfocusy,
+      panviewref,
+      setpanview,
+      setexitpreviewepoch,
+      lens: (frame) => {
+        slidecornertofocus(
+          cornerref.current!,
+          userdata.focusx,
+          userdata.focusy,
+          drawwidth,
+          drawheight,
+          frame,
+          delta,
+        )
+      },
+      dof: {
+        effect: depthoffield.current,
+        bokeh: 5,
+        range: dofrange,
         camera: cameraref.current,
+        liveboard: liveboardref.current,
+        playerworld: dofplayerworld.current,
+        camworld: dofcamworld.current,
+        focusx: control.focusx,
+        focusy: control.focusy,
+        spritesz: playerspritez,
         drawwidth,
         drawheight,
-        cols: width,
-        rows: height,
-        boardz: playerspritez,
-      })
-    }
+      },
+      tickers: liveboardref.current
+        ? {
+            tickers: gadget.tickers ?? [],
+            layers: gadget.layers ?? [],
+            boardgroup: liveboardref.current,
+            camera: cameraref.current,
+            drawwidth,
+            drawheight,
+            cols: width,
+            rows: height,
+            boardz: playerspritez,
+          }
+        : undefined,
+      under: {
+        group: underref.current,
+        viewwidth,
+        viewheight,
+        boarddrawwidth,
+        boarddrawheight,
+      },
+    })
 
-    // camera changes
     cameraref.current.updateProjectionMatrix()
-
-    // framing
-    const xscale = clamp(viewwidth / boarddrawwidth, 1.0, 10.0)
-    const yscale = clamp(viewheight / boarddrawheight, 1.0, 10.0)
-    const rscale = Math.max(xscale, yscale)
-    const rwidth = boarddrawwidth * rscale
-    const rheight = boarddrawheight * rscale
-    underref.current.position.x = viewwidth - rwidth
-    underref.current.position.y = viewheight - rheight
-    underref.current.scale.setScalar(rscale)
   })
 
   // re-render when board or layer counts change (board change must trigger re-render)
@@ -367,27 +304,27 @@ export const IsoGraphics = memo(function IsoGraphics({
   return (
     <>
       <group position-z={layersindex}>
-        <orthographicCamera
-          ref={bindboardcamera}
-          left={viewwidth * -0.5}
-          right={viewwidth * 0.5}
-          top={viewheight * -0.5}
-          bottom={viewheight * 0.5}
-          near={0.1}
-          far={2000}
-          position={[0, 0, 1000]}
-        />
-        {boardcamera && (
-          <RenderLayer
-            camera={boardcamera}
-            viewwidth={viewwidth}
-            viewheight={viewheight}
-            effects={
-              <>
-                <DepthOfField ref={depthoffield} />
-              </>
-            }
-          >
+        <RenderLayer
+          camera={boardcamera}
+          viewwidth={viewwidth}
+          viewheight={viewheight}
+          effects={
+            <>
+              <DepthOfField ref={depthoffield} />
+            </>
+          }
+        >
+          <orthographicCamera
+            ref={bindboardcamera}
+            left={viewwidth * -0.5}
+            right={viewwidth * 0.5}
+            top={viewheight * 0.5}
+            bottom={viewheight * -0.5}
+            near={0.1}
+            far={2000}
+            position={[0, 0, 1000]}
+          />
+          {boardcamera && (
             <FramingAabbDebug
               camera={boardcamera}
               edgeslack={ISO_NDC_EDGE_SLACK}
@@ -400,70 +337,70 @@ export const IsoGraphics = memo(function IsoGraphics({
               viewheight={viewheight}
               mode="iso"
             />
-            <group ref={rootref} position-z={-500}>
-              <group rotation={ISO_SCENE_ROTATION}>
-                <group ref={zoomref}>
-                  <group ref={cornerref}>
-                    <group ref={liveboardref}>
-                      {main.map((layer) =>
-                        layer.type !== LAYER_TYPE.SPRITES ? (
-                          <IsoLayer
-                            key={layer.id}
-                            id={layer.id}
-                            from={mainfrom}
-                            z={maptolayerz(layer, 'iso')}
-                          />
-                        ) : null,
-                      )}
-                      {main.map((layer) =>
-                        layer.type === LAYER_TYPE.SPRITES ? (
-                          <IsoLayer
-                            key={layer.id}
-                            id={layer.id}
-                            from={mainfrom}
-                            z={maptolayerz(layer, 'iso')}
-                          />
-                        ) : null,
-                      )}
-                      {editview.over.map((layer) => (
+          )}
+          <group ref={rootref} position-z={-500}>
+            <group rotation={ISO_SCENE_ROTATION}>
+              <group ref={zoomref}>
+                <group ref={cornerref}>
+                  <group ref={liveboardref}>
+                    {main.map((layer) =>
+                      layer.type !== LAYER_TYPE.SPRITES ? (
                         <IsoLayer
                           key={layer.id}
-                          from="over"
                           id={layer.id}
-                          z={maptolayerz(layer, 'iso') + drawheight + 1}
+                          from={mainfrom}
+                          z={maptolayerz(layer, 'iso')}
                         />
-                      ))}
-                      <InspectorComponent z={inspectorz} />
-                      <BoardTvSink graphics="iso" />
-                    </group>
-                    {(showexits ? exitpreviewgroups : []).map(
-                      ({ key, preview, position }) =>
-                        preview.layers.length > 0 ? (
-                          <group
-                            key={`${exitpreviewepoch}-${key}`}
-                            position={position}
-                          >
-                            {preview.layers.map((layer, i) => (
-                              <IsoLayer
-                                key={layer.id}
-                                id={layer.id}
-                                layers={preview.layers}
-                                z={exitpreviewlayerz(
-                                  layer,
-                                  'iso',
-                                  i >= preview.overstart,
-                                )}
-                              />
-                            ))}
-                          </group>
-                        ) : null,
+                      ) : null,
                     )}
+                    {main.map((layer) =>
+                      layer.type === LAYER_TYPE.SPRITES ? (
+                        <IsoLayer
+                          key={layer.id}
+                          id={layer.id}
+                          from={mainfrom}
+                          z={maptolayerz(layer, 'iso')}
+                        />
+                      ) : null,
+                    )}
+                    {editview.over.map((layer) => (
+                      <IsoLayer
+                        key={layer.id}
+                        from="over"
+                        id={layer.id}
+                        z={maptolayerz(layer, 'iso') + drawheight + 1}
+                      />
+                    ))}
+                    <InspectorComponent z={inspectorz} />
+                    <BoardTvSink graphics="iso" />
                   </group>
+                  {(showexits ? exitpreviewgroups : []).map(
+                    ({ key, preview, position }) =>
+                      preview.layers.length > 0 ? (
+                        <group
+                          key={`${exitpreviewepoch}-${key}`}
+                          position={position}
+                        >
+                          {preview.layers.map((layer, i) => (
+                            <IsoLayer
+                              key={layer.id}
+                              id={layer.id}
+                              layers={preview.layers}
+                              z={exitpreviewlayerz(
+                                layer,
+                                'iso',
+                                i >= preview.overstart,
+                              )}
+                            />
+                          ))}
+                        </group>
+                      ) : null,
+                  )}
                 </group>
               </group>
             </group>
-          </RenderLayer>
-        )}
+          </group>
+        </RenderLayer>
       </group>
       <group ref={underref}>
         {inset.map((layer, i) => (

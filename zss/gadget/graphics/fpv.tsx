@@ -37,27 +37,16 @@ import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { useDeviceData } from 'zss/gadget/device'
 import { DepthFog } from 'zss/gadget/fx/depthfog'
 import { boardinspectorzfromgadgetstacks } from 'zss/gadget/graphics/boardinspectorz'
-import {
-  initfocusifneeded,
-  isfocuspanphase,
-  readgridbias,
-  stashfocusexitsnap,
-  stepfocuswithboardtransition,
-} from 'zss/gadget/graphics/camerafocus'
-import {
-  buildexitpreviewgroups,
-  gadgettoexitsnap,
-} from 'zss/gadget/graphics/exitpreviewgroups'
+import { stepboardview } from 'zss/gadget/graphics/boardviewstep'
+import { initfocusifneeded } from 'zss/gadget/graphics/camerafocus'
+import { buildexitpreviewgroups } from 'zss/gadget/graphics/exitpreviewgroups'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { FPVLayer } from 'zss/gadget/graphics/fpvlayer'
 import {
   type FPV_PANE_RECT,
   fpvsplitbuildpanes,
 } from 'zss/gadget/graphics/fpvsplit'
-import {
-  fpvboardorigin,
-  fpvfocusposition,
-} from 'zss/gadget/graphics/framingrig'
+import { fpvfocusposition, fpvtilt } from 'zss/gadget/graphics/framingrig'
 import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import {
   exitpreviewlayerz,
@@ -67,17 +56,12 @@ import {
 import {
   PANVIEW_IDLE,
   type PanView,
-  panviewequals,
   readboardgridforrender,
   resolvepanviewforrender,
-  setdofplayerworld,
   syncliveboardworldoffset,
 } from 'zss/gadget/graphics/panviewsync'
 import { PillarwMeshes } from 'zss/gadget/graphics/pillarmeshes'
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
-import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
-import { useScreenSize } from 'zss/gadget/userscreen'
-import { clamp } from 'zss/mapping/number'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 import { COLOR } from 'zss/words/types'
@@ -155,11 +139,8 @@ type FPVPaneProps = {
   player: string
   isdisplay: boolean
   rect: FPV_PANE_RECT
-  centerx: number
-  centery: number
   drawwidth: number
   drawheight: number
-  cameraz: number
   islowrez: boolean
 }
 
@@ -167,11 +148,8 @@ const FPVPane = memo(function FPVPane({
   player,
   isdisplay,
   rect,
-  centerx,
-  centery,
   drawwidth,
   drawheight,
-  cameraz,
   islowrez,
 }: FPVPaneProps) {
   const positionref = useRef<Group>(null)
@@ -284,146 +262,119 @@ const FPVPane = memo(function FPVPane({
       userdata.lfacing = control.facing
     }
 
-    stepfocuswithboardtransition(
+    const playerspritez = maxspriteslayerz(layers, 'fpv')
+    const dofrange = control.viewscale === VIEWSCALE.NEAR ? 1800 : 2550
+    stepboardview({
       userdata,
       control,
+      gadget,
       currentboard,
-      control.focusx,
-      control.focusy,
       delta,
-      true,
-    )
-    // Live board world offset: useLayoutEffect only (useFrame ahead of React remount = void).
-    stashfocusexitsnap(userdata, gadgettoexitsnap(gadget))
-
-    const bias = readgridbias(userdata)
-    const panphase = isfocuspanphase(userdata)
-    const nextpanview: PanView = {
-      panphase,
-      biasdx: bias.dx,
-      biasdy: bias.dy,
-    }
-    if (!panviewequals(nextpanview, panviewref.current)) {
-      setpanview(nextpanview)
-    }
-    if (boardchanged) {
-      setexitpreviewepoch((epoch) => epoch + 1)
-    }
-
-    const at = fpvfocusposition(
-      userdata.focusx ?? control.focusx,
-      userdata.focusy ?? control.focusy,
-      drawwidth,
-      drawheight,
-    )
-    const srange = 1.2
-
-    // Pane rect is a parent of the camera only. The portal board does not move with it.
-    positionref.current.position.set(at.x - rect.x, at.y - rect.y, cameraz)
-    // Board change: drop leftover head bob. Focus is already on the cell.
-    if (boardchanged && !panphase) {
-      const rsx = Math.sin(userdata.sway ?? 0) * srange
-      const rsy = Math.abs(Math.sin(userdata.sway ?? 0) * srange)
-      cameraref.current.position.set(rsx, 0, rsy)
-      cameraref.current.rotation.set(Math.PI * -0.49, 0, userdata.lean ?? 0)
-    }
-
-    dampE(
-      tiltref.current.rotation,
-      [0, 0, Math.PI - control.facing],
-      animrate,
-      delta,
-    )
-
-    dampE(
-      cameraref.current.rotation,
-      [Math.PI * -0.49, 0, userdata.lean ?? 0],
-      animrate,
-      delta,
-    )
-
-    const swx = Math.sin(userdata.sway ?? 0) * srange
-    const swy = Math.abs(Math.sin(userdata.sway ?? 0) * srange)
-    damp3(cameraref.current.position, [swx, 0, swy], animrate, delta)
-
-    userdata.sway = (userdata.sway ?? 0) + (userdata.vsway ?? 0) * delta
-    damp(cameraref.current.userData, 'vsway', 0, animrateslow)
-
-    damp(cameraref.current.userData, 'lean', userdata.vlean ?? 0, animrateslow)
-    damp(cameraref.current.userData, 'vlean', 0, animrateslow)
-
-    damp(cameraref.current, 'fov', maptofov(control.viewscale), animrate, delta)
-    const lpr = lastprojfovref.current
-    if (
-      !Number.isFinite(lpr) ||
-      Math.abs(cameraref.current.fov - lpr) > FOV_MATRIX_EPS
-    ) {
-      cameraref.current.updateProjectionMatrix()
-      lastprojfovref.current = cameraref.current.fov
-    }
-
-    // Underlay sits in ortho UI space beside the FBO quad; scale to this pane.
-    const xscale = clamp(panewidth / boarddrawwidth, 1.0, 10.0)
-    const yscale = clamp(paneheight / boarddrawheight, 1.0, 10.0)
-    const rscale = Math.max(xscale, yscale)
-    const rwidth = boarddrawwidth * rscale
-    const rheight = boarddrawheight * rscale
-    underref.current.position.x = panewidth - rwidth
-    underref.current.position.y = paneheight - rheight
-    underref.current.scale.setScalar(rscale)
-
-    if (depthoffield.current) {
-      switch (control.viewscale) {
-        case VIEWSCALE.NEAR:
-          depthoffield.current.bokehScale = 10
-          depthoffield.current.cocMaterial.worldFocusRange = 1800
-          break
-        default:
-        case VIEWSCALE.MID:
-          depthoffield.current.bokehScale = 10
-          depthoffield.current.cocMaterial.worldFocusRange = 2550
-          break
-        case VIEWSCALE.FAR:
-          depthoffield.current.bokehScale = 10
-          depthoffield.current.cocMaterial.worldFocusRange = 2550
-          break
-      }
-
-      const playerspritez = maxspriteslayerz(layers, 'fpv')
-      if (
-        setdofplayerworld(
-          dofplayerworld.current,
-          liveboardref.current,
-          control.focusx,
-          control.focusy,
+      localfocusx: control.focusx,
+      localfocusy: control.focusy,
+      snapfocus: true,
+      panviewref,
+      setpanview,
+      setexitpreviewepoch,
+      lens: (frame) => {
+        const at = fpvfocusposition(
+          userdata.focusx ?? control.focusx,
+          userdata.focusy ?? control.focusy,
           drawwidth,
           drawheight,
-          playerspritez,
         )
-      ) {
-        cameraref.current.getWorldPosition(dofcamworld.current)
-        depthoffield.current.cocMaterial.focusDistance =
-          dofcamworld.current.distanceTo(dofplayerworld.current)
-      }
-    }
-
-    if (isdisplay && liveboardref.current) {
-      const panecols = panewidth / drawwidth
-      const panerows = paneheight / drawheight
-      tickerpublishfromtickers({
-        tickers: gadget.tickers ?? [],
-        layers,
-        boardgroup: liveboardref.current,
-        camera: cameraref.current,
-        drawwidth,
-        drawheight,
-        cols: panecols,
-        rows: panerows,
-        boardz: maxspriteslayerz(layers, 'fpv'),
-        offsetcols: rect.x / drawwidth,
-        offsetrows: rect.y / drawheight,
-      })
-    }
+        const srange = 1.2
+        positionref.current!.position.set(at.x, at.y, drawheight * 0.55)
+        if (frame.boardchanged && !frame.panphase) {
+          const rsx = Math.sin(userdata.sway ?? 0) * srange
+          const rsy = Math.abs(Math.sin(userdata.sway ?? 0) * srange)
+          cameraref.current!.position.set(rsx, 0, rsy)
+          cameraref.current!.rotation.set(
+            Math.PI * -0.49,
+            0,
+            userdata.lean ?? 0,
+          )
+        }
+        dampE(
+          tiltref.current!.rotation,
+          [0, 0, fpvtilt(control.facing)],
+          animrate,
+          delta,
+        )
+        dampE(
+          cameraref.current!.rotation,
+          [Math.PI * -0.49, 0, userdata.lean ?? 0],
+          animrate,
+          delta,
+        )
+        const swx = Math.sin(userdata.sway ?? 0) * srange
+        const swy = Math.abs(Math.sin(userdata.sway ?? 0) * srange)
+        damp3(cameraref.current!.position, [swx, 0, swy], animrate, delta)
+        userdata.sway = (userdata.sway ?? 0) + (userdata.vsway ?? 0) * delta
+        damp(cameraref.current!.userData, 'vsway', 0, animrateslow)
+        damp(
+          cameraref.current!.userData,
+          'lean',
+          userdata.vlean ?? 0,
+          animrateslow,
+        )
+        damp(cameraref.current!.userData, 'vlean', 0, animrateslow)
+        damp(
+          cameraref.current!,
+          'fov',
+          maptofov(control.viewscale),
+          animrate,
+          delta,
+        )
+        const lpr = lastprojfovref.current
+        if (
+          !Number.isFinite(lpr) ||
+          Math.abs(cameraref.current!.fov - lpr) > FOV_MATRIX_EPS
+        ) {
+          cameraref.current!.updateProjectionMatrix()
+          lastprojfovref.current = cameraref.current!.fov
+        }
+      },
+      under: {
+        group: underref.current,
+        viewwidth: panewidth,
+        viewheight: paneheight,
+        boarddrawwidth,
+        boarddrawheight,
+      },
+      dof: depthoffield.current
+        ? {
+            effect: depthoffield.current,
+            bokeh: 10,
+            range: dofrange,
+            camera: cameraref.current,
+            liveboard: liveboardref.current,
+            playerworld: dofplayerworld.current,
+            camworld: dofcamworld.current,
+            focusx: control.focusx,
+            focusy: control.focusy,
+            spritesz: playerspritez,
+            drawwidth,
+            drawheight,
+          }
+        : undefined,
+      tickers:
+        isdisplay && liveboardref.current
+          ? {
+              tickers: gadget.tickers ?? [],
+              layers,
+              boardgroup: liveboardref.current,
+              camera: cameraref.current,
+              drawwidth,
+              drawheight,
+              cols: panewidth / drawwidth,
+              rows: paneheight / drawheight,
+              boardz: playerspritez,
+              offsetcols: rect.x / drawwidth,
+              offsetrows: rect.y / drawheight,
+            }
+          : undefined,
+    })
   })
 
   // Display pane: re-render with zustand. Non-display: parent revision.
@@ -518,17 +469,6 @@ const FPVPane = memo(function FPVPane({
 
   return (
     <group position={[rect.x, rect.y, 0]}>
-      <group ref={positionref}>
-        <group ref={tiltref}>
-          <perspectiveCamera
-            ref={bindboardcamera}
-            near={0.1}
-            far={3000}
-            aspect={-panewidth / paneheight}
-            position={[0, drawheight * -0.5, 0]}
-          />
-        </group>
-      </group>
       <group ref={underref}>
         {inset.map((layer, i) =>
           uselayerprops ? (
@@ -544,108 +484,117 @@ const FPVPane = memo(function FPVPane({
         )}
       </group>
       <group position-z={layersindex}>
-        {boardcamera && (
-          <RenderLayer
-            camera={boardcamera}
-            viewwidth={panewidth}
-            viewheight={paneheight}
-            dprscale={fpvdprscale}
-            effects={
-              <>
-                <DepthOfField ref={depthoffield} />
-                {!islowrez && <DepthFog />}
-              </>
-            }
-          >
-            <group ref={dofboardref} position={[centerx, centery, 0]}>
-              <group ref={liveboardref}>
-                {main.map((layer) =>
-                  layer.type !== LAYER_TYPE.SPRITES ? (
-                    <FPVLayer
-                      key={layer.id}
-                      id={layer.id}
-                      from={uselayerprops ? undefined : mainfrom}
-                      layers={uselayerprops ? main : undefined}
-                      z={maptolayerz(layer, 'fpv')}
-                      multi={multi}
-                      focusplayer={player}
-                      facing={control.facing}
-                    />
-                  ) : null,
-                )}
-                {main.map((layer) =>
-                  layer.type === LAYER_TYPE.SPRITES ? (
-                    <FPVLayer
-                      key={layer.id}
-                      id={layer.id}
-                      from={uselayerprops ? undefined : mainfrom}
-                      layers={uselayerprops ? main : undefined}
-                      z={maptolayerz(layer, 'fpv')}
-                      multi={multi}
-                      focusplayer={player}
-                      facing={control.facing}
-                    />
-                  ) : null,
-                )}
-                {editview.over.map((layer) => (
+        <RenderLayer
+          camera={boardcamera}
+          viewwidth={panewidth}
+          viewheight={paneheight}
+          dprscale={fpvdprscale}
+          effects={
+            <>
+              <DepthOfField ref={depthoffield} />
+              {!islowrez && <DepthFog />}
+            </>
+          }
+        >
+          <group ref={positionref}>
+            <group ref={tiltref}>
+              <perspectiveCamera
+                ref={bindboardcamera}
+                near={0.1}
+                far={3000}
+                aspect={panewidth / paneheight}
+                position={[0, 0, 0]}
+              />
+            </group>
+          </group>
+          <group ref={dofboardref}>
+            <group ref={liveboardref}>
+              {main.map((layer) =>
+                layer.type !== LAYER_TYPE.SPRITES ? (
                   <FPVLayer
                     key={layer.id}
-                    from={uselayerprops ? undefined : 'over'}
-                    layers={uselayerprops ? editview.over : undefined}
                     id={layer.id}
-                    z={maptolayerz(layer, 'fpv') + drawheight + 1}
+                    from={uselayerprops ? undefined : mainfrom}
+                    layers={uselayerprops ? main : undefined}
+                    z={maptolayerz(layer, 'fpv')}
                     multi={multi}
                     focusplayer={player}
                     facing={control.facing}
                   />
-                ))}
-                {isdisplay && <InspectorComponent z={inspectorz} />}
-                <BoardTvSink graphics="fpv" />
-              </group>
-              {(showexits ? exitpreviewgroups : []).map(
-                ({ key, preview, position }) => {
-                  if (preview.layers.length > 0) {
-                    return (
-                      <group
-                        key={`${exitpreviewepoch}-${key}`}
-                        position={position}
-                      >
-                        {preview.layers.map((layer, i) => (
-                          <FPVLayer
-                            key={layer.id}
-                            id={layer.id}
-                            layers={preview.layers}
-                            z={exitpreviewlayerz(
-                              layer,
-                              'fpv',
-                              i >= preview.overstart,
-                            )}
-                            multi={multi}
-                            focusplayer={player}
-                            facing={control.facing}
-                          />
-                        ))}
-                      </group>
-                    )
-                  }
-                  if (CARDINAL_PREVIEW_KEYS.has(key)) {
-                    return (
-                      <group key={key} position={position} scale-z={2}>
-                        <PillarwMeshes
-                          width={BOARD_WIDTH}
-                          char={edgechars}
-                          color={edgecolors}
-                          bg={edgebgs}
-                        />
-                      </group>
-                    )
-                  }
-                  return null
-                },
+                ) : null,
               )}
+              {main.map((layer) =>
+                layer.type === LAYER_TYPE.SPRITES ? (
+                  <FPVLayer
+                    key={layer.id}
+                    id={layer.id}
+                    from={uselayerprops ? undefined : mainfrom}
+                    layers={uselayerprops ? main : undefined}
+                    z={maptolayerz(layer, 'fpv')}
+                    multi={multi}
+                    focusplayer={player}
+                    facing={control.facing}
+                  />
+                ) : null,
+              )}
+              {editview.over.map((layer) => (
+                <FPVLayer
+                  key={layer.id}
+                  from={uselayerprops ? undefined : 'over'}
+                  layers={uselayerprops ? editview.over : undefined}
+                  id={layer.id}
+                  z={maptolayerz(layer, 'fpv') + drawheight + 1}
+                  multi={multi}
+                  focusplayer={player}
+                  facing={control.facing}
+                />
+              ))}
+              {isdisplay && <InspectorComponent z={inspectorz} />}
+              <BoardTvSink graphics="fpv" />
             </group>
-          </RenderLayer>
-        )}
+            {(showexits ? exitpreviewgroups : []).map(
+              ({ key, preview, position }) => {
+                if (preview.layers.length > 0) {
+                  return (
+                    <group
+                      key={`${exitpreviewepoch}-${key}`}
+                      position={position}
+                    >
+                      {preview.layers.map((layer, i) => (
+                        <FPVLayer
+                          key={layer.id}
+                          id={layer.id}
+                          layers={preview.layers}
+                          z={exitpreviewlayerz(
+                            layer,
+                            'fpv',
+                            i >= preview.overstart,
+                          )}
+                          multi={multi}
+                          focusplayer={player}
+                          facing={control.facing}
+                        />
+                      ))}
+                    </group>
+                  )
+                }
+                if (CARDINAL_PREVIEW_KEYS.has(key)) {
+                  return (
+                    <group key={key} position={position} scale-z={2}>
+                      <PillarwMeshes
+                        width={BOARD_WIDTH}
+                        char={edgechars}
+                        color={edgecolors}
+                        bg={edgebgs}
+                      />
+                    </group>
+                  )
+                }
+                return null
+              },
+            )}
+          </group>
+        </RenderLayer>
       </group>
     </group>
   )
@@ -655,7 +604,6 @@ export const FPVGraphics = memo(function FPVGraphics({
   width,
   height,
 }: GraphicsProps) {
-  const screensize = useScreenSize()
   const islowrez = useDeviceData((s) => s.islowrez)
   const connectedlocals = useDeviceData((s) => s.connectedlocalplayerids)
   const fallbackrevision = useGadgetclientfallbackrevision()
@@ -663,13 +611,6 @@ export const FPVGraphics = memo(function FPVGraphics({
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
   const viewwidth = width * drawwidth
   const viewheight = height * drawheight
-  const cameraz = 512 + drawheight * 0.55
-  const boardorigin = fpvboardorigin(
-    screensize.viewwidth,
-    screensize.viewheight,
-    screensize.marginx,
-    screensize.marginy,
-  )
 
   // Bust pane layout when display gadget or any host-family fallback updates.
   useGadgetClient((state) => state.gadget.board)
@@ -725,11 +666,8 @@ export const FPVGraphics = memo(function FPVGraphics({
           player={pane.player}
           isdisplay={pane.player === displayplayer}
           rect={pane.rect}
-          centerx={boardorigin.x}
-          centery={boardorigin.y}
           drawwidth={drawwidth}
           drawheight={drawheight}
-          cameraz={cameraz}
           islowrez={islowrez}
         />
       ))}

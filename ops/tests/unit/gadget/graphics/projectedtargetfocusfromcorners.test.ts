@@ -7,8 +7,8 @@ import {
   billboardpointhalfndc,
   buildisoframingrig,
   buildmode7framingrig,
-  fpvboardorigin,
   fpvfocusposition,
+  fpvtilt,
   isocoverinsetx,
   isoframingoptions,
   isoplayertopz,
@@ -85,9 +85,8 @@ function buildmode7scene(
   z: number = MODE7_Z_NEAR,
   tiltx: number = MODE7_TILT_NEAR,
 ) {
-  const camera = new PerspectiveCamera(50, -VIEW_W / VIEW_H, 0.1, 2000)
+  const camera = new PerspectiveCamera(50, VIEW_W / VIEW_H, 0.1, 2000)
   camera.position.set(0, 0, z)
-  camera.rotation.z = Math.PI
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld(true)
 
@@ -466,8 +465,8 @@ describe('projectedtargetfocusfromcorners — iso AABB cover', () => {
     }
     camera.left = viewwidth * -0.5
     camera.right = viewwidth * 0.5
-    camera.top = viewheight * -0.5
-    camera.bottom = viewheight * 0.5
+    camera.top = viewheight * 0.5
+    camera.bottom = viewheight * -0.5
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld(true)
     const rect = projectboardtondcrect(
@@ -511,8 +510,8 @@ describe('projectedtargetfocusfromcorners — iso AABB cover', () => {
     }
     camera.left = viewwidth * -0.5
     camera.right = viewwidth * 0.5
-    camera.top = viewheight * -0.5
-    camera.bottom = viewheight * 0.5
+    camera.top = viewheight * 0.5
+    camera.bottom = viewheight * -0.5
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld(true)
     const p = projectcelltondc(
@@ -578,8 +577,8 @@ describe('projectedtargetfocusfromcorners — iso AABB cover', () => {
     }
     camera.left = viewwidth * -0.5
     camera.right = viewwidth * 0.5
-    camera.top = viewheight * -0.5
-    camera.bottom = viewheight * 0.5
+    camera.top = viewheight * 0.5
+    camera.bottom = viewheight * -0.5
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld(true)
     const top = projectcelltondc(
@@ -869,7 +868,7 @@ describe('settled sprite extent', () => {
     const focusx = 4
     const focusy = 9
     const expectedx = (focusx + 0.5) * drawwidth
-    const expectedy = -((focusy + 0.5) * drawheight)
+    const expectedy = (focusy + 0.5) * drawheight
     for (const facing of [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5]) {
       const at = fpvfocusposition(focusx, focusy, drawwidth, drawheight)
       expect(at.x).toBe(expectedx)
@@ -878,44 +877,32 @@ describe('settled sprite extent', () => {
     }
   })
 
-  it('fpv board origin puts the focus cell on the camera after the screen flip', () => {
+  it('fpv eye sits on the focus cell inside the portal', () => {
     const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
     const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
     const focusx = 30
     const focusy = 12
     const at = fpvfocusposition(focusx, focusy, drawwidth, drawheight)
-    const viewwidth = 1288
-    const viewheight = 1020
-    const marginx = 4
-    const marginy = 6
-    const origin = fpvboardorigin(viewwidth, viewheight, marginx, marginy)
-    const cameraz = 512 + drawheight * 0.55
-
-    const root = new Group()
-    root.scale.x = -1
-    root.rotation.z = Math.PI
-    const inner = new Group()
-    inner.position.set(
-      viewwidth * -0.5 + marginx,
-      viewheight * -0.5 + marginy,
-      0,
-    )
-    root.add(inner)
-    const layout = new Group()
-    layout.position.set(0, 0, -512)
-    inner.add(layout)
+    const eyez = drawheight * 0.55
     const pos = new Group()
-    pos.position.set(at.x, at.y, cameraz)
-    layout.add(pos)
-    root.updateMatrixWorld(true)
+    pos.position.set(at.x, at.y, eyez)
+    const tilt = new Group()
+    tilt.rotation.z = fpvtilt(0)
+    pos.add(tilt)
+    const camera = new PerspectiveCamera(75, 1, 0.1, 3000)
+    camera.rotation.x = Math.PI * -0.49
+    tilt.add(camera)
+    pos.updateMatrixWorld(true)
 
     const eye = new Vector3()
-    pos.getWorldPosition(eye)
-    // Tiles use +Y. fpvfocusposition stores the flipped camera Y.
-    const cellx = origin.x + at.x
-    const celly = origin.y - at.y
-    expect(eye.x).toBeCloseTo(cellx, 5)
-    expect(eye.y).toBeCloseTo(celly, 5)
-    expect(eye.z).toBeCloseTo(drawheight * 0.55, 5)
+    camera.getWorldPosition(eye)
+    expect(eye.x).toBeCloseTo((focusx + 0.5) * drawwidth, 5)
+    expect(eye.y).toBeCloseTo((focusy + 0.5) * drawheight, 5)
+    expect(eye.z).toBeCloseTo(eyez, 5)
+
+    const look = new Vector3()
+    camera.getWorldDirection(look)
+    expect(look.x).toBeCloseTo(0, 3)
+    expect(look.y).toBeLessThan(0)
   })
 })

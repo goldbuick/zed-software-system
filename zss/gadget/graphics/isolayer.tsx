@@ -99,10 +99,12 @@ export function IsoLayer({ id, z, from, layers }: GraphicsLayerProps) {
       tilelayer.bg,
       tilelayer.props,
     )
+    // 219 fills the side. 220 is only the lower half, so a clear bg
+    // discards the rest and leaves a hole at the end of the solid.
     const wallscap = {
-      char: walls.char.map((c) => (c !== 0 ? 220 : 0)),
-      color: walls.color.map((c) => (c !== 0 ? COLOR.BLACK : COLOR.ONCLEAR)),
-      bg: walls.bg,
+      char: walls.char.map((c) => (c !== 0 ? 219 : 0)),
+      color: walls.char.map((c) => (c !== 0 ? COLOR.BLACK : COLOR.ONCLEAR)),
+      bg: walls.char.map((c) => (c !== 0 ? COLOR.BLACK : COLOR.ONCLEAR)),
     }
     recordfilterrebuild('iso')
     return { floor, walls, water, ground, wallscap }

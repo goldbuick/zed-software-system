@@ -154,6 +154,7 @@ export function readcellclipw(
   return _clip.w
 }
 
+/** Cell center in portal space. Tiles and pillars use the same +Y. */
 export function fpvfocusposition(
   focusx: number,
   focusy: number,
@@ -162,27 +163,13 @@ export function fpvfocusposition(
 ): { x: number; y: number } {
   return {
     x: (focusx + 0.5) * drawwidth,
-    y: -((focusy + 0.5) * drawheight),
+    y: (focusy + 0.5) * drawheight,
   }
 }
 
-/**
- * Portal-board origin so a cell lines up with the FPV camera.
- * The camera inherits the UserScreen grid shift (half the character grid).
- * The board is rendered in a portal that does not, so it must be shifted by
- * the same amount. Half the raw viewport leaves the letterbox margin as a
- * sideways offset inside the cell.
- */
-export function fpvboardorigin(
-  viewwidth: number,
-  viewheight: number,
-  marginx: number,
-  marginy: number,
-): { x: number; y: number } {
-  return {
-    x: viewwidth * -0.5 + marginx,
-    y: viewheight * 0.5 - marginy,
-  }
+/** Yaw that looks toward -Y at facing 0 (north, decreasing row). */
+export function fpvtilt(facing: number): number {
+  return facing
 }
 
 export function withdestzoom<T>(zoom: Group, dest: number, fn: () => T): T {
@@ -234,8 +221,8 @@ export function buildisoframingrig(input: {
   const camera = new OrthographicCamera(
     input.viewwidth * -0.5,
     input.viewwidth * 0.5,
-    input.viewheight * -0.5,
     input.viewheight * 0.5,
+    input.viewheight * -0.5,
     0.1,
     2000,
   )
@@ -284,12 +271,11 @@ export function buildmode7framingrig(input: {
   const drawheight = input.drawheight ?? RUNTIME.DRAW_CHAR_HEIGHT()
   const camera = new PerspectiveCamera(
     50,
-    -input.viewwidth / input.viewheight,
+    input.viewwidth / input.viewheight,
     0.1,
     2000,
   )
   camera.position.set(0, 0, input.camerz)
-  camera.rotation.z = Math.PI
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld(true)
 

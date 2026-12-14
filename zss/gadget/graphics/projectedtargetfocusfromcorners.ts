@@ -90,8 +90,8 @@ function snaporthographicprojectionfromview(
   }
   camera.left = viewwidth * -0.5
   camera.right = viewwidth * 0.5
-  camera.top = viewheight * -0.5
-  camera.bottom = viewheight * 0.5
+  camera.top = viewheight * 0.5
+  camera.bottom = viewheight * -0.5
   camera.updateProjectionMatrix()
   return saved
 }
@@ -340,7 +340,7 @@ export type ProjectedTargetFocusFromCornersInput = {
   letterboxmargin?: number
   /**
    * Require projected board to cover the top of the view (NDC maxy).
-   * Mode7 (rotation.z=PI): NDC +Y is the visual near/bottom — pass true and
+   * Mode7: NDC +Y is the visual near/bottom — pass true and
    * coverbottom false so sky stays on NDC -Y / visual top.
    */
   covertop?: boolean
