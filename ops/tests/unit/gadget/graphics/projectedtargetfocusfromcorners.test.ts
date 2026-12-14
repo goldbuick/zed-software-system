@@ -296,6 +296,74 @@ describe('projectedtargetfocusfromcorners — mode7-like', () => {
     expect(north.tfocusx).toBeCloseTo(south.tfocusx, 5)
   })
 
+  it('x cover keeps the board across the left and right NDC limits at the west and east edges', () => {
+    const scene = buildmode7framingrig({
+      camerz: MODE7_Z_NEAR,
+      tiltx: MODE7_TILT_NEAR,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+    })
+    const shared = {
+      ...mode7framingoptions(DRAW_H),
+      camera: scene.camera,
+      corner: scene.corner,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusy: 12,
+    }
+    for (const controlfocusx of [0, BOARD_WIDTH - 1]) {
+      const { tfocusx, tfocusy } = projectedtargetfocusfromcorners({
+        ...shared,
+        controlfocusx,
+      })
+      const ndc = snapaspectandproject(
+        scene.camera,
+        scene.corner,
+        tfocusx,
+        tfocusy,
+      )
+      expect(covershorizontal(ndc, MODE7_NDC_EDGE_SLACK)).toBe(true)
+      const raw = snapaspectandproject(
+        scene.camera,
+        scene.corner,
+        controlfocusx,
+        12,
+      )
+      expect(covershorizontal(raw, MODE7_NDC_EDGE_SLACK)).toBe(false)
+    }
+  })
+
+  it('empty x cover centers when the player stands at the side', () => {
+    const scene = buildmode7framingrig({
+      camerz: 512,
+      tiltx: MODE7_TILT_FAR,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+    })
+    const { tfocusx } = projectedtargetfocusfromcorners({
+      ...mode7framingoptions(DRAW_H),
+      camera: scene.camera,
+      corner: scene.corner,
+      viewwidth: VIEW_W,
+      viewheight: VIEW_H,
+      drawwidth: DRAW_W,
+      drawheight: DRAW_H,
+      boardwidth: BOARD_WIDTH,
+      boardheight: BOARD_HEIGHT,
+      controlfocusx: 3,
+      controlfocusy: 3,
+    })
+    expect(tfocusx).toBeCloseTo(BOARD_WIDTH * 0.5, 5)
+  })
+
   it('FAR letterbox clamps into cover range (pin near, keep player when ok)', () => {
     const { camera, corner } = buildmode7scene(MODE7_Z_FAR, MODE7_TILT_FAR)
     const playery = BOARD_HEIGHT * 0.5
@@ -631,6 +699,17 @@ function expectndc(label: string, x: number, y: number) {
   }
 }
 
+function expectspriteinndc(
+  label: string,
+  x: number,
+  y: number,
+  relaxx: boolean,
+) {
+  if (Math.abs(y) > NDC_EDGE || (!relaxx && Math.abs(x) > NDC_EDGE)) {
+    throw new Error(`${label} left NDC (${x}, ${y})`)
+  }
+}
+
 const FRAMING_ASPECTS = [
   { name: 'tall', cols: 20, rows: 40 },
   { name: 'square', cols: 30, rows: 30 },
@@ -660,6 +739,7 @@ function expectcellquad(
   drawheight: number,
   playertopz: number,
   label: string,
+  relaxx = false,
 ) {
   const zs = playertopz !== 0 ? [0, playertopz] : [0]
   for (const z of zs) {
@@ -676,7 +756,11 @@ function expectcellquad(
           drawwidth,
           drawheight,
         )
-        expectndc(`${label} quad`, p.x, p.y)
+        if (relaxx) {
+          expectspriteinndc(`${label} quad`, p.x, p.y, true)
+        } else {
+          expectndc(`${label} quad`, p.x, p.y)
+        }
       }
     }
   }
@@ -840,10 +924,33 @@ describe('settled sprite extent', () => {
               drawheight,
               topz,
             )
-            expectndc(`${label} point`, center.x - half.halfx, center.y - half.halfy)
-            expectndc(`${label} point`, center.x + half.halfx, center.y - half.halfy)
-            expectndc(`${label} point`, center.x - half.halfx, center.y + half.halfy)
-            expectndc(`${label} point`, center.x + half.halfx, center.y + half.halfy)
+            // West and east cells sit on the board edge. X cover stops the
+            // camera there, so the billboard may cross the side of the view.
+            const onedgex = cellx <= 0 || cellx >= BOARD_WIDTH - 1
+            expectspriteinndc(
+              `${label} point`,
+              center.x - half.halfx,
+              center.y - half.halfy,
+              onedgex,
+            )
+            expectspriteinndc(
+              `${label} point`,
+              center.x + half.halfx,
+              center.y - half.halfy,
+              onedgex,
+            )
+            expectspriteinndc(
+              `${label} point`,
+              center.x - half.halfx,
+              center.y + half.halfy,
+              onedgex,
+            )
+            expectspriteinndc(
+              `${label} point`,
+              center.x + half.halfx,
+              center.y + half.halfy,
+              onedgex,
+            )
             expectcellquad(
               scene.camera,
               scene.corner,
@@ -855,6 +962,7 @@ describe('settled sprite extent', () => {
               drawheight,
               topz,
               label,
+              onedgex,
             )
           }
         }
