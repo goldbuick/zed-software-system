@@ -26,18 +26,18 @@ type GraphicsLayerProps = {
   z: number
   from?: 'under' | 'over' | 'layers'
   layers?: LAYER[]
-  /** Exit-preview over layers are not in gadget.over, so `from` stays unset. */
-  isover?: boolean
 }
 
-export function IsoLayer({ id, z, from, layers, isover }: GraphicsLayerProps) {
+export function IsoLayer({ id, z, from, layers }: GraphicsLayerProps) {
   const layer = useGadgetClient(
     useShallow((state) => {
-      if (ispresent(from)) {
-        return state.gadget[from]?.find((item) => item.id === id)
-      }
+      // Exit previews pass `layers` plus `from="over"` for the skirt. The
+      // list is not gadget.over, so it has to win the lookup.
       if (ispresent(layers)) {
         return layers.find((item) => item.id === id)
+      }
+      if (ispresent(from)) {
+        return state.gadget[from]?.find((item) => item.id === id)
       }
       return undefined
     }),
@@ -168,7 +168,7 @@ export function IsoLayer({ id, z, from, layers, isover }: GraphicsLayerProps) {
                 dirtycells={layer.dirtycells}
               />
             </group>
-            {from !== 'over' && !isover && (
+            {from !== 'over' && (
               <group position-z={drawheight * -1}>
                 <PillarwMeshes
                   width={BOARD_WIDTH}
