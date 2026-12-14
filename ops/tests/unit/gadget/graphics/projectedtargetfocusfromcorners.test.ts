@@ -7,6 +7,7 @@ import {
   billboardpointhalfndc,
   buildisoframingrig,
   buildmode7framingrig,
+  fpvboardorigin,
   fpvfocusposition,
   isocoverinsetx,
   isoframingoptions,
@@ -875,5 +876,46 @@ describe('settled sprite extent', () => {
       expect(at.y).toBe(expectedy)
       expect(facing + at.x).toBeCloseTo(facing + expectedx, 6)
     }
+  })
+
+  it('fpv board origin puts the focus cell on the camera after the screen flip', () => {
+    const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
+    const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
+    const focusx = 30
+    const focusy = 12
+    const at = fpvfocusposition(focusx, focusy, drawwidth, drawheight)
+    const viewwidth = 1288
+    const viewheight = 1020
+    const marginx = 4
+    const marginy = 6
+    const origin = fpvboardorigin(viewwidth, viewheight, marginx, marginy)
+    const cameraz = 512 + drawheight * 0.55
+
+    const root = new Group()
+    root.scale.x = -1
+    root.rotation.z = Math.PI
+    const inner = new Group()
+    inner.position.set(
+      viewwidth * -0.5 + marginx,
+      viewheight * -0.5 + marginy,
+      0,
+    )
+    root.add(inner)
+    const layout = new Group()
+    layout.position.set(0, 0, -512)
+    inner.add(layout)
+    const pos = new Group()
+    pos.position.set(at.x, at.y, cameraz)
+    layout.add(pos)
+    root.updateMatrixWorld(true)
+
+    const eye = new Vector3()
+    pos.getWorldPosition(eye)
+    // Tiles use +Y. fpvfocusposition stores the flipped camera Y.
+    const cellx = origin.x + at.x
+    const celly = origin.y - at.y
+    expect(eye.x).toBeCloseTo(cellx, 5)
+    expect(eye.y).toBeCloseTo(celly, 5)
+    expect(eye.z).toBeCloseTo(drawheight * 0.55, 5)
   })
 })

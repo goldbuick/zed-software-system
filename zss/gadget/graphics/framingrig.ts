@@ -166,6 +166,25 @@ export function fpvfocusposition(
   }
 }
 
+/**
+ * Portal-board origin so a cell lines up with the FPV camera.
+ * The camera inherits the UserScreen grid shift (half the character grid).
+ * The board is rendered in a portal that does not, so it must be shifted by
+ * the same amount. Half the raw viewport leaves the letterbox margin as a
+ * sideways offset inside the cell.
+ */
+export function fpvboardorigin(
+  viewwidth: number,
+  viewheight: number,
+  marginx: number,
+  marginy: number,
+): { x: number; y: number } {
+  return {
+    x: viewwidth * -0.5 + marginx,
+    y: viewheight * 0.5 - marginy,
+  }
+}
+
 export function withdestzoom<T>(zoom: Group, dest: number, fn: () => T): T {
   const sx = zoom.scale.x
   const sy = zoom.scale.y

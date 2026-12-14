@@ -54,7 +54,10 @@ import {
   type FPV_PANE_RECT,
   fpvsplitbuildpanes,
 } from 'zss/gadget/graphics/fpvsplit'
-import { fpvfocusposition } from 'zss/gadget/graphics/framingrig'
+import {
+  fpvboardorigin,
+  fpvfocusposition,
+} from 'zss/gadget/graphics/framingrig'
 import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import {
   exitpreviewlayerz,
@@ -315,7 +318,8 @@ const FPVPane = memo(function FPVPane({
     )
     const srange = 1.2
 
-    positionref.current.position.set(at.x, at.y, cameraz)
+    // Pane rect is a parent of the camera only. The portal board does not move with it.
+    positionref.current.position.set(at.x - rect.x, at.y - rect.y, cameraz)
     // Board change: drop leftover head bob. Focus is already on the cell.
     if (boardchanged && !panphase) {
       const rsx = Math.sin(userdata.sway ?? 0) * srange
@@ -660,9 +664,12 @@ export const FPVGraphics = memo(function FPVGraphics({
   const viewwidth = width * drawwidth
   const viewheight = height * drawheight
   const cameraz = 512 + drawheight * 0.55
-  const sidebarnudge = screensize.viewwidth - viewwidth
-  const centerx = viewwidth * -0.5 + sidebarnudge * -0.5
-  const centery = viewheight * 0.5
+  const boardorigin = fpvboardorigin(
+    screensize.viewwidth,
+    screensize.viewheight,
+    screensize.marginx,
+    screensize.marginy,
+  )
 
   // Bust pane layout when display gadget or any host-family fallback updates.
   useGadgetClient((state) => state.gadget.board)
@@ -718,8 +725,8 @@ export const FPVGraphics = memo(function FPVGraphics({
           player={pane.player}
           isdisplay={pane.player === displayplayer}
           rect={pane.rect}
-          centerx={centerx}
-          centery={centery}
+          centerx={boardorigin.x}
+          centery={boardorigin.y}
           drawwidth={drawwidth}
           drawheight={drawheight}
           cameraz={cameraz}
