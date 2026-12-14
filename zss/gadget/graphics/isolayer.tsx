@@ -26,9 +26,11 @@ type GraphicsLayerProps = {
   z: number
   from?: 'under' | 'over' | 'layers'
   layers?: LAYER[]
+  /** Exit-preview over layers are not in gadget.over, so `from` stays unset. */
+  isover?: boolean
 }
 
-export function IsoLayer({ id, z, from, layers }: GraphicsLayerProps) {
+export function IsoLayer({ id, z, from, layers, isover }: GraphicsLayerProps) {
   const layer = useGadgetClient(
     useShallow((state) => {
       if (ispresent(from)) {
@@ -166,7 +168,7 @@ export function IsoLayer({ id, z, from, layers }: GraphicsLayerProps) {
                 dirtycells={layer.dirtycells}
               />
             </group>
-            {from !== 'over' && (
+            {from !== 'over' && !isover && (
               <group position-z={drawheight * -1}>
                 <PillarwMeshes
                   width={BOARD_WIDTH}

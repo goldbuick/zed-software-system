@@ -386,6 +386,7 @@ export const IsoGraphics = memo(function IsoGraphics({
                               key={layer.id}
                               id={layer.id}
                               layers={preview.layers}
+                              isover={i >= preview.overstart}
                               z={exitpreviewlayerz(
                                 layer,
                                 'iso',
