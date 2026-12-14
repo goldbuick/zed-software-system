@@ -33,6 +33,7 @@ import {
   mode7framingoptions,
   withmode7destlens,
 } from 'zss/gadget/graphics/framingrig'
+import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import {
   exitpreviewlayerz,
   maptolayerz,
@@ -367,6 +368,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
 
   const { gadget, layercachemap } = useGadgetClient.getState()
   const { over = [], under = [], layers = [] } = gadget
+  const editview = gadgeteditview(editboard, layers, over, under)
+  const { main, mainfrom, inset, insetfrom, showexits } = editview
   const camuserdata = cameraref.current?.userData ?? {}
   const boardid = gadget.board ?? ''
   const visualpan = resolvepanviewforrender(panview, camuserdata, boardid)
@@ -405,12 +408,12 @@ export const Mode7Graphics = memo(function Mode7Graphics({
   )
   const inspectorz = boardinspectorzfromgadgetstacks(
     'mode7',
-    layers,
-    over,
-    exitpreviewgroups.map((g) => g.preview),
+    main,
+    editview.over,
+    showexits ? exitpreviewgroups.map((g) => g.preview) : [],
   )
 
-  const layersindex = under.length * 2 + 2
+  const layersindex = inset.length * 2 + 2
   return (
     <>
       <perspectiveCamera
@@ -447,31 +450,31 @@ export const Mode7Graphics = memo(function Mode7Graphics({
               <group ref={tiltref}>
                 <group ref={cornerref}>
                   <group ref={liveboardref}>
-                    {layers.map((layer) =>
+                    {main.map((layer) =>
                       layer.type !== LAYER_TYPE.SPRITES ? (
                         <Mode7Layer
                           key={layer.id}
                           id={layer.id}
-                          from="layers"
+                          from={mainfrom}
                           z={maptolayerz(layer, 'mode7')}
                           viewwidth={viewwidth}
                           viewheight={viewheight}
                         />
                       ) : null,
                     )}
-                    {layers.map((layer) =>
+                    {main.map((layer) =>
                       layer.type === LAYER_TYPE.SPRITES ? (
                         <Mode7Layer
                           key={layer.id}
                           id={layer.id}
-                          from="layers"
+                          from={mainfrom}
                           z={maptolayerz(layer, 'mode7')}
                           viewwidth={viewwidth}
                           viewheight={viewheight}
                         />
                       ) : null,
                     )}
-                    {over.map((layer) => (
+                    {editview.over.map((layer) => (
                       <Mode7Layer
                         key={layer.id}
                         id={layer.id}
@@ -482,33 +485,32 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                         viewheight={viewheight}
                       />
                     ))}
-                    {editboard === 'under' ? null : (
-                      <InspectorComponent z={inspectorz} />
-                    )}
+                    <InspectorComponent z={inspectorz} />
                     <BoardTvSink graphics="mode7" />
                   </group>
-                  {exitpreviewgroups.map(({ key, preview, position }) =>
-                    preview.layers.length > 0 ? (
-                      <group
-                        key={`${exitpreviewepoch}-${key}`}
-                        position={position}
-                      >
-                        {preview.layers.map((layer, i) => (
-                          <Mode7Layer
-                            key={layer.id}
-                            id={layer.id}
-                            layers={preview.layers}
-                            z={exitpreviewlayerz(
-                              layer,
-                              'mode7',
-                              i >= preview.overstart,
-                            )}
-                            viewwidth={viewwidth}
-                            viewheight={viewheight}
-                          />
-                        ))}
-                      </group>
-                    ) : null,
+                  {(showexits ? exitpreviewgroups : []).map(
+                    ({ key, preview, position }) =>
+                      preview.layers.length > 0 ? (
+                        <group
+                          key={`${exitpreviewepoch}-${key}`}
+                          position={position}
+                        >
+                          {preview.layers.map((layer, i) => (
+                            <Mode7Layer
+                              key={layer.id}
+                              id={layer.id}
+                              layers={preview.layers}
+                              z={exitpreviewlayerz(
+                                layer,
+                                'mode7',
+                                i >= preview.overstart,
+                              )}
+                              viewwidth={viewwidth}
+                              viewheight={viewheight}
+                            />
+                          ))}
+                        </group>
+                      ) : null,
                   )}
                 </group>
               </group>
@@ -517,10 +519,9 @@ export const Mode7Graphics = memo(function Mode7Graphics({
         )}
       </group>
       <group ref={underref}>
-        {under.map((layer, i) => (
-          <FlatLayer key={layer.id} id={layer.id} from="under" z={i * 2} />
+        {inset.map((layer, i) => (
+          <FlatLayer key={layer.id} id={layer.id} from={insetfrom} z={i * 2} />
         ))}
-        {editboard === 'under' ? <InspectorComponent z={0} /> : null}
       </group>
     </>
   )

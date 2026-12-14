@@ -575,22 +575,42 @@ export const ELEMENT_FIRMWARE = createfirmware({
       // common stats
       case 'exitnorth':
         if (ispresent(READ_CONTEXT.board)) {
-          return [true, (READ_CONTEXT.board.exitnorth = maptostring(value))]
+          const valuestr = maptostring(value)
+          if (READ_CONTEXT.board.exitnorth !== valuestr) {
+            READ_CONTEXT.board.exitnorthboard = undefined
+          }
+          READ_CONTEXT.board.exitnorth = valuestr
+          return [true, valuestr]
         }
         break
       case 'exitsouth':
         if (ispresent(READ_CONTEXT.board)) {
-          return [true, (READ_CONTEXT.board.exitsouth = maptostring(value))]
+          const valuestr = maptostring(value)
+          if (READ_CONTEXT.board.exitsouth !== valuestr) {
+            READ_CONTEXT.board.exitsouthboard = undefined
+          }
+          READ_CONTEXT.board.exitsouth = valuestr
+          return [true, valuestr]
         }
         break
       case 'exitwest':
         if (ispresent(READ_CONTEXT.board)) {
-          return [true, (READ_CONTEXT.board.exitwest = maptostring(value))]
+          const valuestr = maptostring(value)
+          if (READ_CONTEXT.board.exitwest !== valuestr) {
+            READ_CONTEXT.board.exitwestboard = undefined
+          }
+          READ_CONTEXT.board.exitwest = valuestr
+          return [true, valuestr]
         }
         break
       case 'exiteast':
         if (ispresent(READ_CONTEXT.board)) {
-          return [true, (READ_CONTEXT.board.exiteast = maptostring(value))]
+          const valuestr = maptostring(value)
+          if (READ_CONTEXT.board.exiteast !== valuestr) {
+            READ_CONTEXT.board.exiteastboard = undefined
+          }
+          READ_CONTEXT.board.exiteast = valuestr
+          return [true, valuestr]
         }
         break
       case 'timelimit':

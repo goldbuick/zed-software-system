@@ -13,6 +13,7 @@ import { BOARD_INSPECTOR_Z_BUFFER } from 'zss/gadget/graphics/boardinspectorz'
 import { buildexitpreviewgroups } from 'zss/gadget/graphics/exitpreviewgroups'
 import { stepflatcamera } from 'zss/gadget/graphics/flatcameraframe'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
+import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import { exitpreviewlayerz } from 'zss/gadget/graphics/layerz'
 import {
   PANVIEW_IDLE,
@@ -119,6 +120,8 @@ export const FlatGraphics = memo(function FlatGraphics({
 
   const { gadget, layercachemap } = useGadgetClient.getState()
   const { over = [], under = [], layers = [] } = gadget
+  const editview = gadgeteditview(editboard, layers, over, under)
+  const { main, mainfrom, inset, insetfrom, showexits } = editview
   const camuserdata = cameraref.current?.userData ?? {}
   const boardid = gadget.board ?? ''
   const visualpan = resolvepanviewforrender(panview, camuserdata, boardid)
@@ -158,13 +161,15 @@ export const FlatGraphics = memo(function FlatGraphics({
 
   // z of the topmost board layer (must stay in sync with FlatLayer z props below)
   const topoverz =
-    over.length > 0 ? 1 + layers.length + (over.length - 1) * 2 : undefined
-  const toplayersz = layers.length > 0 ? 1 + (layers.length - 1) * 2 : undefined
+    editview.over.length > 0
+      ? 1 + main.length + (editview.over.length - 1) * 2
+      : undefined
+  const toplayersz = main.length > 0 ? 1 + (main.length - 1) * 2 : undefined
   const maintopz = topoverz ?? toplayersz ?? 1
   const exitzbase = maintopz + 2
 
   let maxcornerz = maintopz
-  for (const { preview } of exitpreviewgroups) {
+  for (const { preview } of showexits ? exitpreviewgroups : []) {
     for (let i = 0; i < preview.layers.length; ++i) {
       maxcornerz = Math.max(
         maxcornerz,
@@ -197,69 +202,70 @@ export const FlatGraphics = memo(function FlatGraphics({
           <group ref={zoomref}>
             <group ref={cornerref}>
               <group ref={liveboardref}>
-                {layers.map((layer, i) =>
+                {main.map((layer, i) =>
                   layer.type !== LAYER_TYPE.SPRITES ? (
                     <FlatLayer
                       key={layer.id}
-                      from="layers"
+                      from={mainfrom}
                       id={layer.id}
                       z={1 + i * 2}
                     />
                   ) : null,
                 )}
-                {layers.map((layer, i) =>
+                {main.map((layer, i) =>
                   layer.type === LAYER_TYPE.SPRITES ? (
                     <FlatLayer
                       key={layer.id}
-                      from="layers"
+                      from={mainfrom}
                       id={layer.id}
                       z={1 + i * 2}
                     />
                   ) : null,
                 )}
-                {over.map((layer, i) => (
+                {editview.over.map((layer, i) => (
                   <FlatLayer
                     key={layer.id}
                     from="over"
                     id={layer.id}
-                    z={1 + layers.length + i * 2}
+                    z={1 + main.length + i * 2}
                   />
                 ))}
-                {editboard === 'under' ? null : (
-                  <InspectorComponent z={inspectorz} />
-                )}
+                <InspectorComponent z={inspectorz} />
                 <BoardTvSink graphics="flat" />
               </group>
-              {exitpreviewgroups.map(({ key, preview, position }) =>
-                preview.layers.length > 0 ? (
-                  <group key={`${exitpreviewepoch}-${key}`} position={position}>
-                    {preview.layers.map((layer, i) => (
-                      <FlatLayer
-                        key={layer.id}
-                        id={layer.id}
-                        layers={preview.layers}
-                        z={
-                          exitzbase +
-                          exitpreviewlayerz(
-                            layer,
-                            'flat',
-                            i >= preview.overstart,
-                          )
-                        }
-                      />
-                    ))}
-                  </group>
-                ) : null,
+              {(showexits ? exitpreviewgroups : []).map(
+                ({ key, preview, position }) =>
+                  preview.layers.length > 0 ? (
+                    <group
+                      key={`${exitpreviewepoch}-${key}`}
+                      position={position}
+                    >
+                      {preview.layers.map((layer, i) => (
+                        <FlatLayer
+                          key={layer.id}
+                          id={layer.id}
+                          layers={preview.layers}
+                          z={
+                            exitzbase +
+                            exitpreviewlayerz(
+                              layer,
+                              'flat',
+                              i >= preview.overstart,
+                            )
+                          }
+                        />
+                      ))}
+                    </group>
+                  ) : null,
               )}
             </group>
           </group>
         </group>
       </RenderLayer>
       <group ref={underref}>
-        {under.map((layer, i) => (
-          <FlatLayer key={layer.id} from="under" id={layer.id} z={i * 2} />
+        {inset.map((layer, i) => (
+          <FlatLayer key={layer.id} from={insetfrom} id={layer.id} z={i * 2} />
         ))}
-        {editboard === 'under' ? <InspectorComponent z={0} /> : null}
       </group>
     </>
   )

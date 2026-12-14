@@ -31,9 +31,9 @@ import { memorydepth2exitboardids } from './boarddepth2exits'
 import { memoryboardlightingapplyobject } from './boardlighting'
 import { memoryensureboardready } from './boardlookup'
 import {
-  memoryreadboardbyaddress,
   memoryreadelementkind,
   memoryreadelementstat,
+  memoryreadexitboard,
   memoryreadoverboard,
   memoryreadunderboard,
 } from './boards'
@@ -964,10 +964,10 @@ function memoryreadgadgetlayersbody(
   return {
     id: id4all.join('|'),
     board: board.id,
-    exiteast: memoryreadboardbyaddress(board.exiteast ?? '')?.id ?? '',
-    exitwest: memoryreadboardbyaddress(board.exitwest ?? '')?.id ?? '',
-    exitnorth: memoryreadboardbyaddress(board.exitnorth ?? '')?.id ?? '',
-    exitsouth: memoryreadboardbyaddress(board.exitsouth ?? '')?.id ?? '',
+    exiteast: memoryreadexitboard(board, 'exiteast')?.id ?? '',
+    exitwest: memoryreadexitboard(board, 'exitwest')?.id ?? '',
+    exitnorth: memoryreadexitboard(board, 'exitnorth')?.id ?? '',
+    exitsouth: memoryreadexitboard(board, 'exitsouth')?.id ?? '',
     exiteast2: depth2.exiteast2,
     exitwest2: depth2.exitwest2,
     exitnorth2: depth2.exitnorth2,

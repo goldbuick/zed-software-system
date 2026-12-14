@@ -28,7 +28,6 @@ export function InspectorPts({ stackz = 0 }: { stackz?: number }) {
     () => layersreadcontrol(gadgetlayers ?? []).graphics,
     [gadgetlayers],
   )
-  const markgraphics = editboard === 'under' ? 'flat' : graphics
   const marks = useMemo(() => {
     const char = new Array<number>(BOARD_SIZE).fill(0)
     const color = new Array<number>(BOARD_SIZE).fill(COLOR.BLPURPLE)
@@ -45,10 +44,10 @@ export function InspectorPts({ stackz = 0 }: { stackz?: number }) {
     return { char, color, bg }
   }, [pts])
 
-  const partial = inspectormarkpartial(markgraphics)
+  const partial = inspectormarkpartial(graphics)
   const editlift = inspectormarkeditlift(graphics, editboard, layerslength)
-  const basez = inspectormarkbasez(markgraphics, stackz) + editlift
-  const topz = inspectormarktopz(markgraphics, stackz) + editlift
+  const basez = inspectormarkbasez(graphics, stackz) + editlift
+  const topz = inspectormarktopz(graphics, stackz) + editlift
 
   return (
     <>

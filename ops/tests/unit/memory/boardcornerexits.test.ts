@@ -6,22 +6,22 @@ describe('memorycornerexitboardids', () => {
   let spy: jest.SpyInstance
 
   beforeEach(() => {
-    spy = jest.spyOn(boards, 'memoryreadboardbyaddress')
+    spy = jest.spyOn(boards, 'memoryreadexitboard')
   })
 
   afterEach(() => {
     spy.mockRestore()
   })
 
-  function mockbyaddr(map: Record<string, Partial<BOARD> | undefined>) {
-    spy.mockImplementation((addr: string) => {
-      const b = map[addr]
-      return b as BOARD | undefined
+  function mockexit(map: Record<string, Partial<BOARD> | undefined>) {
+    spy.mockImplementation((board: BOARD, cardinal: string) => {
+      const addr = board[cardinal as 'exiteast'] ?? ''
+      return map[addr] as BOARD | undefined
     })
   }
 
   it('returns same id when both cardinal paths agree (NE)', () => {
-    mockbyaddr({
+    mockexit({
       n: { id: 'north', exiteast: 'addr-ne' },
       e: { id: 'east', exitnorth: 'addr-ne' },
       'addr-ne': { id: 'target-ne' },
@@ -36,7 +36,7 @@ describe('memorycornerexitboardids', () => {
   })
 
   it('uses single path when the other hop is missing', () => {
-    mockbyaddr({
+    mockexit({
       n: { id: 'north', exiteast: 'addr-ne' },
       e: { id: 'east' },
       'addr-ne': { id: 'only-ne' },
@@ -51,7 +51,7 @@ describe('memorycornerexitboardids', () => {
   })
 
   it('returns CORNER_EXIT_DISPUTED when both paths resolve but disagree', () => {
-    mockbyaddr({
+    mockexit({
       n: { id: 'north', exiteast: 'addr-a' },
       e: { id: 'east', exitnorth: 'addr-b' },
       'addr-a': { id: 'ida' },
@@ -67,7 +67,7 @@ describe('memorycornerexitboardids', () => {
   })
 
   it('returns empty string when both paths fail', () => {
-    mockbyaddr({
+    mockexit({
       n: { id: 'north' },
       e: { id: 'east' },
     })

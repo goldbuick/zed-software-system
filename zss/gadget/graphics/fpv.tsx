@@ -55,6 +55,7 @@ import {
   fpvsplitbuildpanes,
 } from 'zss/gadget/graphics/fpvsplit'
 import { fpvfocusposition } from 'zss/gadget/graphics/framingrig'
+import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import {
   exitpreviewlayerz,
   maptolayerz,
@@ -460,6 +461,8 @@ const FPVPane = memo(function FPVPane({
     : readgadgetclientplayergadget(player)
   const control = readgadgetcontrol(gadget)
   const { over = [], under = [], layers = [] } = gadget
+  const editview = gadgeteditview(editboard, layers, over, under)
+  const { main, mainfrom, inset, insetfrom, showexits } = editview
   const camuserdata = cameraref.current?.userData ?? {}
   const boardid = gadget.board ?? ''
   const visualpan = resolvepanviewforrender(panview, camuserdata, boardid)
@@ -499,13 +502,13 @@ const FPVPane = memo(function FPVPane({
   )
   const inspectorz = boardinspectorzfromgadgetstacks(
     'fpv',
-    layers,
-    over,
-    exitpreviewgroups.map((g) => g.preview),
+    main,
+    editview.over,
+    showexits ? exitpreviewgroups.map((g) => g.preview) : [],
   )
 
-  const multi = over.length > 0
-  const layersindex = under.length * 2 + 2
+  const multi = editview.over.length > 0
+  const layersindex = inset.length * 2 + 2
   const fpvdprscale = islowrez ? 0.5 : 1
   const uselayerprops = !isdisplay
 
@@ -523,16 +526,18 @@ const FPVPane = memo(function FPVPane({
         </group>
       </group>
       <group ref={underref}>
-        {under.map((layer, i) =>
+        {inset.map((layer, i) =>
           uselayerprops ? (
-            <FlatLayer key={layer.id} id={layer.id} layers={under} z={i * 2} />
+            <FlatLayer key={layer.id} id={layer.id} layers={inset} z={i * 2} />
           ) : (
-            <FlatLayer key={layer.id} from="under" id={layer.id} z={i * 2} />
+            <FlatLayer
+              key={layer.id}
+              from={insetfrom}
+              id={layer.id}
+              z={i * 2}
+            />
           ),
         )}
-        {isdisplay && editboard === 'under' ? (
-          <InspectorComponent z={0} />
-        ) : null}
       </group>
       <group position-z={layersindex}>
         {boardcamera && (
@@ -550,13 +555,13 @@ const FPVPane = memo(function FPVPane({
           >
             <group ref={dofboardref} position={[centerx, centery, 0]}>
               <group ref={liveboardref}>
-                {layers.map((layer) =>
+                {main.map((layer) =>
                   layer.type !== LAYER_TYPE.SPRITES ? (
                     <FPVLayer
                       key={layer.id}
                       id={layer.id}
-                      from={uselayerprops ? undefined : 'layers'}
-                      layers={uselayerprops ? layers : undefined}
+                      from={uselayerprops ? undefined : mainfrom}
+                      layers={uselayerprops ? main : undefined}
                       z={maptolayerz(layer, 'fpv')}
                       multi={multi}
                       focusplayer={player}
@@ -564,13 +569,13 @@ const FPVPane = memo(function FPVPane({
                     />
                   ) : null,
                 )}
-                {layers.map((layer) =>
+                {main.map((layer) =>
                   layer.type === LAYER_TYPE.SPRITES ? (
                     <FPVLayer
                       key={layer.id}
                       id={layer.id}
-                      from={uselayerprops ? undefined : 'layers'}
-                      layers={uselayerprops ? layers : undefined}
+                      from={uselayerprops ? undefined : mainfrom}
+                      layers={uselayerprops ? main : undefined}
                       z={maptolayerz(layer, 'fpv')}
                       multi={multi}
                       focusplayer={player}
@@ -578,11 +583,11 @@ const FPVPane = memo(function FPVPane({
                     />
                   ) : null,
                 )}
-                {over.map((layer) => (
+                {editview.over.map((layer) => (
                   <FPVLayer
                     key={layer.id}
                     from={uselayerprops ? undefined : 'over'}
-                    layers={uselayerprops ? over : undefined}
+                    layers={uselayerprops ? editview.over : undefined}
                     id={layer.id}
                     z={maptolayerz(layer, 'fpv') + drawheight + 1}
                     multi={multi}
@@ -590,50 +595,50 @@ const FPVPane = memo(function FPVPane({
                     facing={control.facing}
                   />
                 ))}
-                {isdisplay && editboard !== 'under' && (
-                  <InspectorComponent z={inspectorz} />
-                )}
+                {isdisplay && <InspectorComponent z={inspectorz} />}
                 <BoardTvSink graphics="fpv" />
               </group>
-              {exitpreviewgroups.map(({ key, preview, position }) => {
-                if (preview.layers.length > 0) {
-                  return (
-                    <group
-                      key={`${exitpreviewepoch}-${key}`}
-                      position={position}
-                    >
-                      {preview.layers.map((layer, i) => (
-                        <FPVLayer
-                          key={layer.id}
-                          id={layer.id}
-                          layers={preview.layers}
-                          z={exitpreviewlayerz(
-                            layer,
-                            'fpv',
-                            i >= preview.overstart,
-                          )}
-                          multi={multi}
-                          focusplayer={player}
-                          facing={control.facing}
+              {(showexits ? exitpreviewgroups : []).map(
+                ({ key, preview, position }) => {
+                  if (preview.layers.length > 0) {
+                    return (
+                      <group
+                        key={`${exitpreviewepoch}-${key}`}
+                        position={position}
+                      >
+                        {preview.layers.map((layer, i) => (
+                          <FPVLayer
+                            key={layer.id}
+                            id={layer.id}
+                            layers={preview.layers}
+                            z={exitpreviewlayerz(
+                              layer,
+                              'fpv',
+                              i >= preview.overstart,
+                            )}
+                            multi={multi}
+                            focusplayer={player}
+                            facing={control.facing}
+                          />
+                        ))}
+                      </group>
+                    )
+                  }
+                  if (CARDINAL_PREVIEW_KEYS.has(key)) {
+                    return (
+                      <group key={key} position={position} scale-z={2}>
+                        <PillarwMeshes
+                          width={BOARD_WIDTH}
+                          char={edgechars}
+                          color={edgecolors}
+                          bg={edgebgs}
                         />
-                      ))}
-                    </group>
-                  )
-                }
-                if (CARDINAL_PREVIEW_KEYS.has(key)) {
-                  return (
-                    <group key={key} position={position} scale-z={2}>
-                      <PillarwMeshes
-                        width={BOARD_WIDTH}
-                        char={edgechars}
-                        color={edgecolors}
-                        bg={edgebgs}
-                      />
-                    </group>
-                  )
-                }
-                return null
-              })}
+                      </group>
+                    )
+                  }
+                  return null
+                },
+              )}
             </group>
           </RenderLayer>
         )}

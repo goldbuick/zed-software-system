@@ -35,6 +35,7 @@ import {
   isozoomfromviewscale,
   withdestzoom,
 } from 'zss/gadget/graphics/framingrig'
+import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import { IsoLayer } from 'zss/gadget/graphics/isolayer'
 import {
   exitpreviewlayerz,
@@ -317,6 +318,8 @@ export const IsoGraphics = memo(function IsoGraphics({
 
   const { gadget, layercachemap } = useGadgetClient.getState()
   const { over = [], under = [], layers = [] } = gadget
+  const editview = gadgeteditview(editboard, layers, over, under)
+  const { main, mainfrom, inset, insetfrom, showexits } = editview
   const camuserdata = cameraref.current?.userData ?? {}
   const boardid = gadget.board ?? ''
   const visualpan = resolvepanviewforrender(panview, camuserdata, boardid)
@@ -355,12 +358,12 @@ export const IsoGraphics = memo(function IsoGraphics({
   )
   const inspectorz = boardinspectorzfromgadgetstacks(
     'iso',
-    layers,
-    over,
-    exitpreviewgroups.map((g) => g.preview),
+    main,
+    editview.over,
+    showexits ? exitpreviewgroups.map((g) => g.preview) : [],
   )
 
-  const layersindex = under.length * 2 + 2
+  const layersindex = inset.length * 2 + 2
   return (
     <>
       <group position-z={layersindex}>
@@ -402,27 +405,27 @@ export const IsoGraphics = memo(function IsoGraphics({
                 <group ref={zoomref}>
                   <group ref={cornerref}>
                     <group ref={liveboardref}>
-                      {layers.map((layer) =>
+                      {main.map((layer) =>
                         layer.type !== LAYER_TYPE.SPRITES ? (
                           <IsoLayer
                             key={layer.id}
                             id={layer.id}
-                            from="layers"
+                            from={mainfrom}
                             z={maptolayerz(layer, 'iso')}
                           />
                         ) : null,
                       )}
-                      {layers.map((layer) =>
+                      {main.map((layer) =>
                         layer.type === LAYER_TYPE.SPRITES ? (
                           <IsoLayer
                             key={layer.id}
                             id={layer.id}
-                            from="layers"
+                            from={mainfrom}
                             z={maptolayerz(layer, 'iso')}
                           />
                         ) : null,
                       )}
-                      {over.map((layer) => (
+                      {editview.over.map((layer) => (
                         <IsoLayer
                           key={layer.id}
                           from="over"
@@ -430,31 +433,30 @@ export const IsoGraphics = memo(function IsoGraphics({
                           z={maptolayerz(layer, 'iso') + drawheight + 1}
                         />
                       ))}
-                      {editboard === 'under' ? null : (
-                        <InspectorComponent z={inspectorz} />
-                      )}
+                      <InspectorComponent z={inspectorz} />
                       <BoardTvSink graphics="iso" />
                     </group>
-                    {exitpreviewgroups.map(({ key, preview, position }) =>
-                      preview.layers.length > 0 ? (
-                        <group
-                          key={`${exitpreviewepoch}-${key}`}
-                          position={position}
-                        >
-                          {preview.layers.map((layer, i) => (
-                            <IsoLayer
-                              key={layer.id}
-                              id={layer.id}
-                              layers={preview.layers}
-                              z={exitpreviewlayerz(
-                                layer,
-                                'iso',
-                                i >= preview.overstart,
-                              )}
-                            />
-                          ))}
-                        </group>
-                      ) : null,
+                    {(showexits ? exitpreviewgroups : []).map(
+                      ({ key, preview, position }) =>
+                        preview.layers.length > 0 ? (
+                          <group
+                            key={`${exitpreviewepoch}-${key}`}
+                            position={position}
+                          >
+                            {preview.layers.map((layer, i) => (
+                              <IsoLayer
+                                key={layer.id}
+                                id={layer.id}
+                                layers={preview.layers}
+                                z={exitpreviewlayerz(
+                                  layer,
+                                  'iso',
+                                  i >= preview.overstart,
+                                )}
+                              />
+                            ))}
+                          </group>
+                        ) : null,
                     )}
                   </group>
                 </group>
@@ -464,10 +466,9 @@ export const IsoGraphics = memo(function IsoGraphics({
         )}
       </group>
       <group ref={underref}>
-        {under.map((layer, i) => (
-          <FlatLayer key={layer.id} from="under" id={layer.id} z={i * 2} />
+        {inset.map((layer, i) => (
+          <FlatLayer key={layer.id} from={insetfrom} id={layer.id} z={i * 2} />
         ))}
-        {editboard === 'under' ? <InspectorComponent z={0} /> : null}
       </group>
     </>
   )

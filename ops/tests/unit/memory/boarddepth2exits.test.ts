@@ -6,22 +6,22 @@ describe('memorydepth2exitboardids', () => {
   let spy: jest.SpyInstance
 
   beforeEach(() => {
-    spy = jest.spyOn(boards, 'memoryreadboardbyaddress')
+    spy = jest.spyOn(boards, 'memoryreadexitboard')
   })
 
   afterEach(() => {
     spy.mockRestore()
   })
 
-  function mockbyaddr(map: Record<string, Partial<BOARD> | undefined>) {
-    spy.mockImplementation((addr: string) => {
-      const b = map[addr]
-      return b as BOARD | undefined
+  function mockexit(map: Record<string, Partial<BOARD> | undefined>) {
+    spy.mockImplementation((board: BOARD, cardinal: string) => {
+      const addr = board[cardinal as 'exiteast'] ?? ''
+      return map[addr] as BOARD | undefined
     })
   }
 
   it('walks cardinal depth-2 east-of-east', () => {
-    mockbyaddr({
+    mockexit({
       e: { id: 'east', exiteast: 'ee' },
       ee: { id: 'eastofeast' },
     })
@@ -31,14 +31,14 @@ describe('memorydepth2exitboardids', () => {
   })
 
   it('returns empty when depth-1 neighbor is missing', () => {
-    mockbyaddr({})
+    mockexit({})
     const cur = { id: 'cur', exiteast: 'missing' } as BOARD
     const r = memorydepth2exitboardids(cur)
     expect(r.exiteast2).toBe('')
   })
 
   it('returns empty when depth-1 has no further exit', () => {
-    mockbyaddr({
+    mockexit({
       e: { id: 'east' },
     })
     const cur = { id: 'cur', exiteast: 'e' } as BOARD
@@ -47,7 +47,7 @@ describe('memorydepth2exitboardids', () => {
   })
 
   it('resolves west north and south depth-2', () => {
-    mockbyaddr({
+    mockexit({
       w: { id: 'west', exitwest: 'ww' },
       ww: { id: 'westofwest' },
       n: { id: 'north', exitnorth: 'nn' },

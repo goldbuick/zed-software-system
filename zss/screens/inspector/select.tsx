@@ -141,7 +141,6 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
     () => layersreadcontrol(gadgetlayers ?? []),
     [gadgetlayers],
   )
-  const markgraphics = editboard === 'under' ? 'flat' : control.graphics
   const pickw = control.width > 0 ? control.width : BOARD_WIDTH
   const pickh = control.height > 0 ? control.height : BOARD_HEIGHT
   const pickgeo = useMemo(
@@ -196,15 +195,15 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
   // Highlight meshes align to the same tile grid as `coordstileorigin` (row r → y ∈ [r*ch,(r+1)*ch)).
   const rectorigin = selectstart
 
-  const markpartial = inspectormarkpartial(markgraphics)
+  const markpartial = inspectormarkpartial(control.graphics)
   const editlift = inspectormarkeditlift(
     control.graphics,
     editboard,
     layerslength,
   )
-  const markbasez = inspectormarkbasez(markgraphics, stackz) + editlift
-  const marktopz = inspectormarktopz(markgraphics, stackz) + editlift
-  const markfillz = inspectormarkfillz(markgraphics, stackz) + editlift
+  const markbasez = inspectormarkbasez(control.graphics, stackz) + editlift
+  const marktopz = inspectormarktopz(control.graphics, stackz) + editlift
+  const markfillz = inspectormarkfillz(control.graphics, stackz) + editlift
   const selectionvolume = useMemo(
     () => ({
       char: solidmarkchars(selectionborder.char),
@@ -222,7 +221,7 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
     cw,
     ch,
     hoverz: markbasez,
-    projectfloor: inspectormarkprojectstofloor(markgraphics),
+    projectfloor: inspectormarkprojectstofloor(control.graphics),
     floorz: markbasez,
   }
   const debugdotradius = useMemo(() => Math.min(cw, ch) * 0.25, [cw, ch])

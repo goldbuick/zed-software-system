@@ -122,7 +122,7 @@ export function inspectormarkfillz(graphics: unknown, stackz: number): number {
 /**
  * Extra local Z so the cursor sits on the over board.
  * The numbers match the over-layer `z` props in each view.
- * Under is a corner inset, so it stays at 0 and the view parents the cursor there.
+ * Under is drawn at mid height, so its lift stays 0.
  */
 export function inspectormarkeditlift(
   graphics: unknown,
