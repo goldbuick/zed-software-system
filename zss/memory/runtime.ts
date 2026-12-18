@@ -324,6 +324,7 @@ export function memorytickmain(
           memoryupdatedrawdirty(board, timestamp),
         )
       }
+
       // Board state mutates during tick; invalidate autosave wire cache for main.
       memorymarkbookexportdirty(mainbook)
     }),

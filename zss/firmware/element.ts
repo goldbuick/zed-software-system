@@ -30,6 +30,7 @@ import {
   memoryreadelement,
 } from 'zss/memory/boardaccess'
 import { memoryevaldir } from 'zss/memory/boarddirection'
+import { memoryqueueobjecttick } from 'zss/memory/boarddrawtickqueue'
 import {
   memoryapplyboardelementcolor,
   memoryboardelementisobject,
@@ -47,6 +48,7 @@ import {
   memoryclearelementkinddata,
   memorymorphboardobject,
   memoryreadboardbyevaldir,
+  memoryreadelementkind,
   memoryreadelementstat,
   memorywriteelementfromkind,
 } from 'zss/memory/boards'
@@ -65,7 +67,11 @@ import {
   memoryreadlightpsetargs,
   memorywritelightstat,
 } from 'zss/memory/lightstat'
-import { memoryhaltchip, memoryruncodepage } from 'zss/memory/runtime'
+import {
+  memoryhaltchip,
+  memoryruncodepage,
+  memorytickobject,
+} from 'zss/memory/runtime'
 import { memoryreadoperator } from 'zss/memory/session'
 import { memoryfindplayerforelement } from 'zss/memory/spatialqueries'
 import { BOARD_ELEMENT } from 'zss/memory/types'
@@ -86,7 +92,7 @@ import {
   resolveremotedir,
 } from 'zss/words/remoteattr'
 import { parsesend } from 'zss/words/send'
-import { ARG_TYPE, COLOR, NAME, PT, WORD } from 'zss/words/types'
+import { ARG_TYPE, COLLISION, COLOR, NAME, PT, WORD } from 'zss/words/types'
 
 /** Object-only self commands: fail loud on terrain once-shots. */
 function firmwareneedsobject(chip: CHIP, command: string): boolean {
@@ -852,12 +858,28 @@ export const ELEMENT_FIRMWARE = createfirmware({
           dest,
         )
       ) {
+        // we failed to move, so we are blocked
         const blocked = memorymoveboardobject(
           READ_CONTEXT.board,
           READ_CONTEXT.element,
           dest,
         )
         memorysendtoelement(blocked, READ_CONTEXT.element, 'thud')
+        if (
+          memoryreadelementstat(READ_CONTEXT.element, 'collision') ===
+          COLLISION.ISBULLET
+        ) {
+          // blocked bullets get an extra tick
+          const kind = memoryreadelementkind(READ_CONTEXT.element)
+          const code = READ_CONTEXT.element.code ?? kind?.code ?? ''
+          // bullets get one immediate tick
+          memorytickobject(
+            READ_CONTEXT.book,
+            READ_CONTEXT.board,
+            READ_CONTEXT.element,
+            code,
+          )
+        }
       }
     }
     // are we player? and is our health number zero or below
