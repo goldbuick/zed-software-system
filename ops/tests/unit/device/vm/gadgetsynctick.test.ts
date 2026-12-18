@@ -14,6 +14,7 @@ jest.mock('zss/memory/session', () => ({
 jest.mock('zss/memory/playermanagement', () => ({
   memoryreadplayeractive: jest.fn(() => true),
   memoryreadplayerboard: jest.fn(),
+  memoryreadeditboard: jest.fn(() => 'mid'),
 }))
 
 jest.mock('zss/memory/rendering', () => ({
@@ -78,6 +79,7 @@ import { gadgetstate } from 'zss/gadget/data/api'
 import type { GADGET_STATE, LAYER } from 'zss/gadget/data/types'
 import { memoryreadbookgadgetlayersforboard } from 'zss/memory/gadgetlayersflags'
 import {
+  memoryreadeditboard,
   memoryreadplayeractive,
   memoryreadplayerboard,
 } from 'zss/memory/playermanagement'
@@ -154,6 +156,7 @@ describe('gadgetsynctick', () => {
     } as ReturnType<typeof memoryreadplayerboard> extends infer T
       ? NonNullable<T>
       : never)
+    jest.mocked(memoryreadeditboard).mockReturnValue('mid')
     jest
       .mocked(memoryreadbookgadgetlayersforboard)
       .mockReturnValue({ iso: stubgadgetlayers })
@@ -180,9 +183,19 @@ describe('gadgetsynctick', () => {
     expect(gadgetclientpatch).toHaveBeenCalled()
     const [, player] = jest.mocked(gadgetclientpatch).mock.calls[0]
     expect(player).toBe('p1')
+    expect(stubgadget.editboard).toBe('mid')
     jest.mocked(gadgetclientpatch).mockClear()
     gadgetsynctick(vm)
     expect(gadgetclientpatch).not.toHaveBeenCalled()
+  })
+
+  it('emits again when the edited board changes', () => {
+    gadgetsynctick(vm)
+    jest.mocked(gadgetclientpatch).mockClear()
+    jest.mocked(memoryreadeditboard).mockReturnValue('over')
+    gadgetsynctick(vm)
+    expect(stubgadget.editboard).toBe('over')
+    expect(gadgetclientpatch).toHaveBeenCalled()
   })
 
   it('reuses cached layer stack in void branch after a happy tick', () => {

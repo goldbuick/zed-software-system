@@ -119,6 +119,31 @@ export function inspectormarkfillz(graphics: unknown, stackz: number): number {
   return inspectormarkbasez(graphics, stackz) + 0.15
 }
 
+/**
+ * Extra local Z so the cursor sits on the over board.
+ * The numbers match the over-layer `z` props in each view.
+ * Under is drawn at mid height, so its lift stays 0.
+ */
+export function inspectormarkeditlift(
+  graphics: unknown,
+  editboard: unknown,
+  layerslength: number,
+): number {
+  if (editboard !== 'over') {
+    return 0
+  }
+  const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
+  switch (normalizelayerzvariant(graphics)) {
+    case 'flat':
+      return 1 + layerslength
+    case 'mode7':
+      return drawheight * 1.75
+    case 'iso':
+    case 'fpv':
+      return drawheight + 1
+  }
+}
+
 export type PICK_SHEET_MARGIN = {
   minx: number
   miny: number

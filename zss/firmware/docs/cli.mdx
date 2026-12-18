@@ -15,7 +15,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 
 <a id="module-commands"></a>
 
-## All commands (54)
+## All commands (55)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -38,6 +38,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#broadcast`](#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mediapipe RTMP, whip, or IVS broadcast (operator only) |
 | [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | slot menu, or start, stop, say, and profile (operator only) |
 | [`#dev`](#dev) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | dev mode / halt execution |
+| [`#editboard`](#editboard) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mid, over, or under |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
 | [`#export`](#export) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | export menu (operator only) |
 | [`#findany`](#findany) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | matched elements |
@@ -262,6 +263,10 @@ Example:
 
 Toggle inspector.
 
+#### #editboard
+
+Inspector target: mid, over, or under. No argument cycles.
+
 #### #findany
 
 Find elements at points (optional selection).
@@ -282,6 +287,7 @@ Example:
 
 ```
 #gadget
+#editboard
 #perf
 #memoryfs status
 #userinput ok

@@ -10,7 +10,10 @@ import { SEND_META } from 'zss/words/send'
 import { NAME, PT } from 'zss/words/types'
 
 import { READ_LAYER, memorylistelement, memoryreadelement } from './boardaccess'
-import { memorycodehaslabel, memoryelementdrawreadid } from './boarddrawqueue'
+import {
+  memorycodehaslabel,
+  memoryelementdrawreadid,
+} from './boarddrawtickqueue'
 import { memoryboardelementisobject } from './boardelement'
 import { memorysafedeleteelement } from './boardlifecycle'
 import { memoryreadelementkind, memoryreadelementstat } from './boards'
@@ -115,6 +118,29 @@ export function memorysendtoboards(
   }
 }
 
+function memorytouchtickelement(
+  element: BOARD_ELEMENT,
+  withlabel: string,
+  senderidorindex: string,
+  withplayer: string,
+) {
+  memoryreadelementkind(element)
+  const code = `${element.kinddata?.code ?? ''}\n${element.code ?? ''}`
+  if (!code.trim() || !memorycodehaslabel(code, withlabel)) {
+    return
+  }
+  const chipid = `${memoryelementdrawreadid(element)}_touch`
+  memorytickonce(
+    READ_CONTEXT.book,
+    READ_CONTEXT.board,
+    element,
+    code,
+    chipid,
+    withlabel,
+    { sender: senderidorindex, player: withplayer },
+  )
+}
+
 export function memorysendtoelement(
   fromelement: MAYBE<BOARD_ELEMENT>,
   toelement: BOARD_ELEMENT,
@@ -213,21 +239,7 @@ export function memorysendtoelement(
   ) {
     return
   }
-  memoryreadelementkind(toelement)
-  const code = `${toelement.kinddata?.code ?? ''}\n${toelement.code ?? ''}`
-  if (!code.trim() || !memorycodehaslabel(code, withlabel)) {
-    return
-  }
-  const chipid = `${memoryelementdrawreadid(toelement)}_touch`
-  memorytickonce(
-    READ_CONTEXT.book,
-    READ_CONTEXT.board,
-    toelement,
-    code,
-    chipid,
-    withlabel,
-    { sender: senderidorindex, player: withplayer },
-  )
+  memorytouchtickelement(toelement, withlabel, senderidorindex, withplayer)
 }
 
 export function memorysendtoelements(

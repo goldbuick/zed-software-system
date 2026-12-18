@@ -15,7 +15,10 @@ import {
 } from 'zss/words/group'
 import { CATEGORY, COLOR, NAME, PT } from 'zss/words/types'
 
-import { memoryqueuedrawdisplay } from './boarddrawqueue'
+import {
+  memoryqueuedrawdisplay,
+  memoryqueueobjecttick,
+} from './boarddrawtickqueue'
 import {
   memoryexportboardelement,
   memoryimportboardelement,
@@ -48,6 +51,11 @@ const BOARD_RUNTIME_SKIP = {
   underboard: FORMAT_SKIP,
   charsetpage: FORMAT_SKIP,
   palettepage: FORMAT_SKIP,
+  exitnorthboard: FORMAT_SKIP,
+  exitsouthboard: FORMAT_SKIP,
+  exitwestboard: FORMAT_SKIP,
+  exiteastboard: FORMAT_SKIP,
+  tickqueue: FORMAT_SKIP,
   drawlastfp: FORMAT_SKIP,
   drawlastxy: FORMAT_SKIP,
   drawallowids: FORMAT_SKIP,
@@ -224,11 +232,14 @@ export function memorycreateboardobject(
   object.id = object.id ?? createsid()
   object.category = CATEGORY.ISOBJECT
   board.objects[object.id] = object
+  // create lookups
   memoryreadelementkind(object)
   memorywriteboardnamed(board, object)
   memorywriteboardobjectat(board, object)
+  // queue for drawing and ticking
   const created = board.objects[object.id]
   memoryqueuedrawdisplay(board, created)
+  memoryqueueobjecttick(board, created)
   return created
 }
 

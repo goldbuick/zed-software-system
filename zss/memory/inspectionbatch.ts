@@ -19,7 +19,10 @@ import { memoryensuremainbook } from './books'
 import { memoryinspectempty, memoryinspectemptymenu } from './inspection'
 import { memoryinspectremixmenu } from './inspectionremix'
 import { memoryinspectstyle, memoryinspectstylemenu } from './inspectionstyle'
-import { memoryreadplayerboard } from './playermanagement'
+import {
+  memoryreadgadgetboard,
+  memorywritegadgetboard,
+} from './playermanagement'
 import { memoryreadoperator } from './session'
 import { BOARD, BOARD_ELEMENT } from './types'
 
@@ -111,11 +114,21 @@ export async function memoryhassecretheap() {
 }
 
 export async function memoryinspectbatchcommand(path: string, player: string) {
-  const board = memoryreadplayerboard(player)
+  const batch = parsetarget(path)
+  if (batch.target === 'editboard') {
+    if (
+      batch.path === 'mid' ||
+      batch.path === 'over' ||
+      batch.path === 'under'
+    ) {
+      memorywritegadgetboard(player, batch.path)
+    }
+    return
+  }
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }
-  const batch = parsetarget(path)
   const [x1, y1, x2, y2] = batch.path.split(',').map((v) => parseFloat(v))
   const p1: PT = { x: Math.min(x1, x2), y: Math.min(y1, y2) }
   const p2: PT = { x: Math.max(x1, x2), y: Math.max(y1, y2) }
@@ -221,7 +234,7 @@ export async function memoryinspectcopy(
   p2: PT,
   mode: string,
 ) {
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }
@@ -279,7 +292,7 @@ export async function memoryinspectcut(
     return
   }
 
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   if (!ispresent(board)) {
     return
   }
@@ -353,7 +366,7 @@ export async function memoryinspectpaste(
   p2: PT,
   mode: string,
 ) {
-  const board = memoryreadplayerboard(player)
+  const board = memoryreadgadgetboard(player)
   const secretheap = await memoryreadsecretheap()
   if (!ispresent(board) || !ispresent(secretheap)) {
     return

@@ -5,7 +5,7 @@ import type { MESSAGE } from 'zss/device/types'
 import { DRIVER_TYPE } from 'zss/firmware/runner'
 import { createchipid, ispid } from 'zss/mapping/guid'
 import { randominteger } from 'zss/mapping/number'
-import { TICK_FPS, rozztadvancecurrenttick } from 'zss/mapping/tick'
+import { TICK_FPS, advancecurrenttick } from 'zss/mapping/tick'
 import {
   MAYBE,
   isarray,
@@ -24,12 +24,15 @@ import { NAME } from 'zss/words/types'
 import { READ_LAYER, memoryreadelement } from './boardaccess'
 import { memoryupdatedrawdirty } from './boarddrawdirty'
 import {
+  DRAW_LABEL,
   memorycodehasdrawdisplay,
   memoryelementdrawreadid,
-} from './boarddrawqueue'
+  memorynextobjecttick,
+  memoryqueueobjecttick,
+} from './boarddrawtickqueue'
 import { memoryensureboardready } from './boardlookup'
+import { memorycleanupboard } from './boardmovement'
 import { memoryreadelementkind, memoryreadelementstat } from './boards'
-import { memorytickboard } from './boardtick'
 import { memorymarkbookexportdirty } from './bookexportcache'
 import {
   memoryclearflags,
@@ -176,6 +179,24 @@ export function memorytickloaders() {
   )
 }
 
+function memorydrawtickelement(
+  book: BOOK,
+  board: BOARD,
+  element: BOARD_ELEMENT,
+  allowids: Set<string> | undefined,
+) {
+  const kind = memoryreadelementkind(element)
+  const code = `${kind?.code ?? ''}\n${element.code ?? ''}`
+  if (!code || !memorycodehasdrawdisplay(code)) {
+    return
+  }
+  const readid = memoryelementdrawreadid(element)
+  if (ispresent(allowids) && !allowids.has(readid)) {
+    return
+  }
+  memorytickonce(book, board, element, code, `${readid}_draw`, DRAW_LABEL)
+}
+
 export function memorytickmain(
   timestamp: number,
   boards: BOARD[],
@@ -203,60 +224,82 @@ export function memorytickmain(
           memoryapplyboardsynthstats(board)
         }
 
-        const drawallowforqueue = board.drawneedfull
-          ? undefined
-          : board.drawallowids
-        const rundraw =
-          drawallowforqueue === undefined || drawallowforqueue.size > 0
-        const run = memorytickboard(
-          board,
-          timestamp,
-          rundraw,
-          drawallowforqueue,
-        )
-
-        // draw pass
-        if (rundraw) {
-          for (let i = 0; i < run.length; ++i) {
-            const { type, code, object, terrain, pass, label, id } = run[i]
-            if (type !== CODE_PAGE_TYPE.ERROR && pass === 'draw') {
-              memorytickonce(
-                mainbook,
-                board,
-                object ?? terrain,
-                code,
-                id,
-                label ?? '',
-              )
-            }
-          }
-        }
-
-        // update pass — tick run order is Object.values insertion order
-        // (RoZZT Stats[]); statindex is that walk position for cycle phase.
+        // ensure currenttick is a number
         if (!isnumber(board.currenttick)) {
           board.currenttick = randominteger(0, 99)
         }
-        const currenttick = board.currenttick
-        let statindex = 0
-        for (let i = 0; i < run.length; ++i) {
-          const { id, type, code, object, pass } = run[i]
-          if (pass === 'draw') {
-            continue
-          }
-          if (type === CODE_PAGE_TYPE.ERROR) {
-            // handle dead code
-            memoryhaltchip(id)
-            // in dev, we only run player objects
-          } else {
-            const index = statindex
-            statindex += 1
-            if (!playeronly || ispid(object?.id ?? '')) {
-              memorytickobject(mainbook, board, object, code, index)
+
+        const drawallowforqueue = board.drawneedfull
+          ? undefined
+          : board.drawallowids
+
+        const shouldrundraw =
+          drawallowforqueue === undefined || drawallowforqueue.size > 0
+
+        if (shouldrundraw) {
+          for (let i = 0; i < board.terrain.length; ++i) {
+            const terrain = board.terrain[i]
+            if (!ispresent(terrain)) {
+              continue
             }
+            memorydrawtickelement(mainbook, board, terrain, drawallowforqueue)
           }
         }
-        board.currenttick = rozztadvancecurrenttick(currenttick)
+
+        // first pass queue ticks for objects with code and that are not removed
+        const objects = Object.values(board.objects)
+        for (let i = 0; i < objects.length; ++i) {
+          const object = objects[i]
+          if (!ispresent(object.id)) {
+            continue
+          }
+          if (ispresent(object.removed)) {
+            const delta = timestamp - object.removed
+            const cycle = memoryreadelementstat(object, 'cycle')
+            if (delta > cycle) {
+              continue
+            }
+          }
+          const kind = memoryreadelementkind(object)
+          const code = `${kind?.code ?? ''}\n${object.code ?? ''}`
+          if (!code) {
+            continue
+          }
+          if (shouldrundraw) {
+            memorydrawtickelement(mainbook, board, object, drawallowforqueue)
+          }
+          memoryqueueobjecttick(board, object)
+        }
+
+        // second pass run ticks for objects in the queue
+        // newly created objects are added to the tick queue during this pass
+        let statindex = 0
+        for (
+          let objectid = memorynextobjecttick(board);
+          ispresent(objectid);
+          objectid = memorynextobjecttick(board)
+        ) {
+          const object = board.objects[objectid]
+          if (!ispresent(object)) {
+            continue
+          }
+          // build code & update statindex
+          const kind = memoryreadelementkind(object)
+          const code = `${kind?.code ?? ''}\n${object.code ?? ''}`
+          if (!playeronly || ispid(object.id ?? '')) {
+            memorytickobject(mainbook, board, object, code, statindex)
+          }
+          ++statindex
+        }
+
+        // cleanup board
+        const stopids = memorycleanupboard(board, timestamp)
+        for (let i = 0; i < stopids.length; ++i) {
+          memoryhaltchip(stopids[i])
+        }
+
+        // update currenttick
+        board.currenttick = advancecurrenttick(board.currenttick ?? 0)
 
         // process synth play queue
         const queue = memoryreadsynthplay(board.id)
@@ -281,13 +324,12 @@ export function memorytickmain(
           memoryupdatedrawdirty(board, timestamp),
         )
       }
+
       // Board state mutates during tick; invalidate autosave wire cache for main.
       memorymarkbookexportdirty(mainbook)
     }),
   )
 }
-
-const DRAW_LABEL = 'drawdisplay'
 
 export function memorydraindrawpending(book: MAYBE<BOOK>, board: MAYBE<BOARD>) {
   if (

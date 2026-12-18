@@ -1,19 +1,15 @@
-import { memoryreadboardbyaddress } from './boards'
+import { memoryreadexitboard } from './boards'
 import type { BOARD } from './types'
-
-function boardidfromaddr(addr: string): string {
-  return memoryreadboardbyaddress(addr ?? '')?.id ?? ''
-}
 
 function depth2along(
   board: BOARD,
   first: 'exitnorth' | 'exitsouth' | 'exitwest' | 'exiteast',
 ): string {
-  const mid = memoryreadboardbyaddress(board[first] ?? '')
+  const mid = memoryreadexitboard(board, first)
   if (!mid) {
     return ''
   }
-  return boardidfromaddr(mid[first] ?? '')
+  return memoryreadexitboard(mid, first)?.id ?? ''
 }
 
 /** Cardinal depth-2 exit board ids (east-of-east, etc.) for travel-biased previews. */

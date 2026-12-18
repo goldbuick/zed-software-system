@@ -420,6 +420,45 @@ export function memoryreadunderboard(board: MAYBE<BOARD>): MAYBE<BOARD> {
   return undefined
 }
 
+const BOARD_EXIT_CACHE = {
+  exitnorth: 'exitnorthboard',
+  exitsouth: 'exitsouthboard',
+  exitwest: 'exitwestboard',
+  exiteast: 'exiteastboard',
+} as const
+
+export type BOARD_EXIT_CARDINAL = keyof typeof BOARD_EXIT_CACHE
+
+export function memoryreadexitboard(
+  board: MAYBE<BOARD>,
+  cardinal: BOARD_EXIT_CARDINAL,
+): MAYBE<BOARD> {
+  if (!ispresent(board)) {
+    return
+  }
+  const cachekey = BOARD_EXIT_CACHE[cardinal]
+  const link = board[cardinal]
+  if (!isstring(link)) {
+    delete board[cachekey]
+    return undefined
+  }
+  const cacheid = board[cachekey]
+  if (isstring(cacheid)) {
+    const cached = memoryreadboardbyaddress(cacheid)
+    if (ispresent(cached)) {
+      return cached
+    }
+    delete board[cachekey]
+    return undefined
+  }
+  const resolved = memoryreadboardbyaddress(link)
+  if (ispresent(resolved)) {
+    board[cachekey] = resolved.id
+    return resolved
+  }
+  return undefined
+}
+
 export function memoryreadboardbyevaldir(dir: EVAL_DIR, board: MAYBE<BOARD>) {
   if (!ispresent(board)) {
     return

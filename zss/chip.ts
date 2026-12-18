@@ -18,7 +18,7 @@ import {
   firmwareset,
 } from './firmware/runner'
 import { createchipid } from './mapping/guid'
-import { rozzttickactive } from './mapping/tick'
+import { tickactive } from './mapping/tick'
 import {
   MAYBE,
   deepcopy,
@@ -656,7 +656,7 @@ export function createchip(
       // statindex < 0 (loaders) keeps a private pulse.
       let activecycle = false
       if (READ_CONTEXT.statindex >= 0) {
-        activecycle = rozzttickactive(
+        activecycle = tickactive(
           READ_CONTEXT.currenttick,
           cycle,
           READ_CONTEXT.statindex,

@@ -108,7 +108,7 @@ describe('terrain :touch delivery', () => {
     return { book, board }
   }
 
-  it('runs :touch sync on bump and can #die + yoink with @isitem', () => {
+  it('runs :touch sync on bump and lands after @isitem terrain #die', () => {
     const { book, board } = setup([FOREST])
     const dest = { x: 3, y: 2 }
     const idx = dest.x + dest.y * BOARD_WIDTH
@@ -124,7 +124,7 @@ describe('terrain :touch delivery', () => {
     memoryensureboardready(board)
 
     const moved = memorymoveobject(book, board, player, dest)
-    expect(moved).toBe(false)
+    expect(moved).toBe(true)
     expect(board.terrain[idx]).toBeUndefined()
     expect(player.x).toBe(dest.x)
     expect(player.y).toBe(dest.y)

@@ -1,7 +1,3 @@
-/**
- * `:drawdisplay` label detection and mid-tick create queue.
- * Leaf module: no boards/lifecycle imports (avoids create-path cycles).
- */
 import { compilescript } from 'zss/feature/lang/langcompileclient'
 import { createsid } from 'zss/mapping/guid'
 import { MAYBE, ispresent } from 'zss/mapping/types'
@@ -10,7 +6,8 @@ import { NAME } from 'zss/words/types'
 import { memoryreadidorindex } from './boardaccess'
 import { BOARD, BOARD_ELEMENT } from './types'
 
-const DRAW_LABEL = 'drawdisplay'
+export const DRAW_LABEL = 'drawdisplay'
+
 const LABELHASCACHE: Record<string, boolean> = {}
 
 export function memorycodehaslabel(code: string, label: string) {
@@ -45,8 +42,36 @@ export function memoryqueuedrawdisplay(
   if (!code || !memorycodehasdrawdisplay(code)) {
     return
   }
+  const id = memoryelementdrawreadid(element)
   if (!ispresent(board.drawpendingids)) {
     board.drawpendingids = new Set()
   }
-  board.drawpendingids.add(memoryelementdrawreadid(element))
+  board.drawpendingids.add(id)
+}
+
+export function memoryqueueobjecttick(
+  board: MAYBE<BOARD>,
+  element: MAYBE<BOARD_ELEMENT>,
+) {
+  if (!ispresent(board) || !ispresent(element?.id)) {
+    return
+  }
+  if (!ispresent(board.tickqueue)) {
+    board.tickqueue = []
+  }
+  board.tickqueue.push(element.id)
+}
+
+export function memorynextobjecttick(board: MAYBE<BOARD>) {
+  if (!ispresent(board) || !ispresent(board.tickqueue)) {
+    return undefined
+  }
+  return board.tickqueue.shift()
+}
+
+export function memorycleartickqueue(board: MAYBE<BOARD>) {
+  if (!ispresent(board)) {
+    return
+  }
+  board.tickqueue = []
 }

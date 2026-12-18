@@ -1,14 +1,14 @@
 import { VIEWSCALE } from 'zss/gadget/data/types'
 import { clamp } from 'zss/mapping/number'
 
-export const MODE7_Z_NEAR = -128
-export const MODE7_Z_MID = 128
-export const MODE7_Z_FAR = 512
+export const MODE7_Z_NEAR = -600
+export const MODE7_Z_MID = -128
+export const MODE7_Z_FAR = 128
 
 /** Board X rotation at each mode7 zoom. Near is the steepest. */
-export const MODE7_TILT_NEAR = 0.888
-export const MODE7_TILT_MID = 0.777
-export const MODE7_TILT_FAR = 0.444
+export const MODE7_TILT_NEAR = 1.15
+export const MODE7_TILT_MID = 0.888
+export const MODE7_TILT_FAR = 0.777
 
 /** Effective uniform scale for focus clamping while camera Z eases between mode7 zoom stops. */
 export function mode7viewscalefromcameraz(z: number) {

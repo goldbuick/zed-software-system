@@ -22,14 +22,7 @@ import {
 } from './boardtransitions'
 import { memorysendtoelement } from './gamesend'
 import { memorycheckcollision } from './spatialqueries'
-import {
-  BOARD,
-  BOARD_ELEMENT,
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  BOOK,
-  CODE_PAGE_TYPE,
-} from './types'
+import { BOARD, BOARD_ELEMENT, BOARD_HEIGHT, BOARD_WIDTH, BOOK } from './types'
 
 export function memorycheckblockedboardobject(
   board: MAYBE<BOARD>,
@@ -234,6 +227,34 @@ export function memorymoveboardobject(
   return undefined
 }
 
+function memoryplaceobjectat(board: BOARD, element: BOARD_ELEMENT, dest: PT) {
+  memorydeleteboardobjectat(board, element)
+  element.x = dest.x
+  element.y = dest.y
+  memorywriteboardobjectat(board, element)
+}
+
+function memoryplayercanstepontoitem(
+  board: MAYBE<BOARD>,
+  elementcollision: COLLISION,
+  blocked: MAYBE<BOARD_ELEMENT>,
+  dest: PT,
+) {
+  if (
+    !ispresent(board) ||
+    !ispresent(blocked) ||
+    !memoryboardelementisobject(blocked) ||
+    !memoryreadelementstat(blocked, 'item')
+  ) {
+    return false
+  }
+  const under = memoryreadelement(board, dest, READ_LAYER.TERRAIN)
+  return !memorycheckcollision(
+    elementcollision,
+    memoryreadelementstat(under, 'collision'),
+  )
+}
+
 export function memorymoveobject(
   book: MAYBE<BOOK>,
   board: MAYBE<BOARD>,
@@ -241,7 +262,7 @@ export function memorymoveobject(
   dest: PT,
   didpush: Record<string, boolean> = {},
 ) {
-  if (!ispresent(element?.id)) {
+  if (!ispresent(element?.id) || !ispresent(board)) {
     return false
   }
 
@@ -265,8 +286,6 @@ export function memorymoveobject(
     )
     const terraincollision = memoryreadelementstat(mayberterrain, 'collision')
     if (!memorycheckcollision(elementcollision, terraincollision)) {
-      const elementisplayer = ispid(element?.id)
-
       // is blocked pushable ?
       const isitem = !!memoryreadelementstat(blocked, 'item')
       const ispushable = memorycheckelementpushable(element, blocked)
@@ -293,6 +312,15 @@ export function memorymoveobject(
     }
   }
 
+  // Player steps onto @isitem objects (keep :touch via elementtouched).
+  if (
+    elementisplayer &&
+    memoryplayercanstepontoitem(board, elementcollision, blocked, dest)
+  ) {
+    memoryplaceobjectat(board, element, dest)
+    blocked = undefined
+  }
+
   // handle touch
   if (ispresent(elementtouched)) {
     const elementtouchedisedge = elementtouched.kind === 'edge'
@@ -309,11 +337,26 @@ export function memorymoveobject(
       }
       // we now send our message to the other element
       memorysendtoelement(element, elementtouched, 'shot')
-      // bullets thud on contact
-      memorysendtoelement(elementtouched, element, 'thud')
     } else {
       // we now send our message to the other element
       memorysendtoelement(element, elementtouched, 'touch')
+    }
+  }
+
+  // After :touch (e.g. solid @isitem terrain #die), land if dest is free.
+  if (elementisplayer && (element.x !== dest.x || element.y !== dest.y)) {
+    const stillblocked = memorycheckblockedboardobject(
+      board,
+      elementcollision,
+      dest,
+      true,
+    )
+    if (
+      !ispresent(stillblocked) ||
+      memoryplayercanstepontoitem(board, elementcollision, stillblocked, dest)
+    ) {
+      memoryplaceobjectat(board, element, dest)
+      blocked = undefined
     }
   }
 
@@ -330,18 +373,3 @@ export function memorymoveobject(
   // we are allowed to move!
   return ispresent(blocked) === false
 }
-
-type BOOK_RUN_CODE_TARGETS = {
-  object: MAYBE<BOARD_ELEMENT>
-  terrain: MAYBE<BOARD_ELEMENT>
-}
-
-type BOOK_RUN_CODE = {
-  id: string
-  code: string
-  type: CODE_PAGE_TYPE
-  pass?: 'tick' | 'draw'
-  label?: string
-}
-
-export type BOOK_RUN_ARGS = BOOK_RUN_CODE_TARGETS & BOOK_RUN_CODE

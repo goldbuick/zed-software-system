@@ -31,6 +31,10 @@ import {
 } from 'zss/memory/boardaccess'
 import { memoryevaldir } from 'zss/memory/boarddirection'
 import {
+  memorycodehaslabel,
+  memoryelementdrawreadid,
+} from 'zss/memory/boarddrawtickqueue'
+import {
   memoryapplyboardelementcolor,
   memoryboardelementisobject,
 } from 'zss/memory/boardelement'
@@ -47,6 +51,7 @@ import {
   memoryclearelementkinddata,
   memorymorphboardobject,
   memoryreadboardbyevaldir,
+  memoryreadelementkind,
   memoryreadelementstat,
   memorywriteelementfromkind,
 } from 'zss/memory/boards'
@@ -65,7 +70,11 @@ import {
   memoryreadlightpsetargs,
   memorywritelightstat,
 } from 'zss/memory/lightstat'
-import { memoryhaltchip, memoryruncodepage } from 'zss/memory/runtime'
+import {
+  memoryhaltchip,
+  memoryruncodepage,
+  memorytickonce,
+} from 'zss/memory/runtime'
 import { memoryreadoperator } from 'zss/memory/session'
 import { memoryfindplayerforelement } from 'zss/memory/spatialqueries'
 import { BOARD_ELEMENT } from 'zss/memory/types'
@@ -86,7 +95,7 @@ import {
   resolveremotedir,
 } from 'zss/words/remoteattr'
 import { parsesend } from 'zss/words/send'
-import { ARG_TYPE, COLOR, NAME, PT, WORD } from 'zss/words/types'
+import { ARG_TYPE, COLLISION, COLOR, NAME, PT, WORD } from 'zss/words/types'
 
 /** Object-only self commands: fail loud on terrain once-shots. */
 function firmwareneedsobject(chip: CHIP, command: string): boolean {
@@ -314,6 +323,22 @@ function spreadarrayvalues(values: any[]): any[] {
     }
   }
   return flat
+}
+
+function memorythudtickelement(element: BOARD_ELEMENT) {
+  memoryreadelementkind(element)
+  const code = `${element.kinddata?.code ?? ''}\n${element.code ?? ''}`
+  if (code.trim() && memorycodehaslabel(code, 'thud')) {
+    const chipid = `${memoryelementdrawreadid(element)}_thud`
+    memorytickonce(
+      READ_CONTEXT.book,
+      READ_CONTEXT.board,
+      READ_CONTEXT.element,
+      code,
+      chipid,
+      'thud',
+    )
+  }
 }
 
 export const ELEMENT_FIRMWARE = createfirmware({
@@ -575,22 +600,42 @@ export const ELEMENT_FIRMWARE = createfirmware({
       // common stats
       case 'exitnorth':
         if (ispresent(READ_CONTEXT.board)) {
-          return [true, (READ_CONTEXT.board.exitnorth = maptostring(value))]
+          const valuestr = maptostring(value)
+          if (READ_CONTEXT.board.exitnorth !== valuestr) {
+            READ_CONTEXT.board.exitnorthboard = undefined
+          }
+          READ_CONTEXT.board.exitnorth = valuestr
+          return [true, valuestr]
         }
         break
       case 'exitsouth':
         if (ispresent(READ_CONTEXT.board)) {
-          return [true, (READ_CONTEXT.board.exitsouth = maptostring(value))]
+          const valuestr = maptostring(value)
+          if (READ_CONTEXT.board.exitsouth !== valuestr) {
+            READ_CONTEXT.board.exitsouthboard = undefined
+          }
+          READ_CONTEXT.board.exitsouth = valuestr
+          return [true, valuestr]
         }
         break
       case 'exitwest':
         if (ispresent(READ_CONTEXT.board)) {
-          return [true, (READ_CONTEXT.board.exitwest = maptostring(value))]
+          const valuestr = maptostring(value)
+          if (READ_CONTEXT.board.exitwest !== valuestr) {
+            READ_CONTEXT.board.exitwestboard = undefined
+          }
+          READ_CONTEXT.board.exitwest = valuestr
+          return [true, valuestr]
         }
         break
       case 'exiteast':
         if (ispresent(READ_CONTEXT.board)) {
-          return [true, (READ_CONTEXT.board.exiteast = maptostring(value))]
+          const valuestr = maptostring(value)
+          if (READ_CONTEXT.board.exiteast !== valuestr) {
+            READ_CONTEXT.board.exiteastboard = undefined
+          }
+          READ_CONTEXT.board.exiteast = valuestr
+          return [true, valuestr]
         }
         break
       case 'timelimit':
@@ -832,12 +877,20 @@ export const ELEMENT_FIRMWARE = createfirmware({
           dest,
         )
       ) {
+        // we failed to move, so we are blocked
         const blocked = memorymoveboardobject(
           READ_CONTEXT.board,
           READ_CONTEXT.element,
           dest,
         )
         memorysendtoelement(blocked, READ_CONTEXT.element, 'thud')
+        // bullet :thud is run as a one-shot
+        if (
+          memoryreadelementstat(READ_CONTEXT.element, 'collision') ===
+          COLLISION.ISBULLET
+        ) {
+          memorythudtickelement(READ_CONTEXT.element)
+        }
       }
     }
     // are we player? and is our health number zero or below
@@ -1264,30 +1317,8 @@ export const ELEMENT_FIRMWARE = createfirmware({
       READ_CONTEXT.timestamp,
     )
 
-    // special case for items
-    if (memoryreadelementstat(READ_CONTEXT.element, 'item')) {
-      // yoink player if item
-      // find focused on player
-      const from: PT = {
-        x: READ_CONTEXT.element?.x ?? -1,
-        y: READ_CONTEXT.element?.y ?? -1,
-      }
-      const focus = memoryfindplayerforelement(
-        READ_CONTEXT.board,
-        from,
-        READ_CONTEXT.elementfocus,
-      )
-      if (
-        ispresent(focus?.x) &&
-        ispresent(focus.y) &&
-        // need to be in contact to yoink
-        Math.abs(focus.x - from.x) + Math.abs(focus.y - from.y) < 2
-      ) {
-        focus.x = from.x
-        focus.y = from.y
-      }
-    } else {
-      // for all non items halt execution
+    // Items keep running so commands after #die in :touch can finish.
+    if (!memoryreadelementstat(READ_CONTEXT.element, 'item')) {
       chip.endofprogram()
     }
     return 0

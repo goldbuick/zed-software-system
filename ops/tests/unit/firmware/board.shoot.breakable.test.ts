@@ -68,6 +68,13 @@ describe('#shoot collision vs breakable', () => {
     return { board, self }
   }
 
+  /** Shot stays on the shooter until the next board tick; players win objectat. */
+  function findshot(board: ReturnType<typeof memorycreateboard>, kind: string) {
+    return Object.values(board.objects).find(
+      (o) => o.kind === kind && o.x === 5 && o.y === 5,
+    )
+  }
+
   it('forces ISBULLET but keeps @isbreakable from kind', () => {
     const { board } = setupshooter([
       '@gun\n@cycle 1\n#end\n',
@@ -77,7 +84,7 @@ describe('#shoot collision vs breakable', () => {
     const shoot = BOARD_FIRMWARE.getcommand('shoot')!
     shoot(chip, ['e', 'bullet'])
     expect(chip.flags.didfail).toBe(0)
-    const shot = memoryreadelement(board, { x: 6, y: 5 }, READ_LAYER.OBJECT)
+    const shot = findshot(board, 'bullet')
     expect(shot).toBeDefined()
     expect(shot?.kind).toBe('bullet')
     expect(memoryreadelementstat(shot, 'collision')).toBe(COLLISION.ISBULLET)
@@ -93,7 +100,7 @@ describe('#shoot collision vs breakable', () => {
     const chip = makechip()
     const shoot = BOARD_FIRMWARE.getcommand('shoot')!
     shoot(chip, ['e', 'bullet'])
-    const shot = memoryreadelement(board, { x: 6, y: 5 }, READ_LAYER.OBJECT)
+    const shot = findshot(board, 'bullet')
     expect(shot?.party).toBeUndefined()
   })
 
@@ -108,7 +115,7 @@ describe('#shoot collision vs breakable', () => {
     const chip = makechip()
     const shoot = BOARD_FIRMWARE.getcommand('shoot')!
     shoot(chip, ['e', 'bullet'])
-    const shot = memoryreadelement(board, { x: 6, y: 5 }, READ_LAYER.OBJECT)
+    const shot = findshot(board, 'bullet')
     expect(shot?.party).toBe('pid_hero')
   })
 
@@ -134,7 +141,7 @@ describe('#shoot collision vs breakable', () => {
     const shoot = BOARD_FIRMWARE.getcommand('shoot')!
     shoot(chip, ['e', 'star'])
     expect(chip.flags.didfail).toBe(0)
-    const shot = memoryreadelement(board, { x: 6, y: 5 }, READ_LAYER.OBJECT)
+    const shot = findshot(board, 'star')
     expect(shot).toBeDefined()
     expect(shot?.kind).toBe('star')
     expect(memoryreadelementstat(shot, 'collision')).toBe(COLLISION.ISBULLET)

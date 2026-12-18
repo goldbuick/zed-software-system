@@ -22,7 +22,7 @@ export const CURRENT_TICK_WRAP = 420
  * RoZZT cycle gate: (CurrentTick mod Cycle) = (stat index mod Cycle).
  * Cycle <= 0 never runs.
  */
-export function rozzttickactive(
+export function tickactive(
   currenttick: number,
   cycle: number,
   statindex: number,
@@ -34,7 +34,7 @@ export function rozzttickactive(
 }
 
 /** Advance RoZZT CurrentTick. Values above 420 become 1. */
-export function rozztadvancecurrenttick(currenttick: number): number {
+export function advancecurrenttick(currenttick: number): number {
   const next = currenttick + 1
   return next > CURRENT_TICK_WRAP ? 1 : next
 }

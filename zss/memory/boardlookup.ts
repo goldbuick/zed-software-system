@@ -123,6 +123,7 @@ export function memorydeleteboardobjectnamedlookup(
   object: MAYBE<BOARD_ELEMENT>,
 ) {
   if (ispresent(board) && ispresent(object?.id)) {
+    // remove from objectat
     memorydeleteboardobjectat(board, object)
     // remove from named
     const display = memoryreadelementdisplay(object)

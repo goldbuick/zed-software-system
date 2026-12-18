@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { DepthOfField } from '@react-three/postprocessing'
-import { damp, damp3, dampE } from 'maath/easing'
+import { damp3, dampE } from 'maath/easing'
 import { DepthOfFieldEffect } from 'postprocessing'
 import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -14,17 +14,14 @@ import { LAYER_TYPE, VIEWSCALE, readgadgetcontrol } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { boardinspectorzfromgadgetstacks } from 'zss/gadget/graphics/boardinspectorz'
 import {
+  slidecornertofocus,
+  stepboardview,
+} from 'zss/gadget/graphics/boardviewstep'
+import {
   FOCUS_ANIM_RATE,
   initfocusifneeded,
-  isfocuspanphase,
-  readgridbias,
-  stashfocusexitsnap,
-  stepfocuswithboardtransition,
 } from 'zss/gadget/graphics/camerafocus'
-import {
-  buildexitpreviewgroups,
-  gadgettoexitsnap,
-} from 'zss/gadget/graphics/exitpreviewgroups'
+import { buildexitpreviewgroups } from 'zss/gadget/graphics/exitpreviewgroups'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { FramingAabbDebug } from 'zss/gadget/graphics/framingaabbdebug'
 import {
@@ -33,6 +30,7 @@ import {
   mode7framingoptions,
   withmode7destlens,
 } from 'zss/gadget/graphics/framingrig'
+import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import {
   exitpreviewlayerz,
   maptolayerz,
@@ -50,10 +48,8 @@ import {
 import {
   PANVIEW_IDLE,
   type PanView,
-  panviewequals,
   readboardgridforrender,
   resolvepanviewforrender,
-  setdofplayerworld,
   syncliveboardworldoffset,
 } from 'zss/gadget/graphics/panviewsync'
 import {
@@ -62,13 +58,9 @@ import {
   projectedtargetfocusfromcorners,
 } from 'zss/gadget/graphics/projectedtargetfocusfromcorners'
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
-import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
-import { clamp } from 'zss/mapping/number'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 import { useShallow } from 'zustand/react/shallow'
-
-const _camworld = new Vector3()
 
 type GraphicsProps = {
   width: number
@@ -155,17 +147,9 @@ export const Mode7Graphics = memo(function Mode7Graphics({
     const userdata = (cameraref.current.userData ??= {})
     initfocusifneeded(userdata, control, currentboard)
 
-    cameraref.current.rotation.z = Math.PI
+    cameraref.current.rotation.z = 0
     cameraref.current.updateProjectionMatrix()
     cameraref.current.updateMatrixWorld(true)
-
-    // Board renders in the RenderTexture portal scene; the camera lives under
-    // the screen layout groups. Pin the board origin under the camera so the
-    // look-at cell is the view center for any layout (dock, margins, sidebar).
-    cameraref.current.getWorldPosition(_camworld)
-    rootref.current.position.x = _camworld.x
-    rootref.current.position.y = _camworld.y
-    rootref.current.updateMatrixWorld(true)
     cornerref.current.updateWorldMatrix(true, false)
 
     // Clamp at the destination Z and tilt, then ease the live lens toward them.
@@ -217,126 +201,65 @@ export const Mode7Graphics = memo(function Mode7Graphics({
       cornerref.current.updateWorldMatrix(true, true)
     }
 
-    const boardchanged = currentboard !== userdata.currentboard
-    stepfocuswithboardtransition(
+    const playerspritez = maxspriteslayerz(gadget.layers ?? [], 'mode7')
+    const dofrange = control.viewscale === VIEWSCALE.NEAR ? 1800 : 2550
+    stepboardview({
       userdata,
       control,
+      gadget,
       currentboard,
-      tfocusx,
-      tfocusy,
       delta,
-    )
-    // Live board world offset: useLayoutEffect only (useFrame ahead of React remount = void).
-    stashfocusexitsnap(userdata, gadgettoexitsnap(gadget))
-
-    const bias = readgridbias(userdata)
-    const panphase = isfocuspanphase(userdata)
-    const nextpanview: PanView = {
-      panphase,
-      biasdx: bias.dx,
-      biasdy: bias.dy,
-    }
-    if (!panviewequals(nextpanview, panviewref.current)) {
-      setpanview(nextpanview)
-    }
-    if (boardchanged) {
-      setexitpreviewepoch((epoch) => epoch + 1)
-    }
-
-    const fx = (userdata.focusx + 0.5) * drawwidth
-    const fy = (userdata.focusy + 0.5) * drawheight
-    const targetcornerx = -fx
-    const targetcornery = -fy
-
-    // #goto / non-edge: hard snap corner. Edge pan: damp along travel axis.
-    if (boardchanged && !panphase) {
-      cornerref.current.position.set(targetcornerx, targetcornery, 0)
-    } else if (panphase && bias.dx !== 0) {
-      cornerref.current.position.y = targetcornery
-      damp(
-        cornerref.current.position,
-        'x',
-        targetcornerx,
-        FOCUS_ANIM_RATE,
-        delta,
-      )
-    } else if (panphase && bias.dy !== 0) {
-      cornerref.current.position.x = targetcornerx
-      damp(
-        cornerref.current.position,
-        'y',
-        targetcornery,
-        FOCUS_ANIM_RATE,
-        delta,
-      )
-    } else {
-      damp3(
-        cornerref.current.position,
-        [targetcornerx, targetcornery, 0],
-        FOCUS_ANIM_RATE,
-        delta,
-      )
-    }
-
-    // update dof (range/bokeh per zoom; focus distance tracks player in world space)
-    switch (control.viewscale) {
-      case VIEWSCALE.NEAR:
-        depthoffield.current.bokehScale = 10
-        depthoffield.current.cocMaterial.worldFocusRange = 1800
-        break
-      default:
-      case VIEWSCALE.MID:
-        depthoffield.current.bokehScale = 10
-        depthoffield.current.cocMaterial.worldFocusRange = 2550
-        break
-      case VIEWSCALE.FAR:
-        depthoffield.current.bokehScale = 10
-        depthoffield.current.cocMaterial.worldFocusRange = 2550
-        break
-    }
-
-    const playerspritez = maxspriteslayerz(gadget.layers ?? [], 'mode7')
-
-    if (
-      depthoffield.current &&
-      setdofplayerworld(
-        dofplayerworld.current,
-        liveboardref.current,
-        control.focusx,
-        control.focusy,
-        drawwidth,
-        drawheight,
-        playerspritez,
-      )
-    ) {
-      cameraref.current.getWorldPosition(dofcamworld.current)
-      depthoffield.current.cocMaterial.focusDistance =
-        dofcamworld.current.distanceTo(dofplayerworld.current)
-    }
-
-    if (liveboardref.current) {
-      tickerpublishfromtickers({
-        tickers: gadget.tickers ?? [],
-        layers: gadget.layers ?? [],
-        boardgroup: liveboardref.current,
+      localfocusx: tfocusx,
+      localfocusy: tfocusy,
+      panviewref,
+      setpanview,
+      setexitpreviewepoch,
+      lens: (frame) => {
+        slidecornertofocus(
+          cornerref.current!,
+          userdata.focusx,
+          userdata.focusy,
+          drawwidth,
+          drawheight,
+          frame,
+          delta,
+        )
+      },
+      dof: {
+        effect: depthoffield.current,
+        bokeh: 10,
+        range: dofrange,
         camera: cameraref.current,
+        liveboard: liveboardref.current,
+        playerworld: dofplayerworld.current,
+        camworld: dofcamworld.current,
+        focusx: control.focusx,
+        focusy: control.focusy,
+        spritesz: playerspritez,
         drawwidth,
         drawheight,
-        cols: width,
-        rows: height,
-        boardz: playerspritez,
-      })
-    }
-
-    // framing
-    const xscale = clamp(viewwidth / boarddrawwidth, 1.0, 10.0)
-    const yscale = clamp(viewheight / boarddrawheight, 1.0, 10.0)
-    const rscale = Math.max(xscale, yscale)
-    const rwidth = boarddrawwidth * rscale
-    const rheight = boarddrawheight * rscale
-    underref.current.position.x = viewwidth - rwidth
-    underref.current.position.y = viewheight - rheight
-    underref.current.scale.setScalar(rscale)
+      },
+      tickers: liveboardref.current
+        ? {
+            tickers: gadget.tickers ?? [],
+            layers: gadget.layers ?? [],
+            boardgroup: liveboardref.current,
+            camera: cameraref.current,
+            drawwidth,
+            drawheight,
+            cols: width,
+            rows: height,
+            boardz: playerspritez,
+          }
+        : undefined,
+      under: {
+        group: underref.current,
+        viewwidth,
+        viewheight,
+        boarddrawwidth,
+        boarddrawheight,
+      },
+    })
   })
 
   // re-render when board or layer counts change (board change must trigger re-render)
@@ -344,6 +267,7 @@ export const Mode7Graphics = memo(function Mode7Graphics({
   useGadgetClient((state) => state.gadget.over?.length ?? 0)
   useGadgetClient((state) => state.gadget.under?.length ?? 0)
   useGadgetClient((state) => state.gadget.layers?.length ?? 0)
+  const editboard = useGadgetClient((state) => state.gadget.editboard)
   // const controlviewscale = useGadgetClient(
   //   (state) => readgadgetcontrol(state.gadget).viewscale,
   // )
@@ -366,6 +290,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
 
   const { gadget, layercachemap } = useGadgetClient.getState()
   const { over = [], under = [], layers = [] } = gadget
+  const editview = gadgeteditview(editboard, layers, over, under)
+  const { main, mainfrom, inset, insetfrom, showexits } = editview
   const camuserdata = cameraref.current?.userData ?? {}
   const boardid = gadget.board ?? ''
   const visualpan = resolvepanviewforrender(panview, camuserdata, boardid)
@@ -404,32 +330,32 @@ export const Mode7Graphics = memo(function Mode7Graphics({
   )
   const inspectorz = boardinspectorzfromgadgetstacks(
     'mode7',
-    layers,
-    over,
-    exitpreviewgroups.map((g) => g.preview),
+    main,
+    editview.over,
+    showexits ? exitpreviewgroups.map((g) => g.preview) : [],
   )
 
-  const layersindex = under.length * 2 + 2
+  const layersindex = inset.length * 2 + 2
   return (
     <>
-      <perspectiveCamera
-        ref={bindboardcamera}
-        near={0.1}
-        far={2000}
-        aspect={-viewwidth / viewheight}
-      />
       <group position-z={layersindex}>
-        {boardcamera && (
-          <RenderLayer
-            camera={boardcamera}
-            viewwidth={viewwidth}
-            viewheight={viewheight}
-            effects={
-              <>
-                <DepthOfField ref={depthoffield} />
-              </>
-            }
-          >
+        <RenderLayer
+          camera={boardcamera}
+          viewwidth={viewwidth}
+          viewheight={viewheight}
+          effects={
+            <>
+              <DepthOfField ref={depthoffield} />
+            </>
+          }
+        >
+          <perspectiveCamera
+            ref={bindboardcamera}
+            near={0.1}
+            far={2000}
+            aspect={viewwidth / viewheight}
+          />
+          {boardcamera && (
             <FramingAabbDebug
               camera={boardcamera}
               edgeslack={MODE7_NDC_EDGE_SLACK_X}
@@ -442,49 +368,51 @@ export const Mode7Graphics = memo(function Mode7Graphics({
               viewheight={viewheight}
               mode="mode7"
             />
-            <group ref={rootref} position-z={-1000}>
-              <group ref={tiltref}>
-                <group ref={cornerref}>
-                  <group ref={liveboardref}>
-                    {layers.map((layer) =>
-                      layer.type !== LAYER_TYPE.SPRITES ? (
-                        <Mode7Layer
-                          key={layer.id}
-                          id={layer.id}
-                          from="layers"
-                          z={maptolayerz(layer, 'mode7')}
-                          viewwidth={viewwidth}
-                          viewheight={viewheight}
-                        />
-                      ) : null,
-                    )}
-                    {layers.map((layer) =>
-                      layer.type === LAYER_TYPE.SPRITES ? (
-                        <Mode7Layer
-                          key={layer.id}
-                          id={layer.id}
-                          from="layers"
-                          z={maptolayerz(layer, 'mode7')}
-                          viewwidth={viewwidth}
-                          viewheight={viewheight}
-                        />
-                      ) : null,
-                    )}
-                    {over.map((layer) => (
+          )}
+          <group ref={rootref} position-z={-1000}>
+            <group ref={tiltref}>
+              <group ref={cornerref}>
+                <group ref={liveboardref}>
+                  {main.map((layer) =>
+                    layer.type !== LAYER_TYPE.SPRITES ? (
                       <Mode7Layer
                         key={layer.id}
                         id={layer.id}
-                        from="over"
-                        z={maptolayerz(layer, 'mode7') + drawheight * 1.75}
-                        shadowheight={1.25}
+                        from={mainfrom}
+                        z={maptolayerz(layer, 'mode7')}
                         viewwidth={viewwidth}
                         viewheight={viewheight}
                       />
-                    ))}
-                    <InspectorComponent z={inspectorz} />
-                    <BoardTvSink graphics="mode7" />
-                  </group>
-                  {exitpreviewgroups.map(({ key, preview, position }) =>
+                    ) : null,
+                  )}
+                  {main.map((layer) =>
+                    layer.type === LAYER_TYPE.SPRITES ? (
+                      <Mode7Layer
+                        key={layer.id}
+                        id={layer.id}
+                        from={mainfrom}
+                        z={maptolayerz(layer, 'mode7')}
+                        viewwidth={viewwidth}
+                        viewheight={viewheight}
+                      />
+                    ) : null,
+                  )}
+                  {editview.over.map((layer) => (
+                    <Mode7Layer
+                      key={layer.id}
+                      id={layer.id}
+                      from="over"
+                      z={maptolayerz(layer, 'mode7') + drawheight * 1.75}
+                      shadowheight={1.25}
+                      viewwidth={viewwidth}
+                      viewheight={viewheight}
+                    />
+                  ))}
+                  <InspectorComponent z={inspectorz} />
+                  <BoardTvSink graphics="mode7" />
+                </group>
+                {(showexits ? exitpreviewgroups : []).map(
+                  ({ key, preview, position }) =>
                     preview.layers.length > 0 ? (
                       <group
                         key={`${exitpreviewepoch}-${key}`}
@@ -506,16 +434,15 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                         ))}
                       </group>
                     ) : null,
-                  )}
-                </group>
+                )}
               </group>
             </group>
-          </RenderLayer>
-        )}
+          </group>
+        </RenderLayer>
       </group>
       <group ref={underref}>
-        {under.map((layer, i) => (
-          <FlatLayer key={layer.id} id={layer.id} from="under" z={i * 2} />
+        {inset.map((layer, i) => (
+          <FlatLayer key={layer.id} id={layer.id} from={insetfrom} z={i * 2} />
         ))}
       </group>
     </>

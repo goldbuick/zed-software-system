@@ -74,6 +74,54 @@ import {
   CODE_PAGE_TYPE_MAP,
 } from './types'
 
+function memoryassignboardlink(
+  board: BOARD,
+  key:
+    | 'over'
+    | 'under'
+    | 'charset'
+    | 'palette'
+    | 'exitnorth'
+    | 'exitsouth'
+    | 'exitwest'
+    | 'exiteast',
+  value: unknown,
+) {
+  if (!isstring(value)) {
+    return
+  }
+  const next = NAME(value) === 'empty' ? undefined : value
+  if (board[key] !== next) {
+    switch (key) {
+      case 'over':
+        board.overboard = undefined
+        break
+      case 'under':
+        board.underboard = undefined
+        break
+      case 'charset':
+        board.charsetpage = undefined
+        break
+      case 'palette':
+        board.palettepage = undefined
+        break
+      case 'exitnorth':
+        board.exitnorthboard = undefined
+        break
+      case 'exitsouth':
+        board.exitsouthboard = undefined
+        break
+      case 'exitwest':
+        board.exitwestboard = undefined
+        break
+      case 'exiteast':
+        board.exiteastboard = undefined
+        break
+    }
+  }
+  board[key] = next
+}
+
 /** Parses `#rgb` / `#rrggbb` / `rgb(r,g,b)` into linear 0–1 components (worker-safe). */
 function parsecsscolortonormalizedrgb(
   value: string,
@@ -507,13 +555,7 @@ export function memoryreadcodepagedata<T extends CODE_PAGE_TYPE>(
           case 'exitsouth':
           case 'exitwest':
           case 'exiteast':
-            if (isstring(value)) {
-              if (NAME(value) === 'empty') {
-                codepage.board[key] = undefined
-              } else {
-                codepage.board[key] = value
-              }
-            }
+            memoryassignboardlink(codepage.board, key, value)
             break
           // @camera / @graphics on boards are ignored -- player flags only
           case 'camera':

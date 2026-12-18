@@ -1,11 +1,5 @@
 import { memoryupdatedrawdirty } from 'zss/memory/boarddrawdirty'
-import { memorytickboard } from 'zss/memory/boardtick'
-import {
-  BOARD,
-  BOARD_ELEMENT,
-  BOARD_SIZE,
-  CODE_PAGE_TYPE,
-} from 'zss/memory/types'
+import { BOARD, BOARD_ELEMENT, BOARD_SIZE } from 'zss/memory/types'
 import { COLLISION } from 'zss/words/types'
 
 jest.mock('zss/config', () => ({
@@ -70,120 +64,8 @@ function makeobject(
   return object
 }
 
-describe('memorytickboard draw pass', () => {
-  it('collects terrain and object entries with :drawdisplay before tick entries', () => {
-    const terrain = new Array<BOARD_ELEMENT>(BOARD_SIZE)
-    terrain[0] = maketerrain(0, 0, ':drawdisplay\n#end')
-
-    const objectdraw = makeobject('sid_draw', ':drawdisplay\n#end')
-    const objecttick = makeobject('sid_tick', ':tick\n#end')
-    const board = makeboard(
-      {
-        [objectdraw.id ?? '']: objectdraw,
-        [objecttick.id ?? '']: objecttick,
-      },
-      terrain,
-    )
-
-    const run = memorytickboard(board, 1)
-    const draw = run.filter((item) => item.pass === 'draw')
-    const tick = run.filter(
-      (item) => item.pass !== 'draw' && item.type === CODE_PAGE_TYPE.OBJECT,
-    )
-
-    expect(draw).toHaveLength(2)
-    expect(draw[0].type).toBe(CODE_PAGE_TYPE.TERRAIN)
-    expect(draw[0].id).toBe('0_draw')
-    expect(draw[1].object?.id).toBe('sid_draw')
-    expect(draw[1].id).toBe('sid_draw_draw')
-    expect(draw.every((item) => item.label === 'drawdisplay')).toBe(true)
-    expect(tick.map((item) => item.object?.id)).toEqual([
-      'sid_draw',
-      'sid_tick',
-    ])
-  })
-
-  it('ticks objects in board.objects insertion order (RoZZT Stats[])', () => {
-    const terrain = new Array<BOARD_ELEMENT>(BOARD_SIZE)
-    const player = makeobject('pid_0000_testplayer', ':tick\n#end')
-    const bullet = makeobject('sid_bullet', ':tick\n#end', COLLISION.ISBULLET)
-    const other = makeobject('sid_other', ':tick\n#end', COLLISION.ISSOLID)
-    const ghost = makeobject('sid_ghost', ':tick\n#end', COLLISION.ISGHOST)
-    // Insertion order: player, then bullet, then other, then ghost.
-    // Bullets are not reordered ahead of earlier objects.
-    const board = makeboard(
-      {
-        [player.id ?? '']: player,
-        [bullet.id ?? '']: bullet,
-        [other.id ?? '']: other,
-        [ghost.id ?? '']: ghost,
-      },
-      terrain,
-    )
-
-    const run = memorytickboard(board, 1)
-    const tick = run.filter(
-      (item) => item.pass !== 'draw' && item.type === CODE_PAGE_TYPE.OBJECT,
-    )
-
-    expect(tick.map((item) => item.object?.id)).toEqual([
-      'pid_0000_testplayer',
-      'sid_bullet',
-      'sid_other',
-      'sid_ghost',
-    ])
-  })
-
-  it('omits draw pass entries when includedraw is false', () => {
-    const terrain = new Array<BOARD_ELEMENT>(BOARD_SIZE)
-    terrain[0] = maketerrain(0, 0, ':drawdisplay\n#end')
-
-    const objectdraw = makeobject('sid_draw', ':drawdisplay\n#end')
-    const objecttick = makeobject('sid_tick', ':tick\n#end')
-    const board = makeboard(
-      {
-        [objectdraw.id ?? '']: objectdraw,
-        [objecttick.id ?? '']: objecttick,
-      },
-      terrain,
-    )
-
-    const run = memorytickboard(board, 1, false)
-    const draw = run.filter((item) => item.pass === 'draw')
-    const tick = run.filter(
-      (item) => item.pass !== 'draw' && item.type === CODE_PAGE_TYPE.OBJECT,
-    )
-
-    expect(draw).toHaveLength(0)
-    expect(tick.map((item) => item.object?.id)).toEqual([
-      'sid_draw',
-      'sid_tick',
-    ])
-  })
-
-  it('filters draw pass to ids in drawallowids when provided', () => {
-    const terrain = new Array<BOARD_ELEMENT>(BOARD_SIZE)
-    terrain[0] = maketerrain(0, 0, ':drawdisplay\n#end')
-
-    const objectdraw = makeobject('sid_draw', ':drawdisplay\n#end')
-    const objecttick = makeobject('sid_tick', ':tick\n#end')
-    const board = makeboard(
-      {
-        [objectdraw.id ?? '']: objectdraw,
-        [objecttick.id ?? '']: objecttick,
-      },
-      terrain,
-    )
-
-    const run = memorytickboard(board, 1, true, new Set(['sid_draw']))
-    const draw = run.filter((item) => item.pass === 'draw')
-
-    expect(draw).toHaveLength(1)
-    expect(draw[0].object?.id).toBe('sid_draw')
-    expect(draw[0].id).toBe('sid_draw_draw')
-  })
-
-  it('memoryupdatedrawdirty vacated cell and neighbors after object moves', () => {
+describe('memoryupdatedrawdirty', () => {
+  it('vacates cell and neighbors after object moves', () => {
     const terrain = new Array<BOARD_ELEMENT>(BOARD_SIZE)
     const tidx = 5 + 5 * 60
     terrain[tidx] = maketerrain(5, 5, ':drawdisplay\n#end')

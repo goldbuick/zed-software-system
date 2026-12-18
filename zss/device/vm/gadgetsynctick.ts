@@ -21,6 +21,7 @@ import { MAYBE, deepcopy, ispresent } from 'zss/mapping/types'
 import { memoryreadflag, memorywriteflag } from 'zss/memory/bookoperations'
 import { memoryreadbookgadgetlayersforboard } from 'zss/memory/gadgetlayersflags'
 import {
+  memoryreadeditboard,
   memoryreadplayeractive,
   memoryreadplayerboard,
 } from 'zss/memory/playermanagement'
@@ -231,6 +232,7 @@ function gadgetsynctickbody(vm: DEVICE) {
       }
     }
 
+    gadget.editboard = memoryreadeditboard(player)
     gadget.synthstate = memoryreadsynth(boardid)
 
     const patch = measurestage('vm:gadgetsync:emitdiff', () =>

@@ -42,6 +42,7 @@ import {
   INSPECTOR_MARK_DEPTH_BIAS,
   INSPECTOR_MARK_RING_ALPHA,
   inspectormarkbasez,
+  inspectormarkeditlift,
   inspectormarkfillz,
   inspectormarkpartial,
   inspectormarkpickmargin,
@@ -134,6 +135,8 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
   const inspector = useTape((state) => state.inspector)
   const showtouchcontrols = useDeviceData((state) => state.showtouchcontrols)
   const gadgetlayers = useGadgetClient((s) => s.gadget.layers)
+  const editboard = useGadgetClient((s) => s.gadget.editboard)
+  const layerslength = useGadgetClient((s) => s.gadget.layers?.length ?? 0)
   const control = useMemo(
     () => layersreadcontrol(gadgetlayers ?? []),
     [gadgetlayers],
@@ -193,9 +196,14 @@ export function InspectorSelect({ stackz = 0 }: { stackz?: number }) {
   const rectorigin = selectstart
 
   const markpartial = inspectormarkpartial(control.graphics)
-  const markbasez = inspectormarkbasez(control.graphics, stackz)
-  const marktopz = inspectormarktopz(control.graphics, stackz)
-  const markfillz = inspectormarkfillz(control.graphics, stackz)
+  const editlift = inspectormarkeditlift(
+    control.graphics,
+    editboard,
+    layerslength,
+  )
+  const markbasez = inspectormarkbasez(control.graphics, stackz) + editlift
+  const marktopz = inspectormarktopz(control.graphics, stackz) + editlift
+  const markfillz = inspectormarkfillz(control.graphics, stackz) + editlift
   const selectionvolume = useMemo(
     () => ({
       char: solidmarkchars(selectionborder.char),

@@ -58,6 +58,9 @@ describe('jsonpipe memoryrootshouldemitpath runtime skip', () => {
     expect(memoryrootshouldemitpath('/books/x/flags/durableplayer/score')).toBe(
       true,
     )
+    expect(
+      memoryrootshouldemitpath('/books/x/pages/0/board/exiteastboard'),
+    ).toBe(false)
   })
 
   it('emitdiff does not throw when board.named holds a Set', () => {

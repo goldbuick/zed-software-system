@@ -41,7 +41,6 @@ import {
   memorymoveplayertoboard,
   memoryreadplayerboard,
 } from 'zss/memory/playermanagement'
-import { memorytickobject } from 'zss/memory/runtime'
 import { memoryreadmainbook } from 'zss/memory/session'
 import { memorylistboardptsbyempty } from 'zss/memory/spatialqueries'
 import {
@@ -177,11 +176,6 @@ function commandshoot(chip: CHIP, words: WORD[], arg?: WORD): 0 | 1 {
     bullet.stepy = dir.destpt.y - READ_CONTEXT.element.y
     // things shot always have the clear bg
     bullet.bg = COLOR.ONCLEAR
-    // object code
-    const kind = memoryreadelementkind(bullet)
-    const code = bullet.code ?? kind?.code ?? ''
-    // bullets get one immediate tick
-    memorytickobject(READ_CONTEXT.book, board, bullet, code)
   }
 
   // track if we did shoot

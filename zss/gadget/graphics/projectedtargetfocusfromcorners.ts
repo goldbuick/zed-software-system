@@ -90,8 +90,8 @@ function snaporthographicprojectionfromview(
   }
   camera.left = viewwidth * -0.5
   camera.right = viewwidth * 0.5
-  camera.top = viewheight * -0.5
-  camera.bottom = viewheight * 0.5
+  camera.top = viewheight * 0.5
+  camera.bottom = viewheight * -0.5
   camera.updateProjectionMatrix()
   return saved
 }
@@ -340,7 +340,7 @@ export type ProjectedTargetFocusFromCornersInput = {
   letterboxmargin?: number
   /**
    * Require projected board to cover the top of the view (NDC maxy).
-   * Mode7 (rotation.z=PI): NDC +Y is the visual near/bottom — pass true and
+   * Mode7: NDC +Y is the visual near/bottom — pass true and
    * coverbottom false so sky stays on NDC -Y / visual top.
    */
   covertop?: boolean
@@ -394,8 +394,9 @@ export type ProjectedTargetFocusFromCornersInput = {
 /**
  * Target focus for projected board framing. At a fixed lens, NDC of a board
  * point is a homography in focus (linear for ortho). Clamp the look-at to the
- * projected AABB; the player sprite extent is the hard limit and board-edge
- * cover is soft. Empty X cover falls back to the board center. Restores
+ * projected AABB. By default the player sprite is the hard limit and
+ * board-edge cover is soft. When xcoveragefocusy is set (mode7), X cover is
+ * the hard stop and an empty X cover centers the board. Restores
  * corner.position and camera projection.
  */
 export function projectedtargetfocusfromcorners(
@@ -957,9 +958,12 @@ export function projectedtargetfocusfromcorners(
 
   function solveperspective() {
     const wantplayer = spriteon || playerfloormargin > 0
+    // Mode7 measures X at a fixed row. That cover is a hard stop: the player
+    // does not pull the look-at past the left or right edge.
+    const hardx = xcoveragefocusy !== undefined
     const yforx = xcoveragefocusy ?? controlfocusy
     const xcover = coveronaxis('x', yforx)
-    const xplayer = wantplayer ? playeronaxis('x', yforx) : null
+    const xplayer = wantplayer && !hardx ? playeronaxis('x', yforx) : null
     let fx = pickfocus(xcover, xplayer, controlfocusx, boardcenterx)
     if (!wantplayer) {
       const xcheck = ndcat(fx, yforx)
@@ -975,10 +979,9 @@ export function projectedtargetfocusfromcorners(
     const ycover = coveronaxis('y', fx)
     const yplayer = wantplayer ? playeronaxis('y', fx) : null
     let fy = pickfocus(ycover, yplayer, controlfocusy, bestefforty(fx))
-    if (wantplayer) {
+    if (wantplayer && !hardx) {
       const xplayer2 = playeronaxis('x', fy)
-      const xcover2 =
-        xcoveragefocusy === undefined ? coveronaxis('x', fy) : xcover
+      const xcover2 = coveronaxis('x', fy)
       fx = pickfocus(xcover2, xplayer2, controlfocusx, boardcenterx)
       const ycover2 = coveronaxis('y', fx)
       const yplayer2 = playeronaxis('y', fx)
