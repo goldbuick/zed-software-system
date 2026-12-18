@@ -778,9 +778,20 @@ const BUTTON_MENU = 9
 const STICK_DEADZONE = 0.3
 
 const axisstate: Record<number, Record<number, number>> = {}
+/** Last digital stick sample per pad (poll compares; avoids edge-only gamepad.js). */
+const axispollstate: Record<number, Record<number, number>> = {}
+
 function readaxis(index: number) {
   axisstate[index] = axisstate[index] ?? {}
   return axisstate[index]
+}
+
+/** Match gamepad.js digital + deadzone so sticks are -1 / 0 / 1. */
+function digitzoneaxis(raw: number): number {
+  if (raw < STICK_DEADZONE && raw > -STICK_DEADZONE) {
+    return 0
+  }
+  return raw > 0 ? 1 : raw < 0 ? -1 : 0
 }
 
 function syncstickaxis(index: number, neg: INPUT, pos: INPUT, value: number) {
@@ -822,6 +833,53 @@ function writeaxis(index: number, axis: number, value: number) {
   }
 }
 
+/**
+ * Absolute stick poll (greggman-style). gamepad.js only emits on value *change*
+ * after handler init; that missed localN sticks while buttons still worked.
+ * Use Gamepad.index (not array slot) and sample navigator.getGamepads() each frame.
+ */
+function pollgamepadsticks() {
+  if (typeof navigator === 'undefined' || !navigator.getGamepads) {
+    return
+  }
+  const pads = navigator.getGamepads()
+  for (let i = 0; i < pads.length; ++i) {
+    const gp = pads[i]
+    if (!gp || !gp.connected) {
+      continue
+    }
+    const index = gp.index
+    // Ensure pad id + local player exist even if connect event ordered oddly
+    if (!readpadidforindex(index)) {
+      const padid = `${gp.id}`
+      setconnectedpad(index, padid)
+      readinput(index)
+      if (index > 0) {
+        vmlocal(SOFTWARE, playerlocal(index))
+      }
+      syncconnectedlocalplayerids()
+    }
+    axispollstate[index] = axispollstate[index] ?? {}
+    const prev = axispollstate[index]
+    const axiscount = Math.min(4, gp.axes.length)
+    for (let axis = 0; axis < axiscount; ++axis) {
+      const next = digitzoneaxis(gp.axes[axis] ?? 0)
+      if (prev[axis] === next) {
+        continue
+      }
+      prev[axis] = next
+      writeaxis(index, axis, next)
+    }
+  }
+}
+
+function pollgamepadsticksloop() {
+  pollgamepadsticks()
+  window.requestAnimationFrame(pollgamepadsticksloop)
+}
+pollgamepadsticksloop()
+
+// Buttons + connect/disconnect still via gamepad.js (sticks use poll above).
 const gamepads = new GamepadListener({
   analog: false,
   deadZone: STICK_DEADZONE,
@@ -842,6 +900,8 @@ gamepads.on('gamepad:disconnected', (event: any) => {
   const index = event.detail.index
   apilog(SOFTWARE, player, `disconnected gamepad ${index}`)
   clearconnectedpad(index)
+  delete axispollstate[index]
+  delete axisstate[index]
   if (index > 0) {
     const localid = playerlocal(index)
     if (hostfamilyscrollclearplayer(localid)) {
@@ -850,9 +910,6 @@ gamepads.on('gamepad:disconnected', (event: any) => {
   }
   delete inputstates[index]
   syncconnectedlocalplayerids()
-})
-gamepads.on('gamepad:axis', (event: any) => {
-  writeaxis(event.detail.index, event.detail.axis, event.detail.value)
 })
 gamepads.on('gamepad:button', (event: any) => {
   const index = event.detail.index

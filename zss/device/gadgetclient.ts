@@ -1,5 +1,6 @@
 import { createdevice } from 'zss/device'
 import { apitoast, vmgadgetdesync } from 'zss/device/api'
+import { displayplayertoastlabel } from 'zss/device/displayplayertoast'
 import {
   hostfamilyisplayer,
   hostfamilyscrollupdatascroll,
@@ -64,23 +65,16 @@ function writeplayerfallback(player: string, gadget: GADGET_STATE) {
 let awaitingboardreveal = false
 let deferredgadget: GADGET_STATE | undefined
 
-function toastviewlabel(player: string) {
-  const login = registerreadplayer()
-  if (player === login) {
-    return 'main'
-  }
-  if (player.startsWith(login) && player.includes('local')) {
-    return player.slice(login.length)
-  }
-  return player
-}
-
 /** After display id changed (already written): clear pipe and request paint. */
 export function afterdisplayplayerchanged(player: string, toast = false) {
   resetgadgetclientdisplaypipe()
   vmgadgetdesync(SOFTWARE, player)
   if (toast) {
-    apitoast(SOFTWARE, registerreadplayer(), `view ${toastviewlabel(player)}`)
+    apitoast(
+      SOFTWARE,
+      registerreadplayer(),
+      `view ${displayplayertoastlabel(player)}`,
+    )
   }
 }
 
