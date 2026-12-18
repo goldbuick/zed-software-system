@@ -22,7 +22,7 @@ export const CURRENT_TICK_WRAP = 420
  * RoZZT cycle gate: (CurrentTick mod Cycle) = (stat index mod Cycle).
  * Cycle <= 0 never runs.
  */
-export function rozzttickactive(
+export function tickactive(
   currenttick: number,
   cycle: number,
   statindex: number,

@@ -30,7 +30,6 @@ import {
   memoryreadelement,
 } from 'zss/memory/boardaccess'
 import { memoryevaldir } from 'zss/memory/boarddirection'
-import { memoryqueueobjecttick } from 'zss/memory/boarddrawtickqueue'
 import {
   memoryapplyboardelementcolor,
   memoryboardelementisobject,

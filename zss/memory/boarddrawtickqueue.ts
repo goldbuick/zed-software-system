@@ -43,24 +43,10 @@ export function memoryqueuedrawdisplay(
     return
   }
   const id = memoryelementdrawreadid(element)
-  if (!ispresent(board.drawqueue)) {
-    board.drawqueue = []
+  if (!ispresent(board.drawpendingids)) {
+    board.drawpendingids = new Set()
   }
-  board.drawqueue.push(id)
-}
-
-export function memorynextdrawdisplay(board: MAYBE<BOARD>) {
-  if (!ispresent(board) || !ispresent(board.drawqueue)) {
-    return undefined
-  }
-  return board.drawqueue.shift()
-}
-
-export function memorycleardrawdisplay(board: MAYBE<BOARD>) {
-  if (!ispresent(board)) {
-    return
-  }
-  board.drawqueue = []
+  board.drawpendingids.add(id)
 }
 
 export function memoryqueueobjecttick(

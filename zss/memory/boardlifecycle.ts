@@ -56,7 +56,6 @@ const BOARD_RUNTIME_SKIP = {
   exitwestboard: FORMAT_SKIP,
   exiteastboard: FORMAT_SKIP,
   tickqueue: FORMAT_SKIP,
-  drawqueue: FORMAT_SKIP,
   drawlastfp: FORMAT_SKIP,
   drawlastxy: FORMAT_SKIP,
   drawallowids: FORMAT_SKIP,

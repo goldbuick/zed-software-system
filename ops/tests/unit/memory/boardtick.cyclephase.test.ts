@@ -1,4 +1,4 @@
-import { rozzttickactive } from 'zss/mapping/tick'
+import { tickactive } from 'zss/mapping/tick'
 
 describe('tick object cycle phase (RoZZT Stats[])', () => {
   it('cycle-10 shooter stays off-phase when bullets append after it', () => {
@@ -8,7 +8,7 @@ describe('tick object cycle phase (RoZZT Stats[])', () => {
     // every tick. Insertion-order index stays 0 while bullets append.
     for (let bulletcount = 0; bulletcount <= 5; ++bulletcount) {
       for (let t = 0; t < 30; ++t) {
-        const active = rozzttickactive(t, cycle, shooterindex)
+        const active = tickactive(t, cycle, shooterindex)
         const wrongindex = shooterindex + bulletcount
         if (bulletcount > 0 && t % cycle === wrongindex % cycle) {
           // Would have been active under unstable run-list indexing.
@@ -16,8 +16,8 @@ describe('tick object cycle phase (RoZZT Stats[])', () => {
         }
       }
     }
-    expect(rozzttickactive(0, cycle, shooterindex)).toBe(true)
-    expect(rozzttickactive(1, cycle, shooterindex)).toBe(false)
-    expect(rozzttickactive(10, cycle, shooterindex)).toBe(true)
+    expect(tickactive(0, cycle, shooterindex)).toBe(true)
+    expect(tickactive(1, cycle, shooterindex)).toBe(false)
+    expect(tickactive(10, cycle, shooterindex)).toBe(true)
   })
 })

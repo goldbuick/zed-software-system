@@ -202,7 +202,6 @@ export type BOARD = {
   exitwestboard?: string
   exiteastboard?: string
   tickqueue?: string[] // queue of object ids that need to be ticked
-  drawqueue?: string[] // queue of object ids that need to be drawn
   drawlastfp?: Record<string, string> // post-tick draw fingerprints; keys match `memoryelementdrawreadid`
   drawlastxy?: Record<string, { x: number; y: number }> // last known cells for objects (ids); used when objects are removed
   drawallowids?: Set<string> // ids allowed for `:drawdisplay` next tick; undefined means full draw pass
