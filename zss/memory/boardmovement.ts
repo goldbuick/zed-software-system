@@ -227,6 +227,34 @@ export function memorymoveboardobject(
   return undefined
 }
 
+function memoryplaceobjectat(board: BOARD, element: BOARD_ELEMENT, dest: PT) {
+  memorydeleteboardobjectat(board, element)
+  element.x = dest.x
+  element.y = dest.y
+  memorywriteboardobjectat(board, element)
+}
+
+function memoryplayercanstepontoitem(
+  board: MAYBE<BOARD>,
+  elementcollision: COLLISION,
+  blocked: MAYBE<BOARD_ELEMENT>,
+  dest: PT,
+) {
+  if (
+    !ispresent(board) ||
+    !ispresent(blocked) ||
+    !memoryboardelementisobject(blocked) ||
+    !memoryreadelementstat(blocked, 'item')
+  ) {
+    return false
+  }
+  const under = memoryreadelement(board, dest, READ_LAYER.TERRAIN)
+  return !memorycheckcollision(
+    elementcollision,
+    memoryreadelementstat(under, 'collision'),
+  )
+}
+
 export function memorymoveobject(
   book: MAYBE<BOOK>,
   board: MAYBE<BOARD>,
@@ -234,7 +262,7 @@ export function memorymoveobject(
   dest: PT,
   didpush: Record<string, boolean> = {},
 ) {
-  if (!ispresent(element?.id)) {
+  if (!ispresent(element?.id) || !ispresent(board)) {
     return false
   }
 
@@ -258,8 +286,6 @@ export function memorymoveobject(
     )
     const terraincollision = memoryreadelementstat(mayberterrain, 'collision')
     if (!memorycheckcollision(elementcollision, terraincollision)) {
-      const elementisplayer = ispid(element?.id)
-
       // is blocked pushable ?
       const isitem = !!memoryreadelementstat(blocked, 'item')
       const ispushable = memorycheckelementpushable(element, blocked)
@@ -286,6 +312,15 @@ export function memorymoveobject(
     }
   }
 
+  // Player steps onto @isitem objects (keep :touch via elementtouched).
+  if (
+    elementisplayer &&
+    memoryplayercanstepontoitem(board, elementcollision, blocked, dest)
+  ) {
+    memoryplaceobjectat(board, element, dest)
+    blocked = undefined
+  }
+
   // handle touch
   if (ispresent(elementtouched)) {
     const elementtouchedisedge = elementtouched.kind === 'edge'
@@ -305,6 +340,23 @@ export function memorymoveobject(
     } else {
       // we now send our message to the other element
       memorysendtoelement(element, elementtouched, 'touch')
+    }
+  }
+
+  // After :touch (e.g. solid @isitem terrain #die), land if dest is free.
+  if (elementisplayer && (element.x !== dest.x || element.y !== dest.y)) {
+    const stillblocked = memorycheckblockedboardobject(
+      board,
+      elementcollision,
+      dest,
+      true,
+    )
+    if (
+      !ispresent(stillblocked) ||
+      memoryplayercanstepontoitem(board, elementcollision, stillblocked, dest)
+    ) {
+      memoryplaceobjectat(board, element, dest)
+      blocked = undefined
     }
   }
 

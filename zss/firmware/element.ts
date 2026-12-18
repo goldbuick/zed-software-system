@@ -1317,30 +1317,8 @@ export const ELEMENT_FIRMWARE = createfirmware({
       READ_CONTEXT.timestamp,
     )
 
-    // special case for items
-    if (memoryreadelementstat(READ_CONTEXT.element, 'item')) {
-      // yoink player if item
-      // find focused on player
-      const from: PT = {
-        x: READ_CONTEXT.element?.x ?? -1,
-        y: READ_CONTEXT.element?.y ?? -1,
-      }
-      const focus = memoryfindplayerforelement(
-        READ_CONTEXT.board,
-        from,
-        READ_CONTEXT.elementfocus,
-      )
-      if (
-        ispresent(focus?.x) &&
-        ispresent(focus.y) &&
-        // need to be in contact to yoink
-        Math.abs(focus.x - from.x) + Math.abs(focus.y - from.y) < 2
-      ) {
-        focus.x = from.x
-        focus.y = from.y
-      }
-    } else {
-      // for all non items halt execution
+    // Items keep running so commands after #die in :touch can finish.
+    if (!memoryreadelementstat(READ_CONTEXT.element, 'item')) {
       chip.endofprogram()
     }
     return 0

@@ -115,7 +115,7 @@ Priority: **P0** wrong AI/contact, **P1** item/interaction, **P2** terrain/visua
 | 17 | Counter | counter | object | 2 | - | ok | - | rotate 8 neighbors CCW | `:think` spin; push in `:think` |
 | 18 | Bullet | bullet | object | 1 | destruct | ok | - | move, ricochet, damage, SHOT to obj/scroll | ricochet; engine `:shot`; creature score |
 | 19 | Water | water | terrain | -1 | placeontop | ok | - | blocks player (msg), bullets/shark pass | `@isswimable`; player `:thud` msg |
-| 20 | Forest | forest | terrain | -1 | - | ok | - | blocks; cleared to empty on touch | `@terrain` `@issolid` `@isitem` `:touch` `#die` (yoink) |
+| 20 | Forest | forest | terrain | -1 | - | ok | - | blocks; cleared to empty on touch | `@terrain` `@issolid` `@isitem` `:touch` `#die` (player lands via post-touch recheck) |
 | 21 | Solid | solid | terrain | -1 | - | ok | - | wall | `@issolid` |
 | 22 | Normal | normal | terrain | -1 | - | ok | - | wall | `@issolid` |
 | 23 | Breakable | breakable | terrain | -1 | - | ok | - | wall destroyed by shot/creature | `@issolid @isbreakable` |
@@ -267,7 +267,7 @@ ZZT movement helpers: `CalcDirectionRnd` = random of 4 dirs (`?rnd`), `CalcDirec
 ### Water (19) / Forest (20) / Fake (27)
 
 - **ZZT water:** not walkable for player (message "blocked by water"), but bullets and sharks pass. **Cafe:** `@isswimable` terrain with terrain `:touch` ticker on bump; bullets and sharks still pass. Color bytes use blink-aware decode (`0xF9` editor / `0x9F` DEMO). Status: ok.
-- **ZZT forest:** blocks movement; touching clears it to empty ("path is cleared"). **Cafe:** `@terrain forest` `@issolid` `@isitem` with `:touch` note + `#die` (terrain once-shot; item `#die` yoink). Status: ok -- keep `@isitem` for yoink.
+- **ZZT forest:** blocks movement; touching clears it to empty ("path is cleared"). **Cafe:** `@terrain forest` `@issolid` `@isitem` with `:touch` note + `#die` (terrain once-shot; player lands when dest is free after touch). Status: ok.
 - **ZZT fake:** walkable wall; first touch shows "fake wall - secret passage!". **Cafe:** `@iswalkable` terrain with land-on `:touch` one-shot note. Status: ok.
 
 ---

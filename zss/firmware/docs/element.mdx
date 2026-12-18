@@ -235,7 +235,7 @@ Example:
 
 **Args:** —
 
-Safely delete element; if item, yoink player to position; else endofprogram.
+Safely delete element; items skip endofprogram so trailing :touch commands can finish.
 
 #### #end
 
