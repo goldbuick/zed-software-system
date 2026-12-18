@@ -21,9 +21,11 @@ Generated from `export function` / `export const` under `zss/memory/`.
 
 ## boarddrawdirty.ts
 
-- **memorycodehasdrawdisplay**, **memoryelementdrawreadid**, **memoryqueuedrawdisplay** ([`boarddrawqueue.ts`](boarddrawqueue.ts))
-- **memoryinvalidatedraw**, **memoryupdatedrawdirty** ([`boarddrawdirty.ts`](boarddrawdirty.ts))
-- **memorydraindrawpending** ([`runtime.ts`](runtime.ts))
+- **memoryinvalidatedraw**, **memoryupdatedrawdirty**
+
+## boarddrawtickqueue.ts
+
+- **DRAW_LABEL**, **memorycodehaslabel**, **memorycodehasdrawdisplay**, **memoryelementdrawreadid**, **memoryqueuedrawdisplay**, **memoryqueueobjecttick**, **memorynextobjecttick**, **memorycleartickqueue**
 
 ## boardelement.ts
 
@@ -56,10 +58,6 @@ Generated from `export function` / `export const` under `zss/memory/`.
 ## boardterrainmap.ts
 
 - **memorystripterrainkinddefaults**, **memoryexportterrainelement**
-
-## boardtick.ts
-
-- **memorytickboard**
 
 ## boardtransitions.ts
 
@@ -187,7 +185,7 @@ Generated from `export function` / `export const` under `zss/memory/`.
 
 ## runtime.ts
 
-- **memorychipispresent**, **memoryhaltchip**, **memoryhaltallchips**, **memoryrestartallchipsandflags**, **memorymessagechip**, **memoryrepeatclilast**, **memorytickloaders**, **memorytickmain**, **memorytickobject**, **memorytickonce**, **memoryruncli**, **memoryruncodepage**, **memoryunlockscroll**, **memoryapplyboardsynthstats**
+- **memorychipispresent**, **memoryhaltchip**, **memoryhaltallchips**, **memoryrestartallchipsandflags**, **memorymessagechip**, **memorybootobjectchip**, **memoryrepeatclilast**, **memorytickloaders**, **memorytickmain**, **memorydraindrawpending**, **memorytickobject**, **memorytickonce**, **memoryruncli**, **memoryruncodepage**, **memoryunlockscroll**, **memoryapplyboardsynthstats**
 
 ## session.ts
 

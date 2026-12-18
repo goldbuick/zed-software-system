@@ -34,7 +34,7 @@ Implementation reference for fixing the cafe element library so each kind matche
 
 ZZT `DrawProc` is a **render-time** hook. Cafe's `:drawdisplay` is **incremental** (see [`boarddrawdirty.ts`](../../../../zss/memory/boarddrawdirty.ts)): it only re-runs for fingerprint changes or 8-neighbor dirtiness. Fingerprints do **not** include `currenttick`, `cycle`, or `p1`–`pN`, so time-based or `p*`-driven spins stall in `:drawdisplay` unless something else dirties the cell.
 
-How it works (see [`boardtick.ts`](../../../../zss/memory/boardtick.ts) and [`boarddrawdirty.ts`](../../../../zss/memory/boarddrawdirty.ts)):
+How it works (see [`runtime.ts`](../../../../zss/memory/runtime.ts) and [`boarddrawdirty.ts`](../../../../zss/memory/boarddrawdirty.ts)):
 
 - Each board tick builds two passes. The **draw pass** runs only `:drawdisplay` for ids in `drawallowids` (or full when `drawneedfull`). Draw runs **before** the tick/`:think` pass.
 - **Terrain participates.** Terrain never `:think`s, but terrain with `:drawdisplay` still redraws -- correct home for neighbor glyph logic (e.g. `line`).
