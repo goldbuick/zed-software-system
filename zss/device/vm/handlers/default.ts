@@ -13,6 +13,7 @@ import { SOFTWARE } from 'zss/device/session'
 import type { MESSAGE } from 'zss/device/types'
 import { lastinputtime } from 'zss/device/vm/state'
 import { fetchrefscrolltext } from 'zss/feature/fetchrefscrolltext'
+import { handleinputbindcommand } from 'zss/feature/inputbindings/controlsmenu'
 import {
   mediapayloadwithboardhelper,
   mediapayloadwithmanage,
@@ -61,7 +62,18 @@ export function handledefault(vm: DEVICE, message: MESSAGE): void {
         case 'joincode':
           vmcli(vm, message.player, '#joincode')
           break
+        case 'controls':
+          vmcli(vm, message.player, '#controls')
+          break
       }
+      break
+    }
+    case 'inputbind': {
+      // LinkHyperlink sends op as target and args as data (`next` already stripped).
+      const args = isarray(message.data)
+        ? (message.data as unknown[]).map((v) => `${v}`)
+        : []
+      handleinputbindcommand(message.player, path, args)
       break
     }
     case 'admingoto': {

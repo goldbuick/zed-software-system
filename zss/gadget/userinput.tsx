@@ -42,6 +42,29 @@ import {
 } from 'zss/device/selectlongpress'
 import { SOFTWARE } from 'zss/device/session'
 import { setdisplayplayer } from 'zss/device/setdisplayplayer'
+import {
+  clearinputcapture,
+  isinputcapturearmed,
+  readinputcapture,
+} from 'zss/feature/inputbindings/capture'
+import { dispatchchromeaction } from 'zss/feature/inputbindings/chrome'
+import {
+  clearconnectedpad,
+  readpadidforindex,
+  setconnectedpad,
+} from 'zss/feature/inputbindings/connectedpads'
+import { memorycontrolsmenu } from 'zss/feature/inputbindings/controlsmenu'
+import {
+  ispuremodifierevent,
+  keysourcefromevent,
+  listgameinputsforcode,
+  readpadstickroles,
+  resolvechromekey,
+  resolvegamekeytoinput,
+  resolvepadbuttontoinput,
+} from 'zss/feature/inputbindings/resolve'
+import { isgameactionid } from 'zss/feature/inputbindings/schema'
+import { addbindforaction } from 'zss/feature/inputbindings/store'
 import { togglesidebarmode } from 'zss/feature/sidebarmode'
 import {
   INPUT,
@@ -49,7 +72,7 @@ import {
   INPUT_CTRL,
   INPUT_SHIFT,
 } from 'zss/gadget/data/types'
-import { useTape } from 'zss/gadget/data/zustandstores'
+import { useGadgetClient, useTape } from 'zss/gadget/data/zustandstores'
 import { useDeviceData } from 'zss/gadget/device'
 import {
   UserInputContext,
@@ -387,6 +410,19 @@ function userinputinvoke(index: number, input: INPUT, mods: UserInputMods) {
   })
 }
 
+function readchromedispatchok(
+  action: 'quickcli' | 'tapeopen' | 'openat' | 'openhash',
+): boolean {
+  const tape = useTape.getState()
+  const terminalopen = tape.terminal.open || tape.terminalmode === 'quick'
+  const editoropen = tape.editor.open
+  if (action === 'tapeopen') {
+    return !terminalopen && !editoropen
+  }
+  const scrollopen = (useGadgetClient.getState().gadget.scroll?.length ?? 0) > 0
+  return !editoropen && !terminalopen && !scrollopen
+}
+
 function handlekeydown(event: KeyboardEvent) {
   const key = NAME(event.key)
   const mods = modsfromevent(event)
@@ -438,21 +474,38 @@ function handlekeydown(event: KeyboardEvent) {
       break
   }
 
+  // Capture mode: next key binds; Esc cancels. Game input paused.
+  if (isinputcapturearmed()) {
+    const cap = readinputcapture()
+    if (key === 'esc' || key === 'escape') {
+      clearinputcapture()
+      if (cap) {
+        memorycontrolsmenu(cap.player)
+      }
+      event.preventDefault()
+      return
+    }
+    if (!ispuremodifierevent(event) && cap) {
+      const source = keysourcefromevent(event)
+      addbindforaction(cap.action, source)
+      clearinputcapture()
+      memorycontrolsmenu(cap.player)
+      event.preventDefault()
+      return
+    }
+    event.preventDefault()
+    return
+  }
+
   if (mods.alt) {
     inputdown(0, INPUT.ALT)
   } else {
     inputup(0, INPUT.ALT)
   }
-  if (event.code === 'ControlLeft') {
-    inputdown(0, INPUT.BUTTON_L2)
-  } else if (event.code === 'ControlRight') {
-    inputdown(0, INPUT.BUTTON_R2)
-  } else if (mods.ctrl) {
+  if (mods.ctrl) {
     inputdown(0, INPUT.CTRL)
   } else {
     inputup(0, INPUT.CTRL)
-    inputup(0, INPUT.BUTTON_L2)
-    inputup(0, INPUT.BUTTON_R2)
   }
   if (mods.shift) {
     inputdown(0, INPUT.SHIFT)
@@ -460,92 +513,46 @@ function handlekeydown(event: KeyboardEvent) {
     inputup(0, INPUT.SHIFT)
   }
 
-  // keyboard built-in player inputs
+  // Fixed Menu (Tab) -- not remappable.
+  if (key === 'tab') {
+    inputdown(0, INPUT.MENU_BUTTON)
+  }
+
+  // Remappable game actions from the binding table.
+  const source = keysourcefromevent(event)
+  const gameinput = resolvegamekeytoinput(source.code, {
+    ctrl: !!source.ctrl,
+    alt: !!source.alt,
+    shift: !!source.shift,
+  })
+  if (gameinput !== undefined) {
+    inputdown(0, gameinput)
+    if (
+      event.metaKey &&
+      (gameinput === INPUT.MOVE_LEFT ||
+        gameinput === INPUT.MOVE_RIGHT ||
+        gameinput === INPUT.MOVE_UP ||
+        gameinput === INPUT.MOVE_DOWN)
+    ) {
+      inputup(0, gameinput)
+    }
+  }
+
+  // Chrome hotkeys (separate namespace; same key may also be a game bind).
+  const chromeaction = resolvechromekey(source.code, {
+    ctrl: !!source.ctrl,
+    alt: !!source.alt,
+    shift: !!source.shift,
+  })
+  if (chromeaction && readchromedispatchok(chromeaction)) {
+    dispatchchromeaction(chromeaction, player)
+  }
+
+  // Fixed system chords (not remappable).
   switch (key) {
-    case 'arrowleft':
-      inputdown(0, INPUT.MOVE_LEFT)
-      if (event.metaKey) {
-        inputup(0, INPUT.MOVE_LEFT)
-      }
-      break
-    case 'arrowright':
-      inputdown(0, INPUT.MOVE_RIGHT)
-      if (event.metaKey) {
-        inputup(0, INPUT.MOVE_RIGHT)
-      }
-      break
-    case 'arrowup':
-      inputdown(0, INPUT.MOVE_UP)
-      if (event.metaKey) {
-        inputup(0, INPUT.MOVE_UP)
-      }
-      break
-    case 'arrowdown':
-      inputdown(0, INPUT.MOVE_DOWN)
-      if (event.metaKey) {
-        inputup(0, INPUT.MOVE_DOWN)
-      }
-      break
-    case 'enter':
-      inputdown(0, INPUT.OK_BUTTON)
-      break
-    case 'esc':
-    case 'escape':
-      inputdown(0, INPUT.CANCEL_BUTTON)
-      break
-    case 'tab':
-      inputdown(0, INPUT.MENU_BUTTON)
-      break
-    case 'z':
-      if (!mods.ctrl && !mods.alt) {
-        inputdown(0, INPUT.BUTTON_A)
-      }
-      break
-    case 'x':
-      if (!mods.ctrl && !mods.alt) {
-        inputdown(0, INPUT.BUTTON_B)
-      }
-      break
-    case 'c':
-      if (!mods.ctrl && !mods.alt) {
-        inputdown(0, INPUT.BUTTON_X)
-      }
-      break
-    case 'v':
-      if (!mods.ctrl && !mods.alt) {
-        inputdown(0, INPUT.BUTTON_Y)
-      }
-      break
-    case 'q':
-      if (!mods.ctrl && !mods.alt) {
-        inputdown(0, INPUT.BUTTON_L1)
-      }
-      break
-    case 'e':
-      if (!mods.ctrl && !mods.alt) {
-        inputdown(0, INPUT.BUTTON_R1)
-      }
-      break
-    case 'w':
-      if (!mods.ctrl && !mods.alt) {
-        inputdown(0, INPUT.SHOOT_UP)
-      }
-      break
-    case 'a':
-      if (!mods.ctrl && !mods.alt) {
-        inputdown(0, INPUT.SHOOT_LEFT)
-      }
-      break
     case 's':
       if (mods.ctrl) {
         vmcli(SOFTWARE, player, '#save')
-      } else if (!mods.alt) {
-        inputdown(0, INPUT.SHOOT_DOWN)
-      }
-      break
-    case 'd':
-      if (!mods.ctrl && !mods.alt) {
-        inputdown(0, INPUT.SHOOT_RIGHT)
       }
       break
     case 'j':
@@ -556,11 +563,6 @@ function handlekeydown(event: KeyboardEvent) {
     case 'o':
       if (mods.ctrl) {
         vmcli(SOFTWARE, player, mods.shift ? '#joincode hush' : '#joincode')
-      }
-      break
-    case 'l':
-      if (mods.ctrl) {
-        // open merge login request
       }
       break
     case 'k':
@@ -600,20 +602,17 @@ function handlekeyup(event: KeyboardEvent) {
   const key = NAME(event.key)
   const mods = modsfromevent(event)
 
+  if (isinputcapturearmed()) {
+    return
+  }
+
   if (mods.alt) {
     inputdown(0, INPUT.ALT)
   } else {
     inputup(0, INPUT.ALT)
   }
-  if (event.code === 'ControlLeft') {
-    inputup(0, INPUT.BUTTON_L2)
-  } else if (event.code === 'ControlRight') {
-    inputup(0, INPUT.BUTTON_R2)
-  }
   if (!mods.ctrl) {
     inputup(0, INPUT.CTRL)
-    inputup(0, INPUT.BUTTON_L2)
-    inputup(0, INPUT.BUTTON_R2)
   }
   if (mods.shift) {
     inputdown(0, INPUT.SHIFT)
@@ -621,67 +620,21 @@ function handlekeyup(event: KeyboardEvent) {
     inputup(0, INPUT.SHIFT)
   }
 
-  // keyboard built-in player inputs
-  switch (key) {
-    case 'meta':
-      // special case for macos cmd + arrow keys
-      inputup(0, INPUT.MOVE_LEFT)
-      inputup(0, INPUT.MOVE_RIGHT)
-      inputup(0, INPUT.MOVE_UP)
-      inputup(0, INPUT.MOVE_DOWN)
-      break
-    case 'arrowleft':
-      inputup(0, INPUT.MOVE_LEFT)
-      break
-    case 'arrowright':
-      inputup(0, INPUT.MOVE_RIGHT)
-      break
-    case 'arrowup':
-      inputup(0, INPUT.MOVE_UP)
-      break
-    case 'arrowdown':
-      inputup(0, INPUT.MOVE_DOWN)
-      break
-    case 'enter':
-      inputup(0, INPUT.OK_BUTTON)
-      break
-    case 'esc':
-    case 'escape':
-      inputup(0, INPUT.CANCEL_BUTTON)
-      break
-    case 'tab':
-      inputup(0, INPUT.MENU_BUTTON)
-      break
-    case 'z':
-      inputup(0, INPUT.BUTTON_A)
-      break
-    case 'x':
-      inputup(0, INPUT.BUTTON_B)
-      break
-    case 'c':
-      inputup(0, INPUT.BUTTON_X)
-      break
-    case 'v':
-      inputup(0, INPUT.BUTTON_Y)
-      break
-    case 'q':
-      inputup(0, INPUT.BUTTON_L1)
-      break
-    case 'e':
-      inputup(0, INPUT.BUTTON_R1)
-      break
-    case 'w':
-      inputup(0, INPUT.SHOOT_UP)
-      break
-    case 'a':
-      inputup(0, INPUT.SHOOT_LEFT)
-      break
-    case 's':
-      inputup(0, INPUT.SHOOT_DOWN)
-      break
-    case 'd':
-      inputup(0, INPUT.SHOOT_RIGHT)
-      break
+  if (key === 'tab') {
+    inputup(0, INPUT.MENU_BUTTON)
+  }
+
+  if (key === 'meta') {
+    // special case for macos cmd + arrow keys
+    inputup(0, INPUT.MOVE_LEFT)
+    inputup(0, INPUT.MOVE_RIGHT)
+    inputup(0, INPUT.MOVE_UP)
+    inputup(0, INPUT.MOVE_DOWN)
+  }
+
+  const inputs = listgameinputsforcode(event.code)
+  for (let i = 0; i < inputs.length; ++i) {
+    inputup(0, inputs[i])
   }
 }
 
@@ -817,43 +770,12 @@ createdevice('userinput', [], (message) => {
 
 // gamepad input
 
-const BUTTON_A = 0
-const BUTTON_B = 1
-
-const BUTTON_X = 2
-const BUTTON_Y = 3
-
-const BUTTON_LEFT_SHOULDER = 4
-const BUTTON_RIGHT_SHOULDER = 5
-const BUTTON_LEFT_TRIGGER = 6
-const BUTTON_RIGHT_TRIGGER = 7
-
-/** Select / View / Share — cycle display player (not a board INPUT). */
+/** Select / View / Share — cycle display player (not remappable). */
 const BUTTON_SELECT = 8
+/** Menu / Start — layout (not remappable). */
 const BUTTON_MENU = 9
 
-const BUTTON_UP = 12
-const BUTTON_DOWN = 13
-const BUTTON_LEFT = 14
-const BUTTON_RIGHT = 15
-
 const STICK_DEADZONE = 0.3
-
-const buttonlookup: Record<number, INPUT> = {
-  [BUTTON_A]: INPUT.BUTTON_A,
-  [BUTTON_B]: INPUT.BUTTON_B,
-  [BUTTON_X]: INPUT.BUTTON_X,
-  [BUTTON_Y]: INPUT.BUTTON_Y,
-  [BUTTON_LEFT_SHOULDER]: INPUT.BUTTON_L1,
-  [BUTTON_LEFT_TRIGGER]: INPUT.BUTTON_L2,
-  [BUTTON_RIGHT_SHOULDER]: INPUT.BUTTON_R1,
-  [BUTTON_RIGHT_TRIGGER]: INPUT.BUTTON_R2,
-  [BUTTON_MENU]: INPUT.MENU_BUTTON,
-  [BUTTON_UP]: INPUT.MOVE_UP,
-  [BUTTON_DOWN]: INPUT.MOVE_DOWN,
-  [BUTTON_LEFT]: INPUT.MOVE_LEFT,
-  [BUTTON_RIGHT]: INPUT.MOVE_RIGHT,
-}
 
 const axisstate: Record<number, Record<number, number>> = {}
 function readaxis(index: number) {
@@ -875,16 +797,28 @@ function syncstickaxis(index: number, neg: INPUT, pos: INPUT, value: number) {
 }
 
 function writeaxis(index: number, axis: number, value: number) {
+  if (isinputcapturearmed()) {
+    return
+  }
   const state = readaxis(index)
   state[axis] = value
-  // left stick: axes 0 (x), 1 (y) -> MOVE_*
-  // right stick: axes 2 (x), 3 (y) -> SHOOT_*
-  if (axis === 0 || axis === 1) {
-    syncstickaxis(index, INPUT.MOVE_LEFT, INPUT.MOVE_RIGHT, state[0] ?? 0)
-    syncstickaxis(index, INPUT.MOVE_UP, INPUT.MOVE_DOWN, state[1] ?? 0)
-  } else if (axis === 2 || axis === 3) {
-    syncstickaxis(index, INPUT.SHOOT_LEFT, INPUT.SHOOT_RIGHT, state[2] ?? 0)
-    syncstickaxis(index, INPUT.SHOOT_UP, INPUT.SHOOT_DOWN, state[3] ?? 0)
+  const padid = readpadidforindex(index)
+  const sticks = padid
+    ? readpadstickroles(padid)
+    : { left: 'move' as const, right: 'shoot' as const }
+  const leftx = state[0] ?? 0
+  const lefty = state[1] ?? 0
+  const rightx = state[2] ?? 0
+  const righty = state[3] ?? 0
+  const movex = sticks.left === 'move' ? leftx : rightx
+  const movey = sticks.left === 'move' ? lefty : righty
+  const shootx = sticks.left === 'shoot' ? leftx : rightx
+  const shooty = sticks.left === 'shoot' ? lefty : righty
+  if (axis === 0 || axis === 1 || axis === 2 || axis === 3) {
+    syncstickaxis(index, INPUT.MOVE_LEFT, INPUT.MOVE_RIGHT, movex)
+    syncstickaxis(index, INPUT.MOVE_UP, INPUT.MOVE_DOWN, movey)
+    syncstickaxis(index, INPUT.SHOOT_LEFT, INPUT.SHOOT_RIGHT, shootx)
+    syncstickaxis(index, INPUT.SHOOT_UP, INPUT.SHOOT_DOWN, shooty)
   }
 }
 
@@ -894,7 +828,9 @@ const gamepads = new GamepadListener({
 })
 gamepads.on('gamepad:connected', (event: any) => {
   const player = registerreadplayer()
-  apilog(SOFTWARE, player, `connected ${event.detail.gamepad.id}`)
+  const padid = `${event.detail.gamepad.id}`
+  apilog(SOFTWARE, player, `connected ${padid}`)
+  setconnectedpad(event.detail.index, padid)
   readinput(event.detail.index)
   if (event.detail.index > 0) {
     vmlocal(SOFTWARE, playerlocal(event.detail.index))
@@ -905,6 +841,7 @@ gamepads.on('gamepad:disconnected', (event: any) => {
   const player = registerreadplayer()
   const index = event.detail.index
   apilog(SOFTWARE, player, `disconnected gamepad ${index}`)
+  clearconnectedpad(index)
   if (index > 0) {
     const localid = playerlocal(index)
     if (hostfamilyscrollclearplayer(localid)) {
@@ -919,7 +856,11 @@ gamepads.on('gamepad:axis', (event: any) => {
 })
 gamepads.on('gamepad:button', (event: any) => {
   const index = event.detail.index
-  if (event.detail.button === BUTTON_SELECT) {
+  const button = event.detail.button
+  if (button === BUTTON_SELECT) {
+    if (isinputcapturearmed()) {
+      return
+    }
     if (event.detail.value) {
       onselectbuttondown()
     } else {
@@ -927,7 +868,44 @@ gamepads.on('gamepad:button', (event: any) => {
     }
     return
   }
-  const mapped = buttonlookup[event.detail.button]
+  // Fixed Menu button -- not remappable.
+  if (button === BUTTON_MENU) {
+    if (isinputcapturearmed()) {
+      return
+    }
+    if (event.detail.value) {
+      inputdown(index, INPUT.MENU_BUTTON)
+    } else {
+      inputup(index, INPUT.MENU_BUTTON)
+    }
+    return
+  }
+
+  if (isinputcapturearmed() && event.detail.value) {
+    const cap = readinputcapture()
+    if (cap && isgameactionid(cap.action)) {
+      const padid = cap.padid ?? readpadidforindex(index)
+      if (padid) {
+        addbindforaction(
+          cap.action,
+          { kind: 'padbutton', index: button },
+          padid,
+        )
+        clearinputcapture()
+        memorycontrolsmenu(cap.player)
+      }
+    }
+    return
+  }
+  if (isinputcapturearmed()) {
+    return
+  }
+
+  const padid = readpadidforindex(index)
+  if (!padid) {
+    return
+  }
+  const mapped = resolvepadbuttontoinput(padid, button)
   if (mapped === undefined) {
     return
   }

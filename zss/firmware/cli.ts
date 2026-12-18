@@ -1,5 +1,6 @@
 import { createfirmware } from 'zss/firmware'
 import { registerbookscommands } from 'zss/firmware/cli/commands/books'
+import { registercontrolscommands } from 'zss/firmware/cli/commands/controls'
 import { registereditorcommands } from 'zss/firmware/cli/commands/editor'
 import { registerexportcommands } from 'zss/firmware/cli/commands/export'
 import { registerinputcommands } from 'zss/firmware/cli/commands/input'
@@ -25,6 +26,7 @@ const REGISTER_COMMANDS = [
   registerwatchcommands,
   registerpermissionscommands,
   registerinputcommands,
+  registercontrolscommands,
   registermemoryfscommands,
   registermisccommands,
 ]

@@ -1,8 +1,6 @@
 import { useEffect } from 'react'
 import {
   registerbookmarkscroll,
-  registerterminalopen,
-  registerterminalquickopen,
   synthupdate,
   vmclirepeatlast,
   vmfindany,
@@ -166,26 +164,8 @@ export function ScreenUIFramed({ width, height }: ScreenUIFramedProps) {
             const key = NAME(event.key)
             const mods = modsfromevent(event)
             const player = registerreadplayer()
+            // Chrome hotkeys (c / / / @ / #) dispatch from userinput bindings.
             switch (key) {
-              case 'c':
-                registerterminalquickopen(SOFTWARE, player, '')
-                break
-              case '@':
-                registerterminalopen(SOFTWARE, player, '@')
-                break
-              case '2':
-                if (!mods.ctrl) {
-                  registerterminalopen(SOFTWARE, player, '@')
-                }
-                break
-              case '#':
-                registerterminalopen(SOFTWARE, player, '#')
-                break
-              case '3':
-                if (!mods.ctrl) {
-                  registerterminalopen(SOFTWARE, player, '#')
-                }
-                break
               case 'p':
                 if (mods.ctrl) {
                   vmclirepeatlast(SOFTWARE, player)
