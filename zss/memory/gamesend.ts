@@ -119,6 +119,7 @@ export function memorysendtoboards(
 }
 
 function memorytouchtickelement(
+  board: MAYBE<BOARD>,
   element: BOARD_ELEMENT,
   withlabel: string,
   senderidorindex: string,
@@ -132,7 +133,7 @@ function memorytouchtickelement(
   const chipid = `${memoryelementdrawreadid(element)}_touch`
   memorytickonce(
     READ_CONTEXT.book,
-    READ_CONTEXT.board,
+    board,
     element,
     code,
     chipid,
@@ -145,8 +146,9 @@ export function memorysendtoelement(
   fromelement: MAYBE<BOARD_ELEMENT>,
   toelement: BOARD_ELEMENT,
   label: string,
+  board: MAYBE<BOARD> = READ_CONTEXT.board,
 ) {
-  if (!ispresent(READ_CONTEXT.board) || !ispresent(fromelement)) {
+  if (!ispresent(board) || !ispresent(fromelement)) {
     return
   }
 
@@ -196,11 +198,7 @@ export function memorysendtoelement(
 
   // delete breakable elements if shot
   if (withlabel === 'shot' && memoryreadelementstat(toelement, 'breakable')) {
-    memorysafedeleteelement(
-      READ_CONTEXT.board,
-      toelement,
-      READ_CONTEXT.timestamp,
-    )
+    memorysafedeleteelement(board, toelement, READ_CONTEXT.timestamp)
   }
 
   let senderidorindex = ''
@@ -211,6 +209,24 @@ export function memorysendtoelement(
       { x: fromelement.x ?? 0, y: fromelement.y ?? 0 },
       BOARD_WIDTH,
     )}`
+  }
+
+  const isterraintouch = withlabel === 'touch' || withlabel === 'partytouch'
+  // @isitem objects (keys/doors): sync once-shot so #die clears before place recheck
+  if (
+    isterraintouch &&
+    ispresent(toelement?.id) &&
+    !!memoryreadelementstat(toelement, 'item') &&
+    ispresent(READ_CONTEXT.book)
+  ) {
+    memorytouchtickelement(
+      board,
+      toelement,
+      withlabel,
+      senderidorindex,
+      withplayer,
+    )
+    return
   }
 
   // send message to object chips
@@ -230,7 +246,6 @@ export function memorysendtoelement(
   }
 
   // Terrain has no persistent chip id: sync once-shot for bump :touch only
-  const isterraintouch = withlabel === 'touch' || withlabel === 'partytouch'
   if (
     !isterraintouch ||
     !ispresent(READ_CONTEXT.book) ||
@@ -239,7 +254,13 @@ export function memorysendtoelement(
   ) {
     return
   }
-  memorytouchtickelement(toelement, withlabel, senderidorindex, withplayer)
+  memorytouchtickelement(
+    board,
+    toelement,
+    withlabel,
+    senderidorindex,
+    withplayer,
+  )
 }
 
 export function memorysendtoelements(
