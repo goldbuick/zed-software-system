@@ -122,13 +122,13 @@
       },
       {
         "id": "sid_z321ctD72_EH",
-        "code": "@invisible\n@cycle 1\n@char 32\n#end\n:touch\n#give invisiblenote do \n You are blocked by an invisible wall.\n#done\n#become normal",
-        "object": {
+        "code": "@terrain invisible\n@issolid\n@char 32\n#end\n:touch\n#bgplay t--dc\n#give invisiblenote do\n $ticker You are blocked by an invisible wall.\n#done\n#become normal",
+        "terrain": {
           "id": "sid_z321ctD72_EH",
-          "code": "@invisible\n@cycle 1\n@char 32\n#end\n:touch\n#give invisiblenote do \n You are blocked by an invisible wall.\n#done\n#become normal\n",
+          "code": "@terrain invisible\n@issolid\n@char 32\n#end\n:touch\n#bgplay t--dc\n#give invisiblenote do\n $ticker You are blocked by an invisible wall.\n#done\n#become normal",
           "name": "invisible",
           "char": 32,
-          "cycle": 1
+          "collision": 1
         }
       },
       {
