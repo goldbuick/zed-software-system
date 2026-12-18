@@ -131,15 +131,10 @@ function memorytouchtickelement(
     return
   }
   const chipid = `${memoryelementdrawreadid(element)}_touch`
-  memorytickonce(
-    READ_CONTEXT.book,
-    board,
-    element,
-    code,
-    chipid,
-    withlabel,
-    { sender: senderidorindex, player: withplayer },
-  )
+  memorytickonce(READ_CONTEXT.book, board, element, code, chipid, withlabel, {
+    sender: senderidorindex,
+    player: withplayer,
+  })
 }
 
 export function memorysendtoelement(

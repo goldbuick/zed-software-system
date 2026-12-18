@@ -290,19 +290,31 @@ describe('memorymoveplayertoboard blocked entry', () => {
     expect(touchtargets()).toEqual([])
   })
 
-  it('edge pushdir crosses onto an item and sends touch', () => {
-    const gempage = memorycreatecodepage('@object gem\n@isitem\n', {})
+  it('edge pushdir touches an item but refuses entry when it does not #die', () => {
+    const gempage = memorycreatecodepage(
+      '@object gem\n@isitem\n#end\n:touch\n#end\n',
+      {},
+    )
     const { book, src, dest } = setup([gempage])
     const gem = memorycreateboardobjectfromkind(dest, DESTPT, 'gem', 'oid_gem')!
     expect(memoryreadelementstat(gem, 'item')).toBe(1)
+    const tickonce = jest.spyOn(runtime, 'memorytickonce')
 
-    expect(move(book, dest, { x: 1, y: 0 })).toBe(true)
-    expect(src.objects[PLAYER]).toBeUndefined()
-    expect(dest.objects[PLAYER]?.x).toBe(DESTPT.x)
-    expect(dest.objects[PLAYER]?.y).toBe(DESTPT.y)
+    expect(move(book, dest, { x: 1, y: 0 })).toBe(false)
+    expect(src.objects[PLAYER]).toBeDefined()
+    expect(dest.objects[PLAYER]).toBeUndefined()
+    expect(gem.removed).toBeUndefined()
     expect(gem.x).toBe(DESTPT.x)
     expect(gem.y).toBe(DESTPT.y)
-    expect(touchtargets()).toEqual(['oid_gem:touch'])
+    // @isitem bump :touch is sync once-shot (not messagechip)
+    expect(
+      tickonce.mock.calls.some(
+        (call) =>
+          (call[2] as { id?: string } | undefined)?.id === 'oid_gem' &&
+          call[5] === 'touch',
+      ),
+    ).toBe(true)
+    tickonce.mockRestore()
   })
 
   it('teleport without pushdir places onto another player with no touch', () => {
