@@ -123,7 +123,7 @@ Priority: **P0** wrong AI/contact, **P1** item/interaction, **P2** terrain/visua
 | 25 | Slider NS | sliderns | object | -1 | (push NS) | ok | - | push vertical only | `@ispushable n s` |
 | 26 | Slider EW | sliderew | object | -1 | (push EW) | ok | - | push horizontal only | `@ispushable e w` |
 | 27 | Fake | fake | terrain | -1 | walk, placeontop | ok | - | walkable wall + msg | `@iswalkable` land-on `:touch` note |
-| 28 | Invisible | invisible | object | -1 | - | ok | - | reveal to normal on touch | `#become normal` |
+| 28 | Invisible | invisible | terrain | -1 | - | ok | - | solid; reveal to normal on touch | `@issolid` + `#become normal` |
 | 29 | Blink wall | blinkwall | object | 1 | - | ok | - | emit/retract blink ray, P1 start P2 period | `#send shot` along full ray |
 | 30 | Transporter | transporter | object | 2 | - | ok | - | teleport across gap in step dir | `#transport` pair-first (land past/on first same-kind), else first open; `:touch`/`:partytouch` |
 | 31 | Line | line | terrain | -1 | - | ok | - | wall glyph by line/edge neighbors | `@terrain line` + `:drawdisplay` (no `:calcdisplay` fan-out) |

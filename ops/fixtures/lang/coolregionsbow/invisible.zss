@@ -1,10 +1,10 @@
-@invisible
-@cycle 1
+@terrain invisible
+@issolid
 @char 32
 #end
 :touch
 #bgplay t--dc
-#give invisiblenote do 
+#give invisiblenote do
  $ticker You are blocked by an invisible wall.
 #done
 #become normal

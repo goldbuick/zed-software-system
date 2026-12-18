@@ -262,9 +262,19 @@ export function memorymoveplayertoboard(
     }
   }
 
-  // Terrain :touch is sync (may #die); recheck before place
+  // :touch is sync (may #die); recheck before place.
+  // Pass destboard: edge walks still have READ_CONTEXT.board = source.
   if (ispresent(terraintarget)) {
-    memorysendtoelement(element, terraintarget, 'touch')
+    memorysendtoelement(element, terraintarget, 'touch', toboard)
+    maybeblocked = memorycheckblockedboardobject(
+      destboard,
+      COLLISION.ISWALK,
+      dest,
+      true,
+    )
+  }
+  if (ispresent(objecttarget)) {
+    memorysendtoelement(element, objecttarget, 'touch', toboard)
     maybeblocked = memorycheckblockedboardobject(
       destboard,
       COLLISION.ISWALK,
@@ -273,9 +283,8 @@ export function memorymoveplayertoboard(
     )
   }
 
-  const stillitem = !!memoryreadelementstat(maybeblocked, 'item')
-  // blocked by terrain or a non-item object that did not move
-  const blocked = ispresent(maybeblocked) && !stillitem
+  // Place only when dest is free (key/door/forest cleared via #die).
+  const blocked = ispresent(maybeblocked)
   if (!blocked) {
     placeplayerondest()
     yanklocalsifprimary()
@@ -285,12 +294,9 @@ export function memorymoveplayertoboard(
         element,
         { ...destterrain, x: dest.x, y: dest.y },
         'touch',
+        toboard,
       )
     }
-  }
-
-  if (ispresent(objecttarget)) {
-    memorysendtoelement(element, objecttarget, 'touch')
   }
   return !blocked
 }

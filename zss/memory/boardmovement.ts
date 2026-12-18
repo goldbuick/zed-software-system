@@ -192,8 +192,8 @@ export function memorymoveboardobject(
     // and we are both NOT players
     (!movingelementisplayer || !maybeobjectisplayer)
   ) {
-    // for sending interaction messages
-    return { ...maybeobject }
+    // Live board object (not a copy) so sync :touch #die mutations stick
+    return maybeobject
   }
 
   // blocked by terrain
@@ -232,27 +232,6 @@ function memoryplaceobjectat(board: BOARD, element: BOARD_ELEMENT, dest: PT) {
   element.x = dest.x
   element.y = dest.y
   memorywriteboardobjectat(board, element)
-}
-
-function memoryplayercanstepontoitem(
-  board: MAYBE<BOARD>,
-  elementcollision: COLLISION,
-  blocked: MAYBE<BOARD_ELEMENT>,
-  dest: PT,
-) {
-  if (
-    !ispresent(board) ||
-    !ispresent(blocked) ||
-    !memoryboardelementisobject(blocked) ||
-    !memoryreadelementstat(blocked, 'item')
-  ) {
-    return false
-  }
-  const under = memoryreadelement(board, dest, READ_LAYER.TERRAIN)
-  return !memorycheckcollision(
-    elementcollision,
-    memoryreadelementstat(under, 'collision'),
-  )
 }
 
 export function memorymoveobject(
@@ -312,15 +291,6 @@ export function memorymoveobject(
     }
   }
 
-  // Player steps onto @isitem objects (keep :touch via elementtouched).
-  if (
-    elementisplayer &&
-    memoryplayercanstepontoitem(board, elementcollision, blocked, dest)
-  ) {
-    memoryplaceobjectat(board, element, dest)
-    blocked = undefined
-  }
-
   // handle touch
   if (ispresent(elementtouched)) {
     const elementtouchedisedge = elementtouched.kind === 'edge'
@@ -343,7 +313,7 @@ export function memorymoveobject(
     }
   }
 
-  // After :touch (e.g. solid @isitem terrain #die), land if dest is free.
+  // After :touch (e.g. key/door/forest #die), land only if dest is free.
   if (elementisplayer && (element.x !== dest.x || element.y !== dest.y)) {
     const stillblocked = memorycheckblockedboardobject(
       board,
@@ -351,10 +321,7 @@ export function memorymoveobject(
       dest,
       true,
     )
-    if (
-      !ispresent(stillblocked) ||
-      memoryplayercanstepontoitem(board, elementcollision, stillblocked, dest)
-    ) {
+    if (!ispresent(stillblocked)) {
       memoryplaceobjectat(board, element, dest)
       blocked = undefined
     }

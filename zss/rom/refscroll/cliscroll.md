@@ -15,6 +15,6 @@ $ltgray$ondkblue$205$205$205$205$205$205$205$205$205$205$205$205$205$205$205$205
 !openit inline https://bytes.zed.cafe/Icynx8sn;Simple Chat
 !openit inline https://bytes.zed.cafe/ndXDag2e;ZED ZAP
 !openit inline https://bytes.zed.cafe/xJbE82rz;ZED BOAT
-!openit inline https://bytes.zed.cafe/BrWwx8sn;ZZT Tool Kit
+!openit inline https://bytes.zed.cafe/JmGd88pf;ZZT Tool Kit
 !openit inline https://bytes.zed.cafe/weyMl04a;Quick Start Kit
 !openit inline https://bytes.zed.cafe/Vahlxe5y;Platformer Kit

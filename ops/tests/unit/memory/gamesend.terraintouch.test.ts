@@ -278,6 +278,8 @@ describe('terrain :touch delivery', () => {
     const idx = destpt.x + destpt.y * BOARD_WIDTH
     memorywriteterrainfromkind(dest, destpt, 'forest')
     expect(dest.terrain[idx]?.kind).toBe('forest')
+    // Source must stay empty at that index so a wrong-board #die is visible.
+    expect(src.terrain[idx]).toBeUndefined()
 
     const player = 'pid_testplayer01'
     memorycreateboardobjectfromkind(
@@ -288,7 +290,8 @@ describe('terrain :touch delivery', () => {
     )
     memorywriteflag(book, player, 'board', src.id)
     READ_CONTEXT.book = book
-    READ_CONTEXT.board = dest
+    // Edge walks keep READ_CONTEXT.board on the source board.
+    READ_CONTEXT.board = src
     READ_CONTEXT.timestamp = book.timestamp
 
     const ok = memorymoveplayertoboard(book, player, dest.id, destpt, {
@@ -297,6 +300,7 @@ describe('terrain :touch delivery', () => {
     })
     expect(ok).toBe(true)
     expect(dest.terrain[idx]).toBeUndefined()
+    expect(src.terrain[idx]).toBeUndefined()
     expect(dest.objects[player]?.x).toBe(destpt.x)
     expect(dest.objects[player]?.y).toBe(destpt.y)
     expect(
@@ -334,7 +338,7 @@ describe('terrain :touch delivery', () => {
     )
     memorywriteflag(book, player, 'board', src.id)
     READ_CONTEXT.book = book
-    READ_CONTEXT.board = destboard
+    READ_CONTEXT.board = src
 
     const ok = memorymoveplayertoboard(book, player, destboard.id, destpt, {
       x: 1,
@@ -373,7 +377,7 @@ describe('terrain :touch delivery', () => {
     )
     memorywriteflag(book, player, 'board', src.id)
     READ_CONTEXT.book = book
-    READ_CONTEXT.board = destboard
+    READ_CONTEXT.board = src
     READ_CONTEXT.timestamp = book.timestamp
 
     const ok = memorymoveplayertoboard(book, player, destboard.id, destpt, {
