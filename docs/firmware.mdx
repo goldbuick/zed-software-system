@@ -21,7 +21,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 
 <a id="all-commands"></a>
 
-## All commands (162)
+## All commands (163)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -81,6 +81,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#echo2`](/firmware/audio#echo1-echo4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for last 2 channels of #play |
 | [`#echo3`](/firmware/audio#echo1-echo4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #bgplay |
 | [`#echo4`](/firmware/audio#echo1-echo4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #tts |
+| [`#editboard`](/firmware/cli#editboard) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mid, over, or under |
 | [`#end`](/firmware/element#end) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | program (optionally set 'arg' variable) |
 | [`#endgame`](/firmware/cli#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
 | [`#export`](/firmware/cli#export) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | export menu (operator only) |

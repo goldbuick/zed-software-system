@@ -20,8 +20,8 @@ The sim VM calls `memorytickmain` directly from [`handleticktock`](../../device/
 - `zss/words/types` — NAME
 - `./boardaccess` — memoryreadobject
 - `./boarddrawdirty` — memoryupdatedrawdirty
+- `./boarddrawtickqueue` — memoryqueuedrawdisplay, memoryqueueobjecttick, memorynextobjecttick
 - `./boards` — memoryinitboard, memoryreadelementstat
-- `./boardtick` — memorytickboard
 - `./bookoperations` — memoryreadcodepage
 - `./books` — memoryensuremainbook
 - `./codepageoperations` — memoryreadcodepagestats

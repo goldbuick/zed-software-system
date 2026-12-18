@@ -1852,7 +1852,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 
 <a id="all-commands"></a>
 
-## All commands (162)
+## All commands (163)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -1912,6 +1912,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#echo2`](/firmware/audio#echo1-echo4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for last 2 channels of #play |
 | [`#echo3`](/firmware/audio#echo1-echo4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #bgplay |
 | [`#echo4`](/firmware/audio#echo1-echo4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #tts |
+| [`#editboard`](/firmware/cli#editboard) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mid, over, or under |
 | [`#end`](/firmware/element#end) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | program (optionally set 'arg' variable) |
 | [`#endgame`](/firmware/cli#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
 | [`#export`](/firmware/cli#export) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | export menu (operator only) |
@@ -2521,7 +2522,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 
 <a id="module-commands"></a>
 
-## All commands (54)
+## All commands (55)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -2544,6 +2545,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#broadcast`](#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mediapipe RTMP, whip, or IVS broadcast (operator only) |
 | [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | slot menu, or start, stop, say, and profile (operator only) |
 | [`#dev`](#dev) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | dev mode / halt execution |
+| [`#editboard`](#editboard) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mid, over, or under |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
 | [`#export`](#export) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | export menu (operator only) |
 | [`#findany`](#findany) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | matched elements |
@@ -2768,6 +2770,10 @@ Example:
 
 Toggle inspector.
 
+#### #editboard
+
+Inspector target: mid, over, or under. No argument cycles.
+
 #### #findany
 
 Find elements at points (optional selection).
@@ -2788,6 +2794,7 @@ Example:
 
 ```
 #gadget
+#editboard
 #perf
 #memoryfs status
 #userinput ok
@@ -3182,7 +3189,7 @@ Example:
 
 **Args:** —
 
-Safely delete element; if item, yoink player to position; else endofprogram.
+Safely delete element; items skip endofprogram so trailing :touch commands can finish.
 
 #### #end
 
@@ -6944,7 +6951,7 @@ Everything that used to live under that name is now in:
 | Direction evaluation (BY / AT / FLOW / SEEK / RND / AWAY / TOWARD / WITHIN / AWAYBY / ELEMENTS) | [`boarddirection.ts`](../boarddirection.ts) — `memoryevaldir` |
 | Board / object create, delete, import / export | [`boardlifecycle.ts`](../boardlifecycle.ts) — `memorycreateboard`, `memorycreateboardobject`, `memorycreateboardobjectfromkind`, `memorydeleteboardobject`, `memorysafedeleteelement`, `memorywriteterrain`, `memorywriteterrainfromkind`, `memoryreadgroup`, `memoryelementisingroup`, `memoryelementmatchesstrgroup`, `memoryelementmatchesstrgrouponboard`, `memoryexportboard`, `memoryimportboard` |
 | Terrain kind-default strip on export | [`boardterrainmap.ts`](../boardterrainmap.ts) — see [boardterrainmap.md](boardterrainmap.md); book / memoryfs / `#pageexport` strip; rollback snapshots stay verbatim |
-| Board run list (tick) | [`boardtick.ts`](../boardtick.ts) — `memorytickboard(board, timestamp, rundraw, drawallowforqueue?)` ticks objects in `Object.values(board.objects)` insertion order (RoZZT `Stats[]`: create appends, delete shifts; bullets are not forced first). Object cycle phase is `currenttick % cycle === index % cycle`, where index is that walk position. `currenttick` is saved with the board; a board with no saved counter still starts at a random value from 0 to 99. |
+| Board run list (tick) | [`runtime.ts`](../runtime.ts) — `memorytickmain` queues objects then ticks them via `memorytickobject` with a walk `statindex` (RoZZT `Stats[]`: create appends, delete shifts; bullets are not forced first). Object cycle phase is `currenttick % cycle === statindex % cycle`. `currenttick` is saved with the board; a board with no saved counter still starts at a random value from 0 to 99. Draw queue helpers live in [`boarddrawtickqueue.ts`](../boarddrawtickqueue.ts). |
 | Visuals (over/under/charset/palette caches) | [`boardvisuals.ts`](../boardvisuals.ts) — `memoryupdateboardvisuals` |
 | Element kinddata field copy | [`boardelement.ts`](../boardelement.ts) — `memorycopyelementkinddata` |
 | Board lookup tables (named indices) | [`boardlookup.ts`](../boardlookup.ts) |
@@ -7510,8 +7517,8 @@ The sim VM calls `memorytickmain` directly from [`handleticktock`](../../device/
 - `zss/words/types` — NAME
 - `./boardaccess` — memoryreadobject
 - `./boarddrawdirty` — memoryupdatedrawdirty
+- `./boarddrawtickqueue` — memoryqueuedrawdisplay, memoryqueueobjecttick, memorynextobjecttick
 - `./boards` — memoryinitboard, memoryreadelementstat
-- `./boardtick` — memorytickboard
 - `./bookoperations` — memoryreadcodepage
 - `./books` — memoryensuremainbook
 - `./codepageoperations` — memoryreadcodepagestats
