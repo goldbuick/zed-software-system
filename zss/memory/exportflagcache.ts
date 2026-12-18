@@ -3,8 +3,8 @@
  * Dropped from URL / book export.
  *
  * Render caches: `_gadget`, `_layers`, legacy `gadgetstore`.
- * Ephemeral chips: `_cli_chip`, `_run_chip`, `_loader_chip`, `_draw_chip`
- * (plus legacy `draw_*_chip` owners from the old draw id shape).
+ * Ephemeral chips: `_cli_chip`, `_run_chip`, `_loader_chip`, `_draw_chip`,
+ * `_thud_chip` (plus legacy `draw_*_chip` owners from the old draw id shape).
  */
 
 const EXPORT_SKIP_FLAG_OWNER_EXACT = ['gadgetstore'] as const
@@ -16,6 +16,7 @@ const EXPORT_SKIP_FLAG_OWNER_SUFFIXES = [
   '_run_chip',
   '_loader_chip',
   '_draw_chip',
+  '_thud_chip',
 ] as const
 
 /** True when this flag owner must not be written into a persisted book export. */

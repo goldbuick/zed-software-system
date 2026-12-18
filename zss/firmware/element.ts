@@ -31,6 +31,10 @@ import {
 } from 'zss/memory/boardaccess'
 import { memoryevaldir } from 'zss/memory/boarddirection'
 import {
+  memorycodehaslabel,
+  memoryelementdrawreadid,
+} from 'zss/memory/boarddrawtickqueue'
+import {
   memoryapplyboardelementcolor,
   memoryboardelementisobject,
 } from 'zss/memory/boardelement'
@@ -69,7 +73,7 @@ import {
 import {
   memoryhaltchip,
   memoryruncodepage,
-  memorytickobject,
+  memorytickonce,
 } from 'zss/memory/runtime'
 import { memoryreadoperator } from 'zss/memory/session'
 import { memoryfindplayerforelement } from 'zss/memory/spatialqueries'
@@ -319,6 +323,22 @@ function spreadarrayvalues(values: any[]): any[] {
     }
   }
   return flat
+}
+
+function memorythudtickelement(element: BOARD_ELEMENT) {
+  memoryreadelementkind(element)
+  const code = `${element.kinddata?.code ?? ''}\n${element.code ?? ''}`
+  if (code.trim() && memorycodehaslabel(code, 'thud')) {
+    const chipid = `${memoryelementdrawreadid(element)}_thud`
+    memorytickonce(
+      READ_CONTEXT.book,
+      READ_CONTEXT.board,
+      READ_CONTEXT.element,
+      code,
+      chipid,
+      'thud',
+    )
+  }
 }
 
 export const ELEMENT_FIRMWARE = createfirmware({
@@ -864,20 +884,12 @@ export const ELEMENT_FIRMWARE = createfirmware({
           dest,
         )
         memorysendtoelement(blocked, READ_CONTEXT.element, 'thud')
+        // bullet :thud is run as a one-shot
         if (
           memoryreadelementstat(READ_CONTEXT.element, 'collision') ===
           COLLISION.ISBULLET
         ) {
-          // blocked bullets get an extra tick
-          const kind = memoryreadelementkind(READ_CONTEXT.element)
-          const code = READ_CONTEXT.element.code ?? kind?.code ?? ''
-          // bullets get one immediate tick
-          memorytickobject(
-            READ_CONTEXT.book,
-            READ_CONTEXT.board,
-            READ_CONTEXT.element,
-            code,
-          )
+          memorythudtickelement(READ_CONTEXT.element)
         }
       }
     }
