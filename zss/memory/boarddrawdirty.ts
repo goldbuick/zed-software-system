@@ -9,7 +9,7 @@ import { MAYBE, ispresent } from 'zss/mapping/types'
 import {
   memorycodehasdrawdisplay,
   memoryelementdrawreadid,
-} from './boarddrawqueue'
+} from './boarddrawtickqueue'
 import { memoryreadelementkind, memoryreadelementstat } from './boards'
 import { BOARD, BOARD_ELEMENT, BOARD_HEIGHT, BOARD_WIDTH } from './types'
 

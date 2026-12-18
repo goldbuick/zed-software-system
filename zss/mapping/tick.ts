@@ -34,7 +34,7 @@ export function rozzttickactive(
 }
 
 /** Advance RoZZT CurrentTick. Values above 420 become 1. */
-export function rozztadvancecurrenttick(currenttick: number): number {
+export function advancecurrenttick(currenttick: number): number {
   const next = currenttick + 1
   return next > CURRENT_TICK_WRAP ? 1 : next
 }

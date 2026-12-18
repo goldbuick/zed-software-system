@@ -1,4 +1,4 @@
-import { memoryqueuedrawdisplay } from 'zss/memory/boarddrawqueue'
+import { memoryqueuedrawdisplay } from 'zss/memory/boarddrawtickqueue'
 import { memorydraindrawpending } from 'zss/memory/runtime'
 import { BOARD, BOARD_ELEMENT, BOARD_SIZE, BOOK } from 'zss/memory/types'
 

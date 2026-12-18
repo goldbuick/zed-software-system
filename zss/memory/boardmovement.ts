@@ -22,14 +22,7 @@ import {
 } from './boardtransitions'
 import { memorysendtoelement } from './gamesend'
 import { memorycheckcollision } from './spatialqueries'
-import {
-  BOARD,
-  BOARD_ELEMENT,
-  BOARD_HEIGHT,
-  BOARD_WIDTH,
-  BOOK,
-  CODE_PAGE_TYPE,
-} from './types'
+import { BOARD, BOARD_ELEMENT, BOARD_HEIGHT, BOARD_WIDTH, BOOK } from './types'
 
 export function memorycheckblockedboardobject(
   board: MAYBE<BOARD>,
@@ -330,18 +323,3 @@ export function memorymoveobject(
   // we are allowed to move!
   return ispresent(blocked) === false
 }
-
-type BOOK_RUN_CODE_TARGETS = {
-  object: MAYBE<BOARD_ELEMENT>
-  terrain: MAYBE<BOARD_ELEMENT>
-}
-
-type BOOK_RUN_CODE = {
-  id: string
-  code: string
-  type: CODE_PAGE_TYPE
-  pass?: 'tick' | 'draw'
-  label?: string
-}
-
-export type BOOK_RUN_ARGS = BOOK_RUN_CODE_TARGETS & BOOK_RUN_CODE
