@@ -14,11 +14,13 @@ describe('buildundiscoveredexitlayers', () => {
     expect(tiles.char.length).toBe(tiles.color.length)
     let marks = 0
     for (let i = 0; i < tiles.char.length; ++i) {
-      expect([0, 7, 249, 250]).toContain(tiles.char[i])
+      expect([0, 249, 250]).toContain(tiles.char[i])
       if (tiles.char[i] !== 0) {
         marks++
+        expect([COLOR.LTGRAY, COLOR.DKGRAY]).toContain(tiles.color[i])
+      } else {
+        expect(tiles.color[i]).toBe(COLOR.BLACK)
       }
-      expect([COLOR.LTGRAY, COLOR.DKGRAY]).toContain(tiles.color[i])
       expect(tiles.bg[i]).toBe(COLOR.BLACK)
     }
     expect(marks).toBeGreaterThan(0)

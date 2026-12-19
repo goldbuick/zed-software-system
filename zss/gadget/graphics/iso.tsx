@@ -39,12 +39,12 @@ import {
   maptolayerz,
   maxspriteslayerz,
 } from 'zss/gadget/graphics/layerz'
-import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   type BOARD_GRAPHICS_PROPS,
   readpanegadget,
   usePanegadgetsubs,
 } from 'zss/gadget/graphics/panegadget'
+import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   PANVIEW_IDLE,
   type PanView,

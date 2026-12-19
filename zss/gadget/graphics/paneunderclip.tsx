@@ -14,9 +14,7 @@ type PaneUnderClipProps = PropsWithChildren<{
   viewheight: number
 }>
 
-function isclipdraw(
-  obj: Object3D,
-): obj is Object3D & {
+function isclipdraw(obj: Object3D): obj is Object3D & {
   isMesh?: boolean
   isPoints?: boolean
   isLine?: boolean
@@ -28,8 +26,11 @@ function isclipdraw(
     isLine?: boolean
     isSprite?: boolean
   }
-  return Boolean(
-    drawable.isMesh || drawable.isPoints || drawable.isLine || drawable.isSprite,
+  return (
+    drawable.isMesh === true ||
+    drawable.isPoints === true ||
+    drawable.isLine === true ||
+    drawable.isSprite === true
   )
 }
 

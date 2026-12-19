@@ -15,12 +15,12 @@ import { stepflatcamera } from 'zss/gadget/graphics/flatcameraframe'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import { exitpreviewlayerz } from 'zss/gadget/graphics/layerz'
-import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   type BOARD_GRAPHICS_PROPS,
   readpanegadget,
   usePanegadgetsubs,
 } from 'zss/gadget/graphics/panegadget'
+import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   PANVIEW_IDLE,
   type PanView,

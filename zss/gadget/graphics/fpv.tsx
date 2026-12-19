@@ -32,6 +32,7 @@ import {
   readpanegadget,
   usePanegadgetsubs,
 } from 'zss/gadget/graphics/panegadget'
+import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   PANVIEW_IDLE,
   type PanView,
@@ -41,7 +42,6 @@ import {
 } from 'zss/gadget/graphics/panviewsync'
 import { PillarwMeshes } from 'zss/gadget/graphics/pillarmeshes'
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
-import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 import { COLOR } from 'zss/words/types'

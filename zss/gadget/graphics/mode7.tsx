@@ -37,7 +37,6 @@ import {
   maxspriteslayerz,
 } from 'zss/gadget/graphics/layerz'
 import { Mode7Layer } from 'zss/gadget/graphics/mode7layer'
-import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   MODE7_TILT_FAR,
   MODE7_TILT_MID,
@@ -51,6 +50,7 @@ import {
   readpanegadget,
   usePanegadgetsubs,
 } from 'zss/gadget/graphics/panegadget'
+import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   PANVIEW_IDLE,
   type PanView,
