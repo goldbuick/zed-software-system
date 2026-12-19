@@ -6,11 +6,11 @@ import {
 import { SOFTWARE } from 'zss/device/session'
 import { type SIDEBAR_MODE, sidebarmodeother } from 'zss/feature/sidebarmode'
 
-/** Short label for toast: main / local1 / … */
+/** Short label for toast: local0 (login) / local1 / … */
 export function displayplayertoastlabel(player: string) {
   const login = registerreadplayer()
   if (player === login) {
-    return 'main'
+    return 'local0'
   }
   if (player.startsWith(login) && player.includes('local')) {
     return player.slice(login.length)

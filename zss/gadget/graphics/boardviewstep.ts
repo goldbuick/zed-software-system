@@ -17,7 +17,7 @@ import {
   setdofplayerworld,
 } from 'zss/gadget/graphics/panviewsync'
 import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
-import { clamp } from 'zss/mapping/number'
+import { placeunderinset } from 'zss/gadget/graphics/underinset'
 
 export type BOARD_VIEW_FRAME = {
   boardchanged: boolean
@@ -181,11 +181,12 @@ export function stepboardview(input: {
 
   const under = input.under
   if (under) {
-    const xscale = clamp(under.viewwidth / under.boarddrawwidth, 1.0, 10.0)
-    const yscale = clamp(under.viewheight / under.boarddrawheight, 1.0, 10.0)
-    const rscale = Math.max(xscale, yscale)
-    under.group.position.x = under.viewwidth - under.boarddrawwidth * rscale
-    under.group.position.y = under.viewheight - under.boarddrawheight * rscale
-    under.group.scale.setScalar(rscale)
+    placeunderinset(
+      under.group,
+      under.viewwidth,
+      under.viewheight,
+      under.boarddrawwidth,
+      under.boarddrawheight,
+    )
   }
 }

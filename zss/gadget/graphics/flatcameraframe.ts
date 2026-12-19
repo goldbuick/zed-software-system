@@ -2,8 +2,7 @@ import { damp, damp3 } from 'maath/easing'
 import type { Dispatch, SetStateAction } from 'react'
 import { Group, OrthographicCamera, Vector3 } from 'three'
 import { FLAT_CAMERA_ORTHO_ASSERT } from 'zss/config'
-import { readgadgetcontrol } from 'zss/gadget/data/types'
-import { useGadgetClient } from 'zss/gadget/data/zustandstores'
+import { type GADGET_STATE, readgadgetcontrol } from 'zss/gadget/data/types'
 import {
   FOCUS_ANIM_RATE,
   initfocusifneeded,
@@ -23,7 +22,7 @@ import {
   resolvepanviewforrender,
 } from 'zss/gadget/graphics/panviewsync'
 import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
-import { clamp } from 'zss/mapping/number'
+import { placeunderinset } from 'zss/gadget/graphics/underinset'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 
 export type FlatCameraFrameInput = {
@@ -47,6 +46,11 @@ export type FlatCameraFrameInput = {
   panviewref: { current: PanView }
   setpanview: Dispatch<SetStateAction<PanView>>
   setexitpreviewepoch: Dispatch<SetStateAction<number>>
+  gadget: GADGET_STATE
+  tickercols?: number
+  tickerrows?: number
+  offsetcols?: number
+  offsetrows?: number
 }
 
 /** One flat-camera frame. Corner placement divides by the zoom group's current scale. */
@@ -72,9 +76,12 @@ export function stepflatcamera(frame: FlatCameraFrameInput) {
     panviewref,
     setpanview,
     setexitpreviewepoch,
+    gadget,
+    tickercols,
+    tickerrows,
+    offsetcols,
+    offsetrows,
   } = frame
-
-  const gadget = useGadgetClient.getState().gadget
   const control = readgadgetcontrol(gadget)
   const currentboard = gadget.board
 
@@ -194,18 +201,12 @@ export function stepflatcamera(frame: FlatCameraFrameInput) {
       camera,
       drawwidth,
       drawheight,
-      cols: width,
-      rows: height,
+      cols: tickercols ?? width,
+      rows: tickerrows ?? height,
+      offsetcols,
+      offsetrows,
     })
   }
 
-  // under board corner inset (same framing as iso / mode7 / fpv)
-  const xscale = clamp(viewwidth / boarddrawwidth, 1.0, 10.0)
-  const yscale = clamp(viewheight / boarddrawheight, 1.0, 10.0)
-  const rscale = Math.max(xscale, yscale)
-  const rwidth = boarddrawwidth * rscale
-  const rheight = boarddrawheight * rscale
-  under.position.x = viewwidth - rwidth
-  under.position.y = viewheight - rheight
-  under.scale.setScalar(rscale)
+  placeunderinset(under, viewwidth, viewheight, boarddrawwidth, boarddrawheight)
 }

@@ -2,37 +2,15 @@ import { useFrame } from '@react-three/fiber'
 import { DepthOfField } from '@react-three/postprocessing'
 import { damp, damp3, dampE } from 'maath/easing'
 import { DepthOfFieldEffect } from 'postprocessing'
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import {
   Group,
   PerspectiveCamera as PerspectiveCameraImpl,
   Vector3,
 } from 'three'
 import { RUNTIME } from 'zss/config'
-import {
-  readgadgetclientfallbackrevision,
-  readgadgetclientplayergadget,
-  subscribegadgetclientfallbacks,
-} from 'zss/device/gadgetclient'
-import {
-  registerreaddisplayplayer,
-  registerreadplayer,
-} from 'zss/device/registerplayer'
 import { BoardTvSink } from 'zss/gadget/boardtvsink'
-import {
-  type GADGET_STATE,
-  LAYER_TYPE,
-  VIEWSCALE,
-  readgadgetcontrol,
-} from 'zss/gadget/data/types'
+import { LAYER_TYPE, VIEWSCALE, readgadgetcontrol } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { useDeviceData } from 'zss/gadget/device'
 import { DepthFog } from 'zss/gadget/fx/depthfog'
@@ -42,10 +20,6 @@ import { initfocusifneeded } from 'zss/gadget/graphics/camerafocus'
 import { buildexitpreviewgroups } from 'zss/gadget/graphics/exitpreviewgroups'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { FPVLayer } from 'zss/gadget/graphics/fpvlayer'
-import {
-  type FPV_PANE_RECT,
-  fpvsplitbuildpanes,
-} from 'zss/gadget/graphics/fpvsplit'
 import { fpvfocusposition, fpvtilt } from 'zss/gadget/graphics/framingrig'
 import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import {
@@ -53,6 +27,12 @@ import {
   maptolayerz,
   maxspriteslayerz,
 } from 'zss/gadget/graphics/layerz'
+import {
+  type BOARD_GRAPHICS_PROPS,
+  readpanegadget,
+  usePanegadgetsubs,
+} from 'zss/gadget/graphics/panegadget'
+import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   PANVIEW_IDLE,
   type PanView,
@@ -65,12 +45,6 @@ import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 import { COLOR } from 'zss/words/types'
-import { useShallow } from 'zustand/react/shallow'
-
-type GraphicsProps = {
-  width: number
-  height: number
-}
 
 function maptofov(viewscale: VIEWSCALE): number {
   switch (viewscale) {
@@ -100,7 +74,6 @@ const CARDINAL_PREVIEW_KEYS = new Set([
   's2',
 ])
 
-// board edge meshes
 const edgechars: number[] = []
 const edgecolors: number[] = []
 const edgebgs: number[] = []
@@ -118,40 +91,17 @@ for (let y = 0; y < BOARD_HEIGHT; ++y) {
   }
 }
 
-function useGadgetclientfallbackrevision() {
-  const [revision, setrevision] = useState(readgadgetclientfallbackrevision)
-  useEffect(
-    () =>
-      subscribegadgetclientfallbacks(() => {
-        setrevision(readgadgetclientfallbackrevision())
-      }),
-    [],
-  )
-  return revision
-}
-
-function gadgethasboard(gadget: GADGET_STATE) {
-  const board = gadget.board ?? ''
-  return !!board && board !== 'void'
-}
-
-type FPVPaneProps = {
-  player: string
-  isdisplay: boolean
-  rect: FPV_PANE_RECT
-  drawwidth: number
-  drawheight: number
-  islowrez: boolean
-}
-
-const FPVPane = memo(function FPVPane({
+export const FPVGraphics = memo(function FPVGraphics({
+  width,
+  height,
   player,
   isdisplay,
-  rect,
-  drawwidth,
-  drawheight,
-  islowrez,
-}: FPVPaneProps) {
+  originx = 0,
+  originy = 0,
+  framewidth,
+  frameheight,
+}: BOARD_GRAPHICS_PROPS) {
+  const islowrez = useDeviceData((s) => s.islowrez)
   const positionref = useRef<Group>(null)
   const tiltref = useRef<Group>(null)
   const underref = useRef<Group>(null)
@@ -162,6 +112,7 @@ const FPVPane = memo(function FPVPane({
   const dofplayerworld = useRef(new Vector3())
   const dofcamworld = useRef(new Vector3())
   const lastprojfovref = useRef(Number.NaN)
+  const lastprojaspectref = useRef(Number.NaN)
   const [boardcamera, setboardcamera] = useState<PerspectiveCameraImpl | null>(
     null,
   )
@@ -175,10 +126,14 @@ const FPVPane = memo(function FPVPane({
     setboardcamera((prev) => (prev === c ? prev : c))
   }, [])
 
-  const panewidth = rect.width
-  const paneheight = rect.height
+  const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
+  const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
+  const panewidth = width * drawwidth
+  const paneheight = height * drawheight
   const boarddrawwidth = BOARD_WIDTH * drawwidth
   const boarddrawheight = BOARD_HEIGHT * drawheight
+  const overlaycols = framewidth ?? width
+  const overlayrows = frameheight ?? height
 
   useFrame((_, delta) => {
     if (
@@ -190,9 +145,7 @@ const FPVPane = memo(function FPVPane({
       return
     }
 
-    const gadget = isdisplay
-      ? useGadgetClient.getState().gadget
-      : readgadgetclientplayergadget(player)
+    const gadget = readpanegadget(player, isdisplay)
     const control = readgadgetcontrol(gadget)
     const currentboard = gadget.board
     const { layers = [] } = gadget
@@ -327,12 +280,16 @@ const FPVPane = memo(function FPVPane({
           delta,
         )
         const lpr = lastprojfovref.current
+        const lpa = lastprojaspectref.current
         if (
           !Number.isFinite(lpr) ||
-          Math.abs(cameraref.current!.fov - lpr) > FOV_MATRIX_EPS
+          !Number.isFinite(lpa) ||
+          Math.abs(cameraref.current!.fov - lpr) > FOV_MATRIX_EPS ||
+          cameraref.current!.aspect !== lpa
         ) {
           cameraref.current!.updateProjectionMatrix()
           lastprojfovref.current = cameraref.current!.fov
+          lastprojaspectref.current = cameraref.current!.aspect
         }
       },
       under: {
@@ -367,56 +324,25 @@ const FPVPane = memo(function FPVPane({
               camera: cameraref.current,
               drawwidth,
               drawheight,
-              cols: panewidth / drawwidth,
-              rows: paneheight / drawheight,
+              cols: overlaycols,
+              rows: overlayrows,
               boardz: playerspritez,
-              offsetcols: rect.x / drawwidth,
-              offsetrows: rect.y / drawheight,
+              offsetcols: originx / drawwidth,
+              offsetrows: originy / drawheight,
             }
           : undefined,
     })
   })
 
-  // Display pane: re-render with zustand. Non-display: parent revision.
-  useGadgetClient((state) => (isdisplay ? state.gadget.board : 0))
-  useGadgetClient((state) => (isdisplay ? (state.gadget.over?.length ?? 0) : 0))
-  useGadgetClient((state) =>
-    isdisplay ? (state.gadget.under?.length ?? 0) : 0,
-  )
-  useGadgetClient((state) =>
-    isdisplay ? (state.gadget.layers?.length ?? 0) : 0,
-  )
-  const editboard = useGadgetClient((state) =>
-    isdisplay ? state.gadget.editboard : undefined,
-  )
-  useGadgetClient(
-    useShallow((state) =>
-      isdisplay
-        ? {
-            exiteast: state.gadget.exiteast,
-            exitwest: state.gadget.exitwest,
-            exitnorth: state.gadget.exitnorth,
-            exitsouth: state.gadget.exitsouth,
-            exiteast2: state.gadget.exiteast2,
-            exitwest2: state.gadget.exitwest2,
-            exitnorth2: state.gadget.exitnorth2,
-            exitsouth2: state.gadget.exitsouth2,
-            exitne: state.gadget.exitne,
-            exitnw: state.gadget.exitnw,
-            exitse: state.gadget.exitse,
-            exitsw: state.gadget.exitsw,
-          }
-        : {},
-    ),
-  )
+  const { editboard, fallbackrevision } = usePanegadgetsubs(isdisplay)
+  void fallbackrevision
 
   const { layercachemap } = useGadgetClient.getState()
-  const gadget = isdisplay
-    ? useGadgetClient.getState().gadget
-    : readgadgetclientplayergadget(player)
+  const gadget = readpanegadget(player, isdisplay)
   const control = readgadgetcontrol(gadget)
   const { over = [], under = [], layers = [] } = gadget
-  const editview = gadgeteditview(editboard, layers, over, under)
+  const paneeditboard = isdisplay ? editboard : gadget.editboard
+  const editview = gadgeteditview(paneeditboard, layers, over, under)
   const { main, mainfrom, inset, insetfrom, showexits } = editview
   const camuserdata = cameraref.current?.userData ?? {}
   const boardid = gadget.board ?? ''
@@ -468,21 +394,28 @@ const FPVPane = memo(function FPVPane({
   const uselayerprops = !isdisplay
 
   return (
-    <group position={[rect.x, rect.y, 0]}>
-      <group ref={underref}>
-        {inset.map((layer, i) =>
-          uselayerprops ? (
-            <FlatLayer key={layer.id} id={layer.id} layers={inset} z={i * 2} />
-          ) : (
-            <FlatLayer
-              key={layer.id}
-              from={insetfrom}
-              id={layer.id}
-              z={i * 2}
-            />
-          ),
-        )}
-      </group>
+    <>
+      <PaneUnderClip viewwidth={panewidth} viewheight={paneheight}>
+        <group ref={underref}>
+          {inset.map((layer, i) =>
+            uselayerprops ? (
+              <FlatLayer
+                key={layer.id}
+                id={layer.id}
+                layers={inset}
+                z={i * 2}
+              />
+            ) : (
+              <FlatLayer
+                key={layer.id}
+                from={insetfrom}
+                id={layer.id}
+                z={i * 2}
+              />
+            ),
+          )}
+        </group>
+      </PaneUnderClip>
       <group position-z={layersindex}>
         <RenderLayer
           camera={boardcamera}
@@ -550,7 +483,7 @@ const FPVPane = memo(function FPVPane({
                 />
               ))}
               {isdisplay && <InspectorComponent z={inspectorz} />}
-              <BoardTvSink graphics="fpv" />
+              {isdisplay && <BoardTvSink graphics="fpv" />}
             </group>
             {(showexits ? exitpreviewgroups : []).map(
               ({ key, preview, position }) => {
@@ -596,81 +529,6 @@ const FPVPane = memo(function FPVPane({
           </group>
         </RenderLayer>
       </group>
-    </group>
-  )
-})
-
-export const FPVGraphics = memo(function FPVGraphics({
-  width,
-  height,
-}: GraphicsProps) {
-  const islowrez = useDeviceData((s) => s.islowrez)
-  const connectedlocals = useDeviceData((s) => s.connectedlocalplayerids)
-  const fallbackrevision = useGadgetclientfallbackrevision()
-  const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
-  const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
-  const viewwidth = width * drawwidth
-  const viewheight = height * drawheight
-
-  // Bust pane layout when display gadget or any host-family fallback updates.
-  useGadgetClient((state) => state.gadget.board)
-  useGadgetClient((state) => state.gadget.layers?.length ?? 0)
-
-  const login = registerreadplayer()
-  const displayplayer = registerreaddisplayplayer()
-
-  const panes = useMemo(() => {
-    void fallbackrevision
-    const playerswithboard = new Set<string>()
-    const displaygadget = useGadgetClient.getState().gadget
-    if (gadgethasboard(displaygadget)) {
-      playerswithboard.add(displayplayer)
-    }
-    for (let i = 0; i < connectedlocals.length; ++i) {
-      const id = connectedlocals[i]
-      if (id === displayplayer) {
-        continue
-      }
-      if (gadgethasboard(readgadgetclientplayergadget(id))) {
-        playerswithboard.add(id)
-      }
-    }
-    if (
-      login !== displayplayer &&
-      gadgethasboard(readgadgetclientplayergadget(login))
-    ) {
-      playerswithboard.add(login)
-    }
-    return fpvsplitbuildpanes({
-      login,
-      connectedlocalids: connectedlocals,
-      displayplayer,
-      playerswithboard,
-      framewidth: viewwidth,
-      frameheight: viewheight,
-    })
-  }, [
-    login,
-    displayplayer,
-    connectedlocals,
-    viewwidth,
-    viewheight,
-    fallbackrevision,
-  ])
-
-  return (
-    <>
-      {panes.map((pane) => (
-        <FPVPane
-          key={pane.player}
-          player={pane.player}
-          isdisplay={pane.player === displayplayer}
-          rect={pane.rect}
-          drawwidth={drawwidth}
-          drawheight={drawheight}
-          islowrez={islowrez}
-        />
-      ))}
     </>
   )
 })

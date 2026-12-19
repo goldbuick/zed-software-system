@@ -16,6 +16,12 @@ import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import { exitpreviewlayerz } from 'zss/gadget/graphics/layerz'
 import {
+  type BOARD_GRAPHICS_PROPS,
+  readpanegadget,
+  usePanegadgetsubs,
+} from 'zss/gadget/graphics/panegadget'
+import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
+import {
   PANVIEW_IDLE,
   type PanView,
   readboardgridforrender,
@@ -27,23 +33,26 @@ import { InspectorComponent } from 'zss/screens/inspector/component'
 
 import { RenderLayer } from './renderlayer'
 
-type GraphicsProps = {
-  width: number
-  height: number
-}
-
 export const FlatGraphics = memo(function FlatGraphics({
   width,
   height,
-}: GraphicsProps) {
+  player,
+  isdisplay,
+  originx = 0,
+  originy = 0,
+  framewidth,
+  frameheight,
+}: BOARD_GRAPHICS_PROPS) {
   const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
-  const viewwidth = width * RUNTIME.DRAW_CHAR_WIDTH()
-  const viewheight = height * RUNTIME.DRAW_CHAR_HEIGHT()
+  const viewwidth = width * drawwidth
+  const viewheight = height * drawheight
   const boarddrawwidth = BOARD_WIDTH * drawwidth
   const boarddrawheight = BOARD_HEIGHT * drawheight
   const centerx = viewwidth * -0.5
   const centery = viewheight * -0.5
+  const overlaycols = framewidth ?? width
+  const overlayrows = frameheight ?? height
 
   const cameraref = useRef<OrthographicCameraImpl>(null)
   const [boardcamera, setboardcamera] = useState<OrthographicCameraImpl | null>(
@@ -57,7 +66,6 @@ export const FlatGraphics = memo(function FlatGraphics({
   const [panview, setpanview] = useState<PanView>(PANVIEW_IDLE)
   const panviewref = useRef(panview)
   panviewref.current = panview
-  // Bump when board/grid snaps in useFrame so exit-preview React nodes remount.
   const [exitpreviewepoch, setexitpreviewepoch] = useState(0)
 
   const bindboardcamera = useCallback((c: OrthographicCameraImpl | null) => {
@@ -80,7 +88,7 @@ export const FlatGraphics = memo(function FlatGraphics({
       zoom: zoomref.current,
       corner: cornerref.current,
       under: underref.current,
-      liveboard: liveboardref.current,
+      liveboard: isdisplay ? liveboardref.current : null,
       looktarget: looktarget.current,
       delta,
       viewwidth,
@@ -96,37 +104,28 @@ export const FlatGraphics = memo(function FlatGraphics({
       panviewref,
       setpanview,
       setexitpreviewepoch,
+      gadget: readpanegadget(player, isdisplay),
+      tickercols: overlaycols,
+      tickerrows: overlayrows,
+      offsetcols: originx / drawwidth,
+      offsetrows: originy / drawheight,
     })
   })
 
-  // re-render when board or layer counts change (board change must trigger re-render)
-  useGadgetClient((state) => state.gadget.board)
-  useGadgetClient((state) => state.gadget.over?.length ?? 0)
-  useGadgetClient((state) => state.gadget.under?.length ?? 0)
-  useGadgetClient((state) => state.gadget.layers?.length ?? 0)
-  const editboard = useGadgetClient((state) => state.gadget.editboard)
-  useGadgetClient((state) => state.gadget.exiteast)
-  useGadgetClient((state) => state.gadget.exitwest)
-  useGadgetClient((state) => state.gadget.exitnorth)
-  useGadgetClient((state) => state.gadget.exitsouth)
-  useGadgetClient((state) => state.gadget.exiteast2)
-  useGadgetClient((state) => state.gadget.exitwest2)
-  useGadgetClient((state) => state.gadget.exitnorth2)
-  useGadgetClient((state) => state.gadget.exitsouth2)
-  useGadgetClient((state) => state.gadget.exitne)
-  useGadgetClient((state) => state.gadget.exitnw)
-  useGadgetClient((state) => state.gadget.exitse)
-  useGadgetClient((state) => state.gadget.exitsw)
+  const { editboard, fallbackrevision } = usePanegadgetsubs(isdisplay)
+  void fallbackrevision
 
-  const { gadget, layercachemap } = useGadgetClient.getState()
+  const { layercachemap } = useGadgetClient.getState()
+  const gadget = readpanegadget(player, isdisplay)
   const { over = [], under = [], layers = [] } = gadget
-  const editview = gadgeteditview(editboard, layers, over, under)
+  const paneeditboard = isdisplay ? editboard : gadget.editboard
+  const editview = gadgeteditview(paneeditboard, layers, over, under)
   const { main, mainfrom, inset, insetfrom, showexits } = editview
+  const uselayerprops = !isdisplay
   const camuserdata = cameraref.current?.userData ?? {}
   const boardid = gadget.board ?? ''
   const visualpan = resolvepanviewforrender(panview, camuserdata, boardid)
   const rendergrid = readboardgridforrender(camuserdata, boardid)
-  // Wait-before-start: offset live board only after exit-preview strip commits.
   useLayoutEffect(() => {
     syncliveboardworldoffset(
       liveboardref.current,
@@ -159,7 +158,6 @@ export const FlatGraphics = memo(function FlatGraphics({
     },
   )
 
-  // z of the topmost board layer (must stay in sync with FlatLayer z props below)
   const topoverz =
     editview.over.length > 0
       ? 1 + main.length + (editview.over.length - 1) * 2
@@ -206,7 +204,8 @@ export const FlatGraphics = memo(function FlatGraphics({
                   layer.type !== LAYER_TYPE.SPRITES ? (
                     <FlatLayer
                       key={layer.id}
-                      from={mainfrom}
+                      from={uselayerprops ? undefined : mainfrom}
+                      layers={uselayerprops ? main : undefined}
                       id={layer.id}
                       z={1 + i * 2}
                     />
@@ -216,7 +215,8 @@ export const FlatGraphics = memo(function FlatGraphics({
                   layer.type === LAYER_TYPE.SPRITES ? (
                     <FlatLayer
                       key={layer.id}
-                      from={mainfrom}
+                      from={uselayerprops ? undefined : mainfrom}
+                      layers={uselayerprops ? main : undefined}
                       id={layer.id}
                       z={1 + i * 2}
                     />
@@ -225,13 +225,14 @@ export const FlatGraphics = memo(function FlatGraphics({
                 {editview.over.map((layer, i) => (
                   <FlatLayer
                     key={layer.id}
-                    from="over"
+                    from={uselayerprops ? undefined : 'over'}
+                    layers={uselayerprops ? editview.over : undefined}
                     id={layer.id}
                     z={1 + main.length + i * 2}
                   />
                 ))}
-                <InspectorComponent z={inspectorz} />
-                <BoardTvSink graphics="flat" />
+                {isdisplay && <InspectorComponent z={inspectorz} />}
+                {isdisplay && <BoardTvSink graphics="flat" />}
               </group>
               {(showexits ? exitpreviewgroups : []).map(
                 ({ key, preview, position }) =>
@@ -245,6 +246,7 @@ export const FlatGraphics = memo(function FlatGraphics({
                           key={layer.id}
                           id={layer.id}
                           layers={preview.layers}
+                          hideplayer
                           z={
                             exitzbase +
                             exitpreviewlayerz(
@@ -262,11 +264,19 @@ export const FlatGraphics = memo(function FlatGraphics({
           </group>
         </group>
       </RenderLayer>
-      <group ref={underref}>
-        {inset.map((layer, i) => (
-          <FlatLayer key={layer.id} from={insetfrom} id={layer.id} z={i * 2} />
-        ))}
-      </group>
+      <PaneUnderClip viewwidth={viewwidth} viewheight={viewheight}>
+        <group ref={underref}>
+          {inset.map((layer, i) => (
+            <FlatLayer
+              key={layer.id}
+              from={uselayerprops ? undefined : insetfrom}
+              layers={uselayerprops ? inset : undefined}
+              id={layer.id}
+              z={i * 2}
+            />
+          ))}
+        </group>
+      </PaneUnderClip>
     </>
   )
 })

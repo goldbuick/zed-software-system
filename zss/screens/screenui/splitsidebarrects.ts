@@ -48,7 +48,7 @@ export function buildsplitsidebarrects(
     const text = (sidebarsbyplayer[player] ?? []).slice(0, height)
     const suffix =
       player === login
-        ? 'main'
+        ? 'local0'
         : player.startsWith(login)
           ? player.slice(login.length)
           : player

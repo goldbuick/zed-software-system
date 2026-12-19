@@ -23,21 +23,20 @@ describe('stepflatcamera', () => {
   })
 
   it('places the corner from the zoom group scale while focus uses the destination viewscale', () => {
-    useGadgetClient.setState({
-      gadget: {
-        ...emptygadgetstate(),
-        board: 'board-b',
-        control: {
-          width: BOARD_WIDTH,
-          height: BOARD_HEIGHT,
-          focusx: FOCUS_X,
-          focusy: FOCUS_Y,
-          viewscale: VIEWSCALE.FAR,
-          graphics: 'flat',
-          facing: 0,
-        },
+    const gadget = {
+      ...emptygadgetstate(),
+      board: 'board-b',
+      control: {
+        width: BOARD_WIDTH,
+        height: BOARD_HEIGHT,
+        focusx: FOCUS_X,
+        focusy: FOCUS_Y,
+        viewscale: VIEWSCALE.FAR,
+        graphics: 'flat' as const,
+        facing: 0,
       },
-    })
+    }
+    useGadgetClient.setState({ gadget })
 
     const camera = new OrthographicCamera()
     camera.userData = {
@@ -78,6 +77,7 @@ describe('stepflatcamera', () => {
       panviewref: { current: { ...PANVIEW_IDLE } },
       setpanview: () => {},
       setexitpreviewepoch: () => {},
+      gadget,
     })
 
     const { tfocusx, tfocusy } = flatcameratargetfocus({

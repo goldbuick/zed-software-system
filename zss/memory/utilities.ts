@@ -162,6 +162,12 @@ export function memoryadminmenu(
     }
   }
 
+  rows.push('')
+  rows.push('input')
+  rows.push(DIVIDER)
+  // `next` keeps the scroll open so clearscroll does not wipe #controls.
+  rows.push(zsszedlinklinechip('adminop', 'controls next', 'configure inputs'))
+
   const configlist = memoryreadconfigall()
   rows.push('')
   rows.push('config list')

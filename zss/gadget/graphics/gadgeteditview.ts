@@ -24,7 +24,7 @@ export function gadgeteditview<T = LAYER>(
     return {
       main: under,
       mainfrom: 'under',
-      inset: layers,
+      inset: [],
       insetfrom: 'layers',
       over: [],
       showover: false,

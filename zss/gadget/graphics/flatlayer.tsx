@@ -4,6 +4,7 @@ import { ispresent } from 'zss/mapping/types'
 import { useShallow } from 'zustand/react/shallow'
 
 import { Dither } from './dither'
+import { layerspritevisible } from './layerspritevisible'
 import { SpriteMeshes } from './spritemeshes'
 import { Tiles } from './tiles'
 
@@ -12,9 +13,10 @@ type FlatLayerProps = {
   z: number
   from?: 'under' | 'over' | 'layers'
   layers?: LAYER[]
+  hideplayer?: boolean
 }
 
-export function FlatLayer({ id, z, from, layers }: FlatLayerProps) {
+export function FlatLayer({ id, z, from, layers, hideplayer }: FlatLayerProps) {
   const layerfromstore = useGadgetClient(
     useShallow((state) => {
       if (ispresent(layers)) {
@@ -50,9 +52,8 @@ export function FlatLayer({ id, z, from, layers }: FlatLayerProps) {
       )
     }
     case LAYER_TYPE.SPRITES: {
-      const hideplayer = ispresent(layers)
-      const othersprites = layer.sprites.filter(
-        (sprite) => !hideplayer || !sprite.pid,
+      const othersprites = layer.sprites.filter((sprite) =>
+        layerspritevisible(sprite, hideplayer),
       )
       return (
         <group key={layer.id} position={[0, 0, z]}>

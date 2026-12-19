@@ -1,5 +1,4 @@
 import { LAYER, createtiles } from 'zss/gadget/data/types'
-import { randominteger } from 'zss/mapping/number'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { COLOR } from 'zss/words/types'
 
@@ -24,22 +23,26 @@ const PLACEHOLDER_TILES = createtiles(
   BOARD_HEIGHT,
   0,
 )
-const STRIDE = 8
+
 const size = BOARD_WIDTH * BOARD_HEIGHT
+let x = 0
+let y = 0
 for (let i = 0; i < size; ++i) {
-  const x = i % BOARD_WIDTH
-  const y = Math.floor(i / BOARD_WIDTH)
-  const xdiagonal = (x + y) % STRIDE === 0
-  const ydiagonal = (x - y) % STRIDE === 0
-  const speck = x % STRIDE === 4 && y % STRIDE === 2
-  PLACEHOLDER_TILES.char[i] = xdiagonal ? 249 : ydiagonal ? 7 : speck ? 250 : 0
-  PLACEHOLDER_TILES.color[i] = xdiagonal
-    ? COLOR.LTGRAY
-    : randominteger(0, 1)
-      ? COLOR.DKGRAY
-      : COLOR.LTGRAY
-  PLACEHOLDER_TILES.bg[i] = COLOR.BLACK
-  PLACEHOLDER_TILES.props[i] = 0
+  const ix = x % 5
+  const iy = y % 5
+  const iz = (x + y) % 3
+  const ic = ((x % 5) + (y % 15)) % 3
+  if ((ix === 0 || ix === 2) && (iy === 0 || iy === 2)) {
+    PLACEHOLDER_TILES.char[i] = iz === 0 ? 249 : 250
+    PLACEHOLDER_TILES.color[i] = ic === 0 ? COLOR.LTGRAY : COLOR.DKGRAY
+    PLACEHOLDER_TILES.bg[i] = COLOR.BLACK
+    PLACEHOLDER_TILES.props[i] = 0
+  }
+  x++
+  if (x === BOARD_WIDTH) {
+    x = 0
+    y++
+  }
 }
 
 /** Fog-style placeholder tiles when a linked neighbor has no cache snapshot yet. */

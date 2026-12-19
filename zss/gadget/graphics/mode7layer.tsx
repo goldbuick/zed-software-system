@@ -13,6 +13,7 @@ import {
   filterlayer2water,
 } from './blocks'
 import { DarknessMeshes } from './darknessmeshes'
+import { layerspritevisible } from './layerspritevisible'
 import { ShadowMeshes } from './shadowmeshes'
 import { SpriteMeshes } from './spritemeshes'
 import { Tiles } from './tiles'
@@ -22,6 +23,7 @@ type Mode7LayerProps = {
   z: number
   from?: 'under' | 'over' | 'layers'
   layers?: LAYER[]
+  hideplayer?: boolean
   shadowheight?: number
   /** Portal view size for billboard point sizing (FBO = view * dpr). */
   viewwidth?: number
@@ -33,21 +35,25 @@ export function Mode7Layer({
   z,
   from,
   layers,
+  hideplayer,
   shadowheight = 0.5,
   viewwidth,
   viewheight,
 }: Mode7LayerProps) {
-  const layer = useGadgetClient(
+  const layerfromstore = useGadgetClient(
     useShallow((state) => {
+      if (ispresent(layers)) {
+        return undefined
+      }
       if (ispresent(from)) {
         return state.gadget[from]?.find((item) => item.id === id)
-      }
-      if (ispresent(layers)) {
-        return layers.find((item) => item.id === id)
       }
       return undefined
     }),
   )
+  const layer = ispresent(layers)
+    ? layers.find((item) => item.id === id)
+    : layerfromstore
 
   const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
@@ -110,16 +116,15 @@ export function Mode7Layer({
       )
     }
     case LAYER_TYPE.SPRITES: {
-      const hideplayer = ispresent(layers)
       const othersprites = layer.sprites.filter(
         (sprite) =>
           (sprite.stat as COLLISION) !== COLLISION.ISSWIM &&
-          (!hideplayer || !sprite.pid),
+          layerspritevisible(sprite, hideplayer),
       )
       const watersprites = layer.sprites.filter(
         (sprite) =>
           (sprite.stat as COLLISION) === COLLISION.ISSWIM &&
-          (!hideplayer || !sprite.pid),
+          layerspritevisible(sprite, hideplayer),
       )
       const shadowsprites = othersprites.filter(
         (sprite) => (sprite.stat as COLLISION) !== COLLISION.ISGHOST,

@@ -16,6 +16,7 @@ import {
   filterlayer2water,
 } from './blocks'
 import { DarknessMeshes } from './darknessmeshes'
+import { layerspritevisible } from './layerspritevisible'
 import { PillarwMeshes } from './pillarmeshes'
 import { ShadowMeshes } from './shadowmeshes'
 import { SpriteMeshes } from './spritemeshes'
@@ -26,9 +27,16 @@ type GraphicsLayerProps = {
   z: number
   from?: 'under' | 'over' | 'layers'
   layers?: LAYER[]
+  hideplayer?: boolean
 }
 
-export function IsoLayer({ id, z, from, layers }: GraphicsLayerProps) {
+export function IsoLayer({
+  id,
+  z,
+  from,
+  layers,
+  hideplayer,
+}: GraphicsLayerProps) {
   const layer = useGadgetClient(
     useShallow((state) => {
       // Exit previews pass `layers` plus `from="over"` for the skirt. The
@@ -113,7 +121,6 @@ export function IsoLayer({ id, z, from, layers }: GraphicsLayerProps) {
   }, [tilelayer, boarddirtycount])
 
   const spritelayer = layer?.type === LAYER_TYPE.SPRITES ? layer : undefined
-  const hideplayer = ispresent(layers)
   const spritecount = spritelayer?.sprites?.length ?? 0
   const spritefilters = useMemo(() => {
     void boarddirtycount
@@ -124,12 +131,12 @@ export function IsoLayer({ id, z, from, layers }: GraphicsLayerProps) {
     const othersprites = spritelayer.sprites.filter(
       (sprite) =>
         (sprite.stat as COLLISION) !== COLLISION.ISSWIM &&
-        (!hideplayer || !sprite.pid),
+        layerspritevisible(sprite, hideplayer),
     )
     const watersprites = spritelayer.sprites.filter(
       (sprite) =>
         (sprite.stat as COLLISION) === COLLISION.ISSWIM &&
-        (!hideplayer || !sprite.pid),
+        layerspritevisible(sprite, hideplayer),
     )
     const shadowsprites = othersprites.filter(
       (sprite) => (sprite.stat as COLLISION) !== COLLISION.ISGHOST,

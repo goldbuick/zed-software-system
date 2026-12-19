@@ -6,10 +6,13 @@ import { normalizelayerzvariant } from 'zss/gadget/graphics/layerz'
 import { ispresent } from 'zss/mapping/types'
 import { memoryreadplayersonboard } from 'zss/memory/boardaccess'
 import { memoryreadbookgadgetlayersforboard } from 'zss/memory/gadgetlayersflags'
-import { memoryreadbookplayerboards } from 'zss/memory/playermanagement'
+import {
+  memoryreadbookplayerboards,
+  memoryreadeditboard,
+} from 'zss/memory/playermanagement'
 import {
   memoryreadgadgetlayers,
-  memoryreadgraphics,
+  memoryreadgadgetviewgraphics,
 } from 'zss/memory/rendering'
 import { memorytickloaders, memorytickmain } from 'zss/memory/runtime'
 import {
@@ -28,13 +31,21 @@ function rebuildgadgetlayers(mainbook: BOOK, boards: BOARD[]) {
     const board = boards[b]
     const store = memoryreadbookgadgetlayersforboard(mainbook, board.id)
     const players = memoryreadplayersonboard(board)
+    let anyunder = false
     for (let p = 0; p < players.length; ++p) {
-      const { graphics } = memoryreadgraphics(players[p], board)
+      if (memoryreadeditboard(players[p]) === 'under') {
+        anyunder = true
+      }
+      const { graphics } = memoryreadgadgetviewgraphics(players[p], board)
       const mode = normalizelayerzvariant(graphics)
       if (!ispresent(didrender[`${board.id}:${mode}`])) {
         didrender[`${board.id}:${mode}`] = true
         store[mode] = memoryreadgadgetlayers(mode, board)
       }
+    }
+    if (anyunder && !ispresent(didrender[`${board.id}:flat`])) {
+      didrender[`${board.id}:flat`] = true
+      store.flat = memoryreadgadgetlayers('flat', board)
     }
   }
 }

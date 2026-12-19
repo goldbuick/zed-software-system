@@ -46,6 +46,7 @@ jest.mock('zss/device/api', () => ({
 
 jest.mock('zss/device/vm/gadgetsynctick', () => ({
   handlegadgetdesync: jest.fn(),
+  handlegadgetlogout: jest.fn(),
 }))
 
 const LOG_PATH = join(process.cwd(), '.cursor', 'debug-player-orphan.log')
