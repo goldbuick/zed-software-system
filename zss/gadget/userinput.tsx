@@ -845,7 +845,7 @@ function pollgamepadsticks() {
   const pads = navigator.getGamepads()
   for (let i = 0; i < pads.length; ++i) {
     const gp = pads[i]
-    if (!gp || !gp.connected) {
+    if (!gp?.connected) {
       continue
     }
     const index = gp.index

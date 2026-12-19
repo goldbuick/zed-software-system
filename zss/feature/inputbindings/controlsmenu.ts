@@ -89,9 +89,7 @@ export function memorycontrolsmenu(player: string): void {
       `$yellow capturing ${capture.action} -- press a key or pad button, esc to cancel`,
     )
     // `next` immediately after the op keeps the scroll open (LinkHyperlink).
-    rows.push(
-      zsszedlinklinechip('inputbind', 'cancel next', 'cancel capture'),
-    )
+    rows.push(zsszedlinklinechip('inputbind', 'cancel next', 'cancel capture'))
     rows.push('')
   }
 
