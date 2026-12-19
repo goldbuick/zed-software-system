@@ -21,7 +21,7 @@ describe('buildsplitsidebarrects', () => {
     expect(rects[1].y).toBe(5)
     expect(rects[0].text).toEqual(['a', 'b', 'c', 'd', 'e'])
     expect(rects[1].text).toEqual(['1', '2', '3', '4', '5'])
-    expect(rects[0].name).toBe('sidebar-main')
+    expect(rects[0].name).toBe('sidebar-local0')
     expect(rects[1].name).toBe('sidebar-local1')
     expect(rects[0].player).toBe(login)
     expect(rects[1].player).toBe(local1)

@@ -28,7 +28,7 @@ import {
 import {
   MEMORY_GADGET_LAYERS,
   memoryconverttogadgetcontrollayer,
-  memoryreadgraphics,
+  memoryreadgadgetviewgraphics,
 } from 'zss/memory/rendering'
 import { memoryreadmainbook, memoryreadoperator } from 'zss/memory/session'
 import { memoryreadsynth } from 'zss/memory/synthstate'
@@ -187,7 +187,7 @@ function gadgetsynctickbody(vm: DEVICE) {
 
     let gadgetlayers: MAYBE<MEMORY_GADGET_LAYERS>
     if (ispresent(board)) {
-      const graphics = memoryreadgraphics(player, board)
+      const graphics = memoryreadgadgetviewgraphics(player, board)
       const mode = normalizelayerzvariant(graphics.graphics)
       const layerstore = measurestage('vm:gadgetsync:readlayers', () =>
         memoryreadbookgadgetlayersforboard(mainbook, board.id),
@@ -249,4 +249,16 @@ export function handlegadgetdesync(vm: DEVICE, message: MESSAGE): void {
   const gadget = deepcopy(gadgetstate(message.player))
   readgadgetjsonpipe(message.player).applyfullsync(gadget)
   gadgetclientpaint(vm, message.player, gadget)
+}
+
+/** Paint void so logout does not leave the last board frame on the client. */
+export function handlegadgetlogout(vm: DEVICE, player: string): void {
+  const gadget = initstate()
+  applyblankgadget(gadget)
+  gadget.id = 'void'
+  gadget.board = 'void'
+  gadget.boardname = 'void'
+  gadgetvoidfallbackcache.delete(player)
+  readgadgetjsonpipe(player).applyfullsync(gadget)
+  gadgetclientpaint(vm, player, gadget)
 }

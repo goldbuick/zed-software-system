@@ -16,6 +16,7 @@ jest.mock('zss/device/vm/gadgetsynctick', () => ({
 
 jest.mock('zss/memory/playermanagement', () => ({
   memoryreadbookplayerboards: jest.fn(() => []),
+  memoryreadeditboard: jest.fn(() => 'mid'),
 }))
 
 jest.mock('zss/memory/boardaccess', () => ({
@@ -28,7 +29,7 @@ jest.mock('zss/memory/gadgetlayersflags', () => ({
 
 jest.mock('zss/memory/rendering', () => ({
   memoryreadgadgetlayers: jest.fn(),
-  memoryreadgraphics: jest.fn(),
+  memoryreadgadgetviewgraphics: jest.fn(),
 }))
 
 const stubmainbook: BOOK = {

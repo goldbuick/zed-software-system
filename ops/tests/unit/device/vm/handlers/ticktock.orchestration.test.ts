@@ -9,6 +9,7 @@ jest.mock('zss/device/vm/gadgetsynctick', () => ({
 
 jest.mock('zss/memory/playermanagement', () => ({
   memoryreadbookplayerboards: jest.fn(() => []),
+  memoryreadeditboard: jest.fn(() => 'mid'),
 }))
 
 jest.mock('zss/memory/boardaccess', () => ({
@@ -21,7 +22,7 @@ jest.mock('zss/memory/gadgetlayersflags', () => ({
 
 jest.mock('zss/memory/rendering', () => ({
   memoryreadgadgetlayers: jest.fn(() => ({ id: 'layers' })),
-  memoryreadgraphics: jest.fn(() => ({ graphics: 'flat' })),
+  memoryreadgadgetviewgraphics: jest.fn(() => ({ graphics: 'flat' })),
 }))
 
 import type { DEVICE } from 'zss/device'
@@ -30,8 +31,14 @@ import { gadgetsynctick } from 'zss/device/vm/gadgetsynctick'
 import { handleticktock } from 'zss/device/vm/handlers/ticktock'
 import { memoryreadplayersonboard } from 'zss/memory/boardaccess'
 import { memoryreadbookgadgetlayersforboard } from 'zss/memory/gadgetlayersflags'
-import { memoryreadbookplayerboards } from 'zss/memory/playermanagement'
-import { memoryreadgadgetlayers } from 'zss/memory/rendering'
+import {
+  memoryreadbookplayerboards,
+  memoryreadeditboard,
+} from 'zss/memory/playermanagement'
+import {
+  memoryreadgadgetlayers,
+  memoryreadgadgetviewgraphics,
+} from 'zss/memory/rendering'
 import { memorytickloaders, memorytickmain } from 'zss/memory/runtime'
 import * as session from 'zss/memory/session'
 import type { BOARD, BOOK } from 'zss/memory/types'
@@ -51,6 +58,13 @@ const boarddest = { id: 'board-dest' } as BOARD
 describe('handleticktock orchestration', () => {
   const vm = {} as DEVICE
   const msg = {} as MESSAGE
+
+  beforeEach(() => {
+    ;(memoryreadeditboard as jest.Mock).mockReturnValue('mid')
+    ;(memoryreadgadgetviewgraphics as jest.Mock).mockReturnValue({
+      graphics: 'flat',
+    })
+  })
 
   afterEach(() => {
     session.memorywritefrozen(false)
@@ -97,6 +111,31 @@ describe('handleticktock orchestration', () => {
       'board-dest',
     )
     expect(memoryreadgadgetlayers).toHaveBeenCalledWith('flat', boarddest)
+    expect(layerstore.flat).toEqual({ id: 'layers' })
+  })
+
+  it('rebuilds flat gadget layers when an iso player is editing under', () => {
+    jest
+      .spyOn(session, 'memoryreadmainbook')
+      .mockReturnValue(stubmainbook)
+    ;(memoryreadbookplayerboards as jest.Mock)
+      .mockReturnValueOnce([boarddest])
+      .mockReturnValueOnce([boarddest])
+    ;(memoryreadplayersonboard as jest.Mock).mockReturnValue(['pid_player'])
+    ;(memoryreadeditboard as jest.Mock).mockReturnValue('under')
+    ;(memoryreadgadgetviewgraphics as jest.Mock).mockReturnValue({
+      graphics: 'iso',
+    })
+    const layerstore: Record<string, unknown> = {}
+    ;(memoryreadbookgadgetlayersforboard as jest.Mock).mockReturnValue(
+      layerstore,
+    )
+
+    handleticktock(vm, msg)
+
+    expect(memoryreadgadgetlayers).toHaveBeenCalledWith('iso', boarddest)
+    expect(memoryreadgadgetlayers).toHaveBeenCalledWith('flat', boarddest)
+    expect(layerstore.iso).toEqual({ id: 'layers' })
     expect(layerstore.flat).toEqual({ id: 'layers' })
   })
 })

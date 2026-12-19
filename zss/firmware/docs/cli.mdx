@@ -15,7 +15,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 
 <a id="module-commands"></a>
 
-## All commands (55)
+## All commands (56)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -37,6 +37,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#bookzztexport`](#bookzztexport) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | entire book as .zzt world (operator only) |
 | [`#broadcast`](#broadcast) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mediapipe RTMP, whip, or IVS broadcast (operator only) |
 | [`#chat`](#chat) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | slot menu, or start, stop, say, and profile (operator only) |
+| [`#controls`](#controls) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | input bindings scroll, or bind / unbind (also linked from #admin) |
 | [`#dev`](#dev) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | dev mode / halt execution |
 | [`#editboard`](#editboard) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | mid, over, or under |
 | [`#endgame`](#endgame) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | health to 0 |
@@ -283,6 +284,16 @@ memoryfs status / detach (operator).
 
 Simulate input actions (up/down/left/right/…).
 
+#### #controls
+
+**Args:** [bind|unbind …]
+
+No args opens the input bindings scroll (keyboard, gamepad, chrome hotkeys). Also linked from `#admin`.
+
+- `#controls bind <action> key:KeyC | pad:0 | pad:<id>:0 | sticks:swap` — add a binding (conflict moves a busy source onto the new action)
+- `#controls bind reset` — restore defaults
+- `#controls unbind <action> [source]` — clear all sources for an action, or remove one `key:` / `pad:` source (cleared actions stay dead until rebound)
+
 Example:
 
 ```
@@ -291,6 +302,10 @@ Example:
 #perf
 #memoryfs status
 #userinput ok
+#controls
+#controls bind move_up key:KeyI
+#controls unbind move_up
+#controls bind reset
 ```
 
 ### Discovery

@@ -1,5 +1,6 @@
 import { createdevice } from 'zss/device'
 import { apitoast, vmgadgetdesync } from 'zss/device/api'
+import { displayplayertoastlabel } from 'zss/device/displayplayertoast'
 import {
   hostfamilyisplayer,
   hostfamilyscrollupdatascroll,
@@ -60,27 +61,35 @@ function writeplayerfallback(player: string, gadget: GADGET_STATE) {
   notifyfallbacklisteners()
 }
 
+function commitlayercachefromgadget(gadget: GADGET_STATE) {
+  if (ismaybeblankgadgetstate(gadget)) {
+    return
+  }
+  const withcontrol = attachcontroltogadget(gadget)
+  useGadgetClient.setState((state) => ({
+    layercachemap: applylayercacheupdate(
+      state.layercachemap,
+      withcontrol.board ?? '',
+      withcontrol.layers ?? [],
+      withcontrol.over ?? [],
+    ),
+  }))
+}
+
 /** While true, board-changing paint/patch is held off the display until black. */
 let awaitingboardreveal = false
 let deferredgadget: GADGET_STATE | undefined
-
-function toastviewlabel(player: string) {
-  const login = registerreadplayer()
-  if (player === login) {
-    return 'main'
-  }
-  if (player.startsWith(login) && player.includes('local')) {
-    return player.slice(login.length)
-  }
-  return player
-}
 
 /** After display id changed (already written): clear pipe and request paint. */
 export function afterdisplayplayerchanged(player: string, toast = false) {
   resetgadgetclientdisplaypipe()
   vmgadgetdesync(SOFTWARE, player)
   if (toast) {
-    apitoast(SOFTWARE, registerreadplayer(), `view ${toastviewlabel(player)}`)
+    apitoast(
+      SOFTWARE,
+      registerreadplayer(),
+      `view ${displayplayertoastlabel(player)}`,
+    )
   }
 }
 
@@ -250,6 +259,7 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
       maybeapplyscrollfocus(message.player, gadget)
       // Display may have changed in maybeapplyscrollfocus; only paint if still us.
       if (message.player !== registerreaddisplayplayer()) {
+        commitlayercachefromgadget(gadget)
         return
       }
       gadgetjsonpipe = pipe
@@ -294,6 +304,7 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
     case 'patch': {
       const pipe = ensureplayerpipe(message.player)
       if (pipe.isdesynced()) {
+        gadgetclientdevice.reply(message, 'desync')
         return
       }
       const patch = decodepatchwire(message.data)
@@ -302,15 +313,14 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
       const gadget = pipe.applyremote(prior, patch)
       const applyms = performance.now() - applyt0
       if (!ispresent(gadget)) {
-        if (message.player === registerreaddisplayplayer()) {
-          gadgetclientdevice.reply(message, 'desync')
-        }
+        gadgetclientdevice.reply(message, 'desync')
         return
       }
       writeplayerfallback(message.player, gadget)
       recordgadgetapply(0, applyms, patch.length)
       maybeapplyscrollfocus(message.player, gadget)
       if (message.player !== registerreaddisplayplayer()) {
+        commitlayercachefromgadget(gadget)
         return
       }
       gadgetjsonpipe = pipe

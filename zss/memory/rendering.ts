@@ -42,7 +42,11 @@ import {
   memorytickerelementkey,
 } from './boardtickers'
 import { memoryupdateboardvisuals } from './boardvisuals'
-import { memoryreadelementdisplay, memoryreadflags } from './bookoperations'
+import {
+  memoryreadelementdisplay,
+  memoryreadflag,
+  memoryreadflags,
+} from './bookoperations'
 import {
   memoryreadcodepagedata,
   memoryreadcodepagename,
@@ -363,8 +367,11 @@ export function memoryconverttogadgetcontrollayer(
   control.focusx = maybeobject.x ?? 0
   control.focusy = maybeobject.y ?? 0
 
-  // player flags only for camera / graphics; facing still board-fallback
-  const { graphics, camera, facing } = memoryreadgraphics(player, board)
+  // gadget view: under-edit forces flat + far; otherwise player flags
+  const { graphics, camera, facing } = memoryreadgadgetviewgraphics(
+    player,
+    board,
+  )
   if (isstring(graphics)) {
     control.graphics = normalizelayerzvariant(graphics)
   }
@@ -814,6 +821,23 @@ export function memoryreadgraphics(player: string, board: BOARD) {
     camera: withcamera,
     facing: withfacing,
   }
+}
+
+/**
+ * Paint-time graphics and camera for the gadget view.
+ * Under-board edit forces flat + far; player flags stay unchanged.
+ */
+export function memoryreadgadgetviewgraphics(player: string, board: BOARD) {
+  const view = memoryreadgraphics(player, board)
+  const editboard = memoryreadflag(memoryreadmainbook(), player, 'editboard')
+  if (editboard === 'under') {
+    return {
+      graphics: 'flat',
+      camera: 'far',
+      facing: view.facing,
+    }
+  }
+  return view
 }
 
 export function memoryelementtodisplayprefix(element: MAYBE<BOARD_ELEMENT>) {

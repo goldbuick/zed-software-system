@@ -4,7 +4,6 @@ import {
   useEffect,
   useState,
 } from 'react'
-import { registerterminalopen } from 'zss/device/api'
 import { finisheditorclose } from 'zss/device/register/handlers/editor'
 import { registerreadplayer } from 'zss/device/registerplayer'
 import { SOFTWARE } from 'zss/device/session'
@@ -20,7 +19,7 @@ import {
 } from 'zss/gadget/data/zustandstores'
 import { useDeviceData } from 'zss/gadget/device'
 import { ShadeBoxDither } from 'zss/gadget/graphics/dither'
-import { UserFocus, UserHotkey } from 'zss/gadget/userinput'
+import { UserFocus } from 'zss/gadget/userinput'
 import { useScreenSize } from 'zss/gadget/userscreen'
 import { PerfMonitorTiles } from 'zss/perf/perfmonitortiles'
 import { PanelSlide } from 'zss/screens/scroll/panelslide'
@@ -228,8 +227,6 @@ export function TapeComponent() {
   }
 
   const player = registerreadplayer()
-  const anypanel = terminalslide.panelactive || editorslide.panelactive
-  const showhotkeys = !anypanel
   // Keep focus on the topmost open panel; never focus while that panel is exiting.
   const editorfocused = editorslide.panelactive && !editorslide.shouldclose
   const terminalfocused =
@@ -261,11 +258,6 @@ export function TapeComponent() {
           }
         }}
       />
-      {showhotkeys ? (
-        <UserHotkey hotkey="Shift+?" althotkey="/">
-          {() => registerterminalopen(SOFTWARE, player)}
-        </UserHotkey>
-      ) : null}
     </>
   )
 

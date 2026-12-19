@@ -117,9 +117,6 @@ function memoryinspecteditboardlines(player: string): string[] {
   }
   const editboard = memoryreadeditboard(player)
   const lines: string[] = []
-  if (editboard !== 'mid') {
-    lines.push(zsszedlinklinechip('batch', 'editboard:mid', 'edit this board'))
-  }
   if (editboard !== 'over') {
     const over = memoryreadoverboard(playerboard)
     if (ispresent(over)) {
@@ -131,6 +128,11 @@ function memoryinspecteditboardlines(player: string): string[] {
         ),
       )
     }
+  }
+  if (editboard !== 'mid') {
+    lines.push(
+      zsszedlinklinechip('batch', 'editboard:mid', `edit: ${playerboard.name}`),
+    )
   }
   if (editboard !== 'under') {
     const under = memoryreadunderboard(playerboard)
