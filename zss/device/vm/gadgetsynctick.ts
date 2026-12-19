@@ -250,3 +250,15 @@ export function handlegadgetdesync(vm: DEVICE, message: MESSAGE): void {
   readgadgetjsonpipe(message.player).applyfullsync(gadget)
   gadgetclientpaint(vm, message.player, gadget)
 }
+
+/** Paint void so logout does not leave the last board frame on the client. */
+export function handlegadgetlogout(vm: DEVICE, player: string): void {
+  const gadget = initstate()
+  applyblankgadget(gadget)
+  gadget.id = 'void'
+  gadget.board = 'void'
+  gadget.boardname = 'void'
+  gadgetvoidfallbackcache.delete(player)
+  readgadgetjsonpipe(player).applyfullsync(gadget)
+  gadgetclientpaint(vm, player, gadget)
+}

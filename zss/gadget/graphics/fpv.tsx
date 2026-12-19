@@ -41,6 +41,7 @@ import {
 } from 'zss/gadget/graphics/panviewsync'
 import { PillarwMeshes } from 'zss/gadget/graphics/pillarmeshes'
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
+import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
 import { COLOR } from 'zss/words/types'
@@ -111,6 +112,7 @@ export const FPVGraphics = memo(function FPVGraphics({
   const dofplayerworld = useRef(new Vector3())
   const dofcamworld = useRef(new Vector3())
   const lastprojfovref = useRef(Number.NaN)
+  const lastprojaspectref = useRef(Number.NaN)
   const [boardcamera, setboardcamera] = useState<PerspectiveCameraImpl | null>(
     null,
   )
@@ -278,23 +280,25 @@ export const FPVGraphics = memo(function FPVGraphics({
           delta,
         )
         const lpr = lastprojfovref.current
+        const lpa = lastprojaspectref.current
         if (
           !Number.isFinite(lpr) ||
-          Math.abs(cameraref.current!.fov - lpr) > FOV_MATRIX_EPS
+          !Number.isFinite(lpa) ||
+          Math.abs(cameraref.current!.fov - lpr) > FOV_MATRIX_EPS ||
+          cameraref.current!.aspect !== lpa
         ) {
           cameraref.current!.updateProjectionMatrix()
           lastprojfovref.current = cameraref.current!.fov
+          lastprojaspectref.current = cameraref.current!.aspect
         }
       },
-      under: isdisplay
-        ? {
-            group: underref.current,
-            viewwidth: panewidth,
-            viewheight: paneheight,
-            boarddrawwidth,
-            boarddrawheight,
-          }
-        : undefined,
+      under: {
+        group: underref.current,
+        viewwidth: panewidth,
+        viewheight: paneheight,
+        boarddrawwidth,
+        boarddrawheight,
+      },
       dof: depthoffield.current
         ? {
             effect: depthoffield.current,
@@ -391,9 +395,9 @@ export const FPVGraphics = memo(function FPVGraphics({
 
   return (
     <>
-      <group ref={underref}>
-        {isdisplay &&
-          inset.map((layer, i) =>
+      <PaneUnderClip viewwidth={panewidth} viewheight={paneheight}>
+        <group ref={underref}>
+          {inset.map((layer, i) =>
             uselayerprops ? (
               <FlatLayer
                 key={layer.id}
@@ -410,7 +414,8 @@ export const FPVGraphics = memo(function FPVGraphics({
               />
             ),
           )}
-      </group>
+        </group>
+      </PaneUnderClip>
       <group position-z={layersindex}>
         <RenderLayer
           camera={boardcamera}

@@ -50,6 +50,7 @@ import {
 import { dispatchchromeaction } from 'zss/feature/inputbindings/chrome'
 import {
   clearconnectedpad,
+  listconnectedpads,
   readpadidforindex,
   setconnectedpad,
 } from 'zss/feature/inputbindings/connectedpads'
@@ -93,6 +94,7 @@ type INPUT_STATE = Record<INPUT, boolean>
 
 // user input
 const inputstates: Record<number, INPUT_STATE> = {}
+
 function playerlocal(index: number) {
   return `${registerreadplayer()}local${index}`
 }
@@ -198,12 +200,12 @@ function isscrollnavinput(input: INPUT) {
   )
 }
 
-// keep alive ping every 10 seconds
-const DOOT_RATE = 10 * 100
+// keep alive ping every 10 clock seconds
+const DOOT_RATE = 10
+let keepalive = 0
 
 // handle input repeat
 const acc: Record<number, number> = {}
-let localtick = 0
 let previous = performance.now()
 
 export const INPUT_RATE = TICK_RATE
@@ -260,21 +262,32 @@ function pollinput() {
     }
   }
 
-  ++localtick
   previous = now
   setTimeout(pollinput, 10)
+}
 
-  // this is the doot source
-  if (localtick > DOOT_RATE) {
-    localtick = 0
-    const idx = objectKeys(inputstates)
-    // skip main player
-    for (let i = 1; i < idx.length; ++i) {
-      const index = parseFloat(idx[i])
-      vmdoot(SOFTWARE, playerlocal(index))
+function sendlocaldoots() {
+  const login = registerreadplayer()
+  if (!login) {
+    return
+  }
+  const pads = listconnectedpads()
+  for (let i = 0; i < pads.length; ++i) {
+    const padindex = pads[i].index
+    if (padindex > 0) {
+      vmdoot(SOFTWARE, playerlocal(padindex))
     }
   }
 }
+
+function handleuserinputsecond() {
+  ++keepalive
+  if (keepalive >= DOOT_RATE) {
+    keepalive = 0
+    sendlocaldoots()
+  }
+}
+
 pollinput()
 
 function emptyinputstate(): INPUT_STATE {
@@ -753,8 +766,11 @@ if (typeof window !== 'undefined') {
   })
 }
 
-createdevice('userinput', [], (message) => {
+createdevice('userinput', ['second'], (message) => {
   switch (message.target) {
+    case 'second':
+      handleuserinputsecond()
+      break
     case 'up':
       if (isnumber(message.data)) {
         inputup(0, message.data)
@@ -849,7 +865,9 @@ function pollgamepadsticks() {
       continue
     }
     const index = gp.index
+
     // Ensure pad id + local player exist even if connect event ordered oddly
+    // why have this complexity?
     if (!readpadidforindex(index)) {
       const padid = `${gp.id}`
       setconnectedpad(index, padid)
@@ -859,9 +877,11 @@ function pollgamepadsticks() {
       }
       syncconnectedlocalplayerids()
     }
+
     axispollstate[index] = axispollstate[index] ?? {}
     const prev = axispollstate[index]
     const axiscount = Math.min(4, gp.axes.length)
+
     for (let axis = 0; axis < axiscount; ++axis) {
       const next = digitzoneaxis(gp.axes[axis] ?? 0)
       if (prev[axis] === next) {

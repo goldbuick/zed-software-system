@@ -37,6 +37,7 @@ import {
   maxspriteslayerz,
 } from 'zss/gadget/graphics/layerz'
 import { Mode7Layer } from 'zss/gadget/graphics/mode7layer'
+import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   MODE7_TILT_FAR,
   MODE7_TILT_MID,
@@ -259,15 +260,13 @@ export const Mode7Graphics = memo(function Mode7Graphics({
               offsetrows: originy / drawheight,
             }
           : undefined,
-      under: isdisplay
-        ? {
-            group: underref.current,
-            viewwidth,
-            viewheight,
-            boarddrawwidth,
-            boarddrawheight,
-          }
-        : undefined,
+      under: {
+        group: underref.current,
+        viewwidth,
+        viewheight,
+        boarddrawwidth,
+        boarddrawheight,
+      },
     })
   })
 
@@ -414,6 +413,7 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                             key={layer.id}
                             id={layer.id}
                             layers={preview.layers}
+                            hideplayer
                             z={exitpreviewlayerz(
                               layer,
                               'mode7',
@@ -431,17 +431,19 @@ export const Mode7Graphics = memo(function Mode7Graphics({
           </group>
         </RenderLayer>
       </group>
-      <group ref={underref}>
-        {isdisplay &&
-          inset.map((layer, i) => (
+      <PaneUnderClip viewwidth={viewwidth} viewheight={viewheight}>
+        <group ref={underref}>
+          {inset.map((layer, i) => (
             <FlatLayer
               key={layer.id}
               id={layer.id}
-              from={insetfrom}
+              from={uselayerprops ? undefined : insetfrom}
+              layers={uselayerprops ? inset : undefined}
               z={i * 2}
             />
           ))}
-      </group>
+        </group>
+      </PaneUnderClip>
     </>
   )
 })

@@ -73,7 +73,11 @@ import type { DEVICE } from 'zss/device'
 import { gadgetclientpaint } from 'zss/device/api'
 import { gadgetclientpatch } from 'zss/device/patchapi'
 import type { MESSAGE } from 'zss/device/types'
-import { gadgetsynctick, handlegadgetdesync } from 'zss/device/vm/gadgetsynctick'
+import {
+  gadgetsynctick,
+  handlegadgetdesync,
+  handlegadgetlogout,
+} from 'zss/device/vm/gadgetsynctick'
 import { createjsonpipe } from 'zss/feature/jsonpipe/observe'
 import { gadgetstate } from 'zss/gadget/data/api'
 import type { GADGET_STATE, LAYER } from 'zss/gadget/data/types'
@@ -392,5 +396,20 @@ describe('gadgetsynctick', () => {
     expect(next?.id).toBe('board-2')
     expect(next?.board).toBe('board-2')
     expect(next?.layers).toEqual(['layer-b', 'control'])
+  })
+
+  it('paints void on logout so the client drops the last board frame', () => {
+    jest.mocked(gadgetclientpaint).mockClear()
+    handlegadgetlogout(vm, 'p-logout')
+    expect(gadgetclientpaint).toHaveBeenCalledWith(
+      vm,
+      'p-logout',
+      expect.objectContaining({
+        id: 'void',
+        board: 'void',
+        boardname: 'void',
+        layers: [],
+      }),
+    )
   })
 })

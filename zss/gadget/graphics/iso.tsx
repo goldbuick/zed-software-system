@@ -39,6 +39,7 @@ import {
   maptolayerz,
   maxspriteslayerz,
 } from 'zss/gadget/graphics/layerz'
+import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   type BOARD_GRAPHICS_PROPS,
   readpanegadget,
@@ -225,15 +226,13 @@ export const IsoGraphics = memo(function IsoGraphics({
               offsetrows: originy / drawheight,
             }
           : undefined,
-      under: isdisplay
-        ? {
-            group: underref.current,
-            viewwidth,
-            viewheight,
-            boarddrawwidth,
-            boarddrawheight,
-          }
-        : undefined,
+      under: {
+        group: underref.current,
+        viewwidth,
+        viewheight,
+        boarddrawwidth,
+        boarddrawheight,
+      },
     })
 
     cameraref.current.updateProjectionMatrix()
@@ -381,6 +380,7 @@ export const IsoGraphics = memo(function IsoGraphics({
                               id={layer.id}
                               from={i >= preview.overstart ? 'over' : undefined}
                               layers={preview.layers}
+                              hideplayer
                               z={exitpreviewlayerz(
                                 layer,
                                 'iso',
@@ -397,17 +397,19 @@ export const IsoGraphics = memo(function IsoGraphics({
           </group>
         </RenderLayer>
       </group>
-      <group ref={underref}>
-        {isdisplay &&
-          inset.map((layer, i) => (
+      <PaneUnderClip viewwidth={viewwidth} viewheight={viewheight}>
+        <group ref={underref}>
+          {inset.map((layer, i) => (
             <FlatLayer
               key={layer.id}
-              from={insetfrom}
+              from={uselayerprops ? undefined : insetfrom}
+              layers={uselayerprops ? inset : undefined}
               id={layer.id}
               z={i * 2}
             />
           ))}
-      </group>
+        </group>
+      </PaneUnderClip>
     </>
   )
 })

@@ -19,11 +19,11 @@ describe('gadgeteditview', () => {
     }
   })
 
-  it('promotes the under board into the main view', () => {
+  it('shows only the under board in the main view', () => {
     const view = gadgeteditview('under', layers, over, under)
     expect(view.main).toBe(under)
     expect(view.mainfrom).toBe('under')
-    expect(view.inset).toBe(layers)
+    expect(view.inset).toEqual([])
     expect(view.insetfrom).toBe('layers')
     expect(view.over).toEqual([])
     expect(view.showover).toBe(false)

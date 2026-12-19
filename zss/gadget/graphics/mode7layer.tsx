@@ -13,6 +13,7 @@ import {
   filterlayer2water,
 } from './blocks'
 import { DarknessMeshes } from './darknessmeshes'
+import { layerspritevisible } from './layerspritevisible'
 import { ShadowMeshes } from './shadowmeshes'
 import { SpriteMeshes } from './spritemeshes'
 import { Tiles } from './tiles'
@@ -22,6 +23,7 @@ type Mode7LayerProps = {
   z: number
   from?: 'under' | 'over' | 'layers'
   layers?: LAYER[]
+  hideplayer?: boolean
   shadowheight?: number
   /** Portal view size for billboard point sizing (FBO = view * dpr). */
   viewwidth?: number
@@ -33,6 +35,7 @@ export function Mode7Layer({
   z,
   from,
   layers,
+  hideplayer,
   shadowheight = 0.5,
   viewwidth,
   viewheight,
@@ -113,16 +116,15 @@ export function Mode7Layer({
       )
     }
     case LAYER_TYPE.SPRITES: {
-      const hideplayer = ispresent(layers)
       const othersprites = layer.sprites.filter(
         (sprite) =>
           (sprite.stat as COLLISION) !== COLLISION.ISSWIM &&
-          (!hideplayer || !sprite.pid),
+          layerspritevisible(sprite, hideplayer),
       )
       const watersprites = layer.sprites.filter(
         (sprite) =>
           (sprite.stat as COLLISION) === COLLISION.ISSWIM &&
-          (!hideplayer || !sprite.pid),
+          layerspritevisible(sprite, hideplayer),
       )
       const shadowsprites = othersprites.filter(
         (sprite) => (sprite.stat as COLLISION) !== COLLISION.ISGHOST,

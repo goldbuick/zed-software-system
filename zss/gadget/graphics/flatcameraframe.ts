@@ -22,7 +22,7 @@ import {
   resolvepanviewforrender,
 } from 'zss/gadget/graphics/panviewsync'
 import { tickerpublishfromtickers } from 'zss/gadget/graphics/tickeranchors'
-import { clamp } from 'zss/mapping/number'
+import { placeunderinset } from 'zss/gadget/graphics/underinset'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 
 export type FlatCameraFrameInput = {
@@ -208,13 +208,5 @@ export function stepflatcamera(frame: FlatCameraFrameInput) {
     })
   }
 
-  // under board corner inset (same framing as iso / mode7 / fpv)
-  const xscale = clamp(viewwidth / boarddrawwidth, 1.0, 10.0)
-  const yscale = clamp(viewheight / boarddrawheight, 1.0, 10.0)
-  const rscale = Math.max(xscale, yscale)
-  const rwidth = boarddrawwidth * rscale
-  const rheight = boarddrawheight * rscale
-  under.position.x = viewwidth - rwidth
-  under.position.y = viewheight - rheight
-  under.scale.setScalar(rscale)
+  placeunderinset(under, viewwidth, viewheight, boarddrawwidth, boarddrawheight)
 }

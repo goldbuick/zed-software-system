@@ -6,7 +6,10 @@ import {
   registerloginready,
 } from 'zss/device/api'
 import type { MESSAGE } from 'zss/device/types'
-import { handlegadgetdesync } from 'zss/device/vm/gadgetsynctick'
+import {
+  handlegadgetdesync,
+  handlegadgetlogout,
+} from 'zss/device/vm/gadgetsynctick'
 import {
   emitchatconnectplayer,
   emitchatdisconnectplayer,
@@ -21,6 +24,8 @@ import {
   memorywriteplayertotoken,
 } from 'zss/memory/permissions'
 import {
+  memoryislocalplayerid,
+  memorylistlocalplayersfor,
   memoryloginplayer,
   memorylogoutplayer,
 } from 'zss/memory/playermanagement'
@@ -38,6 +43,10 @@ export function handlesearch(vm: DEVICE, message: MESSAGE): void {
 
 export function handlelogout(vm: DEVICE, message: MESSAGE): void {
   const player = message.player
+  const dropped = [player]
+  if (!memoryislocalplayerid(player)) {
+    dropped.push(...memorylistlocalplayersfor(player))
+  }
 
   gadgetclientgotofade(vm, player, true)
 
@@ -49,6 +58,9 @@ export function handlelogout(vm: DEVICE, message: MESSAGE): void {
 
   emitchatdisconnectplayer(vm, player)
   memorylogoutplayer(player)
+  for (let i = 0; i < dropped.length; ++i) {
+    handlegadgetlogout(vm, dropped[i])
+  }
   registerloginready(vm, player)
   clearlogouttracking()
 }

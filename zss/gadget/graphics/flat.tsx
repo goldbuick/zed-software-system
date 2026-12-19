@@ -15,6 +15,7 @@ import { stepflatcamera } from 'zss/gadget/graphics/flatcameraframe'
 import { FlatLayer } from 'zss/gadget/graphics/flatlayer'
 import { gadgeteditview } from 'zss/gadget/graphics/gadgeteditview'
 import { exitpreviewlayerz } from 'zss/gadget/graphics/layerz'
+import { PaneUnderClip } from 'zss/gadget/graphics/paneunderclip'
 import {
   type BOARD_GRAPHICS_PROPS,
   readpanegadget,
@@ -245,6 +246,7 @@ export const FlatGraphics = memo(function FlatGraphics({
                           key={layer.id}
                           id={layer.id}
                           layers={preview.layers}
+                          hideplayer
                           z={
                             exitzbase +
                             exitpreviewlayerz(
@@ -262,17 +264,19 @@ export const FlatGraphics = memo(function FlatGraphics({
           </group>
         </group>
       </RenderLayer>
-      <group ref={underref}>
-        {isdisplay &&
-          inset.map((layer, i) => (
+      <PaneUnderClip viewwidth={viewwidth} viewheight={viewheight}>
+        <group ref={underref}>
+          {inset.map((layer, i) => (
             <FlatLayer
               key={layer.id}
-              from={insetfrom}
+              from={uselayerprops ? undefined : insetfrom}
+              layers={uselayerprops ? inset : undefined}
               id={layer.id}
               z={i * 2}
             />
           ))}
-      </group>
+        </group>
+      </PaneUnderClip>
     </>
   )
 })
