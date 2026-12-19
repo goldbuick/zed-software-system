@@ -23,8 +23,6 @@ import {
 } from 'zss/device/displayplayertoast'
 import { afterdisplayplayerchanged } from 'zss/device/gadgetclient'
 import {
-  hostfamilycyclenext,
-  hostfamilylistcandidates,
   hostfamilyscrollclearplayer,
   hostfamilyscrollisopen,
 } from 'zss/device/hostfamilyscroll'
@@ -136,19 +134,20 @@ function indexfordisplayplayer(display: string, login: string) {
   return parseFloat(suffix.slice('local'.length))
 }
 
-function cycledisplayplayerfromselect() {
+function displayplayerforpadindex(index: number) {
+  if (index > 0) {
+    return playerlocal(index)
+  }
+  return registerreadplayer()
+}
+
+function switchdisplayplayertoselectpad(index: number) {
   const display = registerreaddisplayplayer()
   if (hostfamilyscrollisopen(display)) {
     toastselectscrollblocked()
     return
   }
-  const login = registerreadplayer()
-  const candidates = hostfamilylistcandidates(
-    login,
-    listconnectedlocalplayerids(),
-  )
-  const next = hostfamilycyclenext(candidates, display)
-  setdisplayplayer(next, { toast: false })
+  setdisplayplayer(displayplayerforpadindex(index), { toast: false })
   toastselectcycledisplay(registerreaddisplayplayer())
 }
 
@@ -158,6 +157,7 @@ function togglesidebarmodefromselect() {
 }
 
 let selectpress: SELECT_PRESS_STATE | undefined
+let selectpadindex: number | undefined
 let selectlongtimer: ReturnType<typeof setTimeout> | undefined
 
 function clearselectlongtimer() {
@@ -167,8 +167,12 @@ function clearselectlongtimer() {
   }
 }
 
-function onselectbuttondown() {
+function onselectbuttondown(index: number) {
+  if (selectpress) {
+    return
+  }
   clearselectlongtimer()
+  selectpadindex = index
   selectpress = selectpressdown(Date.now())
   selectlongtimer = setTimeout(() => {
     if (!selectpress || !selectpressshouldlong(selectpress, Date.now())) {
@@ -179,12 +183,16 @@ function onselectbuttondown() {
   }, SELECT_LONGPRESS_MS)
 }
 
-function onselectbuttonup() {
+function onselectbuttonup(index: number) {
+  if (selectpadindex !== index) {
+    return
+  }
   clearselectlongtimer()
   if (selectpressisshort(selectpress)) {
-    cycledisplayplayerfromselect()
+    switchdisplayplayertoselectpad(index)
   }
   selectpress = undefined
+  selectpadindex = undefined
 }
 
 function isscrollnavinput(input: INPUT) {
@@ -939,9 +947,9 @@ gamepads.on('gamepad:button', (event: any) => {
       return
     }
     if (event.detail.value) {
-      onselectbuttondown()
+      onselectbuttondown(index)
     } else {
-      onselectbuttonup()
+      onselectbuttonup(index)
     }
     return
   }
