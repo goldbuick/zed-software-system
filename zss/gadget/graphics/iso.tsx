@@ -40,6 +40,11 @@ import {
   maxspriteslayerz,
 } from 'zss/gadget/graphics/layerz'
 import {
+  type BOARD_GRAPHICS_PROPS,
+  readpanegadget,
+  usePanegadgetsubs,
+} from 'zss/gadget/graphics/panegadget'
+import {
   PANVIEW_IDLE,
   type PanView,
   readboardgridforrender,
@@ -54,17 +59,17 @@ import {
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
-import { useShallow } from 'zustand/react/shallow'
-
-type GraphicsProps = {
-  width: number
-  height: number
-}
 
 export const IsoGraphics = memo(function IsoGraphics({
   width,
   height,
-}: GraphicsProps) {
+  player,
+  isdisplay,
+  originx = 0,
+  originy = 0,
+  framewidth,
+  frameheight,
+}: BOARD_GRAPHICS_PROPS) {
   const dpr = useThree((state) => state.viewport.dpr)
   const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
@@ -72,6 +77,8 @@ export const IsoGraphics = memo(function IsoGraphics({
   const viewheight = height * drawheight
   const boarddrawwidth = BOARD_WIDTH * drawwidth
   const boarddrawheight = BOARD_HEIGHT * drawheight
+  const overlaycols = framewidth ?? width
+  const overlayrows = frameheight ?? height
 
   const rootref = useRef<Group>(null)
   const zoomref = useRef<Group>(null)
@@ -108,12 +115,11 @@ export const IsoGraphics = memo(function IsoGraphics({
       return
     }
 
-    const gadget = useGadgetClient.getState().gadget
+    const gadget = readpanegadget(player, isdisplay)
     const control = readgadgetcontrol(gadget)
     const animrate = FOCUS_ANIM_RATE
     const currentboard = gadget.board
 
-    // tracking state
     const userdata = (cameraref.current.userData ??= {})
     if (initfocusifneeded(userdata, control, currentboard)) {
       zoomref.current.scale.setScalar(control.viewscale)
@@ -123,7 +129,6 @@ export const IsoGraphics = memo(function IsoGraphics({
     cameraref.current.updateProjectionMatrix()
     cameraref.current.updateWorldMatrix(true, false)
 
-    // Clamp at the destination zoom, then ease the live lens toward that stop.
     const destzoom = isozoomfromviewscale(control.viewscale)
     const camera = cameraref.current
     const corner = cornerref.current
@@ -140,7 +145,6 @@ export const IsoGraphics = memo(function IsoGraphics({
         boardheight: BOARD_HEIGHT,
         controlfocusx: control.focusx,
         controlfocusy: control.focusy,
-        // X/Y couple under the 45 degree turn, so X cover uses the solved Y.
         ...isoframingoptions(viewwidth, viewheight, drawheight),
         dpr,
       }),
@@ -205,63 +209,50 @@ export const IsoGraphics = memo(function IsoGraphics({
         drawwidth,
         drawheight,
       },
-      tickers: liveboardref.current
+      tickers:
+        isdisplay && liveboardref.current
+          ? {
+              tickers: gadget.tickers ?? [],
+              layers: gadget.layers ?? [],
+              boardgroup: liveboardref.current,
+              camera: cameraref.current,
+              drawwidth,
+              drawheight,
+              cols: overlaycols,
+              rows: overlayrows,
+              boardz: playerspritez,
+              offsetcols: originx / drawwidth,
+              offsetrows: originy / drawheight,
+            }
+          : undefined,
+      under: isdisplay
         ? {
-            tickers: gadget.tickers ?? [],
-            layers: gadget.layers ?? [],
-            boardgroup: liveboardref.current,
-            camera: cameraref.current,
-            drawwidth,
-            drawheight,
-            cols: width,
-            rows: height,
-            boardz: playerspritez,
+            group: underref.current,
+            viewwidth,
+            viewheight,
+            boarddrawwidth,
+            boarddrawheight,
           }
         : undefined,
-      under: {
-        group: underref.current,
-        viewwidth,
-        viewheight,
-        boarddrawwidth,
-        boarddrawheight,
-      },
     })
 
     cameraref.current.updateProjectionMatrix()
   })
 
-  // re-render when board or layer counts change (board change must trigger re-render)
-  useGadgetClient((state) => state.gadget.board)
-  useGadgetClient((state) => state.gadget.over?.length ?? 0)
-  useGadgetClient((state) => state.gadget.under?.length ?? 0)
-  useGadgetClient((state) => state.gadget.layers?.length ?? 0)
-  const editboard = useGadgetClient((state) => state.gadget.editboard)
-  useGadgetClient(
-    useShallow((state) => ({
-      exiteast: state.gadget.exiteast,
-      exitwest: state.gadget.exitwest,
-      exitnorth: state.gadget.exitnorth,
-      exitsouth: state.gadget.exitsouth,
-      exiteast2: state.gadget.exiteast2,
-      exitwest2: state.gadget.exitwest2,
-      exitnorth2: state.gadget.exitnorth2,
-      exitsouth2: state.gadget.exitsouth2,
-      exitne: state.gadget.exitne,
-      exitnw: state.gadget.exitnw,
-      exitse: state.gadget.exitse,
-      exitsw: state.gadget.exitsw,
-    })),
-  )
+  const { editboard, fallbackrevision } = usePanegadgetsubs(isdisplay)
+  void fallbackrevision
 
-  const { gadget, layercachemap } = useGadgetClient.getState()
+  const { layercachemap } = useGadgetClient.getState()
+  const gadget = readpanegadget(player, isdisplay)
   const { over = [], under = [], layers = [] } = gadget
-  const editview = gadgeteditview(editboard, layers, over, under)
+  const paneeditboard = isdisplay ? editboard : gadget.editboard
+  const editview = gadgeteditview(paneeditboard, layers, over, under)
   const { main, mainfrom, inset, insetfrom, showexits } = editview
+  const uselayerprops = !isdisplay
   const camuserdata = cameraref.current?.userData ?? {}
   const boardid = gadget.board ?? ''
   const visualpan = resolvepanviewforrender(panview, camuserdata, boardid)
   const rendergrid = readboardgridforrender(camuserdata, boardid)
-  // Wait-before-start: offset live board only after exit-preview strip commits.
   useLayoutEffect(() => {
     syncliveboardworldoffset(
       liveboardref.current,
@@ -348,7 +339,8 @@ export const IsoGraphics = memo(function IsoGraphics({
                         <IsoLayer
                           key={layer.id}
                           id={layer.id}
-                          from={mainfrom}
+                          from={uselayerprops ? undefined : mainfrom}
+                          layers={uselayerprops ? main : undefined}
                           z={maptolayerz(layer, 'iso')}
                         />
                       ) : null,
@@ -358,7 +350,8 @@ export const IsoGraphics = memo(function IsoGraphics({
                         <IsoLayer
                           key={layer.id}
                           id={layer.id}
-                          from={mainfrom}
+                          from={uselayerprops ? undefined : mainfrom}
+                          layers={uselayerprops ? main : undefined}
                           z={maptolayerz(layer, 'iso')}
                         />
                       ) : null,
@@ -366,13 +359,14 @@ export const IsoGraphics = memo(function IsoGraphics({
                     {editview.over.map((layer) => (
                       <IsoLayer
                         key={layer.id}
-                        from="over"
+                        from={uselayerprops ? undefined : 'over'}
+                        layers={uselayerprops ? editview.over : undefined}
                         id={layer.id}
                         z={maptolayerz(layer, 'iso') + drawheight + 1}
                       />
                     ))}
-                    <InspectorComponent z={inspectorz} />
-                    <BoardTvSink graphics="iso" />
+                    {isdisplay && <InspectorComponent z={inspectorz} />}
+                    {isdisplay && <BoardTvSink graphics="iso" />}
                   </group>
                   {(showexits ? exitpreviewgroups : []).map(
                     ({ key, preview, position }) =>
@@ -404,9 +398,15 @@ export const IsoGraphics = memo(function IsoGraphics({
         </RenderLayer>
       </group>
       <group ref={underref}>
-        {inset.map((layer, i) => (
-          <FlatLayer key={layer.id} from={insetfrom} id={layer.id} z={i * 2} />
-        ))}
+        {isdisplay &&
+          inset.map((layer, i) => (
+            <FlatLayer
+              key={layer.id}
+              from={insetfrom}
+              id={layer.id}
+              z={i * 2}
+            />
+          ))}
       </group>
     </>
   )

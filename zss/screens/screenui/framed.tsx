@@ -13,14 +13,10 @@ import {
   INPUT_ALT,
   INPUT_CTRL,
   INPUT_SHIFT,
-  layersreadcontrol,
 } from 'zss/gadget/data/types'
 import { useGadgetClient, useTape } from 'zss/gadget/data/zustandstores'
-import { FlatGraphics } from 'zss/gadget/graphics/flat'
-import { FPVGraphics } from 'zss/gadget/graphics/fpv'
-import { IsoGraphics } from 'zss/gadget/graphics/iso'
+import { BoardSplitGraphics } from 'zss/gadget/graphics/boardsplitview'
 import { MediaLayers } from 'zss/gadget/graphics/medialayer'
-import { Mode7Graphics } from 'zss/gadget/graphics/mode7'
 import { modsfromevent } from 'zss/gadget/userinput'
 import { UserInput } from 'zss/gadget/userinput.bridge'
 import { UserInputMods } from 'zss/gadget/userinputtypes'
@@ -60,12 +56,6 @@ export function ScreenUIFramed({ width, height }: ScreenUIFramedProps) {
   const player = registerreadplayer()
   const inspector = useTape((state) => state.inspector)
   const inputblocked = useGadgetInputBlocked()
-
-  // handle graphics modes
-  const graphics = useGadgetClient((state) => {
-    const control = layersreadcontrol(state.gadget.layers ?? [])
-    return control.graphics
-  })
 
   // handle synth state switch between boards
   const board = useGadgetClient((state) => state.gadget.board)
@@ -186,10 +176,7 @@ export function ScreenUIFramed({ width, height }: ScreenUIFramedProps) {
         />
       )}
       <MediaLayers />
-      {graphics === 'flat' && <FlatGraphics width={width} height={height} />}
-      {graphics === 'mode7' && <Mode7Graphics width={width} height={height} />}
-      {graphics === 'iso' && <IsoGraphics width={width} height={height} />}
-      {graphics === 'fpv' && <FPVGraphics width={width} height={height} />}
+      <BoardSplitGraphics width={width} height={height} />
     </>
   )
 }

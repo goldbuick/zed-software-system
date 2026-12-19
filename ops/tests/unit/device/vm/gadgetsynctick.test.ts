@@ -18,7 +18,7 @@ jest.mock('zss/memory/playermanagement', () => ({
 }))
 
 jest.mock('zss/memory/rendering', () => ({
-  memoryreadgraphics: jest.fn(() => ({ graphics: 'iso' })),
+  memoryreadgadgetviewgraphics: jest.fn(() => ({ graphics: 'iso' })),
   memoryconverttogadgetcontrollayer: jest.fn(() => ['control']),
   MEMORY_GADGET_LAYERS: {},
 }))
@@ -83,7 +83,10 @@ import {
   memoryreadplayeractive,
   memoryreadplayerboard,
 } from 'zss/memory/playermanagement'
-import { memoryconverttogadgetcontrollayer } from 'zss/memory/rendering'
+import {
+  memoryconverttogadgetcontrollayer,
+  memoryreadgadgetviewgraphics,
+} from 'zss/memory/rendering'
 import type { MEMORY_GADGET_LAYERS } from 'zss/memory/rendering'
 import {
   memoryreadmainbook,
@@ -158,6 +161,9 @@ describe('gadgetsynctick', () => {
       : never)
     jest.mocked(memoryreadeditboard).mockReturnValue('mid')
     jest
+      .mocked(memoryreadgadgetviewgraphics)
+      .mockReturnValue({ graphics: 'iso', camera: '', facing: '' })
+    jest
       .mocked(memoryreadbookgadgetlayersforboard)
       .mockReturnValue({ iso: stubgadgetlayers })
     jest
@@ -196,6 +202,32 @@ describe('gadgetsynctick', () => {
     gadgetsynctick(vm)
     expect(stubgadget.editboard).toBe('over')
     expect(gadgetclientpatch).toHaveBeenCalled()
+  })
+
+  it('paints the flat layer stack while under-editing from iso flags', () => {
+    const flatlayers = {
+      ...stubgadgetlayers,
+      id: 'board-flat',
+      board: 'board-flat',
+      layers: ['flat-layer'],
+      under: ['flat-under'],
+    } as unknown as MEMORY_GADGET_LAYERS
+    jest.mocked(memoryreadeditboard).mockReturnValue('under')
+    jest
+      .mocked(memoryreadgadgetviewgraphics)
+      .mockReturnValue({ graphics: 'flat', camera: 'far', facing: '' })
+    jest.mocked(memoryreadbookgadgetlayersforboard).mockReturnValue({
+      iso: stubgadgetlayers,
+      flat: flatlayers,
+    })
+
+    gadgetsynctick(vm)
+
+    expect(stubgadget.id).toBe('board-flat')
+    expect(stubgadget.board).toBe('board-flat')
+    expect(stubgadget.under).toEqual(['flat-under'])
+    expect(stubgadget.layers).toEqual(['flat-layer', 'control'])
+    expect(stubgadget.editboard).toBe('under')
   })
 
   it('reuses cached layer stack in void branch after a happy tick', () => {

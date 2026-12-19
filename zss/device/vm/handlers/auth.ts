@@ -159,6 +159,7 @@ export function handlelocal(vm: DEVICE, message: MESSAGE): void {
     apilog(vm, memoryreadoperator(), `login from ${message.player}`)
     vm.replynext(message, 'acklogin', true)
     emitchatconnectplayer(vm, message.player)
+    handlegadgetdesync(vm, message)
   } else {
     vm.replynext(message, 'acklogin', false)
   }

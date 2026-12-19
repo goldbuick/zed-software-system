@@ -116,6 +116,85 @@ describe('gadgetclient paint/patch apply', () => {
     expect(mocksetstate).toHaveBeenCalled()
   })
 
+  it('paints a host-family local into fallback without replacing display gadget', async () => {
+    const { readgadgetclientplayergadget } = await import(
+      'zss/device/gadgetclient'
+    )
+    const snapshot = {
+      id: 'board-local',
+      board: 'board-local',
+      layers: [{ z: 1 }],
+    }
+    gadgethandler({
+      player: 'p1local1',
+      target: 'paint',
+      data: snapshot,
+    } as MESSAGE)
+    expect(readgadgetclientplayergadget('p1local1').board).toBe('board-local')
+    expect(mocksetstate).toHaveBeenCalled()
+    const updater = mocksetstate.mock.calls[0][0] as (s: {
+      gadget: { id: string }
+      layercachemap: Map<string, unknown>
+    }) => { gadget?: { id: string }; layercachemap: Map<string, unknown> }
+    const displayed = { id: 'display', board: 'display', layers: [] }
+    const next = updater({
+      gadget: displayed,
+      layercachemap: new Map(),
+    })
+    expect(next.gadget).toBeUndefined()
+    expect(next.layercachemap).toEqual(expect.any(Map))
+  })
+
+  it('patches a host-family local fallback without replacing display gadget', async () => {
+    const { readgadgetclientplayergadget } = await import(
+      'zss/device/gadgetclient'
+    )
+    type gadgetsnapshot = { id: string; board: string; layers: { z: number }[] }
+    const pipe = createjsonpipe<gadgetsnapshot>(
+      { id: 'board-local', board: 'board-local', layers: [] },
+      () => true,
+    )
+    const snapshot: gadgetsnapshot = {
+      id: 'board-local',
+      board: 'board-local',
+      layers: [{ z: 1 }],
+    }
+    pipe.applyfullsync(snapshot)
+    const patch = pipe.emitdiff({ ...snapshot, board: 'board-local-2' })
+    gadgethandler({
+      player: 'p1local1',
+      target: 'paint',
+      data: snapshot,
+    } as MESSAGE)
+    mocksetstate.mockClear()
+    gadgethandler({
+      player: 'p1local1',
+      target: 'patch',
+      data: encodepatchwire(patch),
+    } as MESSAGE)
+    expect(readgadgetclientplayergadget('p1local1').board).toBe('board-local-2')
+    expect(mocksetstate).toHaveBeenCalled()
+    const updater = mocksetstate.mock.calls[0][0] as (s: {
+      gadget: { id: string }
+      layercachemap: Map<string, unknown>
+    }) => { gadget?: { id: string }; layercachemap: Map<string, unknown> }
+    const next = updater({
+      gadget: { id: 'display' },
+      layercachemap: new Map(),
+    })
+    expect(next.gadget).toBeUndefined()
+  })
+
+  it('replies desync when a host-family local patch cannot apply', () => {
+    gadgethandler({
+      player: 'p1local1',
+      target: 'patch',
+      data: encodepatchwire([{ op: 'remove', path: '/layers/99' }]),
+    } as MESSAGE)
+    expect(mockreply).toHaveBeenCalled()
+    expect(mocksetstate).not.toHaveBeenCalled()
+  })
+
   it('ignores messages for other players', () => {
     gadgethandler({
       player: 'other',

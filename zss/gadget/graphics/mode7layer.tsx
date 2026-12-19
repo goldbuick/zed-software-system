@@ -37,17 +37,20 @@ export function Mode7Layer({
   viewwidth,
   viewheight,
 }: Mode7LayerProps) {
-  const layer = useGadgetClient(
+  const layerfromstore = useGadgetClient(
     useShallow((state) => {
+      if (ispresent(layers)) {
+        return undefined
+      }
       if (ispresent(from)) {
         return state.gadget[from]?.find((item) => item.id === id)
-      }
-      if (ispresent(layers)) {
-        return layers.find((item) => item.id === id)
       }
       return undefined
     }),
   )
+  const layer = ispresent(layers)
+    ? layers.find((item) => item.id === id)
+    : layerfromstore
 
   const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()

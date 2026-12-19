@@ -46,6 +46,11 @@ import {
   MODE7_Z_NEAR,
 } from 'zss/gadget/graphics/mode7viewscale'
 import {
+  type BOARD_GRAPHICS_PROPS,
+  readpanegadget,
+  usePanegadgetsubs,
+} from 'zss/gadget/graphics/panegadget'
+import {
   PANVIEW_IDLE,
   type PanView,
   readboardgridforrender,
@@ -60,12 +65,6 @@ import {
 import { RenderLayer } from 'zss/gadget/graphics/renderlayer'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { InspectorComponent } from 'zss/screens/inspector/component'
-import { useShallow } from 'zustand/react/shallow'
-
-type GraphicsProps = {
-  width: number
-  height: number
-}
 
 function mapviewtoz(viewscale: number) {
   switch (viewscale as VIEWSCALE) {
@@ -94,7 +93,13 @@ function mapviewtotilt(viewscale: number) {
 export const Mode7Graphics = memo(function Mode7Graphics({
   width,
   height,
-}: GraphicsProps) {
+  player,
+  isdisplay,
+  originx = 0,
+  originy = 0,
+  framewidth,
+  frameheight,
+}: BOARD_GRAPHICS_PROPS) {
   const dpr = useThree((state) => state.viewport.dpr)
   const drawwidth = RUNTIME.DRAW_CHAR_WIDTH()
   const drawheight = RUNTIME.DRAW_CHAR_HEIGHT()
@@ -102,6 +107,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
   const viewheight = height * drawheight
   const boarddrawwidth = BOARD_WIDTH * drawwidth
   const boarddrawheight = BOARD_HEIGHT * drawheight
+  const overlaycols = framewidth ?? width
+  const overlayrows = frameheight ?? height
 
   const rootref = useRef<Group>(null)
   const tiltref = useRef<Group>(null)
@@ -138,12 +145,10 @@ export const Mode7Graphics = memo(function Mode7Graphics({
       return
     }
 
-    // camera focus logic
-    const { gadget } = useGadgetClient.getState()
+    const gadget = readpanegadget(player, isdisplay)
     const control = readgadgetcontrol(gadget)
     const currentboard = gadget.board
 
-    // tracking state
     const userdata = (cameraref.current.userData ??= {})
     initfocusifneeded(userdata, control, currentboard)
 
@@ -152,7 +157,6 @@ export const Mode7Graphics = memo(function Mode7Graphics({
     cameraref.current.updateMatrixWorld(true)
     cornerref.current.updateWorldMatrix(true, false)
 
-    // Clamp at the destination Z and tilt, then ease the live lens toward them.
     const destz = mapviewtoz(control.viewscale)
     const desttilt = mapviewtotilt(control.viewscale)
     const camera = cameraref.current
@@ -239,64 +243,48 @@ export const Mode7Graphics = memo(function Mode7Graphics({
         drawwidth,
         drawheight,
       },
-      tickers: liveboardref.current
+      tickers:
+        isdisplay && liveboardref.current
+          ? {
+              tickers: gadget.tickers ?? [],
+              layers: gadget.layers ?? [],
+              boardgroup: liveboardref.current,
+              camera: cameraref.current,
+              drawwidth,
+              drawheight,
+              cols: overlaycols,
+              rows: overlayrows,
+              boardz: playerspritez,
+              offsetcols: originx / drawwidth,
+              offsetrows: originy / drawheight,
+            }
+          : undefined,
+      under: isdisplay
         ? {
-            tickers: gadget.tickers ?? [],
-            layers: gadget.layers ?? [],
-            boardgroup: liveboardref.current,
-            camera: cameraref.current,
-            drawwidth,
-            drawheight,
-            cols: width,
-            rows: height,
-            boardz: playerspritez,
+            group: underref.current,
+            viewwidth,
+            viewheight,
+            boarddrawwidth,
+            boarddrawheight,
           }
         : undefined,
-      under: {
-        group: underref.current,
-        viewwidth,
-        viewheight,
-        boarddrawwidth,
-        boarddrawheight,
-      },
     })
   })
 
-  // re-render when board or layer counts change (board change must trigger re-render)
-  useGadgetClient((state) => state.gadget.board)
-  useGadgetClient((state) => state.gadget.over?.length ?? 0)
-  useGadgetClient((state) => state.gadget.under?.length ?? 0)
-  useGadgetClient((state) => state.gadget.layers?.length ?? 0)
-  const editboard = useGadgetClient((state) => state.gadget.editboard)
-  // const controlviewscale = useGadgetClient(
-  //   (state) => readgadgetcontrol(state.gadget).viewscale,
-  // )
-  useGadgetClient(
-    useShallow((state) => ({
-      exiteast: state.gadget.exiteast,
-      exitwest: state.gadget.exitwest,
-      exitnorth: state.gadget.exitnorth,
-      exitsouth: state.gadget.exitsouth,
-      exiteast2: state.gadget.exiteast2,
-      exitwest2: state.gadget.exitwest2,
-      exitnorth2: state.gadget.exitnorth2,
-      exitsouth2: state.gadget.exitsouth2,
-      exitne: state.gadget.exitne,
-      exitnw: state.gadget.exitnw,
-      exitse: state.gadget.exitse,
-      exitsw: state.gadget.exitsw,
-    })),
-  )
+  const { editboard, fallbackrevision } = usePanegadgetsubs(isdisplay)
+  void fallbackrevision
 
-  const { gadget, layercachemap } = useGadgetClient.getState()
+  const { layercachemap } = useGadgetClient.getState()
+  const gadget = readpanegadget(player, isdisplay)
   const { over = [], under = [], layers = [] } = gadget
-  const editview = gadgeteditview(editboard, layers, over, under)
+  const paneeditboard = isdisplay ? editboard : gadget.editboard
+  const editview = gadgeteditview(paneeditboard, layers, over, under)
   const { main, mainfrom, inset, insetfrom, showexits } = editview
+  const uselayerprops = !isdisplay
   const camuserdata = cameraref.current?.userData ?? {}
   const boardid = gadget.board ?? ''
   const visualpan = resolvepanviewforrender(panview, camuserdata, boardid)
   const rendergrid = readboardgridforrender(camuserdata, boardid)
-  // Wait-before-start: offset live board only after exit-preview strip commits.
   useLayoutEffect(() => {
     syncliveboardworldoffset(
       liveboardref.current,
@@ -378,7 +366,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                       <Mode7Layer
                         key={layer.id}
                         id={layer.id}
-                        from={mainfrom}
+                        from={uselayerprops ? undefined : mainfrom}
+                        layers={uselayerprops ? main : undefined}
                         z={maptolayerz(layer, 'mode7')}
                         viewwidth={viewwidth}
                         viewheight={viewheight}
@@ -390,7 +379,8 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                       <Mode7Layer
                         key={layer.id}
                         id={layer.id}
-                        from={mainfrom}
+                        from={uselayerprops ? undefined : mainfrom}
+                        layers={uselayerprops ? main : undefined}
                         z={maptolayerz(layer, 'mode7')}
                         viewwidth={viewwidth}
                         viewheight={viewheight}
@@ -401,15 +391,16 @@ export const Mode7Graphics = memo(function Mode7Graphics({
                     <Mode7Layer
                       key={layer.id}
                       id={layer.id}
-                      from="over"
+                      from={uselayerprops ? undefined : 'over'}
+                      layers={uselayerprops ? editview.over : undefined}
                       z={maptolayerz(layer, 'mode7') + drawheight * 1.75}
                       shadowheight={1.25}
                       viewwidth={viewwidth}
                       viewheight={viewheight}
                     />
                   ))}
-                  <InspectorComponent z={inspectorz} />
-                  <BoardTvSink graphics="mode7" />
+                  {isdisplay && <InspectorComponent z={inspectorz} />}
+                  {isdisplay && <BoardTvSink graphics="mode7" />}
                 </group>
                 {(showexits ? exitpreviewgroups : []).map(
                   ({ key, preview, position }) =>
@@ -441,9 +432,15 @@ export const Mode7Graphics = memo(function Mode7Graphics({
         </RenderLayer>
       </group>
       <group ref={underref}>
-        {inset.map((layer, i) => (
-          <FlatLayer key={layer.id} id={layer.id} from={insetfrom} z={i * 2} />
-        ))}
+        {isdisplay &&
+          inset.map((layer, i) => (
+            <FlatLayer
+              key={layer.id}
+              id={layer.id}
+              from={insetfrom}
+              z={i * 2}
+            />
+          ))}
       </group>
     </>
   )

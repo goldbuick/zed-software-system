@@ -40,7 +40,7 @@ jest.mock('zss/memory/utilities', () => ({
 
 import type { DEVICE } from 'zss/device'
 import { handlegadgetdesync } from 'zss/device/vm/gadgetsynctick'
-import { handlelogin } from 'zss/device/vm/handlers/auth'
+import { handlelocal, handlelogin } from 'zss/device/vm/handlers/auth'
 import { memoryloginplayer } from 'zss/memory/playermanagement'
 
 describe('handlelogin gadget desync', () => {
@@ -54,6 +54,24 @@ describe('handlelogin gadget desync', () => {
   it('desyncs gadget after successful login', () => {
     handlelogin(vm, {
       player: 'pid_a',
+      data: {},
+    } as never)
+
+    expect(handlegadgetdesync).toHaveBeenCalledWith(vm, expect.any(Object))
+  })
+})
+
+describe('handlelocal gadget desync', () => {
+  const vm = { replynext: jest.fn() } as unknown as DEVICE
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    jest.mocked(memoryloginplayer).mockReturnValue(true)
+  })
+
+  it('desyncs gadget after successful local login', () => {
+    handlelocal(vm, {
+      player: 'pid_alocal1',
       data: {},
     } as never)
 

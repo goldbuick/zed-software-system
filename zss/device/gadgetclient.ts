@@ -61,6 +61,21 @@ function writeplayerfallback(player: string, gadget: GADGET_STATE) {
   notifyfallbacklisteners()
 }
 
+function commitlayercachefromgadget(gadget: GADGET_STATE) {
+  if (ismaybeblankgadgetstate(gadget)) {
+    return
+  }
+  const withcontrol = attachcontroltogadget(gadget)
+  useGadgetClient.setState((state) => ({
+    layercachemap: applylayercacheupdate(
+      state.layercachemap,
+      withcontrol.board ?? '',
+      withcontrol.layers ?? [],
+      withcontrol.over ?? [],
+    ),
+  }))
+}
+
 /** While true, board-changing paint/patch is held off the display until black. */
 let awaitingboardreveal = false
 let deferredgadget: GADGET_STATE | undefined
@@ -244,6 +259,7 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
       maybeapplyscrollfocus(message.player, gadget)
       // Display may have changed in maybeapplyscrollfocus; only paint if still us.
       if (message.player !== registerreaddisplayplayer()) {
+        commitlayercachefromgadget(gadget)
         return
       }
       gadgetjsonpipe = pipe
@@ -288,6 +304,7 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
     case 'patch': {
       const pipe = ensureplayerpipe(message.player)
       if (pipe.isdesynced()) {
+        gadgetclientdevice.reply(message, 'desync')
         return
       }
       const patch = decodepatchwire(message.data)
@@ -296,15 +313,14 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
       const gadget = pipe.applyremote(prior, patch)
       const applyms = performance.now() - applyt0
       if (!ispresent(gadget)) {
-        if (message.player === registerreaddisplayplayer()) {
-          gadgetclientdevice.reply(message, 'desync')
-        }
+        gadgetclientdevice.reply(message, 'desync')
         return
       }
       writeplayerfallback(message.player, gadget)
       recordgadgetapply(0, applyms, patch.length)
       maybeapplyscrollfocus(message.player, gadget)
       if (message.player !== registerreaddisplayplayer()) {
+        commitlayercachefromgadget(gadget)
         return
       }
       gadgetjsonpipe = pipe

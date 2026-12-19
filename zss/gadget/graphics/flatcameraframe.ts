@@ -2,8 +2,7 @@ import { damp, damp3 } from 'maath/easing'
 import type { Dispatch, SetStateAction } from 'react'
 import { Group, OrthographicCamera, Vector3 } from 'three'
 import { FLAT_CAMERA_ORTHO_ASSERT } from 'zss/config'
-import { readgadgetcontrol } from 'zss/gadget/data/types'
-import { useGadgetClient } from 'zss/gadget/data/zustandstores'
+import { type GADGET_STATE, readgadgetcontrol } from 'zss/gadget/data/types'
 import {
   FOCUS_ANIM_RATE,
   initfocusifneeded,
@@ -47,6 +46,11 @@ export type FlatCameraFrameInput = {
   panviewref: { current: PanView }
   setpanview: Dispatch<SetStateAction<PanView>>
   setexitpreviewepoch: Dispatch<SetStateAction<number>>
+  gadget: GADGET_STATE
+  tickercols?: number
+  tickerrows?: number
+  offsetcols?: number
+  offsetrows?: number
 }
 
 /** One flat-camera frame. Corner placement divides by the zoom group's current scale. */
@@ -72,9 +76,12 @@ export function stepflatcamera(frame: FlatCameraFrameInput) {
     panviewref,
     setpanview,
     setexitpreviewepoch,
+    gadget,
+    tickercols,
+    tickerrows,
+    offsetcols,
+    offsetrows,
   } = frame
-
-  const gadget = useGadgetClient.getState().gadget
   const control = readgadgetcontrol(gadget)
   const currentboard = gadget.board
 
@@ -194,8 +201,10 @@ export function stepflatcamera(frame: FlatCameraFrameInput) {
       camera,
       drawwidth,
       drawheight,
-      cols: width,
-      rows: height,
+      cols: tickercols ?? width,
+      rows: tickerrows ?? height,
+      offsetcols,
+      offsetrows,
     })
   }
 
