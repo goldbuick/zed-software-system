@@ -1,23 +1,22 @@
 import type { DEVICE } from 'zss/device'
-import { vmlocal } from 'zss/device/api'
 import type { MESSAGE } from 'zss/device/types'
+import { handlelocal } from 'zss/device/vm/handlers/auth'
 import { lastinputtime } from 'zss/device/vm/state'
 import { INPUT } from 'zss/gadget/data/types'
 import { isarray } from 'zss/mapping/types'
-import { memoryhasflags, memoryreadflags } from 'zss/memory/bookoperations'
+import { memoryreadflags } from 'zss/memory/bookoperations'
+import {
+  memoryislocalplayerid,
+  memoryreadplayeractive,
+} from 'zss/memory/playermanagement'
 import { memoryreadmainbook } from 'zss/memory/session'
 
 export function handleinput(vm: DEVICE, message: MESSAGE): void {
-  if (
-    message.player.includes('local') &&
-    !memoryhasflags(memoryreadmainbook(), message.player)
-  ) {
-    vmlocal(vm, message.player)
+  const islocal = memoryislocalplayerid(message.player)
+  if (islocal && !memoryreadplayeractive(message.player)) {
+    handlelocal(vm, message)
   }
-  if (
-    !message.player.includes('local') ||
-    memoryhasflags(memoryreadmainbook(), message.player)
-  ) {
+  if (!islocal || memoryreadplayeractive(message.player)) {
     lastinputtime[message.player] = Date.now()
     const flags = memoryreadflags(memoryreadmainbook(), message.player)
     const [input = INPUT.NONE, mods = 0] = message.data ?? [INPUT.NONE, 0]

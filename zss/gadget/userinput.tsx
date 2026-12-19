@@ -13,7 +13,6 @@ import {
   vmcli,
   vmdoot,
   vminput,
-  vmlocal,
   vmrefscroll,
 } from 'zss/device/api'
 import {
@@ -874,15 +873,11 @@ function pollgamepadsticks() {
     }
     const index = gp.index
 
-    // Ensure pad id + local player exist even if connect event ordered oddly
-    // why have this complexity?
+    // Ensure pad id exists even if connect event ordered oddly
     if (!readpadidforindex(index)) {
       const padid = `${gp.id}`
       setconnectedpad(index, padid)
       readinput(index)
-      if (index > 0) {
-        vmlocal(SOFTWARE, playerlocal(index))
-      }
       syncconnectedlocalplayerids()
     }
 
@@ -918,9 +913,6 @@ gamepads.on('gamepad:connected', (event: any) => {
   apilog(SOFTWARE, player, `connected ${padid}`)
   setconnectedpad(event.detail.index, padid)
   readinput(event.detail.index)
-  if (event.detail.index > 0) {
-    vmlocal(SOFTWARE, playerlocal(event.detail.index))
-  }
   syncconnectedlocalplayerids()
 })
 gamepads.on('gamepad:disconnected', (event: any) => {
