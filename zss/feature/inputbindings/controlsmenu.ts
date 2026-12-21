@@ -96,35 +96,44 @@ function writebindtext(target: string, value: string): void {
   }
 }
 
-registerhyperlinksharedbridge(
-  'inputbind',
-  'text',
-  (_typ, target) => readbindtext(target),
-  (_typ, target, value) => {
-    if (typeof value === 'string' || typeof value === 'number') {
-      writebindtext(target, `${value}`)
-    }
-  },
-)
+/** Defer bridge register: top-level call cycles firmware/cli -> api -> words -> memory. */
+let inputbindbridgesready = false
 
-registerhyperlinksharedbridge(
-  'inputbind',
-  'select',
-  (_typ, target) => {
-    if (target !== 'sticks') {
-      return 0
-    }
-    return sticksareswapped(readpadprofile().sticks) ? 1 : 0
-  },
-  (_typ, target, val) => {
-    if (target !== 'sticks') {
-      return
-    }
-    setpadsticksswap(Number(val) === 1)
-  },
-)
+function ensureinputbindbridges(): void {
+  if (inputbindbridgesready) {
+    return
+  }
+  inputbindbridgesready = true
+  registerhyperlinksharedbridge(
+    'inputbind',
+    'text',
+    (_typ, target) => readbindtext(target),
+    (_typ, target, value) => {
+      if (typeof value === 'string' || typeof value === 'number') {
+        writebindtext(target, `${value}`)
+      }
+    },
+  )
+  registerhyperlinksharedbridge(
+    'inputbind',
+    'select',
+    (_typ, target) => {
+      if (target !== 'sticks') {
+        return 0
+      }
+      return sticksareswapped(readpadprofile().sticks) ? 1 : 0
+    },
+    (_typ, target, val) => {
+      if (target !== 'sticks') {
+        return
+      }
+      setpadsticksswap(Number(val) === 1)
+    },
+  )
+}
 
 export function memorycontrolsmenu(player: string): void {
+  ensureinputbindbridges()
   const rows: string[] = []
 
   rows.push('input bindings')
@@ -194,6 +203,7 @@ export function memorycontrolsmenu(player: string): void {
 
 /** Parse scroll chip commands for the controls menu. */
 export function handleinputbindcommand(player: string, op: string): void {
+  ensureinputbindbridges()
   switch (op.trim()) {
     case 'reset':
       resetinputbindings()
