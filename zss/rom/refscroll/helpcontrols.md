@@ -34,6 +34,7 @@ Change bindings with `#controls` (also linked from `#admin`).
 - r1 - $greenkey `E`
 - l2 - $greenkey `L-CTRL`
 - r2 - $greenkey `R-CTRL`
+- l3 / r3 - unbound until mapped in `#controls`
 - menu - $greenmenu / change layout (`inputmenu`, fixed)
 - select - $greencycle display player / hold for sidebar (fixed)
 

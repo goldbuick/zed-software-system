@@ -55,6 +55,8 @@ export const PAD_BUTTON_INDEX = {
   R2: 7,
   SELECT: 8,
   MENU: 9,
+  L3: 10,
+  R3: 11,
   UP: 12,
   DOWN: 13,
   LEFT: 14,

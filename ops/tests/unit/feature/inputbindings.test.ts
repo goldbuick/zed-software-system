@@ -18,6 +18,7 @@ import {
   parsepadbuttontarget,
   parsetypedkeylist,
   parsetypedpadlist,
+  parsetypedpadtoken,
 } from 'zss/feature/inputbindings/sourcelabel'
 import {
   addchromekeysource,
@@ -175,6 +176,16 @@ describe('inputbindings', () => {
     expect(resolvepadbutton(7)).toEqual({
       kind: 'key',
       source: { kind: 'key', code: 'ControlRight' },
+    })
+    expect(resolvepadbutton(10)).toBeUndefined()
+    expect(resolvepadbutton(11)).toBeUndefined()
+    setpadbuttontarget(10, {
+      kind: 'key',
+      source: { kind: 'key', code: 'KeyC' },
+    })
+    expect(resolvepadbutton(10)).toEqual({
+      kind: 'key',
+      source: { kind: 'key', code: 'KeyC' },
     })
     setpadbuttontarget(4, { kind: 'input', input: 'ok' })
     expect(resolvepadbuttontoinput(4)).toBe(INPUT.ACTION_OK)
@@ -359,6 +370,9 @@ describe('inputbindings', () => {
       'CTRL+C',
     )
     expect(labelpadbutton({ kind: 'padbutton', index: 12 })).toBe('D-UP')
+    expect(labelpadbutton({ kind: 'padbutton', index: 10 })).toBe('L3')
+    expect(parsetypedpadtoken('l3')).toEqual({ kind: 'padbutton', index: 10 })
+    expect(parsetypedpadtoken('R3')).toEqual({ kind: 'padbutton', index: 11 })
     expect(parsetypedkeylist('up, l-ctrl, ctrl+c')).toEqual([
       { kind: 'key', code: 'ArrowUp' },
       { kind: 'key', code: 'ControlLeft' },

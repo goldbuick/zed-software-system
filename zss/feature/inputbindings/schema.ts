@@ -59,7 +59,7 @@ export type PAD_PROFILE = {
 
 /** Standard remappable button indices. Select (8) and Menu (9) stay fixed. */
 export const REMAPPABLE_PAD_BUTTONS = [
-  0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15,
+  0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 15,
 ] as const
 
 export function isremappablepadbutton(index: number): boolean {
