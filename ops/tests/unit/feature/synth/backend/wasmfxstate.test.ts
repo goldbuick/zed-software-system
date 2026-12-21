@@ -82,10 +82,10 @@ describe('wasmfxstate', () => {
     ).toBe(0.5)
   })
 
-  it('maps numeric send to linear gain on target bus', () => {
+  it('maps numeric wet to linear 0-1 on target bus', () => {
     const sab = defaultwasmfxsab()
     expect(applywasmfxconfig(sab, 3, 'fcrush', 50, '')).toBe(true)
-    expect(sab[3 * WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.FC]).toBeGreaterThan(0)
+    expect(sab[3 * WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.FC]).toBe(0.5)
     expect(sab[WASM_FX_SEND_IDX.FC]).toBe(0)
   })
 
@@ -119,20 +119,22 @@ describe('wasmfxstate', () => {
     expect(applywasmfxconfig(sab, 0, 'echo', 'delaytime', 'bad')).toBe(false)
   })
 
-  it('maps fx on to tone-style send presets', () => {
+  it('maps fx on to serial insert wet presets', () => {
     const sab = defaultwasmfxsab()
-    const senddb = (value: number) =>
-      Math.pow(10, (20 * Math.log10(value) - 35) / 20)
     applywasmfxconfig(sab, 0, 'autofilter', 'on', '')
-    const hot = sab[WASM_FX_SEND_IDX.AUTOFILTER]
     applywasmfxconfig(sab, 0, 'echo', 'on', '')
-    const cool = sab[WASM_FX_SEND_IDX.ECHO]
+    applywasmfxconfig(sab, 0, 'reverb', 'on', '')
     applywasmfxconfig(sab, 0, 'distort', 'on', '')
-    const distort = sab[WASM_FX_SEND_IDX.DISTORTION]
-    expect(hot).toBeCloseTo(senddb(50), 4)
-    expect(cool).toBeCloseTo(senddb(18), 4)
-    expect(distort).toBeCloseTo(senddb(18), 4)
-    expect(hot).toBeGreaterThan(cool)
+    applywasmfxconfig(sab, 0, 'fcrush', 'on', '')
+    applywasmfxconfig(sab, 0, 'autowah', 'on', '')
+    applywasmfxconfig(sab, 0, 'vibrato', 'on', '')
+    expect(sab[WASM_FX_SEND_IDX.AUTOFILTER]).toBe(0.5)
+    expect(sab[WASM_FX_SEND_IDX.ECHO]).toBe(0.5)
+    expect(sab[WASM_FX_SEND_IDX.REVERB]).toBe(0.5)
+    expect(sab[WASM_FX_SEND_IDX.DISTORTION]).toBe(1)
+    expect(sab[WASM_FX_SEND_IDX.FC]).toBe(1)
+    expect(sab[WASM_FX_SEND_IDX.AUTOWAH]).toBe(1)
+    expect(sab[WASM_FX_SEND_IDX.VIBRATO]).toBe(1)
   })
 
   it('replays persisted voicefx state on four buses', () => {
@@ -151,11 +153,9 @@ describe('wasmfxstate', () => {
         autowah: { on: 30 },
       },
     })
-    expect(sab[WASM_FX_SEND_IDX.ECHO]).toBeGreaterThan(0)
-    expect(sab[WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.REVERB]).toBeGreaterThan(0)
-    expect(sab[2 * WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.FC]).toBeGreaterThan(0)
-    expect(
-      sab[3 * WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.AUTOWAH],
-    ).toBeGreaterThan(0)
+    expect(sab[WASM_FX_SEND_IDX.ECHO]).toBe(0.5)
+    expect(sab[WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.REVERB]).toBe(0.4)
+    expect(sab[2 * WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.FC]).toBe(1)
+    expect(sab[3 * WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.AUTOWAH]).toBe(0.3)
   })
 })

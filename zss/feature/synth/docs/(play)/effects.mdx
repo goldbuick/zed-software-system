@@ -1,17 +1,19 @@
 ---
 title: Effects
-description: Learn voice FX sends — bus addressing, starter presets, and what each effect should sound like.
+description: Learn voice FX inserts — bus addressing, starter presets, and what each effect should sound like.
 ---
 
-Voice FX are **parallel sends**: dry stays full; wet is mixed beside it. Bus law: [FX bus](/synth/parallel-fx-bus).
+Voice FX are **serial inserts**: each effect hears the previous one, and `#fx 0–100` is wet/dry. Bus law: [FX bus](/synth/parallel-fx-bus).
 
-## How sends work
+## How inserts work
 
 | Form | Meaning |
 |------|---------|
-| `#echo on` / `#echo off` | Enable / mute (preset send level) |
-| `#echo <0–100>` | Send amount (`0` = off) |
+| `#echo on` / `#echo off` | Enable / mute (preset wet) |
+| `#echo <0–100>` | Wet/dry (`0` = bypass, `100` = fully wet) |
 | `#echo delaytime …` | Effect parameter |
+
+Chain order: autofilter, autowah, fcrush, distort, echo, reverb. Vibrato is pitch wobble on the voice before that chain.
 
 :::tip Isolate one effect
 Turn others off, change one knob, listen. If A/B gets sticky, `#synth restart` clears FX SAB.
@@ -30,7 +32,7 @@ Bare `#echo`, `#reverb`, … hit **play groups 0 and 1** (all four `#play` voice
 
 Mnemonic: `*1` = play, `*3` = bgplay. Example: `#echo3 on` for background delay only.
 
-**`on` preset levels:** vibrato / autofilter ≈ 50; echo / reverb / fcrush / distort / autowah ≈ 18.
+**`on` wet:** echo / reverb / autofilter `50`; fcrush / distort / autowah `100`.
 
 ---
 
@@ -51,13 +53,13 @@ Sine foldback, not soft clip. `oversample` is Tone-only — skip it on Daisy.
 #play hc
 ```
 
-**Expect:** clean square → folded / raspy square.
+**Expect:** clean square → folded / raspy square. Delay after distort repeats the folded tone.
 
 ---
 
 ## Vibrato — pitch wobble
 
-Pitch cents on the voice (not a wet delay). `#vibrato on` auto-targets depth ~0.5 when depth was ~0. Use a held note: `#play hc`.
+Pitch cents on the voice (not a wet insert). `#vibrato on` auto-targets depth ~0.5 when depth was ~0. Use a held note: `#play hc`.
 
 | Key | Default | Ear |
 |-----|---------|-----|
@@ -80,7 +82,7 @@ Pitch cents on the voice (not a wet delay). `#vibrato on` auto-targets depth ~0.
 
 ## Autowah — envelope filter
 
-Follower opens the filter from note energy. Needs a **run of notes** (`qceg`), not one held tone. There is **no LFO** here — that is `#autofilter`. Crank send so on/off is obvious.
+Follower opens a swept peak on the voice from note energy. Needs a **run of notes** (`qceg`), not one held tone. There is **no LFO** here — that is `#autofilter`. Echo after autowah repeats that wah'd tone.
 
 | Key | Default | Ear |
 |-----|---------|-----|
@@ -99,7 +101,7 @@ Follower opens the filter from note energy. Needs a **run of notes** (`qceg`), n
 #play qceg
 ```
 
-**Expect:** dry run → vocal / quacky filter that opens on each note attack.
+**Expect:** dry run → vocal / quacky peak that opens on each note attack, with the saw body still there.
 
 ---
 
@@ -120,7 +122,7 @@ Follower opens the filter from note energy. Needs a **run of notes** (`qceg`), n
 #play qc eg
 ```
 
-**Expect:** tight short repeats, notes still clear.
+**Expect:** tight short repeats; dry note ducks as wet rises.
 
 ### Starter: long hall delay
 
@@ -153,17 +155,18 @@ Bgplay only: `#echo3 on` then the same params.
 #play qc eg
 ```
 
-**Expect:** short room around the dry attack.
+**Expect:** short room around the note; dry recedes as wet rises.
 
 ### Starter: big hall
 
 ```text
 #reverb decay 4
 #reverb predelay 0.05
+#reverb 100
 #play qc
 ```
 
-**Expect:** longer wash; attack still audible because dry is parallel.
+**Expect:** long wash; `#reverb 100` puts the dry note almost fully in the room.
 
 ---
 
@@ -214,7 +217,7 @@ LFO moves a filter (unlike autowah’s follower).
 
 ## Multi-FX together
 
-Sends sum in parallel — order between FX types does not chain.
+Inserts chain in order. Echo repeats the tone after distort; reverb hears the delay.
 
 ```text
 #synth square
@@ -226,9 +229,9 @@ Sends sum in parallel — order between FX types does not chain.
 #play qceg
 ```
 
-**Expect:** delay repeats **and** room wash, with dry attack still clear.
+**Expect:** delay repeats with room on the repeats.
 
-More routing detail: [parallel FX bus](/synth/parallel-fx-bus).
+More routing detail: [FX bus](/synth/parallel-fx-bus).
 
 ---
 
@@ -236,4 +239,4 @@ More routing detail: [parallel FX bus](/synth/parallel-fx-bus).
 
 - [Synth voices](/synth/voices) — pick a patch
 - [Notation](/synth/playnotation) — `#play` characters
-- [FX bus](/synth/parallel-fx-bus) — parallel send routing
+- [FX bus](/synth/parallel-fx-bus) — serial insert routing

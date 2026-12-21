@@ -290,6 +290,8 @@ struct ZssEngine {
   ZssFxGroup fx[kFxGroups];
   Oscillator drumoscA[kDrumCount], drumoscB[kDrumCount];
   float drumsidechain = 0.f;
+  float sc_drum_fast = 0.f;
+  float sc_drum_slow = 0.f;
   float sc_prevlevel = 1e-6f;
   float sc_prevgaindb = 0.f;
   float sc_gainlinear = 1.f;

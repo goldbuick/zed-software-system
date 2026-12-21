@@ -15,6 +15,8 @@ void resetsidechainstate() {
   g_engine.sc_prevgaindb = 0.f;
   g_engine.sc_prevlevel = 1e-6f;
   g_engine.sc_gainlinear = std::pow(10.f, kScMakeupDb / 20.f);
+  g_engine.sc_drum_fast = 0.f;
+  g_engine.sc_drum_slow = 0.f;
 }
 
 void initmainchain(float sr) {
@@ -49,6 +51,29 @@ void initrazzlechain(float sr) {
   std::memset(g_engine.razzle_vib_buf, 0, sizeof(g_engine.razzle_vib_buf));
   std::memset(g_engine.razzle_chorus_buf, 0,
               sizeof(g_engine.razzle_chorus_buf));
+}
+
+float sidechaindrumonset(float drumtap) {
+  const float absx = std::fabs(drumtap);
+  const float sr = g_engine.sample_rate;
+  const float fast_attack = 1.f - std::exp(-1.f / (kScAttackSec * sr));
+  const float fast_release =
+      1.f - std::exp(-1.f / (kScDrumOnsetFastReleaseSec * sr));
+  const float slow_attack =
+      1.f - std::exp(-1.f / (kScDrumOnsetSlowAttackSec * sr));
+  const float slow_release =
+      1.f - std::exp(-1.f / (kScDrumOnsetSlowReleaseSec * sr));
+  const float fast_coef =
+      absx > g_engine.sc_drum_fast ? fast_attack : fast_release;
+  g_engine.sc_drum_fast += (absx - g_engine.sc_drum_fast) * fast_coef;
+  const float slow_coef =
+      absx > g_engine.sc_drum_slow ? slow_attack : slow_release;
+  g_engine.sc_drum_slow += (absx - g_engine.sc_drum_slow) * slow_coef;
+  const float onset = g_engine.sc_drum_fast - g_engine.sc_drum_slow;
+  if (onset <= 0.f) {
+    return 0.f;
+  }
+  return onset * kScDrumOnsetGain;
 }
 
 float sidechainkey(float bg, float tts, float drumtap) {

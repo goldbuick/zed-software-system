@@ -29,10 +29,10 @@ function stubmetrics(overallrmsdb: number): LEVEL_STABILITY_METRICS {
 }
 
 describe('fxbusmetrics', () => {
-  it('estimates orthogonal wet RMS above dry', () => {
+  it('reports serial mix RMS vs dry', () => {
     const wet = estimatewetfrommix(-12, -18)
-    expect(wet.estimatedwetrmsdb).toBeGreaterThan(-18)
-    expect(wet.wetdryratioDb).toBeGreaterThan(-30)
+    expect(wet.estimatedwetrmsdb).toBeCloseTo(-12, 5)
+    expect(wet.wetdryratioDb).toBeCloseTo(6, 5)
   })
 
   it('computes lift vs dry baseline', () => {

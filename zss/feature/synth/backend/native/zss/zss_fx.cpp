@@ -9,8 +9,7 @@
 
 namespace zss_daisy {
 
-// --- Parallel FX bus (dry + Σ send·wet); vibrato is pitch-only, not in wet sum
-// ---
+// --- Serial FX inserts; vibrato is pitch-only, not in the chain ---
 
 constexpr int kFxCoefRecomputeTicks = 32;
 constexpr float kFxCoefCutoffEps = 0.01f;
@@ -194,7 +193,7 @@ float fxautofilterbus(float x, int group) {
   if (!std::isfinite(filtered)) {
     return 0.f;
   }
-  return filtered - x;
+  return filtered;
 }
 
 float autowahinputboost(float sensitivitydb) {
@@ -251,31 +250,38 @@ float fxautowahbus(float x, int group) {
   if (due || changed) {
     fx.autowah_coef_tick = 0;
     fx.autowah_sweep_cache = sweep;
-    fx.autowah_bp_coef =
-        biquadcoef("bandpass", sweep, kAutowahQ, 0.f, g_engine.sample_rate);
     fx.autowah_peak_coef =
         biquadcoef("peaking", sweep, kAutowahQ, gaindb, g_engine.sample_rate);
   }
 
-  float band = biquadrun(fx.autowah_bp0, fx.autowah_bp_coef, x);
-  band = biquadrun(fx.autowah_bp1, fx.autowah_bp_coef, band);
-  float filtered = biquadrun(fx.autowah_peak, fx.autowah_peak_coef, band);
+  // Full-range swept peak so serial wet 1 keeps the voice body for echo.
+  float filtered = biquadrun(fx.autowah_peak, fx.autowah_peak_coef, x);
   if (!std::isfinite(filtered)) {
     return 0.f;
   }
-  return filtered - x;
+  return filtered;
 }
 
-bool fxgrouphasactivesends(int group) {
-  for (int s = 0; s < kFxSendCount; ++s) {
-    if (fxsendval(group, s) > 0.0001f) {
-      return true;
-    }
+float fxdistort(float x, int group) {
+  float amt = fxparam(group, kFxDistortion);
+  if (amt <= 0.f) {
+    amt = 0.4f;
   }
-  return false;
+  amt = clampf(amt, 0.f, 1.f);
+  const float drive = kDistortPreGain * (1.f + amt * 9.f);
+  return std::sin(x * drive * kPi);
 }
 
-float compressorskneedb(float dbover, float ratio, float kneedb);
+float fxwet(int group, int send_idx) {
+  return clampf(fxsendval(group, send_idx), 0.f, 1.f);
+}
+
+float fxinsert(float in, float wet, float processed) {
+  if (wet <= 0.0001f) {
+    return in;
+  }
+  return in * (1.f - wet) + processed * wet;
+}
 
 void initfxreturnchain(float sr) {
   g_engine.fx_return_attack_coef =
@@ -295,68 +301,23 @@ void initfxreturnchain(float sr) {
   }
 }
 
-float fxreturncompress(float wet_sum, int group) {
-  ZssFxGroup& fx = g_engine.fx[group];
-  float ax = std::fabs(wet_sum);
-  float coef = (ax > fx.return_comp_env) ? g_engine.fx_return_attack_coef
-                                         : g_engine.fx_return_release_coef;
-  fx.return_comp_env += (ax - fx.return_comp_env) * coef;
-  const float thresh = std::pow(10.f, kFxReturnCompThresholdDb / 20.f);
-  if (fx.return_comp_env <= thresh) {
-    return wet_sum;
-  }
-  float dbover = 20.f * std::log10(fx.return_comp_env / thresh);
-  float reduced =
-      compressorskneedb(dbover, kFxReturnCompRatio, kFxReturnCompKneeDb);
-  float gain = std::pow(10.f, -reduced / 20.f);
-  return wet_sum * gain;
-}
-
 float applyfxgroup(float sig, int group) {
-  if (!fxgrouphasactivesends(group)) {
-    return sig;
-  }
   refreshfxderived(group);
-  const float dry = sig;
-  float s0 = fxsendval(group, kFxFc);
-  float s1 = fxsendval(group, kFxEcho);
-  float s2 = fxsendval(group, kFxReverb);
-  float s3 = fxsendval(group, kFxAutofilter);
-  float s5 = fxsendval(group, kFxDistort);
-  float s6 = fxsendval(group, kFxAutowah);
-  float wet_sum = 0.f;
-  if (s0 > 0.f) {
-    float wet0 = fxfcrush(dry, group);
-    wet_sum += s0 * (wet0 - dry);
-  }
-  if (s1 > 0.f) {
-    float wet1 = fxecho(dry, group);
-    wet_sum += s1 * wet1;
-  }
-  if (s2 > 0.f) {
-    float wet2 = fxreverb(dry, group);
-    wet_sum += s2 * wet2;
-  }
-  if (s3 > 0.f) {
-    wet_sum += s3 * fxautofilterbus(dry, group);
-  }
-  if (s6 > 0.f) {
-    wet_sum += s6 * fxautowahbus(dry, group);
-  }
-  wet_sum *= kFxReturnWetTrim;
-  wet_sum = fxreturncompress(wet_sum, group);
-  // Drive after return-comp. Soft-clip of a bright saw is nearly inaudible as
-  // parallel wet; sine foldback destroys the waveform so `#distort` is obvious.
-  float drive_wet = 0.f;
-  if (s5 > 0.f) {
-    float amt = fxparam(group, kFxDistortion);
-    if (amt <= 0.f) {
-      amt = 0.4f;
-    }
-    amt = clampf(amt, 0.f, 1.f);
-    const float drive = kDistortPreGain * (1.f + amt * 9.f);
-    drive_wet = s5 * std::sin(dry * drive * kPi);
-  }
-  return dry + wet_sum + drive_wet;
+  float x = sig;
+  // Always tick processors, including delay/reverb, while wet is 0 so
+  // re-enabling does not click; fxinsert still bypasses the output.
+  float processed = fxautofilterbus(x, group);
+  x = fxinsert(x, fxwet(group, kFxAutofilter), processed);
+  processed = fxautowahbus(x, group);
+  x = fxinsert(x, fxwet(group, kFxAutowah), processed);
+  processed = fxfcrush(x, group);
+  x = fxinsert(x, fxwet(group, kFxFc), processed);
+  processed = fxdistort(x, group);
+  x = fxinsert(x, fxwet(group, kFxDistort), processed);
+  processed = fxecho(x, group);
+  x = fxinsert(x, fxwet(group, kFxEcho), processed);
+  processed = fxreverb(x, group);
+  x = fxinsert(x, fxwet(group, kFxReverb), processed);
+  return x;
 }
 } // namespace zss_daisy

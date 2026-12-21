@@ -23,10 +23,6 @@ import {
   WASM_AUTOWAH_DEFAULT_SENSITIVITY,
 } from './wasmautowah'
 
-function volumetodb(value: number) {
-  return 20 * Math.log10(value) - 35
-}
-
 export const WASM_FX_SAB = 'zss_fx'
 export const WASM_FX_GROUP_COUNT = 4
 export const WASM_FX_SEND_COUNT = 7
@@ -85,18 +81,28 @@ export type WASM_FX_NAME =
   | 'distort'
   | 'autowah'
 
-function sendlineargain(value: number): number {
-  return Math.pow(10, volumetodb(value) / 20)
+/** Linear wet 0-1 from player `#fx 0-100`. */
+function linearwet(value: number): number {
+  if (value <= 0) {
+    return 0
+  }
+  if (value >= 100) {
+    return 1
+  }
+  return value / 100
 }
 
-/** Tone-style `#fx on` preset: hotter sends for pitch/filter FX only. */
-function sendonpreset(fxname: WASM_FX_NAME): number {
+/** `#fx on` wet: mid for time/filter inserts; full for crush/drive/wah. */
+function insertonwet(fxname: WASM_FX_NAME): number {
   switch (fxname) {
-    case 'vibrato':
+    case 'echo':
+    case 'reverb':
     case 'autofilter':
-      return sendlineargain(50)
+      return 0.5
+    case 'vibrato':
+      return 1
     default:
-      return sendlineargain(18)
+      return 1
   }
 }
 
@@ -211,7 +217,7 @@ export function applywasmfxconfig(
   const sendidx = sendindexfor(fx)
 
   if (config === 'on') {
-    sab[sendbase + sendidx] = sendonpreset(fx)
+    sab[sendbase + sendidx] = insertonwet(fx)
     return true
   }
   if (config === 'off') {
@@ -219,7 +225,7 @@ export function applywasmfxconfig(
     return true
   }
   if (isnumber(config)) {
-    sab[sendbase + sendidx] = sendlineargain(config)
+    sab[sendbase + sendidx] = linearwet(config)
     return true
   }
 

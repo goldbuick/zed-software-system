@@ -74,6 +74,9 @@ constexpr float kAmVoiceGain = 2.f;
 constexpr float kFmVoiceGain = 1.f;
 constexpr float kFatVoiceGain = 1.f;
 constexpr float kBellsVoiceGain = 0.35f;
+/** DaisySP Resonator at bells structure 0.5 puts mode 0 at 0.6024 * SetFreq.
+ * Scale SetFreq so the played note is the resonator prime. */
+constexpr float kBellsModalTuneScale = 1.66f;
 constexpr float kFmHzScale = 1.f;
 constexpr float kAlgoOpGain = 0.31622776601683794f;
 constexpr float kAlgoOutGain = 0.95f;
@@ -179,6 +182,12 @@ constexpr float kScAttackSec = 0.00025f;
  */
 constexpr float kScDetectorReleaseSec = 0.015f;
 constexpr float kScReleaseSec = 0.06f;
+/** Drum SC key is fast-minus-slow onset so clap/bass tails do not hold duck. */
+constexpr float kScDrumOnsetFastReleaseSec = 0.008f;
+constexpr float kScDrumOnsetSlowAttackSec = 0.010f;
+constexpr float kScDrumOnsetSlowReleaseSec = 0.035f;
+/** Isolated clap/kick ear knob after onset conversion. */
+constexpr float kScDrumOnsetGain = 2.5f;
 
 /** Part A — vibrato+chorus (post-comp / pre-lim program path). */
 constexpr float kRazzleVibratoWet = 0.02f;
@@ -208,11 +217,12 @@ constexpr float kSynthNoteOnRampMaxSec = 0.010f;
 
 /** Post-gain after ReverbSc (internal kOutputGain 0.35 in reverbsc.cpp) */
 constexpr float kReverbPostGain = 1.5f;
-/** Pre-gain into DaisySP Overdrive for `#distort` (gain-levels /
- * parallel-fx-bus). */
+/** Pre-gain into sine foldback for `#distort` (gain-levels / FX bus).
+ */
 constexpr float kDistortPreGain = 3.f;
 constexpr float kReverbScLpHz = 10000.f;
-/** Parallel FX return bus — see docs/parallel-fx-bus.md */
+/** Retired parallel wet-return compressor; kept so initfxreturnchain stays
+ * linked. Serial inserts mix per-effect wet/dry instead. */
 constexpr float kFxReturnCompThresholdDb = -24.f;
 constexpr float kFxReturnCompRatio = 4.f;
 constexpr float kFxReturnCompKneeDb = 6.f;

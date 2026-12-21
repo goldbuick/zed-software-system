@@ -15,9 +15,9 @@ export const FX_BUS_SOLO_SCENARIO_SUFFIXES = [
 export type FX_BUS_METRICS = {
   scenarioId: string
   overallrmsdb: number
-  /** vs fxmatrix-dry overall RMS (proxy for wet audibility). */
+  /** vs fxmatrix-dry overall RMS (proxy for insert audibility). */
   rmsliftvsdrydb: number
-  /** Orthogonal wet RMS estimate: sqrt(rms_out² − rms_dry²). */
+  /** Serial mix RMS (same as overall RMS; additive orthogonal split does not apply). */
   estimatedwetrmsdb: number
   wetdryratioDb: number
 }
@@ -36,11 +36,9 @@ export function estimatewetfrommix(
 ): { estimatedwetrmsdb: number; wetdryratioDb: number } {
   const outlin = dbtolinear(outrmsdb)
   const drylin = dbtolinear(dryrmsdb)
-  const wetsq = Math.max(0, outlin * outlin - drylin * drylin)
-  const wetlin = Math.sqrt(wetsq)
-  const estimatedwetrmsdb = lineartodb(wetlin)
+  const estimatedwetrmsdb = lineartodb(outlin)
   const wetdryratioDb =
-    drylin > 1e-8 && wetlin > 1e-8 ? lineartodb(wetlin / drylin) : SILENT_DB
+    drylin > 1e-8 && outlin > 1e-8 ? lineartodb(outlin / drylin) : SILENT_DB
   return { estimatedwetrmsdb, wetdryratioDb }
 }
 
@@ -67,11 +65,13 @@ export function isfxbussoloscenario(id: string): boolean {
 }
 
 export function formatfxbusmetricsline(row: FX_BUS_METRICS): string {
+  const lift = row.rmsliftvsdrydb
+  const liftsign = lift >= 0 ? '+' : ''
   return [
     row.scenarioId.padEnd(28),
     `rms ${row.overallrmsdb.toFixed(1)} dBFS`,
-    `lift +${row.rmsliftvsdrydb.toFixed(1)} dB`,
-    `wet≈${row.estimatedwetrmsdb.toFixed(1)} dBFS`,
-    `wet/dry ${row.wetdryratioDb.toFixed(1)} dB`,
+    `lift ${liftsign}${lift.toFixed(1)} dB`,
+    `mix ${row.estimatedwetrmsdb.toFixed(1)} dBFS`,
+    `mix/dry ${row.wetdryratioDb.toFixed(1)} dB`,
   ].join('  ')
 }

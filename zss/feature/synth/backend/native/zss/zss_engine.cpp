@@ -213,7 +213,7 @@ float processvoice(int vi, float vstart[kVibratoGroups],
       v.voiceenv.retrigger();
     }
     v.karplushzprev = gate ? basehz : 0.f;
-    v.modalvoice.SetFreq(hz);
+    v.modalvoice.SetFreq(hz * kBellsModalTuneScale);
     // One-shot strike: sustain dust would keep "ringing" the bell while gated.
     v.modalvoice.SetSustain(false);
     float body = v.modalvoice.Process(resetnow);

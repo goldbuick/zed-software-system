@@ -158,7 +158,7 @@ Mostly `env` and `vol` — no oscillator knobs.
 #play qceg
 ```
 
-**Expect:** decaying bell hit → scratchy metallic run.
+**Expect:** decaying bell hit on the played pitch → scratchy metallic run.
 
 ---
 
