@@ -290,9 +290,13 @@ Simulate input actions (up/down/left/right/…).
 
 No args opens the input bindings scroll (keyboard, gamepad, chrome hotkeys). Also linked from `#admin`.
 
-- `#controls bind <action> key:KeyC | pad:0 | pad:<id>:0 | sticks:swap` — add a binding (conflict moves a busy source onto the new action)
+- type a comma list on each keyboard `#controls` row (example: `3, #`); pad rows take one INPUT or key; empty clears
+- `#controls bind <action> c | # | 3` — add a keyboard binding (conflict moves a busy source onto the new action)
+- `#controls bind A MOVE_LEFT` or `#controls bind A q` — map a pad button to an INPUT or key (`L3` / `R3` too)
+- `#controls bind sticks:swap` — swap stick roles
 - `#controls bind reset` — restore defaults
-- `#controls unbind <action> [source]` — clear all sources for an action, or remove one `key:` / `pad:` source (cleared actions stay dead until rebound)
+- `#controls unbind <action> [source]` — clear a keyboard action, or remove one typed / `key:` source
+- `#controls unbind A` — clear a pad button
 
 Example:
 
@@ -303,7 +307,8 @@ Example:
 #memoryfs status
 #userinput ok
 #controls
-#controls bind move_up key:KeyI
+#controls bind move_up i
+#controls bind A q
 #controls unbind move_up
 #controls bind reset
 ```
