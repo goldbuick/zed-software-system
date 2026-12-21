@@ -1,6 +1,5 @@
 import { apilog } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
-import { listconnectedpads } from 'zss/feature/inputbindings/connectedpads'
 import { memorycontrolsmenu } from 'zss/feature/inputbindings/controlsmenu'
 import {
   CHROME_ACTION_IDS,
@@ -10,31 +9,45 @@ import {
   isgameactionid,
 } from 'zss/feature/inputbindings/schema'
 import {
-  parsekeysource,
-  parsepadbutton,
+  REMAPPABLE_PAD_ROWS,
+  parsepadbuttontarget,
+  parsetypedkeytoken,
+  parsetypedpadtoken,
 } from 'zss/feature/inputbindings/sourcelabel'
 import {
   addbindforaction,
-  ensurepadprofile,
+  clearpadbutton,
   resetinputbindings,
+  setpadbuttontarget,
   setpadsticksswap,
   unbindchromeaction,
   unbindchromekeysource,
   unbindgameaction,
   unbindgamekeysource,
-  unbindpadbuttonsource,
 } from 'zss/feature/inputbindings/store'
 import { FIRMWARE } from 'zss/firmware'
 import { READ_CONTEXT, readargs } from 'zss/words/reader'
 import { ARG_TYPE, NAME, WORD, WORD_RESULT } from 'zss/words/types'
 
 const ACTION_KEYWORDS = [...GAME_ACTION_IDS, ...CHROME_ACTION_IDS]
+const PAD_KEYWORDS = REMAPPABLE_PAD_ROWS.map((row) => row.label.toLowerCase())
 
 const CONTROLS_USAGE =
-  'usage: #controls | #controls bind <action> key:KeyC | pad:0 | pad:<id>:0 | sticks:swap | #controls bind reset | #controls unbind <action> [source]'
+  'usage: #controls | #controls bind <action> c | # | 3 | #controls bind A MOVE_LEFT | #controls bind A q | #controls bind sticks:swap | #controls bind reset | #controls unbind <action|button>'
 
-function firstpadid(): string | undefined {
-  return listconnectedpads()[0]?.id
+function handlesticksbind(player: string, sourcename: string): boolean {
+  if (sourcename === 'sticks:swap' || sourcename === 'sticks:default') {
+    setpadsticksswap(sourcename === 'sticks:swap')
+    apilog(
+      SOFTWARE,
+      player,
+      sourcename === 'sticks:swap'
+        ? 'pad sticks swapped'
+        : 'pad sticks default',
+    )
+    return true
+  }
+  return false
 }
 
 function handlecontrolsbind(
@@ -49,6 +62,24 @@ function handlecontrolsbind(
     apilog(SOFTWARE, player, 'input bindings reset to defaults')
     return 0
   }
+  if (handlesticksbind(player, op)) {
+    return 0
+  }
+
+  const padbtn = parsetypedpadtoken(op)
+  if (padbtn) {
+    const [targetraw] = readargs(words, ii, [ARG_TYPE.NAME])
+    const targettext = `${targetraw}`
+    const target = parsepadbuttontarget(targettext)
+    if (!target) {
+      apilog(SOFTWARE, player, CONTROLS_USAGE)
+      return 0
+    }
+    setpadbuttontarget(padbtn.index, target)
+    apilog(SOFTWARE, player, `bound ${op}`)
+    return 0
+  }
+
   if (!isactionid(op)) {
     apilog(SOFTWARE, player, `unknown action ${op}`)
     return 0
@@ -57,25 +88,11 @@ function handlecontrolsbind(
   const sourcetext = `${sourceraw}`
   const sourcename = NAME(sourcetext)
 
-  if (sourcename === 'sticks:swap' || sourcename === 'sticks:default') {
-    const padid = firstpadid()
-    if (!padid) {
-      apilog(SOFTWARE, player, 'no gamepad connected')
-      return 0
-    }
-    ensurepadprofile(padid)
-    setpadsticksswap(padid, sourcename === 'sticks:swap')
-    apilog(
-      SOFTWARE,
-      player,
-      sourcename === 'sticks:swap'
-        ? 'pad sticks swapped'
-        : 'pad sticks default',
-    )
+  if (handlesticksbind(player, sourcename)) {
     return 0
   }
 
-  const key = parsekeysource(sourcetext)
+  const key = parsetypedkeytoken(sourcetext)
   if (key) {
     const result = addbindforaction(op, key)
     apilog(
@@ -85,29 +102,6 @@ function handlecontrolsbind(
         ? `bound ${op} (moved from ${result.movedfrom})`
         : `bound ${op}`,
     )
-    return 0
-  }
-
-  const padwithid = /^pad:(.+):(\d+)$/i.exec(sourcetext)
-  if (padwithid && isgameactionid(op)) {
-    const result = addbindforaction(
-      op,
-      { kind: 'padbutton', index: Number(padwithid[2]) },
-      padwithid[1],
-    )
-    apilog(SOFTWARE, player, result.ok ? `bound ${op}` : result.message)
-    return 0
-  }
-
-  const padbtn = parsepadbutton(sourcetext)
-  if (padbtn && isgameactionid(op)) {
-    const padid = firstpadid()
-    if (!padid) {
-      apilog(SOFTWARE, player, 'no gamepad connected')
-      return 0
-    }
-    const result = addbindforaction(op, padbtn, padid)
-    apilog(SOFTWARE, player, result.ok ? `bound ${op}` : result.message)
     return 0
   }
 
@@ -122,6 +116,12 @@ function handlecontrolsunbind(
 ): WORD_RESULT {
   const [actionraw, ii] = readargs(words, start, [ARG_TYPE.NAME])
   const action = NAME(actionraw)
+  const padbtn = parsetypedpadtoken(action)
+  if (padbtn) {
+    clearpadbutton(padbtn.index)
+    apilog(SOFTWARE, player, `cleared ${action}`)
+    return 0
+  }
   if (!isactionid(action)) {
     apilog(SOFTWARE, player, `unknown action ${action}`)
     return 0
@@ -137,7 +137,7 @@ function handlecontrolsunbind(
   }
   const [sourceraw] = readargs(words, ii, [ARG_TYPE.NAME])
   const sourcetext = `${sourceraw}`
-  const key = parsekeysource(sourcetext)
+  const key = parsetypedkeytoken(sourcetext)
   if (key) {
     if (isgameactionid(action)) {
       unbindgamekeysource(action, key)
@@ -145,24 +145,6 @@ function handlecontrolsunbind(
       unbindchromekeysource(action, key)
     }
     apilog(SOFTWARE, player, `removed key from ${action}`)
-    return 0
-  }
-  const padwithid = /^pad:(.+):(\d+)$/i.exec(sourcetext)
-  if (padwithid && isgameactionid(action)) {
-    unbindpadbuttonsource(padwithid[1], action, {
-      kind: 'padbutton',
-      index: Number(padwithid[2]),
-    })
-    apilog(SOFTWARE, player, `removed pad from ${action}`)
-    return 0
-  }
-  const padbtn = parsepadbutton(sourcetext)
-  if (padbtn && isgameactionid(action)) {
-    const padid = firstpadid()
-    if (padid) {
-      unbindpadbuttonsource(padid, action, padbtn)
-    }
-    apilog(SOFTWARE, player, `removed pad from ${action}`)
     return 0
   }
   apilog(SOFTWARE, player, `unbound ${action}`)
@@ -197,7 +179,13 @@ export function registercontrolscommands(fw: FIRMWARE): FIRMWARE {
     {
       byposition: [
         ['bind', 'unbind'],
-        [...ACTION_KEYWORDS, 'reset'],
+        [
+          ...ACTION_KEYWORDS,
+          ...PAD_KEYWORDS,
+          'reset',
+          'sticks:swap',
+          'sticks:default',
+        ],
       ],
     },
   )

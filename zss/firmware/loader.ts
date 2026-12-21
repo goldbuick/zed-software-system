@@ -326,35 +326,11 @@ const LOADER_BASE = createfirmware({
         case 'shootright':
           registerinput(SOFTWARE, player, INPUT.SHOOT_RIGHT, false)
           break
-        case 'a':
-          registerinput(SOFTWARE, player, INPUT.BUTTON_A, false)
-          break
-        case 'b':
-          registerinput(SOFTWARE, player, INPUT.BUTTON_B, false)
-          break
-        case 'x':
-          registerinput(SOFTWARE, player, INPUT.BUTTON_X, false)
-          break
-        case 'y':
-          registerinput(SOFTWARE, player, INPUT.BUTTON_Y, false)
-          break
-        case 'l1':
-          registerinput(SOFTWARE, player, INPUT.BUTTON_L1, false)
-          break
-        case 'l2':
-          registerinput(SOFTWARE, player, INPUT.BUTTON_L2, false)
-          break
-        case 'r1':
-          registerinput(SOFTWARE, player, INPUT.BUTTON_R1, false)
-          break
-        case 'r2':
-          registerinput(SOFTWARE, player, INPUT.BUTTON_R2, false)
-          break
         case 'ok':
-          registerinput(SOFTWARE, player, INPUT.OK_BUTTON, false)
+          registerinput(SOFTWARE, player, INPUT.ACTION_OK, false)
           break
         case 'cancel':
-          registerinput(SOFTWARE, player, INPUT.CANCEL_BUTTON, false)
+          registerinput(SOFTWARE, player, INPUT.ACTION_CANCEL, false)
           break
       }
       return 0

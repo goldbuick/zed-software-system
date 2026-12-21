@@ -58,8 +58,8 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
       {
         letters: 'esc',
         onToggle: () => {
-          inputdown(0, INPUT.CANCEL_BUTTON)
-          inputup(0, INPUT.CANCEL_BUTTON)
+          inputdown(0, INPUT.ACTION_CANCEL)
+          inputup(0, INPUT.ACTION_CANCEL)
         },
       },
       {
@@ -91,8 +91,8 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
       {
         letters: 'enter',
         onToggle: () => {
-          inputdown(0, INPUT.OK_BUTTON)
-          inputup(0, INPUT.OK_BUTTON)
+          inputdown(0, INPUT.ACTION_OK)
+          inputup(0, INPUT.ACTION_OK)
         },
       },
     ]
@@ -101,15 +101,15 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
       {
         letters: 'esc',
         onToggle: () => {
-          inputdown(0, INPUT.CANCEL_BUTTON)
-          inputup(0, INPUT.CANCEL_BUTTON)
+          inputdown(0, INPUT.ACTION_CANCEL)
+          inputup(0, INPUT.ACTION_CANCEL)
         },
       },
       {
         letters: 'tab',
         onToggle: () => {
-          inputdown(0, INPUT.MENU_BUTTON)
-          inputup(0, INPUT.MENU_BUTTON)
+          inputdown(0, INPUT.ACTION_MENU)
+          inputup(0, INPUT.ACTION_MENU)
         },
       },
       {
@@ -147,8 +147,8 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
       {
         letters: 'enter',
         onToggle: () => {
-          inputdown(0, INPUT.OK_BUTTON)
-          inputup(0, INPUT.OK_BUTTON)
+          inputdown(0, INPUT.ACTION_OK)
+          inputup(0, INPUT.ACTION_OK)
         },
       },
     ]
@@ -157,15 +157,15 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
       {
         letters: 'esc',
         onToggle: () => {
-          inputdown(0, INPUT.CANCEL_BUTTON)
-          inputup(0, INPUT.CANCEL_BUTTON)
+          inputdown(0, INPUT.ACTION_CANCEL)
+          inputup(0, INPUT.ACTION_CANCEL)
         },
       },
       {
         letters: 'tab',
         onToggle: () => {
-          inputdown(0, INPUT.MENU_BUTTON)
-          inputup(0, INPUT.MENU_BUTTON)
+          inputdown(0, INPUT.ACTION_MENU)
+          inputup(0, INPUT.ACTION_MENU)
         },
       },
       {
@@ -195,8 +195,8 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
       {
         letters: 'enter',
         onToggle: () => {
-          inputdown(0, INPUT.OK_BUTTON)
-          inputup(0, INPUT.OK_BUTTON)
+          inputdown(0, INPUT.ACTION_OK)
+          inputup(0, INPUT.ACTION_OK)
         },
       },
     ]

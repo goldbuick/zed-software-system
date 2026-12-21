@@ -58,7 +58,7 @@ export function TapeViewImage() {
   return (
     viewimage && (
       <UserFocus>
-        <UserInput CANCEL_BUTTON={() => setviewimage('')} />
+        <UserInput ACTION_CANCEL={() => setviewimage('')} />
         <group position={[0, 0, 998]}>
           <ShadeBoxDither
             alpha={0.4}

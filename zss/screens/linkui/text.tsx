@@ -199,7 +199,7 @@ export function LinkText({ surface }: LinkWidgetProps) {
           }}
         />
       )}
-      {surface.active && <UserInput OK_BUTTON={startediting} />}
+      {surface.active && <UserInput ACTION_OK={startediting} />}
       {focus && (
         <UserFocus blockhotkeys>
           <UserInput
@@ -223,12 +223,12 @@ export function LinkText({ surface }: LinkWidgetProps) {
               }
               setcursor((c) => clamp(c + 1, 0, state.length))
             }}
-            CANCEL_BUTTON={() => {
+            ACTION_CANCEL={() => {
               setfocus(false)
               setcursor(state.length)
               setselection(undefined)
             }}
-            OK_BUTTON={() => setfocus(false)}
+            ACTION_OK={() => setfocus(false)}
             keydown={(event) => {
               if (!value) {
                 return

@@ -244,8 +244,8 @@ export function LinkColorEdit({ surface, isbg = false }: LinkColorEditProps) {
             MOVE_UP={up}
             MOVE_RIGHT={right}
             MOVE_DOWN={down}
-            OK_BUTTON={acceptediting}
-            CANCEL_BUTTON={cancelediting}
+            ACTION_OK={acceptediting}
+            ACTION_CANCEL={cancelediting}
             keydown={keydown}
           />
         </UserFocus>
@@ -260,7 +260,7 @@ export function LinkColorEdit({ surface, isbg = false }: LinkColorEditProps) {
         area={readlinktaparea(surface)}
         ontap={enterediting}
       />
-      {surface.active && <UserInput OK_BUTTON={enterediting} />}
+      {surface.active && <UserInput ACTION_OK={enterediting} />}
       {allowhotkeys && (surface.layout === 'panel' || surface.active) ? (
         <UserHotkey hotkey={shortcut}>{invokeediting}</UserHotkey>
       ) : null}

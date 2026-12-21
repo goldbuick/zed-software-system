@@ -1,4 +1,4 @@
-/** Live map of pad index → Gamepad.id for remapping lookups. */
+/** Live map of pad index → Gamepad.id for local-player mapping. */
 
 const indextoid = new Map<number, string>()
 const idtoindex = new Map<string, number>()
@@ -35,11 +35,4 @@ export function listconnectedpads(): { index: number; id: string }[] {
   }
   out.sort((a, b) => a.index - b.index)
   return out
-}
-
-export function truncategamepadid(id: string, max = 28): string {
-  if (id.length <= max) {
-    return id
-  }
-  return `${id.slice(0, max - 3)}...`
 }

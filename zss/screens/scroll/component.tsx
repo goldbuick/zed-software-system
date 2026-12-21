@@ -181,7 +181,7 @@ export function ScrollComponent({
           <UserInput
             MOVE_UP={up}
             MOVE_DOWN={down}
-            CANCEL_BUTTON={scroll.sendclose}
+            ACTION_CANCEL={scroll.sendclose}
           />
           <TilesData store={tilesstore}>
             <WriteTextContext.Provider value={context}>

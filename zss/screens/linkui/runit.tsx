@@ -42,7 +42,7 @@ export function LinkRunIt({ surface }: LinkWidgetProps) {
         area={readlinktaparea(surface)}
         ontap={invoke}
       />
-      {surface.active && <UserInput OK_BUTTON={invoke} />}
+      {surface.active && <UserInput ACTION_OK={invoke} />}
     </>
   )
 }

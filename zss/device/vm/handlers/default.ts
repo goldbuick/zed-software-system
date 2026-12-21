@@ -69,11 +69,8 @@ export function handledefault(vm: DEVICE, message: MESSAGE): void {
       break
     }
     case 'inputbind': {
-      // LinkHyperlink sends op as target and args as data (`next` already stripped).
-      const args = isarray(message.data)
-        ? (message.data as unknown[]).map((v) => String(v))
-        : []
-      handleinputbindcommand(message.player, path, args)
+      // LinkHyperlink sends op as target (`path`); reset is the only op today.
+      handleinputbindcommand(message.player, path)
       break
     }
     case 'admingoto': {

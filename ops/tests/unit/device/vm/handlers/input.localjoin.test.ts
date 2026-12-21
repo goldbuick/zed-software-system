@@ -104,12 +104,12 @@ describe('handleinput local join', () => {
     expect(memoryreadplayeractive(LOCAL)).toBe(true)
     tracking[LOCAL] = 5
 
-    handleinput(vm, inputmessage(LOCAL, INPUT.BUTTON_A))
+    handleinput(vm, inputmessage(LOCAL, INPUT.ACTION_OK))
 
     expect(tracking[LOCAL]).toBe(5)
     expect(memoryreadflags(book, LOCAL).inputqueue).toEqual([
       [INPUT.MOVE_LEFT, 0],
-      [INPUT.BUTTON_A, 0],
+      [INPUT.ACTION_OK, 0],
     ])
   })
 

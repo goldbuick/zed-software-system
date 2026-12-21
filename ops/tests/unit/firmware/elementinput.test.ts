@@ -14,14 +14,6 @@ function emptyflags(queue: [INPUT, number][] = []): PLAYER_INPUT_FLAGS {
     inputok: 0,
     inputcancel: 0,
     inputmenu: 0,
-    inputa: 0,
-    inputb: 0,
-    inputx: 0,
-    inputy: 0,
-    inputl1: 0,
-    inputl2: 0,
-    inputr1: 0,
-    inputr2: 0,
     inputalt: 0,
     inputctrl: 0,
     inputshift: 0,
@@ -36,13 +28,13 @@ describe('pushdir', () => {
 })
 
 describe('applyinputqueue', () => {
-  it('sets inputa for BUTTON_A without move or shift', () => {
+  it('sets inputok for ACTION_OK without move or shift', () => {
     const flags = applyinputqueue(
-      emptyflags([[INPUT.BUTTON_A, 0]]),
+      emptyflags([[INPUT.ACTION_OK, 0]]),
       undefined,
       undefined,
     )
-    expect(flags.inputa).toBe(1)
+    expect(flags.inputok).toBe(1)
     expect(flags.inputmove).toEqual([])
     expect(flags.inputshift).toBe(0)
   })
@@ -85,13 +77,13 @@ describe('applyinputqueue', () => {
     expect(flags.inputshoot).toEqual(['NORTH'])
   })
 
-  it('sets inputl2 for BUTTON_L2 without setting inputctrl', () => {
+  it('sets inputcancel for ACTION_CANCEL without setting inputctrl', () => {
     const flags = applyinputqueue(
-      emptyflags([[INPUT.BUTTON_L2, 0]]),
+      emptyflags([[INPUT.ACTION_CANCEL, 0]]),
       undefined,
       undefined,
     )
-    expect(flags.inputl2).toBe(1)
+    expect(flags.inputcancel).toBe(1)
     expect(flags.inputctrl).toBe(0)
   })
 
@@ -102,6 +94,6 @@ describe('applyinputqueue', () => {
       undefined,
     )
     expect(flags.inputctrl).toBe(1)
-    expect(flags.inputl2).toBe(0)
+    expect(flags.inputcancel).toBe(0)
   })
 })

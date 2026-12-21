@@ -641,7 +641,7 @@ export function TerminalInput({
             inputstateycursor(-(mods.alt ? 10 : 1))
           }
         }}
-        OK_BUTTON={() => {
+        ACTION_OK={() => {
           if (autocompleteactive) {
             acceptsuggestion()
             return
@@ -675,14 +675,14 @@ export function TerminalInput({
             }
           }
         }}
-        CANCEL_BUTTON={() => {
+        ACTION_CANCEL={() => {
           if (autocompleteactive) {
             useTape.setState({ autocompleteindex: -1 })
             return
           }
           registerterminalclose(SOFTWARE, player)
         }}
-        MENU_BUTTON={(mods) => {
+        ACTION_MENU={(mods) => {
           if (autocompleteactive) {
             acceptsuggestion()
             return

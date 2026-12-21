@@ -62,7 +62,7 @@ Comprehensive input handling system supporting keyboard, gamepad, and touch inpu
 - `UserInputHandler` - Type for input event handlers with modifiers
 
 ### Components
-- `UserInput(events)` - Component that subscribes to input events (MOVE_UP, MOVE_DOWN, MOVE_LEFT, MOVE_RIGHT, OK_BUTTON, CANCEL_BUTTON, MENU_BUTTON, keydown)
+- `UserInput(events)` - Component that subscribes to input events (MOVE_UP, MOVE_DOWN, MOVE_LEFT, MOVE_RIGHT, ACTION_OK, ACTION_CANCEL, ACTION_MENU, keydown)
 - `UserFocus({ blockhotkeys, children })` - Component that creates a focused input context, optionally blocking hotkeys
 - `UserHotkey({ hotkey, althotkey, children })` - Component that triggers a callback when a hotkey is pressed
 
@@ -362,7 +362,7 @@ Core type definitions and constants for the gadget system.
 ### Enums
 - `LAYER_TYPE` - Enum for layer types (BLANK, TILES, SPRITES, DITHER, MEDIA, CONTROL)
 - `VIEWSCALE` - Enum for view scales (FAR=1, MID=1.5, NEAR=3)
-- `INPUT` - Enum for input types (NONE, ALT, CTRL, SHIFT, MOVE_UP, MOVE_DOWN, MOVE_LEFT, MOVE_RIGHT, OK_BUTTON, CANCEL_BUTTON, MENU_BUTTON)
+- `INPUT` - Enum for input types (NONE, ALT, CTRL, SHIFT, MOVE_UP, MOVE_DOWN, MOVE_LEFT, MOVE_RIGHT, ACTION_OK, ACTION_CANCEL, ACTION_MENU)
 
 ### Factory Functions
 - `createtiles(player, index, width, height, bg)` - Creates a tiles layer
