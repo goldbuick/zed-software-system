@@ -276,9 +276,9 @@
 </tr>
 <tr>
 <td>Distortion drive</td>
-<td><strong>sin(in × 3·(1+9·amt)·π)</strong></td>
+<td><strong>tanh(in × drive) / tanh(drive)</strong>, <code>drive = 1 + amt × 7</code></td>
 <td><code>zss_fx.cpp</code></td>
-<td>Foldback insert after crush</td>
+<td>Soft-clip insert after crush</td>
 </tr>
 <tr>
 <td>Echo feedback default</td>

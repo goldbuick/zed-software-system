@@ -41,7 +41,7 @@
 <li>Autofilter: return the filtered sample (not a dry delta)</li>
 <li>Autowah: swept peak on the full chain sample so echo hears a wah’d voice with body</li>
 <li>Fcrush: sample-and-hold of the incoming chain signal</li>
-<li>Distortion: <code>sin(in × 3·(1+9·amt)·π)</code> foldback</li>
+<li>Distortion: <code>tanh(in × drive) / tanh(drive)</code> with <code>drive = 1 + amt × 7</code> so wet 1 keeps the note</li>
 <li>Echo: delay-line output; feedback stays on the delay write</li>
 <li>Reverb: DaisySP-LGPL <strong>ReverbSc</strong> + predelay; <code>tanh(wet × kReverbPostGain)</code> (<strong>1.5</strong>)</li>
 <li>Echo feedback clamp 0–0.95</li>

@@ -7,7 +7,7 @@
   daisy[&quot;DaisySP WASM&quot;]
   synthCmd --> sab --> daisy"></blume-mermaid>
 <p>Playback boots through <a href="../../backend/bootdaisysynth.ts"><code>createsynthbackend</code></a>, which only starts Daisy. DSP is C++ under <a href="../../backend/native/zss/"><code>native/zss/</code></a> with the WASM API in <a href="../../backend/native/zss_daisy_synth.cpp"><code>zss_daisy_synth.cpp</code></a> and the worklet in <a href="../../backend/daisyengine.ts"><code>daisyengine.ts</code></a>. Shared SAB helpers live in <a href="../../backend/"><code>backend/</code></a>.</p>
-<p><strong>DaisySP modules in use:</strong> <code>Oscillator</code>, <code>Adsr</code> (doot/sparkle/algo operators only), <code>Decimator</code>, <code>Overdrive</code>, <code>Svf</code>, <code>Phasor</code>, <code>DelayLine</code>, <code>Chorus</code>, <code>WhiteNoise</code>, <code>DcBlock</code>, <code>OnePole</code>, <code>Autowah</code>, <code>StringVoice</code> (<code>#synth pluck</code> strike), <code>ModalVoice</code> (bells), and <code>SyntheticBassDrum</code> (tom). Bass is a custom membrane. <strong><code>#synth env</code></strong> on play voices uses <strong><code>ZssLinearEnv</code></strong> (linear ADSR, note-on reset), not DaisySP <code>Adsr</code>. Envelope checks are <code>yarn task run ops:daisy:adsr-parity:test</code> (Jest <code>adsrenvcurve</code>). <strong><code>#synth string</code></strong> uses the SOS ensemble (saws + <code>Svf</code>/<code>OnePole</code>). <strong>Voice FX</strong> are serial inserts in <code>applyfxgroup()</code> (<a href="parallel-fx-bus.md">parallel-fx-bus.md</a>). <strong>Main compressor</strong> is a Tone-shaped knee in <code>maincompressor()</code>. <strong>Sidechain duck</strong> is a custom power-domain envelope on the play bus. <strong><code>#reverb</code></strong> uses DaisySP-LGPL <strong>ReverbSc</strong> plus predelay and <code>tanh(wet × kReverbPostGain)</code>.</p>
+<p><strong>DaisySP modules in use:</strong> <code>Oscillator</code>, <code>Adsr</code> (doot/sparkle/algo operators only), <code>Decimator</code>, <code>Svf</code>, <code>Phasor</code>, <code>DelayLine</code>, <code>Chorus</code>, <code>WhiteNoise</code>, <code>DcBlock</code>, <code>OnePole</code>, <code>Autowah</code>, <code>StringVoice</code> (<code>#synth pluck</code> strike), <code>ModalVoice</code> (bells), and <code>SyntheticBassDrum</code> (tom). <code>#distort</code> is a tanh soft-clip in <code>fxdistort()</code>. Bass is a custom membrane. <strong><code>#synth env</code></strong> on play voices uses <strong><code>ZssLinearEnv</code></strong> (linear ADSR, note-on reset), not DaisySP <code>Adsr</code>. Envelope checks are <code>yarn task run ops:daisy:adsr-parity:test</code> (Jest <code>adsrenvcurve</code>). <strong><code>#synth string</code></strong> uses the SOS ensemble (saws + <code>Svf</code>/<code>OnePole</code>). <strong>Voice FX</strong> are serial inserts in <code>applyfxgroup()</code> (<a href="parallel-fx-bus.md">parallel-fx-bus.md</a>). <strong>Main compressor</strong> is a Tone-shaped knee in <code>maincompressor()</code>. <strong>Sidechain duck</strong> is a custom power-domain envelope on the play bus. <strong><code>#reverb</code></strong> uses DaisySP-LGPL <strong>ReverbSc</strong> plus predelay and <code>tanh(wet × kReverbPostGain)</code>.</p>
 <hr/>
 <h2 id="table-1--voice-types-source_type"><a class="blume-heading-anchor" href="#table-1--voice-types-source_type">Table 1 — Voice types (<code>SOURCE_TYPE</code>)</a></h2>
 <p>Enum: <a href="../../shared/sourcetype.ts"><code>shared/sourcetype.ts</code></a>. Dispatch: <code>VoiceType</code> in <a href="../../backend/native/zss_daisy_synth.cpp"><code>zss_daisy_synth.cpp</code></a>.</p>
@@ -191,8 +191,8 @@
 <tr>
 <td><code>distortion</code></td>
 <td><code>distort</code></td>
-<td><code>Overdrive</code></td>
-<td>cpp</td>
+<td>tanh soft-clip</td>
+<td>cpp <code>fxdistort()</code></td>
 </tr>
 <tr>
 <td><code>autowah</code></td>
@@ -385,7 +385,7 @@
 <td>Gated voices and algo operators</td>
 </tr>
 <tr>
-<td><code>Decimator</code>, <code>Overdrive</code>, <code>Svf</code>, <code>Phasor</code></td>
+<td><code>Decimator</code>, <code>Svf</code>, <code>Phasor</code></td>
 <td>Yes</td>
 <td>Voice FX</td>
 </tr>
