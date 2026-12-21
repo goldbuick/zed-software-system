@@ -8,7 +8,7 @@ Commands and play notation stay in the front-end. DaisySP WASM renders the audio
 ## Start here if you are writing music
 
 1. [Synth voices](/synth/voices) — pick a voice, learn the knobs, paste an A/B recipe
-2. [Effects](/synth/effects) — echo, reverb, distort, vibrato, and the other sends
+2. [Effects](/synth/effects) — echo, reverb, distort, vibrato, and the other inserts
 3. [Notation](/synth/playnotation) — how `#play` characters become notes (digits are drums)
 4. [Scales](/synth/scales) — copy-paste `#play` lines by key and mode
 
@@ -16,7 +16,7 @@ In-game helper scroll opens voices, effects, and scales directly.
 
 ## Play
 
-What you type: a voice, an effect send, a scale, or the characters in a `#play` line.
+What you type: a voice, an effect insert, a scale, or the characters in a `#play` line.
 
 - [Synth](/synth/voices) -- `#synth` voices and config keys
 - [Effects](/synth/effects) -- echo, reverb, and the other voice FX
@@ -31,7 +31,7 @@ Signal routing and the modules behind it.
 
 - [Matrix](/synth/implementation-matrix) -- voices, FX, drums, and the main chain
 - [Main chain](/synth/audiochain) -- play, drums, and TTS into the output
-- [FX bus](/synth/parallel-fx-bus) -- parallel voice FX sends
+- [FX bus](/synth/parallel-fx-bus) -- serial voice FX inserts
 - [Gain levels](/synth/gain-levels) -- every volume stage
 - [Drums](/synth/drums) -- the drum kit
 - [Recording](/synth/record-and-mp3) -- render to MP3

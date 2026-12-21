@@ -7,7 +7,7 @@
   daisy[&quot;DaisySP WASM&quot;]
   synthCmd --> sab --> daisy"></blume-mermaid>
 <p>Playback boots through <a href="../../backend/bootdaisysynth.ts"><code>createsynthbackend</code></a>, which only starts Daisy. DSP is C++ under <a href="../../backend/native/zss/"><code>native/zss/</code></a> with the WASM API in <a href="../../backend/native/zss_daisy_synth.cpp"><code>zss_daisy_synth.cpp</code></a> and the worklet in <a href="../../backend/daisyengine.ts"><code>daisyengine.ts</code></a>. Shared SAB helpers live in <a href="../../backend/"><code>backend/</code></a>.</p>
-<p><strong>DaisySP modules in use:</strong> <code>Oscillator</code>, <code>Adsr</code> (doot/sparkle/algo operators only), <code>Decimator</code>, <code>Overdrive</code>, <code>Svf</code>, <code>Phasor</code>, <code>DelayLine</code>, <code>Chorus</code>, <code>WhiteNoise</code>, <code>DcBlock</code>, <code>OnePole</code>, <code>Autowah</code>, <code>StringVoice</code> (<code>#synth pluck</code> strike), <code>ModalVoice</code> (bells), and <code>SyntheticBassDrum</code> (tom). Bass is a custom membrane. <strong><code>#synth env</code></strong> on play voices uses <strong><code>ZssLinearEnv</code></strong> (linear ADSR, note-on reset), not DaisySP <code>Adsr</code>. Envelope checks are <code>yarn task run ops:daisy:adsr-parity:test</code> (Jest <code>adsrenvcurve</code>). <strong><code>#synth string</code></strong> uses the SOS ensemble (saws + <code>Svf</code>/<code>OnePole</code>). <strong>Voice FX</strong> are parallel sends in <code>applyfxgroup()</code> (<a href="parallel-fx-bus.md">parallel-fx-bus.md</a>). <strong>Main compressor</strong> is a Tone-shaped knee in <code>maincompressor()</code>. <strong>Sidechain duck</strong> is a custom power-domain envelope on the play bus. <strong><code>#reverb</code></strong> uses DaisySP-LGPL <strong>ReverbSc</strong> plus predelay and <code>tanh(wet × kReverbPostGain)</code>.</p>
+<p><strong>DaisySP modules in use:</strong> <code>Oscillator</code>, <code>Adsr</code> (doot/sparkle/algo operators only), <code>Decimator</code>, <code>Overdrive</code>, <code>Svf</code>, <code>Phasor</code>, <code>DelayLine</code>, <code>Chorus</code>, <code>WhiteNoise</code>, <code>DcBlock</code>, <code>OnePole</code>, <code>Autowah</code>, <code>StringVoice</code> (<code>#synth pluck</code> strike), <code>ModalVoice</code> (bells), and <code>SyntheticBassDrum</code> (tom). Bass is a custom membrane. <strong><code>#synth env</code></strong> on play voices uses <strong><code>ZssLinearEnv</code></strong> (linear ADSR, note-on reset), not DaisySP <code>Adsr</code>. Envelope checks are <code>yarn task run ops:daisy:adsr-parity:test</code> (Jest <code>adsrenvcurve</code>). <strong><code>#synth string</code></strong> uses the SOS ensemble (saws + <code>Svf</code>/<code>OnePole</code>). <strong>Voice FX</strong> are serial inserts in <code>applyfxgroup()</code> (<a href="parallel-fx-bus.md">parallel-fx-bus.md</a>). <strong>Main compressor</strong> is a Tone-shaped knee in <code>maincompressor()</code>. <strong>Sidechain duck</strong> is a custom power-domain envelope on the play bus. <strong><code>#reverb</code></strong> uses DaisySP-LGPL <strong>ReverbSc</strong> plus predelay and <code>tanh(wet × kReverbPostGain)</code>.</p>
 <hr/>
 <h2 id="table-1--voice-types-source_type"><a class="blume-heading-anchor" href="#table-1--voice-types-source_type">Table 1 — Voice types (<code>SOURCE_TYPE</code>)</a></h2>
 <p>Enum: <a href="../../shared/sourcetype.ts"><code>shared/sourcetype.ts</code></a>. Dispatch: <code>VoiceType</code> in <a href="../../backend/native/zss_daisy_synth.cpp"><code>zss_daisy_synth.cpp</code></a>.</p>
@@ -75,7 +75,7 @@
 <td><code>bells</code></td>
 <td><code>BELLS</code></td>
 <td><code>ModalVoice</code> + sparkle + <code>voiceenv</code></td>
-<td>Physical modeling + FM sparkle</td>
+<td>Physical modeling + FM sparkle; <code>SetFreq</code> × <strong>1.66</strong> so mode 0 tracks the played note</td>
 <td>cpp <code>processvoice()</code></td>
 </tr>
 <tr>
@@ -147,7 +147,7 @@
 <p><strong>SYNTH sub-modes</strong> (<a href="../../backend/wasmosctype.ts"><code>wasmosctype.ts</code></a>): basic waves, pulse/PWM, AM, FM, fat.</p>
 <hr/>
 <h2 id="table-2--voice-fx"><a class="blume-heading-anchor" href="#table-2--voice-fx">Table 2 — Voice FX</a></h2>
-<p>Parallel wet sends. Vibrato is pitch modulation, not a wet send. See <a href="parallel-fx-bus.md">parallel-fx-bus.md</a> and <a href="/docs/synth/effects">effects</a>.</p>
+<p>Serial inserts (wet/dry per effect). Vibrato is pitch modulation, not an insert. See <a href="parallel-fx-bus.md">parallel-fx-bus.md</a> and <a href="/docs/synth/effects">effects</a>.</p>
 <div class="blume-table-scroll" tabIndex="0"><table>
 <thead>
 <tr>
@@ -254,8 +254,8 @@
 </tbody>
 </table></div>
 <p><strong>Main compressor params:</strong> threshold −28 dB, ratio 4, attack 3 ms, release 150 ms, knee 30 dB, applied GR slew 8 ms / 150 ms (Tone product).</p>
-<p><strong>Sidechain params:</strong> threshold −42 dB (power domain), ratio 5, attack 5 ms, release 60 ms, mix 0.75, makeup <strong>+24 dB</strong> (Tone product); bg/TTS send −12 dB, drum send <strong>−28 dB</strong> (<code>kScDrumKeyDb</code>).</p>
-<p><strong>FX bus gain:</strong> per-send linear gain from <a href="../../backend/wasmfxstate.ts"><code>wasmfxstate.ts</code></a> (<code>on</code> → 50). Echo/reverb use send×wet; <strong><code>wet_sum</code></strong> × 1.4 then the return compressor before <code>dry + wet_sum</code>. Offline matrix: <code>yarn task run ops:daisy:level-stability:test:fxmatrix</code>.</p>
+<p><strong>Sidechain params:</strong> threshold −42 dB (power domain), ratio 5, attack 0.25 ms, detector hold 15 ms, gain release 60 ms, mix 0.75, makeup <strong>+5 dB</strong>; bg/TTS send −12 dB as level keys, drum send <strong>−20 dB</strong> (<code>kScDrumKeyDb</code>) after <code>sidechaindrumonset()</code>; clap key <strong>+8 dB</strong> (<code>kScDrumClapKeyDb</code>), bass key <strong>+2 dB</strong> (<code>kScDrumBassKeyDb</code>); onset gain <strong>2.5</strong> (<code>kScDrumOnsetGain</code>).</p>
+<p><strong>FX wet:</strong> linear <code>N/100</code> from <a href="../../backend/wasmfxstate.ts"><code>wasmfxstate.ts</code></a> (<code>on</code> → 0.5 for echo/reverb/autofilter, 1.0 for fc/distort/autowah). Serial inserts mix <code>in*(1-w)+processed*w</code>. Offline matrix: <code>yarn task run ops:daisy:level-stability:test:fxmatrix</code>.</p>
 <blume-mermaid class="not-prose my-6 flex justify-center overflow-x-auto" data-source="flowchart LR
   play[&quot;play bus + voice FX&quot;]
   duck[&quot;sidechain gain&quot;]
@@ -266,7 +266,7 @@
   play --> duck --> mix --> razz --> lim --> out
   bg[&quot;bgplay&quot;] --> scTrigger[&quot;sidechain trigger&quot;]
   tts[&quot;TTS&quot;] --> scTrigger
-  drums[&quot;drums clap+bass tap&quot;] --> scTrigger
+  drums[&quot;drums clap+bass onset&quot;] --> scTrigger
   scTrigger --> duck
   bg --> mix
   tts --> mix

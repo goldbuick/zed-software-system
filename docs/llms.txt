@@ -36,7 +36,7 @@
 #### Play
 
 - [Synth](https://zed.cafe/docs/synth/voices): Learn
-- [Effects](https://zed.cafe/docs/synth/effects): Learn voice FX sends — bus addressing, starter presets, and what each effect should sound like.
+- [Effects](https://zed.cafe/docs/synth/effects): Learn voice FX inserts — bus addressing, starter presets, and what each effect should sound like.
 - [Notation](https://zed.cafe/docs/synth/playnotation): How to write
 - [Scales](https://zed.cafe/docs/synth/scales): Play lines for major, minor, blues, modal, pentatonic, and exotic scales.
 
@@ -44,14 +44,14 @@
 
 - [Matrix](https://zed.cafe/docs/synth/implementation-matrix): Daisy voice, FX, drum, and main-chain implementation map.
 - [Main chain](https://zed.cafe/docs/synth/audiochain): Play, drums, TTS, sidechain, compressor, and razzle into the output.
-- [FX bus](https://zed.cafe/docs/synth/parallel-fx-bus): Parallel voice FX send/return law in Daisy.
+- [FX bus](https://zed.cafe/docs/synth/parallel-fx-bus): Serial voice FX insert chain in Daisy.
 - [Gain levels](https://zed.cafe/docs/synth/gain-levels): Every tweakable volume/gain stage in the live Daisy synth path.
 - [Drums](https://zed.cafe/docs/synth/drums): Kit IDs and how drum triggers map into the Daisy path.
 - [Recording](https://zed.cafe/docs/synth/record-and-mp3): Offline
 - [Factory](https://zed.cafe/docs/synth/factory): setupsynth / createsynth entry (`zss/feature/synth/index.ts`).
 - [Sources](https://zed.cafe/docs/synth/source): SOURCE_TYPE enum and source factory (`source.ts`).
 - [Source wiring](https://zed.cafe/docs/synth/sourcefxsetup): 8 voices into 4 FX groups (`sourcefxsetup.ts`).
-- [FX modules](https://zed.cafe/docs/synth/fx-and-fxchannels): Shared FX chain and per-voice sends (`fx.ts`, `fxchannels.ts`).
+- [FX modules](https://zed.cafe/docs/synth/fx-and-fxchannels): Historical Tone.js FX chain and per-voice sends (`fx.ts`, `fxchannels.ts`).
 - [Note ticks](https://zed.cafe/docs/synth/tickhandler): Scheduled note and drum events (`tickhandler.ts`).
 - [Algo FM](https://zed.cafe/docs/synth/algosynth): 4-op FM routings for algo0–algo7 (`algosynth.ts` / Daisy algovoice).
 - [Worklets](https://zed.cafe/docs/synth/worklets): Frequency crusher and sidechain AudioWorklet processors.

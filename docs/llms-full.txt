@@ -2237,6 +2237,8 @@ Example:
 
 ### Effects (multi-voice)
 
+Voice FX are serial inserts. `#echo on` uses a default wet; `#echo 0-100` is wet/dry (`0` bypass, `100` fully wet). Bare commands hit play groups 0 and 1.
+
 #### #echo
 
 Echo on voices 0–1.
@@ -8767,7 +8769,7 @@ Commands and play notation stay in the front-end. DaisySP WASM renders the audio
 ## Start here if you are writing music
 
 1. [Synth voices](/synth/voices) — pick a voice, learn the knobs, paste an A/B recipe
-2. [Effects](/synth/effects) — echo, reverb, distort, vibrato, and the other sends
+2. [Effects](/synth/effects) — echo, reverb, distort, vibrato, and the other inserts
 3. [Notation](/synth/playnotation) — how `#play` characters become notes (digits are drums)
 4. [Scales](/synth/scales) — copy-paste `#play` lines by key and mode
 
@@ -8775,7 +8777,7 @@ In-game helper scroll opens voices, effects, and scales directly.
 
 ## Play
 
-What you type: a voice, an effect send, a scale, or the characters in a `#play` line.
+What you type: a voice, an effect insert, a scale, or the characters in a `#play` line.
 
 - [Synth](/synth/voices) -- `#synth` voices and config keys
 - [Effects](/synth/effects) -- echo, reverb, and the other voice FX
@@ -8790,7 +8792,7 @@ Signal routing and the modules behind it.
 
 - [Matrix](/synth/implementation-matrix) -- voices, FX, drums, and the main chain
 - [Main chain](/synth/audiochain) -- play, drums, and TTS into the output
-- [FX bus](/synth/parallel-fx-bus) -- parallel voice FX sends
+- [FX bus](/synth/parallel-fx-bus) -- serial voice FX inserts
 - [Gain levels](/synth/gain-levels) -- every volume stage
 - [Drums](/synth/drums) -- the drum kit
 - [Recording](/synth/record-and-mp3) -- render to MP3
@@ -8984,12 +8986,12 @@ Stem faders are linear SAB (`vol/100`, mute `<= 0.001`). Drums track `#playvol` 
 
 - **Threshold:** -42 dB
 - **Ratio:** 5:1
-- **Attack / release:** 5 ms / 60 ms (`kScAttackSec` / `kScReleaseSec`; Tone product)
-- **Mix / makeup:** 0.75 / **+24 dB** (`kScMix` / `kScMakeupDb`; Tone product)
-- **Sidechain sources:** `altaction` (TTS + bgplay @ -12 dB), `drumaction` (clap+bass @ -28 dB via `kScDrumKeyDb`)
-- **Purpose:** Ducks `#play` when bg/TTS/drums hit (not bg/TTS/drum buses themselves)
+- **Attack / detector hold / gain release:** 0.25 ms / 15 ms / 60 ms (`kScAttackSec` / `kScDetectorReleaseSec` / `kScReleaseSec`)
+- **Mix / makeup:** 0.75 / **+5 dB** (`kScMix` / `kScMakeupDb`)
+- **Sidechain sources:** bgplay + TTS @ -12 dB as level keys; clap/bass drum **onset** then `kScDrumKeyDb` (−20 dB)
+- **Purpose:** Ducks `#play` when bg/TTS sound or drums hit (not bg/TTS/drum buses themselves)
 - **Tone:** `SidechainCompressor` AudioWorklet — input 0 = play, input 1 = summed key bus; clap/bass feed `drumaction` before kit bus gain; bass MembraneSynth volume +8 on that path
-- **Daisy:** `drumsout()` taps clap ungained and bass with `kScDrumBassKeyDb` (+8) into `drumsidechain`; `sidechainkey()` then applies `kScDrumKeyDb` (−28 dB). Audible kit still uses `kDrumGains` / `kDrumBassVolumeDb`. SAB slot 4 bypasses duck (`yarn sidechain:render:ab`, `?no_sc=1`). SAB slot 5 mutes the key only (`?no_sc_key=1`) — duck stays at idle makeup, no triggers. After mix+comp, **Part A** razzle modulation, then **Daisy Limiter** (SoftLimit 0.7, no makeup), then `#vol` master and **Part B** hiss (`kRazzleOutGain`) before `clamp +/-1`. SAB slot 7 / `?no_lim=1` bypasses the limiter for A/B.
+- **Daisy:** `sidechainupdate()` is a peak-aware power follower. `drumsout()` taps clap with `kScDrumClapKeyDb` (+8) and bass with `kScDrumBassKeyDb` (+2) into `drumsidechain`; `sidechaindrumonset()` turns that tap into a fast-minus-slow onset so clap/bass tails do not hold the duck; `sidechainkey()` then applies `kScDrumKeyDb` (−20 dB). Bg/TTS stay `|x|` level keys. Audible kit still uses `kDrumGains` / `kDrumBassVolumeDb`. SAB slot 4 bypasses duck (`yarn sidechain:render:ab`, `?no_sc=1`). SAB slot 5 mutes the key only (`?no_sc_key=1`) — duck stays at idle makeup, no triggers. After mix+comp, **Part A** razzle modulation, then **Daisy Limiter** (SoftLimit 0.7, no makeup), then `#vol` master and **Part B** hiss (`kRazzleOutGain`) before `clamp +/-1`. SAB slot 7 / `?no_lim=1` bypasses the limiter for A/B.
 
 ### Razzle Chain
 
@@ -9070,7 +9072,7 @@ See [implementation-matrix.mdx](implementation-matrix.mdx) Table 4.
 ### bass.ts
 - **MembraneSynth** with 8 octaves, pitch decay 0.125
 - Connects to both `drumvolume` and `drumaction` (sidechain)
-- **Daisy (ID 9):** Membrane pitch envelope + multi-harmonic body (fund/oct/sub) + soft clip; `kDrumGains[9]` trim (`kDrumBassVolumeDb` currently 0)
+- **Daisy (ID 9):** Membrane pitch envelope + multi-harmonic body (fund/oct/sub) + soft clip; `kDrumGains[9]` trim plus `kDrumBassVolumeDb` (−6 dB audible kick)
 
 ### hihat.ts
 - **NoiseSynth** through biquad highpass filter (8kHz tick, 6kHz open; -12 dB/oct, Tone parity)
@@ -9101,15 +9103,17 @@ See [implementation-matrix.mdx](implementation-matrix.mdx) Table 4.
 # Effects
 Source: https://zed.cafe/docs/synth/effects
 
-Voice FX are **parallel sends**: dry stays full; wet is mixed beside it. Bus law: [FX bus](/synth/parallel-fx-bus).
+Voice FX are **serial inserts**: each effect hears the previous one, and `#fx 0–100` is wet/dry. Bus law: [FX bus](/synth/parallel-fx-bus).
 
-## How sends work
+## How inserts work
 
 | Form | Meaning |
 |------|---------|
-| `#echo on` / `#echo off` | Enable / mute (preset send level) |
-| `#echo <0–100>` | Send amount (`0` = off) |
+| `#echo on` / `#echo off` | Enable / mute (preset wet) |
+| `#echo <0–100>` | Wet/dry (`0` = bypass, `100` = fully wet) |
 | `#echo delaytime …` | Effect parameter |
+
+Chain order: autofilter, autowah, fcrush, distort, echo, reverb. Vibrato is pitch wobble on the voice before that chain.
 
 :::tip Isolate one effect
 Turn others off, change one knob, listen. If A/B gets sticky, `#synth restart` clears FX SAB.
@@ -9128,7 +9132,7 @@ Bare `#echo`, `#reverb`, … hit **play groups 0 and 1** (all four `#play` voice
 
 Mnemonic: `*1` = play, `*3` = bgplay. Example: `#echo3 on` for background delay only.
 
-**`on` preset levels:** vibrato / autofilter ≈ 50; echo / reverb / fcrush / distort / autowah ≈ 18.
+**`on` wet:** echo / reverb / autofilter `50`; fcrush / distort / autowah `100`.
 
 ---
 
@@ -9149,13 +9153,13 @@ Sine foldback, not soft clip. `oversample` is Tone-only — skip it on Daisy.
 #play hc
 ```
 
-**Expect:** clean square → folded / raspy square.
+**Expect:** clean square → folded / raspy square. Delay after distort repeats the folded tone.
 
 ---
 
 ## Vibrato — pitch wobble
 
-Pitch cents on the voice (not a wet delay). `#vibrato on` auto-targets depth ~0.5 when depth was ~0. Use a held note: `#play hc`.
+Pitch cents on the voice (not a wet insert). `#vibrato on` auto-targets depth ~0.5 when depth was ~0. Use a held note: `#play hc`.
 
 | Key | Default | Ear |
 |-----|---------|-----|
@@ -9178,7 +9182,7 @@ Pitch cents on the voice (not a wet delay). `#vibrato on` auto-targets depth ~0.
 
 ## Autowah — envelope filter
 
-Follower opens the filter from note energy. Needs a **run of notes** (`qceg`), not one held tone. There is **no LFO** here — that is `#autofilter`. Crank send so on/off is obvious.
+Follower opens a swept peak on the voice from note energy. Needs a **run of notes** (`qceg`), not one held tone. There is **no LFO** here — that is `#autofilter`. Echo after autowah repeats that wah'd tone.
 
 | Key | Default | Ear |
 |-----|---------|-----|
@@ -9197,7 +9201,7 @@ Follower opens the filter from note energy. Needs a **run of notes** (`qceg`), n
 #play qceg
 ```
 
-**Expect:** dry run → vocal / quacky filter that opens on each note attack.
+**Expect:** dry run → vocal / quacky peak that opens on each note attack, with the saw body still there.
 
 ---
 
@@ -9218,7 +9222,7 @@ Follower opens the filter from note energy. Needs a **run of notes** (`qceg`), n
 #play qc eg
 ```
 
-**Expect:** tight short repeats, notes still clear.
+**Expect:** tight short repeats; dry note ducks as wet rises.
 
 ### Starter: long hall delay
 
@@ -9251,17 +9255,18 @@ Bgplay only: `#echo3 on` then the same params.
 #play qc eg
 ```
 
-**Expect:** short room around the dry attack.
+**Expect:** short room around the note; dry recedes as wet rises.
 
 ### Starter: big hall
 
 ```text
 #reverb decay 4
 #reverb predelay 0.05
+#reverb 100
 #play qc
 ```
 
-**Expect:** longer wash; attack still audible because dry is parallel.
+**Expect:** long wash; `#reverb 100` puts the dry note almost fully in the room.
 
 ---
 
@@ -9312,7 +9317,7 @@ LFO moves a filter (unlike autowah’s follower).
 
 ## Multi-FX together
 
-Sends sum in parallel — order between FX types does not chain.
+Inserts chain in order. Echo repeats the tone after distort; reverb hears the delay.
 
 ```text
 #synth square
@@ -9324,9 +9329,9 @@ Sends sum in parallel — order between FX types does not chain.
 #play qceg
 ```
 
-**Expect:** delay repeats **and** room wash, with dry attack still clear.
+**Expect:** delay repeats with room on the repeats.
 
-More routing detail: [parallel FX bus](/synth/parallel-fx-bus).
+More routing detail: [FX bus](/synth/parallel-fx-bus).
 
 ---
 
@@ -9334,7 +9339,7 @@ More routing detail: [parallel FX bus](/synth/parallel-fx-bus).
 
 - [Synth voices](/synth/voices) — pick a patch
 - [Notation](/synth/playnotation) — `#play` characters
-- [FX bus](/synth/parallel-fx-bus) — parallel send routing
+- [FX bus](/synth/parallel-fx-bus) — serial insert routing
 
 ---
 
@@ -9406,6 +9411,8 @@ Creates and returns a full synth instance (`AUDIO_SYNTH`).
 
 # FX modules
 Source: https://zed.cafe/docs/synth/fx-and-fxchannels
+
+Historical Tone notes. Live Daisy FX are serial inserts — see [FX bus](parallel-fx-bus.md).
 
 ## Shared chain (`fx.ts`)
 
@@ -9486,7 +9493,8 @@ flowchart LR
   FX2 --> BG["bg x readbgplayvolume"]
 
   DR --> DRUM["drums x kDrumBusGain x readdrumvolume"]
-  TTS --> TTSL["tts x readttsvolume"]
+  TTS --> FX3["applyfxgroup 3"]
+  FX3 --> TTSL["tts x readttsvolume"]
 
   PLAYSUM --> SC["sidechain duck"]
   SC --> PB["play x readplayvolume"]
@@ -9536,10 +9544,14 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 | `kVoiceOutGain` | **0.5** (−6 dB) | Post-FX voice output (flat trim after type-level normalize) |
 | `kScMakeupDb` | **+5** | Sidechain makeup (Tone +24 buried kit; cafe ear) |
 | `kScMix` | **0.75** | Sidechain wet mix (Tone product) |
-| `kScAttackSec` / `kScReleaseSec` | **0.001** / 0.06 | Fast duck onset so hits punch play |
+| `kScAttackSec` / `kScDetectorReleaseSec` / `kScReleaseSec` | **0.00025** / 0.015 / 0.06 | Peak-aware detector; 0.25 ms duck onset; 15 ms detector hold; 60 ms gain recovery |
 | SC key trims | bg/tts **-12 dB**, drums **`kScDrumKeyDb` (−20)** | Key bus only (`zss_main.cpp`) |
-| `kScDrumBassKeyDb` | **+8** | Bass into SC only (Tone MembraneSynth volume); audible kick stays `kDrumBassVolumeDb` |
+| `kScDrumBassKeyDb` | **+2** | Bass into SC only; audible kick stays `kDrumBassVolumeDb` |
+| `kScDrumClapKeyDb` | **+8** | Clap into SC only so noise peaks duck play; audible clap stays `kDrumGains[3]` |
 | SC clap/bass tap | pre-`kDrumGains` | `drumsout()` — kit gain is audible-only |
+| Drum SC key | fast-minus-slow onset | `sidechaindrumonset()` — tails do not hold duck; bg/TTS stay level keys |
+| `kScDrumOnsetFastReleaseSec` / slow attack / slow release | **0.008** / 0.010 / 0.035 | Drum onset envelopes |
+| `kScDrumOnsetGain` | **2.5** | Isolated clap/kick ear knob after onset |
 | `kMainCompThresholdDb` | **-24** | Main compressor (was Tone −28) |
 | `kMainCompRatio` | **4** | |
 | `kMainCompKneeDb` | **30** | Soft knee (Tone `Compressor` knee) |
@@ -9552,27 +9564,28 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 
 SAB bypass / control slots: COMP_BYPASS (3), SC_BYPASS (4), SC_KEY_MUTE (5), VOL (6), LIM_BYPASS (7) for offline A/B / live listen (`?no_comp=1`, `?no_sc=1`, `?no_sc_key=1`, `?no_lim=1`).
 
-## FX return bus (multi-FX)
+## FX insert chain (multi-FX)
 
-Bus law (`zss_fx.cpp` `applyfxgroup`):
+Bus law (`zss_fx.cpp` `applyfxgroup`): serial inserts, each
 
 ```text
-out = dry + compress( (Sigma send_i * contribution_i) * kFxReturnWetTrim )
+out = in * (1 - w) + processed(in) * w
 ```
+
+Order: autofilter → autowah → fcrush → distort → echo → reverb.
 
 | Knob | Value | File | Notes |
 |------|-------|------|-------|
-| `#fx on` vibrato, autofilter | send preset **50** (~0.89 linear) | `wasmfxstate.ts` | Tone archive match |
-| `#fx on` echo, reverb, fc, distort, autowah | send preset **18** (~0.32 linear) | same | Tone archive match |
-| `#fx 0-100` | `10^((20*log10(v)-35)/20)` | same | Player send |
-| `kFxReturnWetTrim` | **1.4** | `zss_config.h` | After wet sum |
+| `#fx on` echo, reverb, autofilter | wet **0.5** | `wasmfxstate.ts` | Mid insert |
+| `#fx on` fc, distort, autowah | wet **1.0** | same | Full insert |
+| `#fx on` vibrato | pitch scale **1.0** | same | Not a wet insert |
+| `#fx 0-100` | `N/100` | same | Linear wet/dry |
 | `kReverbPostGain` | **1.5** | `zss_config.h` | `tanh(wet * gain)` |
-| FX return comp | **-24 dB / 4:1 / knee 6** | `zss_config.h` | On wet only |
-| Distortion drive | **sin(dry × 3·(1+9·amt)·π)** | `zss_fx.cpp` | Foldback wet after return-comp |
+| Distortion drive | **sin(in × 3·(1+9·amt)·π)** | `zss_fx.cpp` | Foldback insert after crush |
 | Echo feedback default | **0.666** (clamp 0-0.95) | `wasmfxstate.ts` | |
 | Reverb decay default | **2.5** | same | |
 
-**Multi-FX loudness:** FX are parallel sends on **full dry**. Each enabled send adds wet energy; dry is never attenuated. Stacking echo+reverb+distort raises peak/RMS until return comp and main comp catch it.
+**Multi-FX loudness:** Each insert ducks dry by `(1 - w)` and feeds the next stage. `#reverb 100` puts the group output on the reverb tank. Stacking inserts can still raise peak/RMS; main comp and limiter catch that downstream.
 
 ## Per-voice / drum trims (`zss_config.h`)
 
@@ -9603,10 +9616,11 @@ out = dry + compress( (Sigma send_i * contribution_i) * kFxReturnWetTrim )
 | `kDootVoiceGain` | 1.15 | Doot |
 | `kDripVoiceGain` / `kDripDettackSec` | 1.32 / 0.35 | Legacy native (`#synth drip` removed) |
 | `kBellsVoiceGain` | 0.35 | Bells mix (cafe ear trim; was 0.49) |
+| `kBellsModalTuneScale` | **1.66** | Bells `ModalVoice` SetFreq so mode 0 tracks the played note |
 | `kDrumTickTrim` / `kDrumTweetTrim` | **1.0** / **1.0** | Hi-hat extras folded into flat gains |
 | `kDrumGains[12]` | **0.05** each | Flat kit (−26 dB into bus before `kDrumBusGain`); with bus → peak ≈ **−10 dBFS** |
 | `kDrumCowbellVolumeDb` | **0** | Was +8; cowbell matches flat gains |
-| `kDrumBassVolumeDb` | **0** | Kick uses `kDrumGains[9]` only |
+| `kDrumBassVolumeDb` | **−6** | Audible kick trim on top of `kDrumGains[9]`; SC key stays ungained |
 
 Native `k*VoiceGain` values above are waveform makeup inside DSP. **Effective loudness** is normalized on type select via per-type `volume` dB in [`voicelevelvolume.ts`](../../backend/voicelevelvolume.ts) so mid-window RMS hits **−12 dBFS** (`TARGET_LEVEL_DBFS`; `withlevelvolume` in `wasmvoiceconfig.ts`). Offline: `ops/lib/daisy-parity/voicelevelsweep.ts`. Base default remains **0** until a `#synth` type is selected.
 
@@ -9625,9 +9639,12 @@ Live graph: `worklet → Gain(2) → destination`, with MediaStream capture bran
 | Symptom | First knobs | Calibrate task |
 |---------|-------------|----------------|
 | Too loud at boot | `WASM_DEFAULT_PLAY_VOLUME`, `#vol` | -- |
-| Multi-FX pile-up | `#fx on` presets, `kFxReturnWetTrim` | `ops:daisy:level-stability:test:fxmatrix` |
+| Multi-FX pile-up | `#fx on` wet, `#fx 0-100` | `ops:daisy:level-stability:test:fxmatrix` |
 | Play vs drums balance | `kDrumBusGain`, `#playvol` | `ops:daisy:play-drum-balance:calibrate` |
 | Idle play too hot / drums buried | `kScMakeupDb`, `kScMix` | `zss_config.h` |
+| Kick duck too deep / clap duck too weak / slow duck onset | `kScDrumBassKeyDb`, `kScDrumClapKeyDb`, `kScAttackSec`, `kScDrumOnsetGain` | `zss_config.h` |
+| Rapid clap-bass holds duck | drum onset envelopes, `kScDrumOnsetGain` | `zss_config.h` |
+| Kick sits hot vs the rest of the kit | `kDrumBassVolumeDb` | `zss_config.h` |
 | Player quick trim | `#vol`, `#playvol`, `#bgvol`, `#ttsvol`, `#mediavol`, `#fx N` | -- |
 
 ## Legacy / not live Daisy
@@ -9655,7 +9672,7 @@ flowchart LR
 
 Playback boots through [`createsynthbackend`](../../backend/bootdaisysynth.ts), which only starts Daisy. DSP is C++ under [`native/zss/`](../../backend/native/zss/) with the WASM API in [`zss_daisy_synth.cpp`](../../backend/native/zss_daisy_synth.cpp) and the worklet in [`daisyengine.ts`](../../backend/daisyengine.ts). Shared SAB helpers live in [`backend/`](../../backend/).
 
-**DaisySP modules in use:** `Oscillator`, `Adsr` (doot/sparkle/algo operators only), `Decimator`, `Overdrive`, `Svf`, `Phasor`, `DelayLine`, `Chorus`, `WhiteNoise`, `DcBlock`, `OnePole`, `Autowah`, `StringVoice` (`#synth pluck` strike), `ModalVoice` (bells), and `SyntheticBassDrum` (tom). Bass is a custom membrane. **`#synth env`** on play voices uses **`ZssLinearEnv`** (linear ADSR, note-on reset), not DaisySP `Adsr`. Envelope checks are `yarn task run ops:daisy:adsr-parity:test` (Jest `adsrenvcurve`). **`#synth string`** uses the SOS ensemble (saws + `Svf`/`OnePole`). **Voice FX** are parallel sends in `applyfxgroup()` ([parallel-fx-bus.md](parallel-fx-bus.md)). **Main compressor** is a Tone-shaped knee in `maincompressor()`. **Sidechain duck** is a custom power-domain envelope on the play bus. **`#reverb`** uses DaisySP-LGPL **ReverbSc** plus predelay and `tanh(wet × kReverbPostGain)`.
+**DaisySP modules in use:** `Oscillator`, `Adsr` (doot/sparkle/algo operators only), `Decimator`, `Overdrive`, `Svf`, `Phasor`, `DelayLine`, `Chorus`, `WhiteNoise`, `DcBlock`, `OnePole`, `Autowah`, `StringVoice` (`#synth pluck` strike), `ModalVoice` (bells), and `SyntheticBassDrum` (tom). Bass is a custom membrane. **`#synth env`** on play voices uses **`ZssLinearEnv`** (linear ADSR, note-on reset), not DaisySP `Adsr`. Envelope checks are `yarn task run ops:daisy:adsr-parity:test` (Jest `adsrenvcurve`). **`#synth string`** uses the SOS ensemble (saws + `Svf`/`OnePole`). **Voice FX** are serial inserts in `applyfxgroup()` ([parallel-fx-bus.md](parallel-fx-bus.md)). **Main compressor** is a Tone-shaped knee in `maincompressor()`. **Sidechain duck** is a custom power-domain envelope on the play bus. **`#reverb`** uses DaisySP-LGPL **ReverbSc** plus predelay and `tanh(wet × kReverbPostGain)`.
 
 ---
 
@@ -9672,7 +9689,7 @@ Enum: [`shared/sourcetype.ts`](../../shared/sourcetype.ts). Dispatch: `VoiceType
 | `metallic` | `METALLIC_NOISE` | same + amplitude norm | Noise | same |
 | `hollow` | `HOLLOW_NOISE` | FFT hollow table | Noise (custom spectral) | `noisewave.ts` |
 | `noise` | `WHITE_NOISE` | PRNG white table | Whitenoise (custom PRNG) | `noisewave.ts` |
-| `bells` | `BELLS` | `ModalVoice` + sparkle + `voiceenv` | Physical modeling + FM sparkle | cpp `processvoice()` |
+| `bells` | `BELLS` | `ModalVoice` + sparkle + `voiceenv` | Physical modeling + FM sparkle; `SetFreq` × **1.66** so mode 0 tracks the played note | cpp `processvoice()` |
 | `doot` | `DOOT` | `Oscillator` + `Adsr` | Drum / physical | cpp `dootvoice()` |
 | `algo0`–`algo7` | `ALGO_SYNTH` | 4× `Oscillator` + 5× `Adsr` | FM (4-op routing) | [Algo FM](/synth/algosynth) |
 | `string` | `STRING_VOICE` (algo 0) | SOS ensemble (`stringmachinevoice`) | Subtractive string-machine | cpp `stringmachinevoice()` |
@@ -9691,7 +9708,7 @@ Enum: [`shared/sourcetype.ts`](../../shared/sourcetype.ts). Dispatch: `VoiceType
 
 ## Table 2 — Voice FX
 
-Parallel wet sends. Vibrato is pitch modulation, not a wet send. See [parallel-fx-bus.md](parallel-fx-bus.md) and [effects](/synth/effects).
+Serial inserts (wet/dry per effect). Vibrato is pitch modulation, not an insert. See [parallel-fx-bus.md](parallel-fx-bus.md) and [effects](/synth/effects).
 
 | ZSS FX | Aliases | DaisySP | Key files |
 |--------|---------|---------|-----------|
@@ -9720,9 +9737,9 @@ Parallel wet sends. Vibrato is pitch modulation, not a wet send. See [parallel-f
 
 **Main compressor params:** threshold −28 dB, ratio 4:1, attack 3 ms, release 150 ms, knee 30 dB, applied GR slew 8 ms / 150 ms (Tone product).
 
-**Sidechain params:** threshold −42 dB (power domain), ratio 5:1, attack 5 ms, release 60 ms, mix 0.75, makeup **+24 dB** (Tone product); bg/TTS send −12 dB, drum send **−28 dB** (`kScDrumKeyDb`).
+**Sidechain params:** threshold −42 dB (power domain), ratio 5:1, attack 0.25 ms, detector hold 15 ms, gain release 60 ms, mix 0.75, makeup **+5 dB**; bg/TTS send −12 dB as level keys, drum send **−20 dB** (`kScDrumKeyDb`) after `sidechaindrumonset()`; clap key **+8 dB** (`kScDrumClapKeyDb`), bass key **+2 dB** (`kScDrumBassKeyDb`); onset gain **2.5** (`kScDrumOnsetGain`).
 
-**FX bus gain:** per-send linear gain from [`wasmfxstate.ts`](../../backend/wasmfxstate.ts) (`on` → 50). Echo/reverb use send×wet; **`wet_sum`** × 1.4 then the return compressor before `dry + wet_sum`. Offline matrix: `yarn task run ops:daisy:level-stability:test:fxmatrix`.
+**FX wet:** linear `N/100` from [`wasmfxstate.ts`](../../backend/wasmfxstate.ts) (`on` → 0.5 for echo/reverb/autofilter, 1.0 for fc/distort/autowah). Serial inserts mix `in*(1-w)+processed*w`. Offline matrix: `yarn task run ops:daisy:level-stability:test:fxmatrix`.
 
 ```mermaid
 flowchart LR
@@ -9735,7 +9752,7 @@ flowchart LR
   play --> duck --> mix --> razz --> lim --> out
   bg["bgplay"] --> scTrigger["sidechain trigger"]
   tts["TTS"] --> scTrigger
-  drums["drums clap+bass tap"] --> scTrigger
+  drums["drums clap+bass onset"] --> scTrigger
   scTrigger --> duck
   bg --> mix
   tts --> mix
@@ -9807,57 +9824,47 @@ DSP spec for per-group voice FX routing in `zss_daisy_synth.cpp`.
 ## Routing
 
 - **4 FX groups** (play 0–1, play 2–3, bgplay, TTS) — see [voicefxgroup.ts](../../voicefxgroup.ts).
-- Each effect is a **parallel send** from the same dry sample per block.
-- **Vibrato** is not in the wet sum; it modulates pitch on play voices before the FX tap.
+- Each group is a **serial insert chain**. Effect N hears the output of effect N-1.
+- **Vibrato** is not an insert; it modulates pitch on play voices before the FX tap.
+- TTS runs through group 3 (`#echo4` / `#reverb4` / …) before mix.
 
-## Bus law (Tone-like wet return)
+## Chain order
 
-```
-wet_sum = Σᵢ sendᵢ · contributionᵢ(dry)
+Time FX last:
 
-contribution = wetᵢ(dry)              echo, reverb (full effect return)
-contribution = wetᵢ(dry) − dry        fcrush, distortion
-contribution = fxautofilterbus(dry)   (band − dry)
-contribution = fxautowahbus(dry)      (wah delta)
-
-wet_sum × kFxReturnWetTrim → fxreturncompress(wet_sum, group)
-
-out = dry + wet_sum
+```text
+dry -> autofilter -> autowah -> fcrush -> distort -> echo -> reverb -> group out
 ```
 
-- **Dry is always full level** on the main path.
-- **Echo/reverb** use **send × wet** (not send × (wet − dry)) so delay tails and room energy are audible; the old delta law made steady-state echo ~inaudible.
-- **No order** between FX types (echo does not see reverb).
-- Per-group processor state (`ZssFxGroup`) — `#echo1`…`#echo4` stay independent.
+An insert at wet 0 bypasses the output. An insert at wet `w` mixes:
 
-## Send levels
+```text
+out = in * (1 - w) + processed(in) * w
+```
+
+Delay and reverb state keep running while wet is 0 so turning the insert back on does not click.
+
+## Insert levels
 
 | Source | Range |
 |--------|--------|
-| `#fx off` | 0 |
-| `#fx on` | Preset via `volumetodb` — **50** for vibrato/autofilter (~−1 dB); **18** for echo/reverb/fc/distort/autowah (~−10 dB) |
-| `#fx 0–100` | `volumetodb(v) = 20·log10(v) − 35` → linear send in SAB |
+| `#fx off` / `0` | wet 0, bypass |
+| `#fx on` | echo / reverb / autofilter **0.5**; fcrush / distort / autowah **1.0**; vibrato pitch scale **1.0** |
+| `#fx 0–100` | linear wet `N/100` (clamped 0–1 in native) |
 
-## Return-bus compressor
+Bare `#echo` still writes play groups 0 and 1.
 
-Applied to **`wet_sum` only** (dry punch preserved).
+## Per-algorithm processors
 
-| Constant | Value |
-|----------|--------|
-| Wet trim | **1.4** linear bus gain before compressor |
-| Threshold | −24 dBFS (envelope) |
-| Ratio | 4:1 |
-| Knee | 6 dB |
-| Attack | 2 ms |
-| Release | 80 ms |
-
-Per-group envelope follower in `ZssFxGroup::return_comp_env`. Detector still runs when `wet_sum` is zero so the envelope can decay between hits.
-
-## Per-algorithm trims (unchanged)
-
+- Autofilter: return the filtered sample (not a dry delta)
+- Autowah: swept peak on the full chain sample so echo hears a wah'd voice with body
+- Fcrush: sample-and-hold of the incoming chain signal
+- Distortion: `sin(in × 3·(1+9·amt)·π)` foldback
+- Echo: delay-line output; feedback stays on the delay write
 - Reverb: DaisySP-LGPL **ReverbSc** + predelay; `tanh(wet × kReverbPostGain)` (**1.5**)
-- Echo: feedback clamp 0–0.95
-- Distortion: `sin(dry × 3·(1+9·amt)·π)` foldback added after return-comp (not into the shared wet compressor)
+- Echo feedback clamp 0–0.95
+
+Per-group processor state (`ZssFxGroup`) — `#echo1`…`#echo4` stay independent.
 
 ## Main bus (out of scope)
 
@@ -9865,12 +9872,12 @@ Sidechain duck → master compressor → Part A razzle → lim → `#vol` → Pa
 
 ## Regression
 
-`yarn level-stability:test --filter fxmatrix`:
+`yarn task run ops:daisy:level-stability:test:fxmatrix`:
 
 - Peak vs `fxmatrix-dry` (≤6 dB), peak ≤ −0.5 dBFS
-- Solo FX audibility: peak within 4 dB of dry (distortion ≥ +4 dB hotter); diagnostic wet-lift report in [`fxbusmetrics.ts`](../../backend/fxbusmetrics.ts)
+- Solo inserts: RMS must move vs dry; peak may drop (filters/crush). Diagnostic mix report in [`fxbusmetrics.ts`](../../backend/fxbusmetrics.ts)
 
-`yarn fx-bus-metrics:test` — offline wet-lift decomposition report (no Playwright).
+`yarn fx-bus-metrics:test` — offline mix-vs-dry report (no Playwright).
 
 ---
 
@@ -11402,7 +11409,7 @@ Mostly `env` and `vol` — no oscillator knobs.
 #play qceg
 ```
 
-**Expect:** decaying bell hit → scratchy metallic run.
+**Expect:** decaying bell hit on the played pitch → scratchy metallic run.
 
 ---
 

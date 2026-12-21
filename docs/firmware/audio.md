@@ -198,6 +198,8 @@ Example:
 
 ### Effects (multi-voice)
 
+Voice FX are serial inserts. `#echo on` uses a default wet; `#echo 0-100` is wet/dry (`0` bypass, `100` fully wet). Bare commands hit play groups 0 and 1.
+
 #### #echo
 
 Echo on voices 0–1.

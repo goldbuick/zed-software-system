@@ -1,6 +1,6 @@
 ---
 title: FX bus
-description: Parallel voice FX send/return law in Daisy.
+description: Serial voice FX insert chain in Daisy.
 ---
 
 DSP spec for per-group voice FX routing in `zss_daisy_synth.cpp`.
@@ -8,57 +8,47 @@ DSP spec for per-group voice FX routing in `zss_daisy_synth.cpp`.
 ## Routing
 
 - **4 FX groups** (play 0–1, play 2–3, bgplay, TTS) — see [voicefxgroup.ts](../../voicefxgroup.ts).
-- Each effect is a **parallel send** from the same dry sample per block.
-- **Vibrato** is not in the wet sum; it modulates pitch on play voices before the FX tap.
+- Each group is a **serial insert chain**. Effect N hears the output of effect N-1.
+- **Vibrato** is not an insert; it modulates pitch on play voices before the FX tap.
+- TTS runs through group 3 (`#echo4` / `#reverb4` / …) before mix.
 
-## Bus law (Tone-like wet return)
+## Chain order
 
-```
-wet_sum = Σᵢ sendᵢ · contributionᵢ(dry)
+Time FX last:
 
-contribution = wetᵢ(dry)              echo, reverb (full effect return)
-contribution = wetᵢ(dry) − dry        fcrush, distortion
-contribution = fxautofilterbus(dry)   (band − dry)
-contribution = fxautowahbus(dry)      (wah delta)
-
-wet_sum × kFxReturnWetTrim → fxreturncompress(wet_sum, group)
-
-out = dry + wet_sum
+```text
+dry -> autofilter -> autowah -> fcrush -> distort -> echo -> reverb -> group out
 ```
 
-- **Dry is always full level** on the main path.
-- **Echo/reverb** use **send × wet** (not send × (wet − dry)) so delay tails and room energy are audible; the old delta law made steady-state echo ~inaudible.
-- **No order** between FX types (echo does not see reverb).
-- Per-group processor state (`ZssFxGroup`) — `#echo1`…`#echo4` stay independent.
+An insert at wet 0 bypasses the output. An insert at wet `w` mixes:
 
-## Send levels
+```text
+out = in * (1 - w) + processed(in) * w
+```
+
+Delay and reverb state keep running while wet is 0 so turning the insert back on does not click.
+
+## Insert levels
 
 | Source | Range |
 |--------|--------|
-| `#fx off` | 0 |
-| `#fx on` | Preset via `volumetodb` — **50** for vibrato/autofilter (~−1 dB); **18** for echo/reverb/fc/distort/autowah (~−10 dB) |
-| `#fx 0–100` | `volumetodb(v) = 20·log10(v) − 35` → linear send in SAB |
+| `#fx off` / `0` | wet 0, bypass |
+| `#fx on` | echo / reverb / autofilter **0.5**; fcrush / distort / autowah **1.0**; vibrato pitch scale **1.0** |
+| `#fx 0–100` | linear wet `N/100` (clamped 0–1 in native) |
 
-## Return-bus compressor
+Bare `#echo` still writes play groups 0 and 1.
 
-Applied to **`wet_sum` only** (dry punch preserved).
+## Per-algorithm processors
 
-| Constant | Value |
-|----------|--------|
-| Wet trim | **1.4** linear bus gain before compressor |
-| Threshold | −24 dBFS (envelope) |
-| Ratio | 4:1 |
-| Knee | 6 dB |
-| Attack | 2 ms |
-| Release | 80 ms |
-
-Per-group envelope follower in `ZssFxGroup::return_comp_env`. Detector still runs when `wet_sum` is zero so the envelope can decay between hits.
-
-## Per-algorithm trims (unchanged)
-
+- Autofilter: return the filtered sample (not a dry delta)
+- Autowah: swept peak on the full chain sample so echo hears a wah'd voice with body
+- Fcrush: sample-and-hold of the incoming chain signal
+- Distortion: `sin(in × 3·(1+9·amt)·π)` foldback
+- Echo: delay-line output; feedback stays on the delay write
 - Reverb: DaisySP-LGPL **ReverbSc** + predelay; `tanh(wet × kReverbPostGain)` (**1.5**)
-- Echo: feedback clamp 0–0.95
-- Distortion: `sin(dry × 3·(1+9·amt)·π)` foldback added after return-comp (not into the shared wet compressor)
+- Echo feedback clamp 0–0.95
+
+Per-group processor state (`ZssFxGroup`) — `#echo1`…`#echo4` stay independent.
 
 ## Main bus (out of scope)
 
@@ -66,9 +56,9 @@ Sidechain duck → master compressor → Part A razzle → lim → `#vol` → Pa
 
 ## Regression
 
-`yarn level-stability:test --filter fxmatrix`:
+`yarn task run ops:daisy:level-stability:test:fxmatrix`:
 
 - Peak vs `fxmatrix-dry` (≤6 dB), peak ≤ −0.5 dBFS
-- Solo FX audibility: peak within 4 dB of dry (distortion ≥ +4 dB hotter); diagnostic wet-lift report in [`fxbusmetrics.ts`](../../backend/fxbusmetrics.ts)
+- Solo inserts: RMS must move vs dry; peak may drop (filters/crush). Diagnostic mix report in [`fxbusmetrics.ts`](../../backend/fxbusmetrics.ts)
 
-`yarn fx-bus-metrics:test` — offline wet-lift decomposition report (no Playwright).
+`yarn fx-bus-metrics:test` — offline mix-vs-dry report (no Playwright).

@@ -19,7 +19,7 @@ flowchart LR
 
 Playback boots through [`createsynthbackend`](../../backend/bootdaisysynth.ts), which only starts Daisy. DSP is C++ under [`native/zss/`](../../backend/native/zss/) with the WASM API in [`zss_daisy_synth.cpp`](../../backend/native/zss_daisy_synth.cpp) and the worklet in [`daisyengine.ts`](../../backend/daisyengine.ts). Shared SAB helpers live in [`backend/`](../../backend/).
 
-**DaisySP modules in use:** `Oscillator`, `Adsr` (doot/sparkle/algo operators only), `Decimator`, `Overdrive`, `Svf`, `Phasor`, `DelayLine`, `Chorus`, `WhiteNoise`, `DcBlock`, `OnePole`, `Autowah`, `StringVoice` (`#synth pluck` strike), `ModalVoice` (bells), and `SyntheticBassDrum` (tom). Bass is a custom membrane. **`#synth env`** on play voices uses **`ZssLinearEnv`** (linear ADSR, note-on reset), not DaisySP `Adsr`. Envelope checks are `yarn task run ops:daisy:adsr-parity:test` (Jest `adsrenvcurve`). **`#synth string`** uses the SOS ensemble (saws + `Svf`/`OnePole`). **Voice FX** are parallel sends in `applyfxgroup()` ([parallel-fx-bus.md](parallel-fx-bus.md)). **Main compressor** is a Tone-shaped knee in `maincompressor()`. **Sidechain duck** is a custom power-domain envelope on the play bus. **`#reverb`** uses DaisySP-LGPL **ReverbSc** plus predelay and `tanh(wet × kReverbPostGain)`.
+**DaisySP modules in use:** `Oscillator`, `Adsr` (doot/sparkle/algo operators only), `Decimator`, `Overdrive`, `Svf`, `Phasor`, `DelayLine`, `Chorus`, `WhiteNoise`, `DcBlock`, `OnePole`, `Autowah`, `StringVoice` (`#synth pluck` strike), `ModalVoice` (bells), and `SyntheticBassDrum` (tom). Bass is a custom membrane. **`#synth env`** on play voices uses **`ZssLinearEnv`** (linear ADSR, note-on reset), not DaisySP `Adsr`. Envelope checks are `yarn task run ops:daisy:adsr-parity:test` (Jest `adsrenvcurve`). **`#synth string`** uses the SOS ensemble (saws + `Svf`/`OnePole`). **Voice FX** are serial inserts in `applyfxgroup()` ([parallel-fx-bus.md](parallel-fx-bus.md)). **Main compressor** is a Tone-shaped knee in `maincompressor()`. **Sidechain duck** is a custom power-domain envelope on the play bus. **`#reverb`** uses DaisySP-LGPL **ReverbSc** plus predelay and `tanh(wet × kReverbPostGain)`.
 
 ---
 
@@ -36,7 +36,7 @@ Enum: [`shared/sourcetype.ts`](../../shared/sourcetype.ts). Dispatch: `VoiceType
 | `metallic` | `METALLIC_NOISE` | same + amplitude norm | Noise | same |
 | `hollow` | `HOLLOW_NOISE` | FFT hollow table | Noise (custom spectral) | `noisewave.ts` |
 | `noise` | `WHITE_NOISE` | PRNG white table | Whitenoise (custom PRNG) | `noisewave.ts` |
-| `bells` | `BELLS` | `ModalVoice` + sparkle + `voiceenv` | Physical modeling + FM sparkle | cpp `processvoice()` |
+| `bells` | `BELLS` | `ModalVoice` + sparkle + `voiceenv` | Physical modeling + FM sparkle; `SetFreq` × **1.66** so mode 0 tracks the played note | cpp `processvoice()` |
 | `doot` | `DOOT` | `Oscillator` + `Adsr` | Drum / physical | cpp `dootvoice()` |
 | `algo0`–`algo7` | `ALGO_SYNTH` | 4× `Oscillator` + 5× `Adsr` | FM (4-op routing) | [Algo FM](/synth/algosynth) |
 | `string` | `STRING_VOICE` (algo 0) | SOS ensemble (`stringmachinevoice`) | Subtractive string-machine | cpp `stringmachinevoice()` |
@@ -55,7 +55,7 @@ Enum: [`shared/sourcetype.ts`](../../shared/sourcetype.ts). Dispatch: `VoiceType
 
 ## Table 2 — Voice FX
 
-Parallel wet sends. Vibrato is pitch modulation, not a wet send. See [parallel-fx-bus.md](parallel-fx-bus.md) and [effects](/synth/effects).
+Serial inserts (wet/dry per effect). Vibrato is pitch modulation, not an insert. See [parallel-fx-bus.md](parallel-fx-bus.md) and [effects](/synth/effects).
 
 | ZSS FX | Aliases | DaisySP | Key files |
 |--------|---------|---------|-----------|
@@ -84,9 +84,9 @@ Parallel wet sends. Vibrato is pitch modulation, not a wet send. See [parallel-f
 
 **Main compressor params:** threshold −28 dB, ratio 4:1, attack 3 ms, release 150 ms, knee 30 dB, applied GR slew 8 ms / 150 ms (Tone product).
 
-**Sidechain params:** threshold −42 dB (power domain), ratio 5:1, attack 5 ms, release 60 ms, mix 0.75, makeup **+24 dB** (Tone product); bg/TTS send −12 dB, drum send **−28 dB** (`kScDrumKeyDb`).
+**Sidechain params:** threshold −42 dB (power domain), ratio 5:1, attack 0.25 ms, detector hold 15 ms, gain release 60 ms, mix 0.75, makeup **+5 dB**; bg/TTS send −12 dB as level keys, drum send **−20 dB** (`kScDrumKeyDb`) after `sidechaindrumonset()`; clap key **+8 dB** (`kScDrumClapKeyDb`), bass key **+2 dB** (`kScDrumBassKeyDb`); onset gain **2.5** (`kScDrumOnsetGain`).
 
-**FX bus gain:** per-send linear gain from [`wasmfxstate.ts`](../../backend/wasmfxstate.ts) (`on` → 50). Echo/reverb use send×wet; **`wet_sum`** × 1.4 then the return compressor before `dry + wet_sum`. Offline matrix: `yarn task run ops:daisy:level-stability:test:fxmatrix`.
+**FX wet:** linear `N/100` from [`wasmfxstate.ts`](../../backend/wasmfxstate.ts) (`on` → 0.5 for echo/reverb/autofilter, 1.0 for fc/distort/autowah). Serial inserts mix `in*(1-w)+processed*w`. Offline matrix: `yarn task run ops:daisy:level-stability:test:fxmatrix`.
 
 ```mermaid
 flowchart LR
@@ -99,7 +99,7 @@ flowchart LR
   play --> duck --> mix --> razz --> lim --> out
   bg["bgplay"] --> scTrigger["sidechain trigger"]
   tts["TTS"] --> scTrigger
-  drums["drums clap+bass tap"] --> scTrigger
+  drums["drums clap+bass onset"] --> scTrigger
   scTrigger --> duck
   bg --> mix
   tts --> mix

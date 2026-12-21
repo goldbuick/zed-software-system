@@ -1,7 +1,9 @@
 ---
 title: FX modules
-description: Shared FX chain and per-voice sends (`fx.ts`, `fxchannels.ts`).
+description: Historical Tone.js FX chain and per-voice sends (`fx.ts`, `fxchannels.ts`).
 ---
+
+Historical Tone notes. Live Daisy FX are serial inserts — see [FX bus](parallel-fx-bus.md).
 
 ## Shared chain (`fx.ts`)
 
