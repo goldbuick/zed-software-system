@@ -371,7 +371,7 @@ float drumbass() {
   const float oct = std::sin(phase * 2.f * kTwoPi) * 0.42f;
   const float sub = std::sin(phase * 0.5f * kTwoPi) * 0.55f;
   const float body = drumdistort(fund + oct + sub, 0.22f);
-  // Kit gain / bass volume applied in drumsout(); SC uses Tone +8 key trim.
+  // Kit gain / bass volume applied in drumsout(); SC uses kScDrumBassKeyDb.
   return body * amp;
 }
 
@@ -438,11 +438,11 @@ float drumsout() {
   sum += drumtick();
   sum += drumtweet();
   sum += drumcowbell();
-  // Clap/bass sidechain matches Tone drumaction: pre-kit-gain sample, then
+  // Clap/bass sidechain taps pre-kit-gain samples with per-drum key trims, then
   // sidechainkey() applies kScDrumKeyDb. Audible kit still uses kDrumGains[].
   s = drumclap();
   sum += s * kDrumGains[3];
-  sc += s;
+  sc += s * dbtoamp(kScDrumClapKeyDb);
   sum += drumsnare(true);
   sum += drumwoodblock(true);
   sum += drumsnare(false);

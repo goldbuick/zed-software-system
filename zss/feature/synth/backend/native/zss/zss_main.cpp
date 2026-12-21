@@ -68,11 +68,16 @@ void sidechainupdate(float signal) {
   float s = std::fabs(signal);
   const float sc_attack =
       1.f - std::exp(-1.f / (kScAttackSec * g_engine.sample_rate));
+  const float sc_det_release =
+      1.f - std::exp(-1.f / (kScDetectorReleaseSec * g_engine.sample_rate));
   const float sc_release =
       1.f - std::exp(-1.f / (kScReleaseSec * g_engine.sample_rate));
-  // Tone/Maxi: power envelope always smoothed with attack coef (not amp vs
-  // power compare).
-  g_engine.sc_prevlevel += (s * s - g_engine.sc_prevlevel) * sc_attack;
+  // Peak-aware power follower: fast attack on hits, short hold so clap peaks
+  // register; gain recovery still uses kScReleaseSec.
+  const float power = s * s;
+  const float det_coef =
+      power > g_engine.sc_prevlevel ? sc_attack : sc_det_release;
+  g_engine.sc_prevlevel += (power - g_engine.sc_prevlevel) * det_coef;
   if (g_engine.sc_prevlevel < 1e-6f) {
     g_engine.sc_prevlevel = 1e-6f;
   }

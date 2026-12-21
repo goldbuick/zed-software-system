@@ -171,9 +171,13 @@ constexpr float kRazzleOutGain = 0.1f;
  * uses +5 dB so drums stay audible when SC is not fully ducking.
  */
 constexpr float kScMakeupDb = 5.f;
-/** Duck onset — 1 ms so drum hits punch the play bus (Tone product was 5 ms).
+/** Duck onset — 0.25 ms so drum hits punch the play bus (Tone product was 5
+ * ms).
  */
-constexpr float kScAttackSec = 0.001f;
+constexpr float kScAttackSec = 0.00025f;
+/** Detector hold after clap/kick peaks; gain recovery stays on kScReleaseSec.
+ */
+constexpr float kScDetectorReleaseSec = 0.015f;
 constexpr float kScReleaseSec = 0.06f;
 
 /** Part A — vibrato+chorus (post-comp / pre-lim program path). */
@@ -231,11 +235,15 @@ constexpr float kDrumGains[kDrumCount] = {
 };
 /** Was +8 dB Tone makeup; zeroed so cowbell matches flat kDrumGains. */
 constexpr float kDrumCowbellVolumeDb = 0.f;
-/** Kick makeup; was +6 dB (Tone Membrane volume) but sat too hot vs kit. */
-constexpr float kDrumBassVolumeDb = 0.f;
-/** Tone MembraneSynth `volume: 8` into drumaction only — not the audible kit.
+/** Audible kick trim vs flat kDrumGains. Was +6 dB Tone makeup, then 0; cafe
+ * ear now −6 dB so note 9 sits under the rest of the kit. SC key is ungained.
  */
-constexpr float kScDrumBassKeyDb = 8.f;
+constexpr float kDrumBassVolumeDb = -6.f;
+/** Kick into the SC key only — not the audible kit. Was Tone +8; cafe ear +2.
+ */
+constexpr float kScDrumBassKeyDb = 2.f;
+/** Clap into the SC key only — noise RMS sat too quiet vs the kick. */
+constexpr float kScDrumClapKeyDb = 8.f;
 /** Clap/bass key bus into detector (Tone drumaction was −28; −20 for cafe ear).
  */
 constexpr float kScDrumKeyDb = -20.f;

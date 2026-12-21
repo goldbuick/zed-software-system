@@ -77,9 +77,10 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 | `kVoiceOutGain` | **0.5** (−6 dB) | Post-FX voice output (flat trim after type-level normalize) |
 | `kScMakeupDb` | **+5** | Sidechain makeup (Tone +24 buried kit; cafe ear) |
 | `kScMix` | **0.75** | Sidechain wet mix (Tone product) |
-| `kScAttackSec` / `kScReleaseSec` | **0.001** / 0.06 | Fast duck onset so hits punch play |
+| `kScAttackSec` / `kScDetectorReleaseSec` / `kScReleaseSec` | **0.00025** / 0.015 / 0.06 | Peak-aware detector; 0.25 ms duck onset; 15 ms detector hold; 60 ms gain recovery |
 | SC key trims | bg/tts **-12 dB**, drums **`kScDrumKeyDb` (−20)** | Key bus only (`zss_main.cpp`) |
-| `kScDrumBassKeyDb` | **+8** | Bass into SC only (Tone MembraneSynth volume); audible kick stays `kDrumBassVolumeDb` |
+| `kScDrumBassKeyDb` | **+2** | Bass into SC only; audible kick stays `kDrumBassVolumeDb` |
+| `kScDrumClapKeyDb` | **+8** | Clap into SC only so noise peaks duck play; audible clap stays `kDrumGains[3]` |
 | SC clap/bass tap | pre-`kDrumGains` | `drumsout()` — kit gain is audible-only |
 | `kMainCompThresholdDb` | **-24** | Main compressor (was Tone −28) |
 | `kMainCompRatio` | **4** | |
@@ -147,7 +148,7 @@ out = dry + compress( (Sigma send_i * contribution_i) * kFxReturnWetTrim )
 | `kDrumTickTrim` / `kDrumTweetTrim` | **1.0** / **1.0** | Hi-hat extras folded into flat gains |
 | `kDrumGains[12]` | **0.05** each | Flat kit (−26 dB into bus before `kDrumBusGain`); with bus → peak ≈ **−10 dBFS** |
 | `kDrumCowbellVolumeDb` | **0** | Was +8; cowbell matches flat gains |
-| `kDrumBassVolumeDb` | **0** | Kick uses `kDrumGains[9]` only |
+| `kDrumBassVolumeDb` | **−6** | Audible kick trim on top of `kDrumGains[9]`; SC key stays ungained |
 
 Native `k*VoiceGain` values above are waveform makeup inside DSP. **Effective loudness** is normalized on type select via per-type `volume` dB in [`voicelevelvolume.ts`](../../backend/voicelevelvolume.ts) so mid-window RMS hits **−12 dBFS** (`TARGET_LEVEL_DBFS`; `withlevelvolume` in `wasmvoiceconfig.ts`). Offline: `ops/lib/daisy-parity/voicelevelsweep.ts`. Base default remains **0** until a `#synth` type is selected.
 
@@ -169,6 +170,8 @@ Live graph: `worklet → Gain(2) → destination`, with MediaStream capture bran
 | Multi-FX pile-up | `#fx on` presets, `kFxReturnWetTrim` | `ops:daisy:level-stability:test:fxmatrix` |
 | Play vs drums balance | `kDrumBusGain`, `#playvol` | `ops:daisy:play-drum-balance:calibrate` |
 | Idle play too hot / drums buried | `kScMakeupDb`, `kScMix` | `zss_config.h` |
+| Kick duck too deep / clap duck too weak / slow duck onset | `kScDrumBassKeyDb`, `kScDrumClapKeyDb`, `kScAttackSec` | `zss_config.h` |
+| Kick sits hot vs the rest of the kit | `kDrumBassVolumeDb` | `zss_config.h` |
 | Player quick trim | `#vol`, `#playvol`, `#bgvol`, `#ttsvol`, `#mediavol`, `#fx N` | -- |
 
 ## Legacy / not live Daisy
