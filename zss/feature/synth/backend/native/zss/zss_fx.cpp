@@ -268,8 +268,10 @@ float fxdistort(float x, int group) {
     amt = 0.4f;
   }
   amt = clampf(amt, 0.f, 1.f);
-  const float drive = kDistortPreGain * (1.f + amt * 9.f);
-  return std::sin(x * drive * kPi);
+  // Soft clip of the chain sample so serial wet 1 dirties the note
+  // without replacing it with full-scale foldback.
+  const float drive = 1.f + amt * kDistortDrive;
+  return std::tanh(x * drive) / std::tanh(drive);
 }
 
 float fxwet(int group, int send_idx) {

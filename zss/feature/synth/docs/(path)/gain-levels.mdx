@@ -115,7 +115,7 @@ Order: autofilter → autowah → fcrush → distort → echo → reverb.
 | `#fx on` vibrato | pitch scale **1.0** | same | Not a wet insert |
 | `#fx 0-100` | `N/100` | same | Linear wet/dry |
 | `kReverbPostGain` | **1.5** | `zss_config.h` | `tanh(wet * gain)` |
-| Distortion drive | **sin(in × 3·(1+9·amt)·π)** | `zss_fx.cpp` | Foldback insert after crush |
+| Distortion drive | **tanh(in × drive) / tanh(drive)**, `drive = 1 + amt × 7` | `zss_fx.cpp` | Soft-clip insert after crush |
 | Echo feedback default | **0.666** (clamp 0-0.95) | `wasmfxstate.ts` | |
 | Reverb decay default | **2.5** | same | |
 

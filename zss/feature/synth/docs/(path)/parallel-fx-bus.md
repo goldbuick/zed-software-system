@@ -43,7 +43,7 @@ Bare `#echo` still writes play groups 0 and 1.
 - Autofilter: return the filtered sample (not a dry delta)
 - Autowah: swept peak on the full chain sample so echo hears a wah'd voice with body
 - Fcrush: sample-and-hold of the incoming chain signal
-- Distortion: `sin(in × 3·(1+9·amt)·π)` foldback
+- Distortion: `tanh(in × drive) / tanh(drive)` with `drive = 1 + amt × 7` so wet 1 keeps the note
 - Echo: delay-line output; feedback stays on the delay write
 - Reverb: DaisySP-LGPL **ReverbSc** + predelay; `tanh(wet × kReverbPostGain)` (**1.5**)
 - Echo feedback clamp 0–0.95
