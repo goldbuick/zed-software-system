@@ -118,6 +118,7 @@ float readbgplayvolume();
 float readttsvolume();
 float readdrumvolume();
 float readmastervolume();
+float sidechaindrumonset(float drumtap);
 float sidechainkey(float bg, float tts, float drumtap);
 void sidechainupdate(float signal);
 float sidechaingain();

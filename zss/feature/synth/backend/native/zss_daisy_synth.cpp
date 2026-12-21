@@ -144,12 +144,13 @@ void zss_process(float* out, int frames, const float* tts_in) {
 
     float ttssample = 0.f;
     if (tts_in != nullptr && g_engine.cached_ttsgain > 0.f) {
-      ttssample = tts_in[f] * g_engine.cached_ttsgain;
+      ttssample = applyfxgroup(tts_in[f], 3) * g_engine.cached_ttsgain;
     }
 
-    float key =
-        sidechainkey(bg * kVoiceOutGain * g_engine.cached_bggain, ttssample,
-                     g_engine.drumsidechain * g_engine.cached_drumgain);
+    float drumonset =
+        sidechaindrumonset(g_engine.drumsidechain * g_engine.cached_drumgain);
+    float key = sidechainkey(bg * kVoiceOutGain * g_engine.cached_bggain,
+                             ttssample, drumonset);
     if (readctrl(off_main() + kMainScKeyMuteIdx) > 0.5f) {
       key = 0.f;
     }

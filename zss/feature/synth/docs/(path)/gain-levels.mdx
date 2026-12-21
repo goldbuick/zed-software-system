@@ -27,7 +27,8 @@ flowchart LR
   FX2 --> BG["bg x readbgplayvolume"]
 
   DR --> DRUM["drums x kDrumBusGain x readdrumvolume"]
-  TTS --> TTSL["tts x readttsvolume"]
+  TTS --> FX3["applyfxgroup 3"]
+  FX3 --> TTSL["tts x readttsvolume"]
 
   PLAYSUM --> SC["sidechain duck"]
   SC --> PB["play x readplayvolume"]
@@ -77,10 +78,14 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 | `kVoiceOutGain` | **0.5** (−6 dB) | Post-FX voice output (flat trim after type-level normalize) |
 | `kScMakeupDb` | **+5** | Sidechain makeup (Tone +24 buried kit; cafe ear) |
 | `kScMix` | **0.75** | Sidechain wet mix (Tone product) |
-| `kScAttackSec` / `kScReleaseSec` | **0.001** / 0.06 | Fast duck onset so hits punch play |
+| `kScAttackSec` / `kScDetectorReleaseSec` / `kScReleaseSec` | **0.00025** / 0.015 / 0.06 | Peak-aware detector; 0.25 ms duck onset; 15 ms detector hold; 60 ms gain recovery |
 | SC key trims | bg/tts **-12 dB**, drums **`kScDrumKeyDb` (−20)** | Key bus only (`zss_main.cpp`) |
-| `kScDrumBassKeyDb` | **+8** | Bass into SC only (Tone MembraneSynth volume); audible kick stays `kDrumBassVolumeDb` |
+| `kScDrumBassKeyDb` | **+2** | Bass into SC only; audible kick stays `kDrumBassVolumeDb` |
+| `kScDrumClapKeyDb` | **+8** | Clap into SC only so noise peaks duck play; audible clap stays `kDrumGains[3]` |
 | SC clap/bass tap | pre-`kDrumGains` | `drumsout()` — kit gain is audible-only |
+| Drum SC key | fast-minus-slow onset | `sidechaindrumonset()` — tails do not hold duck; bg/TTS stay level keys |
+| `kScDrumOnsetFastReleaseSec` / slow attack / slow release | **0.008** / 0.010 / 0.035 | Drum onset envelopes |
+| `kScDrumOnsetGain` | **2.5** | Isolated clap/kick ear knob after onset |
 | `kMainCompThresholdDb` | **-24** | Main compressor (was Tone −28) |
 | `kMainCompRatio` | **4** | |
 | `kMainCompKneeDb` | **30** | Soft knee (Tone `Compressor` knee) |
@@ -93,27 +98,28 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 
 SAB bypass / control slots: COMP_BYPASS (3), SC_BYPASS (4), SC_KEY_MUTE (5), VOL (6), LIM_BYPASS (7) for offline A/B / live listen (`?no_comp=1`, `?no_sc=1`, `?no_sc_key=1`, `?no_lim=1`).
 
-## FX return bus (multi-FX)
+## FX insert chain (multi-FX)
 
-Bus law (`zss_fx.cpp` `applyfxgroup`):
+Bus law (`zss_fx.cpp` `applyfxgroup`): serial inserts, each
 
 ```text
-out = dry + compress( (Sigma send_i * contribution_i) * kFxReturnWetTrim )
+out = in * (1 - w) + processed(in) * w
 ```
+
+Order: autofilter → autowah → fcrush → distort → echo → reverb.
 
 | Knob | Value | File | Notes |
 |------|-------|------|-------|
-| `#fx on` vibrato, autofilter | send preset **50** (~0.89 linear) | `wasmfxstate.ts` | Tone archive match |
-| `#fx on` echo, reverb, fc, distort, autowah | send preset **18** (~0.32 linear) | same | Tone archive match |
-| `#fx 0-100` | `10^((20*log10(v)-35)/20)` | same | Player send |
-| `kFxReturnWetTrim` | **1.4** | `zss_config.h` | After wet sum |
+| `#fx on` echo, reverb, autofilter | wet **0.5** | `wasmfxstate.ts` | Mid insert |
+| `#fx on` fc, distort, autowah | wet **1.0** | same | Full insert |
+| `#fx on` vibrato | pitch scale **1.0** | same | Not a wet insert |
+| `#fx 0-100` | `N/100` | same | Linear wet/dry |
 | `kReverbPostGain` | **1.5** | `zss_config.h` | `tanh(wet * gain)` |
-| FX return comp | **-24 dB / 4:1 / knee 6** | `zss_config.h` | On wet only |
-| Distortion drive | **sin(dry × 3·(1+9·amt)·π)** | `zss_fx.cpp` | Foldback wet after return-comp |
+| Distortion drive | **sin(in × 3·(1+9·amt)·π)** | `zss_fx.cpp` | Foldback insert after crush |
 | Echo feedback default | **0.666** (clamp 0-0.95) | `wasmfxstate.ts` | |
 | Reverb decay default | **2.5** | same | |
 
-**Multi-FX loudness:** FX are parallel sends on **full dry**. Each enabled send adds wet energy; dry is never attenuated. Stacking echo+reverb+distort raises peak/RMS until return comp and main comp catch it.
+**Multi-FX loudness:** Each insert ducks dry by `(1 - w)` and feeds the next stage. `#reverb 100` puts the group output on the reverb tank. Stacking inserts can still raise peak/RMS; main comp and limiter catch that downstream.
 
 ## Per-voice / drum trims (`zss_config.h`)
 
@@ -144,10 +150,11 @@ out = dry + compress( (Sigma send_i * contribution_i) * kFxReturnWetTrim )
 | `kDootVoiceGain` | 1.15 | Doot |
 | `kDripVoiceGain` / `kDripDettackSec` | 1.32 / 0.35 | Legacy native (`#synth drip` removed) |
 | `kBellsVoiceGain` | 0.35 | Bells mix (cafe ear trim; was 0.49) |
+| `kBellsModalTuneScale` | **1.66** | Bells `ModalVoice` SetFreq so mode 0 tracks the played note |
 | `kDrumTickTrim` / `kDrumTweetTrim` | **1.0** / **1.0** | Hi-hat extras folded into flat gains |
 | `kDrumGains[12]` | **0.05** each | Flat kit (−26 dB into bus before `kDrumBusGain`); with bus → peak ≈ **−10 dBFS** |
 | `kDrumCowbellVolumeDb` | **0** | Was +8; cowbell matches flat gains |
-| `kDrumBassVolumeDb` | **0** | Kick uses `kDrumGains[9]` only |
+| `kDrumBassVolumeDb` | **−6** | Audible kick trim on top of `kDrumGains[9]`; SC key stays ungained |
 
 Native `k*VoiceGain` values above are waveform makeup inside DSP. **Effective loudness** is normalized on type select via per-type `volume` dB in [`voicelevelvolume.ts`](../../backend/voicelevelvolume.ts) so mid-window RMS hits **−12 dBFS** (`TARGET_LEVEL_DBFS`; `withlevelvolume` in `wasmvoiceconfig.ts`). Offline: `ops/lib/daisy-parity/voicelevelsweep.ts`. Base default remains **0** until a `#synth` type is selected.
 
@@ -166,9 +173,12 @@ Live graph: `worklet → Gain(2) → destination`, with MediaStream capture bran
 | Symptom | First knobs | Calibrate task |
 |---------|-------------|----------------|
 | Too loud at boot | `WASM_DEFAULT_PLAY_VOLUME`, `#vol` | -- |
-| Multi-FX pile-up | `#fx on` presets, `kFxReturnWetTrim` | `ops:daisy:level-stability:test:fxmatrix` |
+| Multi-FX pile-up | `#fx on` wet, `#fx 0-100` | `ops:daisy:level-stability:test:fxmatrix` |
 | Play vs drums balance | `kDrumBusGain`, `#playvol` | `ops:daisy:play-drum-balance:calibrate` |
 | Idle play too hot / drums buried | `kScMakeupDb`, `kScMix` | `zss_config.h` |
+| Kick duck too deep / clap duck too weak / slow duck onset | `kScDrumBassKeyDb`, `kScDrumClapKeyDb`, `kScAttackSec`, `kScDrumOnsetGain` | `zss_config.h` |
+| Rapid clap-bass holds duck | drum onset envelopes, `kScDrumOnsetGain` | `zss_config.h` |
+| Kick sits hot vs the rest of the kit | `kDrumBassVolumeDb` | `zss_config.h` |
 | Player quick trim | `#vol`, `#playvol`, `#bgvol`, `#ttsvol`, `#mediavol`, `#fx N` | -- |
 
 ## Legacy / not live Daisy

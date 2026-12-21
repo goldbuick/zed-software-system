@@ -682,7 +682,7 @@ async function rundaisyrunfxbusmetrics(ctx: TaskContext): Promise<number> {
       }
 
       console.log('')
-      console.log('FX bus metrics (orthogonal wet estimate vs fxmatrix-dry):')
+      console.log('FX bus metrics (serial mix vs fxmatrix-dry):')
       for (const id of Object.keys(metrics).sort()) {
         if (!isfxbussoloscenario(id)) {
           continue
@@ -721,8 +721,8 @@ async function rundaisyrunlevelstability(ctx: TaskContext): Promise<number> {
       await import('zss/feature/synth/backend/fxbusmetrics')
     const {
       FX_MATRIX_COMPARE_BASELINE,
-      FX_MATRIX_MIN_SOLO_DISTORT_PEAK_LIFT_DB,
       FX_MATRIX_MIN_SOLO_PEAK_VS_DRY_DB,
+      FX_MATRIX_MIN_SOLO_RMS_MOVE_DB,
       FX_MATRIX_PEAK_DELTA_MAX_DB,
     } = await import('zss/feature/synth/backend/fxlevelscenarios')
     const {
@@ -950,15 +950,15 @@ async function rundaisyrunlevelstability(ctx: TaskContext): Promise<number> {
           continue
         }
         const peakdelta = cand.overallpeakdb - base.overallpeakdb
-        if (id === 'fxmatrix-distort') {
-          if (peakdelta < FX_MATRIX_MIN_SOLO_DISTORT_PEAK_LIFT_DB) {
-            failures.push(
-              `${id}: peak lift ${peakdelta.toFixed(1)} dB vs dry (min +${FX_MATRIX_MIN_SOLO_DISTORT_PEAK_LIFT_DB} dB)`,
-            )
-          }
-        } else if (peakdelta < FX_MATRIX_MIN_SOLO_PEAK_VS_DRY_DB) {
+        const rmsdelta = cand.overallrmsdb - base.overallrmsdb
+        if (peakdelta < FX_MATRIX_MIN_SOLO_PEAK_VS_DRY_DB) {
           failures.push(
             `${id}: peak ${cand.overallpeakdb.toFixed(1)} dBFS is ${peakdelta.toFixed(1)} dB vs dry (min ${FX_MATRIX_MIN_SOLO_PEAK_VS_DRY_DB} dB)`,
+          )
+        }
+        if (Math.abs(rmsdelta) < FX_MATRIX_MIN_SOLO_RMS_MOVE_DB) {
+          failures.push(
+            `${id}: RMS move ${rmsdelta.toFixed(1)} dB vs dry (min abs ${FX_MATRIX_MIN_SOLO_RMS_MOVE_DB} dB)`,
           )
         }
       }
@@ -972,10 +972,7 @@ async function rundaisyrunlevelstability(ctx: TaskContext): Promise<number> {
       if (!base) {
         return ''
       }
-      const lines: string[] = [
-        '',
-        'FX bus wet lift (orthogonal estimate vs fxmatrix-dry):',
-      ]
+      const lines: string[] = ['', 'FX bus mix vs fxmatrix-dry:']
       for (const id of Object.keys(metrics).sort()) {
         if (!isfxbussoloscenario(id)) {
           continue

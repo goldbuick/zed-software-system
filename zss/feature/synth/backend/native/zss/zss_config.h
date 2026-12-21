@@ -74,6 +74,9 @@ constexpr float kAmVoiceGain = 2.f;
 constexpr float kFmVoiceGain = 1.f;
 constexpr float kFatVoiceGain = 1.f;
 constexpr float kBellsVoiceGain = 0.35f;
+/** DaisySP Resonator at bells structure 0.5 puts mode 0 at 0.6024 * SetFreq.
+ * Scale SetFreq so the played note is the resonator prime. */
+constexpr float kBellsModalTuneScale = 1.66f;
 constexpr float kFmHzScale = 1.f;
 constexpr float kAlgoOpGain = 0.31622776601683794f;
 constexpr float kAlgoOutGain = 0.95f;
@@ -171,10 +174,20 @@ constexpr float kRazzleOutGain = 0.1f;
  * uses +5 dB so drums stay audible when SC is not fully ducking.
  */
 constexpr float kScMakeupDb = 5.f;
-/** Duck onset — 1 ms so drum hits punch the play bus (Tone product was 5 ms).
+/** Duck onset — 0.25 ms so drum hits punch the play bus (Tone product was 5
+ * ms).
  */
-constexpr float kScAttackSec = 0.001f;
+constexpr float kScAttackSec = 0.00025f;
+/** Detector hold after clap/kick peaks; gain recovery stays on kScReleaseSec.
+ */
+constexpr float kScDetectorReleaseSec = 0.015f;
 constexpr float kScReleaseSec = 0.06f;
+/** Drum SC key is fast-minus-slow onset so clap/bass tails do not hold duck. */
+constexpr float kScDrumOnsetFastReleaseSec = 0.008f;
+constexpr float kScDrumOnsetSlowAttackSec = 0.010f;
+constexpr float kScDrumOnsetSlowReleaseSec = 0.035f;
+/** Isolated clap/kick ear knob after onset conversion. */
+constexpr float kScDrumOnsetGain = 2.5f;
 
 /** Part A — vibrato+chorus (post-comp / pre-lim program path). */
 constexpr float kRazzleVibratoWet = 0.02f;
@@ -204,11 +217,12 @@ constexpr float kSynthNoteOnRampMaxSec = 0.010f;
 
 /** Post-gain after ReverbSc (internal kOutputGain 0.35 in reverbsc.cpp) */
 constexpr float kReverbPostGain = 1.5f;
-/** Pre-gain into DaisySP Overdrive for `#distort` (gain-levels /
- * parallel-fx-bus). */
+/** Pre-gain into sine foldback for `#distort` (gain-levels / FX bus).
+ */
 constexpr float kDistortPreGain = 3.f;
 constexpr float kReverbScLpHz = 10000.f;
-/** Parallel FX return bus — see docs/parallel-fx-bus.md */
+/** Retired parallel wet-return compressor; kept so initfxreturnchain stays
+ * linked. Serial inserts mix per-effect wet/dry instead. */
 constexpr float kFxReturnCompThresholdDb = -24.f;
 constexpr float kFxReturnCompRatio = 4.f;
 constexpr float kFxReturnCompKneeDb = 6.f;
@@ -231,11 +245,15 @@ constexpr float kDrumGains[kDrumCount] = {
 };
 /** Was +8 dB Tone makeup; zeroed so cowbell matches flat kDrumGains. */
 constexpr float kDrumCowbellVolumeDb = 0.f;
-/** Kick makeup; was +6 dB (Tone Membrane volume) but sat too hot vs kit. */
-constexpr float kDrumBassVolumeDb = 0.f;
-/** Tone MembraneSynth `volume: 8` into drumaction only — not the audible kit.
+/** Audible kick trim vs flat kDrumGains. Was +6 dB Tone makeup, then 0; cafe
+ * ear now −6 dB so note 9 sits under the rest of the kit. SC key is ungained.
  */
-constexpr float kScDrumBassKeyDb = 8.f;
+constexpr float kDrumBassVolumeDb = -6.f;
+/** Kick into the SC key only — not the audible kit. Was Tone +8; cafe ear +2.
+ */
+constexpr float kScDrumBassKeyDb = 2.f;
+/** Clap into the SC key only — noise RMS sat too quiet vs the kick. */
+constexpr float kScDrumClapKeyDb = 8.f;
 /** Clap/bass key bus into detector (Tone drumaction was −28; −20 for cafe ear).
  */
 constexpr float kScDrumKeyDb = -20.f;

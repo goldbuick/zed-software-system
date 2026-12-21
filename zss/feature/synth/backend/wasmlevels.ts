@@ -71,8 +71,7 @@ export const WASM_ALGO_OUT_GAIN = 0.18
 /** FM modindex → carrier Hz scale (calibrated vs Tone FMOscillator). */
 export const WASM_FM_HZ_SCALE = 1
 
-/** Daisy parallel FX return (wet_sum trim + compressor; parallel-fx-bus.md). */
-/** Wet return bus gain before return compressor (kFxReturnWetTrim in cpp). */
+/** Retired Tone/Daisy parallel wet-return constants (serial inserts now). */
 export const WASM_FX_RETURN_WET_TRIM = 1.4
 export const WASM_FX_RETURN_COMP_THRESHOLD_DB = -24
 export const WASM_FX_RETURN_COMP_RATIO = 4

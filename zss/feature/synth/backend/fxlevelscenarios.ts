@@ -98,7 +98,7 @@ export const FX_MATRIX_SCENARIOS: LEVEL_STABILITY_SCENARIO[] = [
     ...fxon('echo'),
     ...fxon('reverb', [{ fx: 'reverb', config: 'decay', value: 0.5 }]),
   ]),
-  arpeggioscenario('fxmatrix-heavy-six-low', 'all six parallel FX at send 10', [
+  arpeggioscenario('fxmatrix-heavy-six-low', 'all six serial FX at wet 10', [
     { fx: 'fcrush', config: 10, value: '' },
     { fx: 'echo', config: 10, value: '' },
     { fx: 'reverb', config: 10, value: '' },
@@ -112,11 +112,11 @@ export const FX_MATRIX_COMPARE_BASELINE = 'fxmatrix-dry'
 
 export const FX_MATRIX_PEAK_DELTA_MAX_DB = 6
 
-/** Solo #fx on: peak must stay within this many dB of dry (effect still present in mix). */
-export const FX_MATRIX_MIN_SOLO_PEAK_VS_DRY_DB = -4
+/** Solo serial inserts may drop peak vs dry (filter/crush/drive). */
+export const FX_MATRIX_MIN_SOLO_PEAK_VS_DRY_DB = -18
 
-/** Distortion solo must raise peak at least this much vs dry. */
-export const FX_MATRIX_MIN_SOLO_DISTORT_PEAK_LIFT_DB = 4
+/** Solo insert must move RMS vs dry by at least this many dB (absolute). */
+export const FX_MATRIX_MIN_SOLO_RMS_MOVE_DB = 0.5
 
 const VOICE_LOUDNESS_TYPES = [
   'square',

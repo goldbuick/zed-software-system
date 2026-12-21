@@ -15,6 +15,8 @@ void resetsidechainstate() {
   g_engine.sc_prevgaindb = 0.f;
   g_engine.sc_prevlevel = 1e-6f;
   g_engine.sc_gainlinear = std::pow(10.f, kScMakeupDb / 20.f);
+  g_engine.sc_drum_fast = 0.f;
+  g_engine.sc_drum_slow = 0.f;
 }
 
 void initmainchain(float sr) {
@@ -51,6 +53,29 @@ void initrazzlechain(float sr) {
               sizeof(g_engine.razzle_chorus_buf));
 }
 
+float sidechaindrumonset(float drumtap) {
+  const float absx = std::fabs(drumtap);
+  const float sr = g_engine.sample_rate;
+  const float fast_attack = 1.f - std::exp(-1.f / (kScAttackSec * sr));
+  const float fast_release =
+      1.f - std::exp(-1.f / (kScDrumOnsetFastReleaseSec * sr));
+  const float slow_attack =
+      1.f - std::exp(-1.f / (kScDrumOnsetSlowAttackSec * sr));
+  const float slow_release =
+      1.f - std::exp(-1.f / (kScDrumOnsetSlowReleaseSec * sr));
+  const float fast_coef =
+      absx > g_engine.sc_drum_fast ? fast_attack : fast_release;
+  g_engine.sc_drum_fast += (absx - g_engine.sc_drum_fast) * fast_coef;
+  const float slow_coef =
+      absx > g_engine.sc_drum_slow ? slow_attack : slow_release;
+  g_engine.sc_drum_slow += (absx - g_engine.sc_drum_slow) * slow_coef;
+  const float onset = g_engine.sc_drum_fast - g_engine.sc_drum_slow;
+  if (onset <= 0.f) {
+    return 0.f;
+  }
+  return onset * kScDrumOnsetGain;
+}
+
 float sidechainkey(float bg, float tts, float drumtap) {
   const float sc_send_trim = dbtoamp(-12.f);
   const float sc_drum_trim = dbtoamp(kScDrumKeyDb);
@@ -68,11 +93,16 @@ void sidechainupdate(float signal) {
   float s = std::fabs(signal);
   const float sc_attack =
       1.f - std::exp(-1.f / (kScAttackSec * g_engine.sample_rate));
+  const float sc_det_release =
+      1.f - std::exp(-1.f / (kScDetectorReleaseSec * g_engine.sample_rate));
   const float sc_release =
       1.f - std::exp(-1.f / (kScReleaseSec * g_engine.sample_rate));
-  // Tone/Maxi: power envelope always smoothed with attack coef (not amp vs
-  // power compare).
-  g_engine.sc_prevlevel += (s * s - g_engine.sc_prevlevel) * sc_attack;
+  // Peak-aware power follower: fast attack on hits, short hold so clap peaks
+  // register; gain recovery still uses kScReleaseSec.
+  const float power = s * s;
+  const float det_coef =
+      power > g_engine.sc_prevlevel ? sc_attack : sc_det_release;
+  g_engine.sc_prevlevel += (power - g_engine.sc_prevlevel) * det_coef;
   if (g_engine.sc_prevlevel < 1e-6f) {
     g_engine.sc_prevlevel = 1e-6f;
   }
