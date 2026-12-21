@@ -36,13 +36,13 @@ Mnemonic: `*1` = play, `*3` = bgplay. Example: `#echo3 on` for background delay 
 
 ---
 
-## Distort — foldback grit
+## Distort — drive grit
 
-Sine foldback, not soft clip. `oversample` is Tone-only — skip it on Daisy.
+Soft-clip drive on the voice. `oversample` is Tone-only — skip it on Daisy.
 
 | Key | Default | Ear |
 |-----|---------|-----|
-| `distortion` | 0.4 | Fold amount — higher = harsher |
+| `distortion` | 0.4 | Drive amount — higher = harsher |
 
 ```text
 #synth square
@@ -53,7 +53,7 @@ Sine foldback, not soft clip. `oversample` is Tone-only — skip it on Daisy.
 #play hc
 ```
 
-**Expect:** clean square → folded / raspy square. Delay after distort repeats the folded tone.
+**Expect:** clean square → raspy square that still has the note. Delay after distort repeats that driven tone.
 
 ---
 

@@ -217,9 +217,9 @@ constexpr float kSynthNoteOnRampMaxSec = 0.010f;
 
 /** Post-gain after ReverbSc (internal kOutputGain 0.35 in reverbsc.cpp) */
 constexpr float kReverbPostGain = 1.5f;
-/** Pre-gain into sine foldback for `#distort` (gain-levels / FX bus).
- */
-constexpr float kDistortPreGain = 3.f;
+/** `#distort` tanh drive span: drive = 1 + amt * kDistortDrive.
+ * Default amt 0.4 -> drive 3.8. Serial insert keeps the voice body. */
+constexpr float kDistortDrive = 7.f;
 constexpr float kReverbScLpHz = 10000.f;
 /** Retired parallel wet-return compressor; kept so initfxreturnchain stays
  * linked. Serial inserts mix per-effect wet/dry instead. */
