@@ -127,29 +127,21 @@ export function ScreenUIFramed({ width, height }: ScreenUIFramedProps) {
             }
             sendinput(player, INPUT.SHOOT_DOWN, mods)
           }}
-          OK_BUTTON={(mods) => {
+          ACTION_OK={(mods) => {
             if (inspectorselectionparked()) {
               commitinspectorinspect(player)
               return
             }
-            sendinput(player, INPUT.OK_BUTTON, mods)
+            sendinput(player, INPUT.ACTION_OK, mods)
           }}
-          CANCEL_BUTTON={(mods) => {
+          ACTION_CANCEL={(mods) => {
             if (inspectorselectionparked()) {
               clearinspectorselection()
               return
             }
-            sendinput(player, INPUT.CANCEL_BUTTON, mods)
+            sendinput(player, INPUT.ACTION_CANCEL, mods)
           }}
-          MENU_BUTTON={(mods) => sendinput(player, INPUT.MENU_BUTTON, mods)}
-          BUTTON_A={(mods) => sendinput(player, INPUT.BUTTON_A, mods)}
-          BUTTON_B={(mods) => sendinput(player, INPUT.BUTTON_B, mods)}
-          BUTTON_X={(mods) => sendinput(player, INPUT.BUTTON_X, mods)}
-          BUTTON_Y={(mods) => sendinput(player, INPUT.BUTTON_Y, mods)}
-          BUTTON_L1={(mods) => sendinput(player, INPUT.BUTTON_L1, mods)}
-          BUTTON_L2={(mods) => sendinput(player, INPUT.BUTTON_L2, mods)}
-          BUTTON_R1={(mods) => sendinput(player, INPUT.BUTTON_R1, mods)}
-          BUTTON_R2={(mods) => sendinput(player, INPUT.BUTTON_R2, mods)}
+          ACTION_MENU={(mods) => sendinput(player, INPUT.ACTION_MENU, mods)}
           keydown={(event) => {
             const key = NAME(event.key)
             const mods = modsfromevent(event)

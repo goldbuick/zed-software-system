@@ -1,8 +1,5 @@
 import { durableget, durableset } from 'zss/feature/durable'
-import {
-  defaultinputbindings,
-  defaultpadprofile,
-} from 'zss/feature/inputbindings/defaults'
+import { defaultinputbindings } from 'zss/feature/inputbindings/defaults'
 import {
   type ACTION_ID,
   type CHROME_ACTION_ID,
@@ -13,13 +10,14 @@ import {
   type INPUT_BINDINGS_STATE,
   type KEY_SOURCE,
   type PAD_BUTTON_SOURCE,
+  type PAD_BUTTON_TARGET,
   type PAD_PROFILE,
   type PAD_STICKS,
   defaultpadsticks,
   ischromeactionid,
   isgameactionid,
+  isremappablepadbutton,
   keysourcesequal,
-  padbuttonsequal,
   sticksareswapped,
   swappedpadsticks,
 } from 'zss/feature/inputbindings/schema'
@@ -40,21 +38,25 @@ function clonekeysources(list: KEY_SOURCE[] | undefined): KEY_SOURCE[] {
   return list.map((s) => ({ ...s }))
 }
 
-function clonepadbuttons(
-  list: PAD_BUTTON_SOURCE[] | undefined,
-): PAD_BUTTON_SOURCE[] {
-  if (!list) {
-    return []
+function clonekeysource(source: KEY_SOURCE): KEY_SOURCE {
+  return { ...source }
+}
+
+function clonepadtarget(target: PAD_BUTTON_TARGET): PAD_BUTTON_TARGET {
+  if (target.kind === 'input') {
+    return { kind: 'input', input: target.input }
   }
-  return list.map((s) => ({ ...s }))
+  return { kind: 'key', source: clonekeysource(target.source) }
 }
 
 function clonepadprofile(profile: PAD_PROFILE): PAD_PROFILE {
   const buttons: PAD_PROFILE['buttons'] = {}
-  for (const id of GAME_ACTION_IDS) {
-    const list = profile.buttons[id]
-    if (list && list.length > 0) {
-      buttons[id] = clonepadbuttons(list)
+  const keys = Object.keys(profile.buttons)
+  for (let i = 0; i < keys.length; ++i) {
+    const index = Number(keys[i])
+    const target = profile.buttons[index]
+    if (target && isremappablepadbutton(index)) {
+      buttons[index] = clonepadtarget(target)
     }
   }
   return {
@@ -74,13 +76,7 @@ export function cloneinputbindings(
   for (const id of CHROME_ACTION_IDS) {
     chrome[id] = clonekeysources(src.chrome[id])
   }
-  const pads: Record<string, PAD_PROFILE> = {}
-  const padids = Object.keys(src.pads)
-  for (let i = 0; i < padids.length; ++i) {
-    const padid = padids[i]
-    pads[padid] = clonepadprofile(src.pads[padid])
-  }
-  return { version: 1, game, chrome, pads }
+  return { version: 1, game, chrome, pad: clonepadprofile(src.pad) }
 }
 
 function iskeysource(raw: unknown): raw is KEY_SOURCE {
@@ -88,7 +84,13 @@ function iskeysource(raw: unknown): raw is KEY_SOURCE {
     return false
   }
   const o = raw as Record<string, unknown>
-  return o.kind === 'key' && typeof o.code === 'string'
+  if (o.kind !== 'key' || typeof o.code !== 'string') {
+    return false
+  }
+  if (o.char !== undefined && typeof o.char !== 'string') {
+    return false
+  }
+  return true
 }
 
 function ispadbutton(raw: unknown): raw is PAD_BUTTON_SOURCE {
@@ -97,6 +99,94 @@ function ispadbutton(raw: unknown): raw is PAD_BUTTON_SOURCE {
   }
   const o = raw as Record<string, unknown>
   return o.kind === 'padbutton' && typeof o.index === 'number'
+}
+
+function clonevalidatedkey(source: KEY_SOURCE): KEY_SOURCE {
+  return {
+    kind: 'key',
+    code: source.code,
+    ...(source.char ? { char: source.char } : {}),
+    ...(source.ctrl ? { ctrl: true } : {}),
+    ...(source.alt ? { alt: true } : {}),
+    ...(source.shift ? { shift: true } : {}),
+  }
+}
+
+function validatepadtarget(raw: unknown): PAD_BUTTON_TARGET | undefined {
+  if (!raw || typeof raw !== 'object') {
+    return undefined
+  }
+  const o = raw as Record<string, unknown>
+  if (
+    o.kind === 'input' &&
+    typeof o.input === 'string' &&
+    isgameactionid(o.input)
+  ) {
+    return { kind: 'input', input: o.input }
+  }
+  if (o.kind === 'key' && iskeysource(o.source)) {
+    return { kind: 'key', source: clonevalidatedkey(o.source) }
+  }
+  return undefined
+}
+
+function isoldactionpadbuttons(buttons: Record<string, unknown>): boolean {
+  for (const id of GAME_ACTION_IDS) {
+    if (buttons[id] !== undefined) {
+      return true
+    }
+  }
+  return false
+}
+
+function invertoldpadbuttons(
+  buttons: Record<string, unknown>,
+): PAD_PROFILE['buttons'] | undefined {
+  const out: PAD_PROFILE['buttons'] = {}
+  for (const id of GAME_ACTION_IDS) {
+    const list = buttons[id]
+    if (list === undefined) {
+      continue
+    }
+    if (!Array.isArray(list)) {
+      return undefined
+    }
+    for (let i = 0; i < list.length; ++i) {
+      if (!ispadbutton(list[i])) {
+        return undefined
+      }
+      const index = list[i].index
+      if (!isremappablepadbutton(index)) {
+        continue
+      }
+      out[index] = { kind: 'input', input: id }
+    }
+  }
+  return out
+}
+
+/** Post-split default: A ok, B cancel, d-pad move, shoulders unbound. */
+function ispostsplitpaddefault(buttons: PAD_PROFILE['buttons']): boolean {
+  const expected: Record<number, GAME_ACTION_ID> = {
+    0: 'ok',
+    1: 'cancel',
+    12: 'move_up',
+    13: 'move_down',
+    14: 'move_left',
+    15: 'move_right',
+  }
+  const keys = Object.keys(buttons)
+  if (keys.length !== 6) {
+    return false
+  }
+  for (let i = 0; i < keys.length; ++i) {
+    const index = Number(keys[i])
+    const target = buttons[index]
+    if (target?.kind !== 'input' || target.input !== expected[index]) {
+      return false
+    }
+  }
+  return true
 }
 
 function validatekeylist(raw: unknown): KEY_SOURCE[] | undefined {
@@ -111,6 +201,7 @@ function validatekeylist(raw: unknown): KEY_SOURCE[] | undefined {
     out.push({
       kind: 'key',
       code: raw[i].code,
+      ...(raw[i].char ? { char: raw[i].char } : {}),
       ...(raw[i].ctrl ? { ctrl: true } : {}),
       ...(raw[i].alt ? { alt: true } : {}),
       ...(raw[i].shift ? { shift: true } : {}),
@@ -138,26 +229,29 @@ function validatepadprofile(raw: unknown): PAD_PROFILE | undefined {
       return undefined
     }
   }
-  const buttons: PAD_PROFILE['buttons'] = {}
   const buttonsraw = o.buttons
+  let buttons: PAD_PROFILE['buttons'] = {}
   if (buttonsraw && typeof buttonsraw === 'object') {
     const b = buttonsraw as Record<string, unknown>
-    for (const id of GAME_ACTION_IDS) {
-      const list = b[id]
-      if (list === undefined) {
-        continue
-      }
-      if (!Array.isArray(list)) {
+    if (isoldactionpadbuttons(b)) {
+      const inverted = invertoldpadbuttons(b)
+      if (!inverted) {
         return undefined
       }
-      const parsed: PAD_BUTTON_SOURCE[] = []
-      for (let i = 0; i < list.length; ++i) {
-        if (!ispadbutton(list[i])) {
+      buttons = inverted
+    } else {
+      const keys = Object.keys(b)
+      for (let i = 0; i < keys.length; ++i) {
+        const index = Number(keys[i])
+        if (!Number.isInteger(index) || !isremappablepadbutton(index)) {
           return undefined
         }
-        parsed.push({ kind: 'padbutton', index: list[i].index })
+        const target = validatepadtarget(b[keys[i]])
+        if (!target) {
+          return undefined
+        }
+        buttons[index] = target
       }
-      buttons[id] = parsed
     }
   }
   return { buttons, sticks }
@@ -208,21 +302,20 @@ export function validateinputbindings(
     }
     chrome[id] = list
   }
-  const pads: Record<string, PAD_PROFILE> = {}
-  const padsraw = o.pads
-  if (padsraw && typeof padsraw === 'object') {
-    const p = padsraw as Record<string, unknown>
-    const ids = Object.keys(p)
-    for (let i = 0; i < ids.length; ++i) {
-      const padid = ids[i]
-      const profile = validatepadprofile(p[padid])
-      if (!profile) {
-        return undefined
-      }
-      pads[padid] = profile
+  // Saved per-Gamepad.id maps are ignored; missing `pad` uses defaults.
+  let pad = clonepadprofile(defaults.pad)
+  if (o.pad !== undefined) {
+    const parsed = validatepadprofile(o.pad)
+    if (!parsed) {
+      return undefined
     }
+    // Old flattened default left shoulders unbound; restore key targets.
+    pad = ispostsplitpaddefault(parsed.buttons)
+      ? clonepadprofile(defaults.pad)
+      : parsed
+    pad.sticks = parsed.sticks
   }
-  return { version: 1, game, chrome, pads }
+  return { version: 1, game, chrome, pad }
 }
 
 export function readinputbindings(): INPUT_BINDINGS_STATE {
@@ -269,16 +362,8 @@ export function takehydratewarnflag(): boolean {
   return true
 }
 
-export function ensurepadprofile(padid: string): PAD_PROFILE {
-  if (!state.pads[padid]) {
-    state.pads[padid] = defaultpadprofile()
-    void durableset(INPUT_BINDINGS_KEY, state).catch(() => {})
-  }
-  return state.pads[padid]
-}
-
-export function readpadprofile(padid: string): PAD_PROFILE {
-  return state.pads[padid] ?? defaultpadprofile()
+export function readpadprofile(): PAD_PROFILE {
+  return state.pad
 }
 
 function removegamekey(source: KEY_SOURCE): ACTION_ID | undefined {
@@ -311,23 +396,23 @@ function removechromekey(source: KEY_SOURCE): ACTION_ID | undefined {
   return undefined
 }
 
-function removepadbutton(
-  padid: string,
-  source: PAD_BUTTON_SOURCE,
-): GAME_ACTION_ID | undefined {
-  const profile = ensurepadprofile(padid)
-  for (const id of GAME_ACTION_IDS) {
-    const list = profile.buttons[id]
-    if (!list) {
-      continue
-    }
-    const idx = list.findIndex((s) => padbuttonsequal(s, source))
-    if (idx >= 0) {
-      list.splice(idx, 1)
-      return id
-    }
+export function setpadbuttontarget(
+  index: number,
+  target: PAD_BUTTON_TARGET | undefined,
+): void {
+  if (!isremappablepadbutton(index)) {
+    return
   }
-  return undefined
+  if (!target) {
+    delete state.pad.buttons[index]
+  } else {
+    state.pad.buttons[index] = clonepadtarget(target)
+  }
+  void durableset(INPUT_BINDINGS_KEY, state).catch(() => {})
+}
+
+export function clearpadbutton(index: number): void {
+  setpadbuttontarget(index, undefined)
 }
 
 export function addgamekeysources(
@@ -366,23 +451,29 @@ export function addchromekeysource(
   }
 }
 
-export function addpadbuttonsource(
-  padid: string,
+export function replacegamekeys(
   action: GAME_ACTION_ID,
-  source: PAD_BUTTON_SOURCE,
-): BIND_MUTATE_RESULT {
-  const movedfrom = removepadbutton(padid, source)
-  const profile = ensurepadprofile(padid)
-  const list = profile.buttons[action] ?? (profile.buttons[action] = [])
-  if (list.some((s) => padbuttonsequal(s, source))) {
-    return { ok: true, message: 'already bound' }
+  sources: KEY_SOURCE[],
+): void {
+  state.game[action] = []
+  for (let i = 0; i < sources.length; ++i) {
+    addgamekeysources(action, sources[i])
   }
-  list.push({ ...source })
-  void durableset(INPUT_BINDINGS_KEY, state).catch(() => {})
-  return {
-    ok: true,
-    movedfrom,
-    message: movedfrom ? `moved from ${movedfrom}` : 'bound',
+  if (sources.length === 0) {
+    void durableset(INPUT_BINDINGS_KEY, state).catch(() => {})
+  }
+}
+
+export function replacechromekeys(
+  action: CHROME_ACTION_ID,
+  sources: KEY_SOURCE[],
+): void {
+  state.chrome[action] = []
+  for (let i = 0; i < sources.length; ++i) {
+    addchromekeysource(action, sources[i])
+  }
+  if (sources.length === 0) {
+    void durableset(INPUT_BINDINGS_KEY, state).catch(() => {})
   }
 }
 
@@ -430,51 +521,20 @@ export function unbindchromekeysource(
   return true
 }
 
-export function unbindpadbuttonsource(
-  padid: string,
-  action: GAME_ACTION_ID,
-  source: PAD_BUTTON_SOURCE,
-): boolean {
-  const profile = state.pads[padid]
-  if (!profile) {
-    return false
-  }
-  const list = profile.buttons[action]
-  if (!list) {
-    return false
-  }
-  const idx = list.findIndex((s) => padbuttonsequal(s, source))
-  if (idx < 0) {
-    return false
-  }
-  list.splice(idx, 1)
-  void durableset(INPUT_BINDINGS_KEY, state).catch(() => {})
-  return true
-}
-
-export function unbindpadaction(padid: string, action: GAME_ACTION_ID): void {
-  const profile = ensurepadprofile(padid)
-  profile.buttons[action] = []
+export function setpadsticksswap(swapped: boolean): void {
+  state.pad.sticks = swapped ? swappedpadsticks() : defaultpadsticks()
   void durableset(INPUT_BINDINGS_KEY, state).catch(() => {})
 }
 
-export function setpadsticksswap(padid: string, swapped: boolean): void {
-  const profile = ensurepadprofile(padid)
-  profile.sticks = swapped ? swappedpadsticks() : defaultpadsticks()
-  void durableset(INPUT_BINDINGS_KEY, state).catch(() => {})
-}
-
-export function togglepadsticksswap(padid: string): boolean {
-  const profile = ensurepadprofile(padid)
-  const next = !sticksareswapped(profile.sticks)
-  setpadsticksswap(padid, next)
+export function togglepadsticksswap(): boolean {
+  const next = !sticksareswapped(state.pad.sticks)
+  setpadsticksswap(next)
   return next
 }
 
 export function addbindforaction(
   action: ACTION_ID,
   source: KEY_SOURCE | PAD_BUTTON_SOURCE,
-  padid?: string,
 ): BIND_MUTATE_RESULT {
   if (source.kind === 'key') {
     if (isgameactionid(action)) {
@@ -483,9 +543,6 @@ export function addbindforaction(
     if (ischromeactionid(action)) {
       return addchromekeysource(action, source)
     }
-  }
-  if (source.kind === 'padbutton' && isgameactionid(action) && padid) {
-    return addpadbuttonsource(padid, action, source)
   }
   return { ok: false, message: 'invalid bind' }
 }

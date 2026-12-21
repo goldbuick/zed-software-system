@@ -10,26 +10,13 @@ export const GAME_ACTION_IDS = [
   'shoot_down',
   'shoot_left',
   'shoot_right',
-  'button_a',
-  'button_b',
-  'button_x',
-  'button_y',
-  'button_l1',
-  'button_l2',
-  'button_r1',
-  'button_r2',
   'ok',
   'cancel',
 ] as const
 
 export type GAME_ACTION_ID = (typeof GAME_ACTION_IDS)[number]
 
-export const CHROME_ACTION_IDS = [
-  'quickcli',
-  'tapeopen',
-  'openat',
-  'openhash',
-] as const
+export const CHROME_ACTION_IDS = ['quickcli', 'tapeopen', 'openhash'] as const
 
 export type CHROME_ACTION_ID = (typeof CHROME_ACTION_IDS)[number]
 
@@ -37,7 +24,10 @@ export type ACTION_ID = GAME_ACTION_ID | CHROME_ACTION_ID
 
 export type KEY_SOURCE = {
   kind: 'key'
+  /** Physical `event.code`. Empty when the bind is character-only (`char`). */
   code: string
+  /** Produced `event.key` (e.g. `#`). When set, match uses this instead of `code`. */
+  char?: string
   ctrl?: boolean
   alt?: boolean
   shift?: boolean
@@ -57,9 +47,23 @@ export type PAD_STICKS = {
   right: STICK_ROLE
 }
 
+/** One remappable pad button maps to a game action or a keyboard event. */
+export type PAD_BUTTON_TARGET =
+  | { kind: 'input'; input: GAME_ACTION_ID }
+  | { kind: 'key'; source: KEY_SOURCE }
+
 export type PAD_PROFILE = {
-  buttons: Partial<Record<GAME_ACTION_ID, PAD_BUTTON_SOURCE[]>>
+  buttons: Partial<Record<number, PAD_BUTTON_TARGET>>
   sticks: PAD_STICKS
+}
+
+/** Standard remappable button indices. Select (8) and Menu (9) stay fixed. */
+export const REMAPPABLE_PAD_BUTTONS = [
+  0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14, 15,
+] as const
+
+export function isremappablepadbutton(index: number): boolean {
+  return (REMAPPABLE_PAD_BUTTONS as readonly number[]).includes(index)
 }
 
 export type INPUT_BINDINGS_STATE = {
@@ -68,8 +72,8 @@ export type INPUT_BINDINGS_STATE = {
   game: Partial<Record<GAME_ACTION_ID, KEY_SOURCE[]>>
   /** Keyboard sources for chrome actions. */
   chrome: Partial<Record<CHROME_ACTION_ID, KEY_SOURCE[]>>
-  /** Per Gamepad.id pad button maps + stick roles. */
-  pads: Record<string, PAD_PROFILE>
+  /** Shared pad button map + stick roles for every controller. */
+  pad: PAD_PROFILE
 }
 
 export const INPUT_BINDINGS_KEY = 'inputbindings'
@@ -83,16 +87,8 @@ export const GAME_ACTION_TO_INPUT: Record<GAME_ACTION_ID, INPUT> = {
   shoot_down: INPUT.SHOOT_DOWN,
   shoot_left: INPUT.SHOOT_LEFT,
   shoot_right: INPUT.SHOOT_RIGHT,
-  button_a: INPUT.BUTTON_A,
-  button_b: INPUT.BUTTON_B,
-  button_x: INPUT.BUTTON_X,
-  button_y: INPUT.BUTTON_Y,
-  button_l1: INPUT.BUTTON_L1,
-  button_l2: INPUT.BUTTON_L2,
-  button_r1: INPUT.BUTTON_R1,
-  button_r2: INPUT.BUTTON_R2,
-  ok: INPUT.OK_BUTTON,
-  cancel: INPUT.CANCEL_BUTTON,
+  ok: INPUT.ACTION_OK,
+  cancel: INPUT.ACTION_CANCEL,
 }
 
 export const INPUT_TO_GAME_ACTION = new Map<INPUT, GAME_ACTION_ID>(
@@ -111,23 +107,14 @@ export const GAME_ACTION_LABELS: Record<GAME_ACTION_ID, string> = {
   shoot_down: 'shoot down',
   shoot_left: 'shoot left',
   shoot_right: 'shoot right',
-  button_a: 'button A',
-  button_b: 'button B',
-  button_x: 'button X',
-  button_y: 'button Y',
-  button_l1: 'button L1',
-  button_l2: 'button L2',
-  button_r1: 'button R1',
-  button_r2: 'button R2',
   ok: 'ok / accept',
   cancel: 'cancel / close',
 }
 
 export const CHROME_ACTION_LABELS: Record<CHROME_ACTION_ID, string> = {
-  quickcli: 'quick CLI',
-  tapeopen: 'open tape',
-  openat: 'open @ menu',
-  openhash: 'open # CLI',
+  quickcli: 'open chat',
+  tapeopen: 'open terminal',
+  openhash: 'open # command',
 }
 
 export function isgameactionid(value: string): value is GAME_ACTION_ID {
@@ -147,30 +134,58 @@ export function isactionid(value: string): value is ACTION_ID {
  * be present but extra event mods are OK — used for move_* so Alt/Cmd+Arrow still
  * emit MOVE_* (terminal / editor treat ALT and CTRL as orthogonal signals).
  */
+function modsrequiredok(
+  a: KEY_SOURCE,
+  mods: { ctrl: boolean; alt: boolean; shift: boolean },
+): boolean {
+  if (a.ctrl && !mods.ctrl) {
+    return false
+  }
+  if (a.alt && !mods.alt) {
+    return false
+  }
+  if (a.shift && !mods.shift) {
+    return false
+  }
+  return true
+}
+
+function modsexactok(
+  a: KEY_SOURCE,
+  mods: { ctrl: boolean; alt: boolean; shift: boolean },
+): boolean {
+  return (
+    !!a.ctrl === mods.ctrl && !!a.alt === mods.alt && !!a.shift === mods.shift
+  )
+}
+
+/**
+ * Exact mod match by default. With `ignoreextramods`, binding-required mods must
+ * be present but extra event mods are OK — used for move_* so Alt/Cmd+Arrow still
+ * emit MOVE_* (terminal / editor treat ALT and CTRL as orthogonal signals).
+ * Character binds (`char`) match `event.key` and only require listed mods
+ * (Shift that produced `#` is not stored on the bind).
+ */
 export function keysourcematch(
   a: KEY_SOURCE,
   code: string,
   mods: { ctrl: boolean; alt: boolean; shift: boolean },
   ignoreextramods = false,
+  key = '',
 ): boolean {
+  if (a.char) {
+    if (!key || a.char !== key) {
+      return false
+    }
+    return modsrequiredok(a, mods)
+  }
   if (a.code !== code) {
     return false
   }
   if (ignoreextramods) {
-    if (a.ctrl && !mods.ctrl) {
-      return false
-    }
-    if (a.alt && !mods.alt) {
-      return false
-    }
-    if (a.shift && !mods.shift) {
-      return false
-    }
-    return true
+    return modsrequiredok(a, mods)
   }
-  return (
-    !!a.ctrl === mods.ctrl && !!a.alt === mods.alt && !!a.shift === mods.shift
-  )
+  return modsexactok(a, mods)
 }
 
 export function ismovegameaction(id: GAME_ACTION_ID): boolean {
@@ -183,12 +198,16 @@ export function ismovegameaction(id: GAME_ACTION_ID): boolean {
 }
 
 export function keysourcesequal(a: KEY_SOURCE, b: KEY_SOURCE): boolean {
-  return (
-    a.code === b.code &&
-    !!a.ctrl === !!b.ctrl &&
-    !!a.alt === !!b.alt &&
-    !!a.shift === !!b.shift
-  )
+  const achar = a.char ?? ''
+  const bchar = b.char ?? ''
+  if (achar || bchar) {
+    if (achar !== bchar) {
+      return false
+    }
+  } else if (a.code !== b.code) {
+    return false
+  }
+  return !!a.ctrl === !!b.ctrl && !!a.alt === !!b.alt && !!a.shift === !!b.shift
 }
 
 export function padbuttonsequal(

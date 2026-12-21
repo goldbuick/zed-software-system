@@ -59,7 +59,7 @@ describe('UserInput stable mitt bridge', () => {
       return (
         <UserFocusLite>
           <CaptureMitt />
-          <UserInput OK_BUTTON={() => calls.push(label)} />
+          <UserInput ACTION_OK={() => calls.push(label)} />
         </UserFocusLite>
       )
     }
@@ -70,7 +70,7 @@ describe('UserInput stable mitt bridge', () => {
 
     expect(holder.current).not.toBeNull()
     act(() => {
-      holder.current!.emit('OK_BUTTON', mods)
+      holder.current!.emit('ACTION_OK', mods)
     })
     expect(calls).toEqual(['a'])
 
@@ -79,7 +79,7 @@ describe('UserInput stable mitt bridge', () => {
     })
 
     act(() => {
-      holder.current!.emit('OK_BUTTON', mods)
+      holder.current!.emit('ACTION_OK', mods)
     })
     expect(calls).toEqual(['a', 'b'])
   })

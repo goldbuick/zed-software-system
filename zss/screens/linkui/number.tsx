@@ -121,8 +121,8 @@ export function LinkNumber({ surface }: LinkWidgetProps) {
         <UserInput
           MOVE_LEFT={down}
           MOVE_RIGHT={up}
-          OK_BUTTON={acceptediting}
-          CANCEL_BUTTON={cancelediting}
+          ACTION_OK={acceptediting}
+          ACTION_CANCEL={cancelediting}
         />
       </UserFocus>
     )
@@ -136,7 +136,7 @@ export function LinkNumber({ surface }: LinkWidgetProps) {
         ontap={enterediting}
       />
       {surface.active && (
-        <UserInput MOVE_LEFT={down} MOVE_RIGHT={up} OK_BUTTON={enterediting} />
+        <UserInput MOVE_LEFT={down} MOVE_RIGHT={up} ACTION_OK={enterediting} />
       )}
     </>
   )

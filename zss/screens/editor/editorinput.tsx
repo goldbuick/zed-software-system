@@ -500,7 +500,7 @@ export function EditorInput({
           }
           useTape.setState({ autocompleteindex: -1 })
         }}
-        OK_BUTTON={(mods) => {
+        ACTION_OK={(mods) => {
           if (tapeeditor.findopen) {
             if (mods.ctrl && mods.alt) {
               editorfindreplacealltext(strvalue, strvaluesplice)
@@ -531,7 +531,7 @@ export function EditorInput({
             useTape.setState({ autocompleteindex: -1 })
           }
         }}
-        CANCEL_BUTTON={(mods) => {
+        ACTION_CANCEL={(mods) => {
           if (autocompleteactive) {
             useTape.setState({ autocompleteindex: -1 })
             return
@@ -546,7 +546,7 @@ export function EditorInput({
             registereditorclose(SOFTWARE, player)
           }
         }}
-        MENU_BUTTON={(mods) => {
+        ACTION_MENU={(mods) => {
           if (tapeeditor.findopen) {
             editorfindtogglefield()
             return

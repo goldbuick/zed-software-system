@@ -43,6 +43,7 @@ export function registerhyperlinksharedcleanup() {
       case 'remix':
       case 'findany':
       case 'zipfilelist':
+      case 'inputbind':
         break
       default:
         // detach modem observers before dropping bridges so a late observe

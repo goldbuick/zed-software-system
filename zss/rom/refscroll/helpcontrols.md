@@ -2,8 +2,11 @@
 
 Change bindings with `#controls` (also linked from `#admin`).
 
-- select a row and press a key or gamepad button to add a bind
-- clear a slot to leave that action dead until rebound
+- type a comma list on each keyboard action (example: `3, #`)
+- pad rows are buttons; type one INPUT (`MOVE_LEFT`, `ACTION_OK`) or one key (`Z`, `ENTER`)
+- empty the field to leave that action or button dead until rebound
+- keys: `A-Z` `0-9` `#` `@` `/` `?` `UP` `ENTER` `ESC` `L-CTRL` `CTRL+C`
+- pick stick layout with the select row
 - `#controls bind reset` restores defaults
 
 ## keyboard input (defaults)
@@ -11,15 +14,11 @@ Change bindings with `#controls` (also linked from `#admin`).
 - arrow keys - $greenmove
 - shift + arrow keys - $greeneditor / terminal select; in-game shoot (`inputshoot`)
 - w / a / s / d - $greenshoot (`inputshoot`)
-- z / x / c / v - $greenA / B / X / Y buttons
-- q / e - $greenL1 / R1
-- left / right ctrl - $greenL2 / R2 (`inputl2` / `inputr2`)
-- enter - $greenok / accept
-- escape - $greencancel / close
-- tab - $greenmenu / layout (fixed)
-- c - $greenquick CLI (also face button X by default)
+- enter - $greenok / accept (`inputok`)
+- escape - $greencancel / close (`inputcancel`)
+- tab - $greenmenu / layout (`inputmenu`, fixed)
+- c - $greenquick CLI
 - / or shift+? - $greenopen tape
-- @ / 2 - $greenopen @ menu
 - # / 3 - $greenopen # CLI
 
 ## controller input (defaults)
@@ -27,12 +26,17 @@ Change bindings with `#controls` (also linked from `#admin`).
 - left stick - $greenmove (diagonals hold both dirs)
 - right stick - $greenshoot (`inputshoot`, diagonals hold both dirs)
 - d-pad - $greenmove
-- a / b / x / y - face buttons (`inputa` / `inputb` / `inputx` / `inputy`)
-- left / right shoulder - $greenL1 / R1
-- left / right trigger - $greenL2 / R2 (`inputl2` / `inputr2`)
-- menu - $greenmenu / change layout (fixed)
+- a - $greenok / accept (`inputok`)
+- b - $greencancel / close (`inputcancel`)
+- x - $greenkey `Z`
+- y - $greenkey `X`
+- l1 - $greenkey `Q`
+- r1 - $greenkey `E`
+- l2 - $greenkey `L-CTRL`
+- r2 - $greenkey `R-CTRL`
+- menu - $greenmenu / change layout (`inputmenu`, fixed)
 - select - $greencycle display player / hold for sidebar (fixed)
 
-Profiles are per controller `Gamepad.id`. Swap stick roles in `#controls`.
+One pad map applies to every controller. Pick stick layout in `#controls`.
 
 !helpmenu hk b " B " next;$ltgreyBack to help

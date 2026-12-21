@@ -15,14 +15,6 @@ export const INPUT_FLAG_NAMES = new Set([
   'inputok',
   'inputcancel',
   'inputmenu',
-  'inputa',
-  'inputb',
-  'inputx',
-  'inputy',
-  'inputl1',
-  'inputl2',
-  'inputr1',
-  'inputr2',
 ])
 
 const readinputmap = ['NORTH', 'SOUTH', 'WEST', 'EAST']
@@ -135,14 +127,6 @@ export type PLAYER_INPUT_FLAGS = {
   inputok: number
   inputcancel: number
   inputmenu: number
-  inputa: number
-  inputb: number
-  inputx: number
-  inputy: number
-  inputl1: number
-  inputl2: number
-  inputr1: number
-  inputr2: number
   inputalt: number
   inputctrl: number
   inputshift: number
@@ -175,14 +159,6 @@ export function applyinputqueue(
   flags.inputok = 0
   flags.inputcancel = 0
   flags.inputmenu = 0
-  flags.inputa = 0
-  flags.inputb = 0
-  flags.inputx = 0
-  flags.inputy = 0
-  flags.inputl1 = 0
-  flags.inputl2 = 0
-  flags.inputr1 = 0
-  flags.inputr2 = 0
   flags.inputalt = 0
   flags.inputctrl = 0
   flags.inputshift = 0
@@ -250,38 +226,14 @@ export function applyinputqueue(
   }
 
   switch (actioninput) {
-    case INPUT.OK_BUTTON:
+    case INPUT.ACTION_OK:
       flags.inputok = 1
       break
-    case INPUT.CANCEL_BUTTON:
+    case INPUT.ACTION_CANCEL:
       flags.inputcancel = 1
       break
-    case INPUT.MENU_BUTTON:
+    case INPUT.ACTION_MENU:
       flags.inputmenu = 1
-      break
-    case INPUT.BUTTON_A:
-      flags.inputa = 1
-      break
-    case INPUT.BUTTON_B:
-      flags.inputb = 1
-      break
-    case INPUT.BUTTON_X:
-      flags.inputx = 1
-      break
-    case INPUT.BUTTON_Y:
-      flags.inputy = 1
-      break
-    case INPUT.BUTTON_L1:
-      flags.inputl1 = 1
-      break
-    case INPUT.BUTTON_L2:
-      flags.inputl2 = 1
-      break
-    case INPUT.BUTTON_R1:
-      flags.inputr1 = 1
-      break
-    case INPUT.BUTTON_R2:
-      flags.inputr2 = 1
       break
     case INPUT.ALT:
       flags.inputalt = 1

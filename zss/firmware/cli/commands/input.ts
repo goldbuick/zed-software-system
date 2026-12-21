@@ -15,16 +15,8 @@ const USERINPUT_MAP: Record<string, [INPUT, number]> = {
   shootdown: [INPUT.SHOOT_DOWN, 0],
   shootleft: [INPUT.SHOOT_LEFT, 0],
   shootright: [INPUT.SHOOT_RIGHT, 0],
-  ok: [INPUT.OK_BUTTON, 0],
-  cancel: [INPUT.CANCEL_BUTTON, 0],
-  a: [INPUT.BUTTON_A, 0],
-  b: [INPUT.BUTTON_B, 0],
-  x: [INPUT.BUTTON_X, 0],
-  y: [INPUT.BUTTON_Y, 0],
-  l1: [INPUT.BUTTON_L1, 0],
-  l2: [INPUT.BUTTON_L2, 0],
-  r1: [INPUT.BUTTON_R1, 0],
-  r2: [INPUT.BUTTON_R2, 0],
+  ok: [INPUT.ACTION_OK, 0],
+  cancel: [INPUT.ACTION_CANCEL, 0],
 }
 
 export function registerinputcommands(fw: FIRMWARE): FIRMWARE {

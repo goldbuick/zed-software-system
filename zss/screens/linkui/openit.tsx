@@ -96,7 +96,7 @@ export function LinkOpenIt({ surface }: LinkWidgetProps) {
         area={readlinktaparea(surface)}
         ontap={invoke}
       />
-      {surface.active ? <UserInput OK_BUTTON={invoke} /> : null}
+      {surface.active ? <UserInput ACTION_OK={invoke} /> : null}
       {allowhotkeys && shortcut ? (
         <UserHotkey hotkey={shortcut}>{invoke}</UserHotkey>
       ) : null}

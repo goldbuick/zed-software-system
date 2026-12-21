@@ -42,7 +42,7 @@ export function PanelItem({
     return (
       <>
         {active && scrolltextlineclosesonenter(item, sidebar) && (
-          <UserInput OK_BUTTON={scroll.sendclose} />
+          <UserInput ACTION_OK={scroll.sendclose} />
         )}
         <PanelContent
           sidebar={sidebar}

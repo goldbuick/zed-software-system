@@ -62,9 +62,7 @@ Player chips only. Values come from the input queue (`inputmove` / `inputshoot` 
 | Name | Access | Notes |
 |------|--------|-------|
 | `inputmove`, `inputshoot` | Read-only | Direction lists from move / shoot |
-| `inputok`, `inputcancel`, `inputmenu` | Read-only | Face buttons / menu |
-| `inputa`, `inputb`, `inputx`, `inputy` | Read-only | Extra face buttons |
-| `inputl1`, `inputl2`, `inputr1`, `inputr2` | Read-only | Shoulder buttons |
+| `inputok`, `inputcancel`, `inputmenu` | Read-only | Ok / cancel / menu |
 | `inputalt`, `inputctrl`, `inputshift` | Read-only | Modifiers |
 
 ### Player flags
@@ -328,4 +326,4 @@ Example:
 
 ## Input Handling
 
-`readinput` / `applyinputqueue` drains the player’s input queue each tick: coalesces all `MOVE_*` / `SHOOT_*` into `inputmove` / `inputshoot` (up to two dirs for diagonals, with FPV remap), and applies one button/action (`inputok`, `inputa`, sided ctrl, etc.).
+`readinput` / `applyinputqueue` drains the player’s input queue each tick: coalesces all `MOVE_*` / `SHOOT_*` into `inputmove` / `inputshoot` (up to two dirs for diagonals, with FPV remap), and applies one action (`inputok`, `inputcancel`, `inputmenu`, sided ctrl, etc.).
