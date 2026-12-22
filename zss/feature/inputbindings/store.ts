@@ -206,25 +206,16 @@ function keylistsareequal(
   return true
 }
 
-/** Previous factory chrome: / ? opened tape, 3 # opened # CLI. */
-function isoldfactorychrome(c: Record<string, unknown>): boolean {
-  const quickcli = validatekeylist(c.quickcli)
-  const tapeopen = validatekeylist(c.tapeopen)
+/** Previous factory openhash: 3 #. tapeopen may already be gone from saved maps. */
+function isoldfactoryopenhash(c: Record<string, unknown>): boolean {
   const openhash = validatekeylist(c.openhash)
-  if (!quickcli || !tapeopen || !openhash) {
+  if (!openhash) {
     return false
   }
-  return (
-    keylistsareequal(quickcli, [{ kind: 'key', code: 'KeyC' }]) &&
-    keylistsareequal(tapeopen, [
-      { kind: 'key', code: '', char: '/' },
-      { kind: 'key', code: '', char: '?' },
-    ]) &&
-    keylistsareequal(openhash, [
-      { kind: 'key', code: '', char: '3' },
-      { kind: 'key', code: '', char: '#' },
-    ])
-  )
+  return keylistsareequal(openhash, [
+    { kind: 'key', code: '', char: '3' },
+    { kind: 'key', code: '', char: '#' },
+  ])
 }
 
 function validatekeylist(raw: unknown): KEY_SOURCE[] | undefined {
@@ -340,10 +331,8 @@ export function validateinputbindings(
     }
     chrome[id] = list
   }
-  if (isoldfactorychrome(c)) {
-    for (const id of CHROME_ACTION_IDS) {
-      chrome[id] = clonekeysources(defaults.chrome[id])
-    }
+  if (isoldfactoryopenhash(c)) {
+    chrome.openhash = clonekeysources(defaults.chrome.openhash)
   }
   // Saved per-Gamepad.id maps are ignored; missing `pad` uses defaults.
   let pad = clonepadprofile(defaults.pad)
@@ -389,6 +378,7 @@ export async function hydrateinputbindings(): Promise<{
     return { ok: false, useddefaults: true }
   }
   state = parsed
+  await persistinputbindings()
   return { ok: true, useddefaults: false }
 }
 

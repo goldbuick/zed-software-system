@@ -377,6 +377,24 @@ describe('inputbindings', () => {
     ])
   })
 
+  it('validate migrates stripped factory openhash binds', () => {
+    const parsed = validateinputbindings({
+      version: 1,
+      game: defaultinputbindings().game,
+      chrome: {
+        quickcli: [{ kind: 'key', code: 'KeyC' }],
+        openhash: [
+          { kind: 'key', code: '', char: '3' },
+          { kind: 'key', code: '', char: '#' },
+        ],
+      },
+    })
+    expect(parsed?.chrome.openhash).toEqual([
+      { kind: 'key', code: '', char: '/' },
+      { kind: 'key', code: '', char: '?' },
+    ])
+  })
+
   it('validate keeps customized chrome binds', () => {
     const parsed = validateinputbindings({
       version: 1,
