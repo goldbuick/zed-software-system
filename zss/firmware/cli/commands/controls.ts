@@ -33,7 +33,7 @@ const ACTION_KEYWORDS = [...GAME_ACTION_IDS, ...CHROME_ACTION_IDS]
 const PAD_KEYWORDS = REMAPPABLE_PAD_ROWS.map((row) => row.label.toLowerCase())
 
 const CONTROLS_USAGE =
-  'usage: #controls | #controls bind <action> c | # | 3 | #controls bind A MOVE_LEFT | #controls bind A q | #controls bind sticks:swap | #controls bind reset | #controls unbind <action|button>'
+  'usage: #controls | #controls bind <action> c | / | ? | #controls bind A MOVE_LEFT | #controls bind A q | #controls bind sticks:swap | #controls bind reset | #controls unbind <action|button>'
 
 function handlesticksbind(player: string, sourcename: string): boolean {
   if (sourcename === 'sticks:swap' || sourcename === 'sticks:default') {

@@ -94,7 +94,10 @@ describe('inputbindings', () => {
     ).toBe('quickcli')
     expect(
       resolvechromekey('Slash', { ctrl: false, alt: false, shift: false }, '/'),
-    ).toBe('tapeopen')
+    ).toBe('openhash')
+    expect(
+      resolvechromekey('Slash', { ctrl: false, alt: false, shift: true }, '?'),
+    ).toBe('openhash')
     expect(
       resolvechromekey('Digit2', { ctrl: false, alt: false, shift: true }, '@'),
     ).toBeUndefined()
@@ -103,10 +106,10 @@ describe('inputbindings', () => {
     ).toBeUndefined()
     expect(
       resolvechromekey('Digit3', { ctrl: false, alt: false, shift: true }, '#'),
-    ).toBe('openhash')
+    ).toBeUndefined()
     expect(
       resolvechromekey('Digit3', { ctrl: false, alt: false, shift: false }, '3'),
-    ).toBe('openhash')
+    ).toBeUndefined()
   })
 
   it('allows several keyboard sources on one action', () => {
@@ -211,10 +214,10 @@ describe('inputbindings', () => {
       resolvechromekey('KeyC', { ctrl: false, alt: false, shift: false }, 'c'),
     ).toBe('quickcli')
     addgamekeysources('ok', { kind: 'key', code: 'KeyC' })
-    addchromekeysource('tapeopen', { kind: 'key', code: 'KeyC' })
+    addchromekeysource('openhash', { kind: 'key', code: 'KeyC' })
     expect(
       resolvechromekey('KeyC', { ctrl: false, alt: false, shift: false }, 'c'),
-    ).toBe('tapeopen')
+    ).toBe('openhash')
     expect(
       resolvegamekeytoinput('KeyC', { ctrl: false, alt: false, shift: false }),
     ).toBe(INPUT.ACTION_OK)
@@ -331,24 +334,63 @@ describe('inputbindings', () => {
     ).toBe(true)
   })
 
-  it('parses and serializes typed chrome list 3, #', () => {
-    const list = parsetypedkeylist('3, #')
+  it('parses and serializes typed chrome list / , ?', () => {
+    const list = parsetypedkeylist('/ , ?')
     expect(list).toEqual([
-      { kind: 'key', code: '', char: '3' },
-      { kind: 'key', code: '', char: '#' },
+      { kind: 'key', code: 'Slash' },
+      { kind: 'key', code: '', char: '?' },
     ])
-    expect(labelkeysources(list)).toBe('3, #')
-    expect(parsetypedkeylist('3,')).toBeUndefined()
+    expect(labelkeysources(list)).toBe('/, ?')
+    expect(parsetypedkeylist('/,')).toBeUndefined()
     expect(parsetypedkeylist('')).toEqual([])
   })
 
-  it('# matches event.key even when shift produced it', () => {
+  it('? matches event.key even when shift produced it', () => {
     expect(
-      resolvechromekey('Digit3', { ctrl: false, alt: false, shift: true }, '#'),
+      resolvechromekey('Slash', { ctrl: false, alt: false, shift: true }, '?'),
     ).toBe('openhash')
     expect(
       resolvechromekey('KeyC', { ctrl: false, alt: false, shift: false }, 'c'),
     ).not.toBe('openhash')
+  })
+
+  it('validate migrates old factory chrome binds', () => {
+    const parsed = validateinputbindings({
+      version: 1,
+      game: defaultinputbindings().game,
+      chrome: {
+        quickcli: [{ kind: 'key', code: 'KeyC' }],
+        tapeopen: [
+          { kind: 'key', code: '', char: '/' },
+          { kind: 'key', code: '', char: '?' },
+        ],
+        openhash: [
+          { kind: 'key', code: '', char: '3' },
+          { kind: 'key', code: '', char: '#' },
+        ],
+      },
+    })
+    expect(parsed?.chrome).not.toHaveProperty('tapeopen')
+    expect(parsed?.chrome.openhash).toEqual([
+      { kind: 'key', code: '', char: '/' },
+      { kind: 'key', code: '', char: '?' },
+    ])
+  })
+
+  it('validate keeps customized chrome binds', () => {
+    const parsed = validateinputbindings({
+      version: 1,
+      game: defaultinputbindings().game,
+      chrome: {
+        quickcli: [{ kind: 'key', code: 'KeyC' }],
+        tapeopen: [{ kind: 'key', code: '', char: '/' }],
+        openhash: [{ kind: 'key', code: '', char: '#' }],
+      },
+    })
+    expect(parsed?.chrome).not.toHaveProperty('tapeopen')
+    expect(parsed?.chrome.openhash).toEqual([
+      { kind: 'key', code: '', char: '#' },
+    ])
   })
 
   it('replace list moves conflicts and empty unbinds', () => {
@@ -360,7 +402,7 @@ describe('inputbindings', () => {
     expect(readinputbindings().game.ok).toEqual([{ kind: 'key', code: 'Enter' }])
     replacechromekeys('openhash', [])
     expect(
-      resolvechromekey('Digit3', { ctrl: false, alt: false, shift: false }, '3'),
+      resolvechromekey('Slash', { ctrl: false, alt: false, shift: false }, '/'),
     ).toBeUndefined()
   })
 

@@ -84,8 +84,7 @@ export function defaultchromekeyboard(): Record<
 > {
   return {
     quickcli: [key('KeyC')],
-    tapeopen: [charkey('/'), charkey('?')],
-    openhash: [charkey('3'), charkey('#')],
+    openhash: [charkey('/'), charkey('?')],
   }
 }
 

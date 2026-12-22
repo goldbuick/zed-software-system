@@ -476,15 +476,10 @@ function userinputinvoke(index: number, input: INPUT, mods: UserInputMods) {
   })
 }
 
-function readchromedispatchok(
-  action: 'quickcli' | 'tapeopen' | 'openhash',
-): boolean {
+function readchromedispatchok(): boolean {
   const tape = useTape.getState()
   const terminalopen = tape.terminal.open || tape.terminalmode === 'quick'
   const editoropen = tape.editor.open
-  if (action === 'tapeopen') {
-    return !terminalopen && !editoropen
-  }
   const scrollopen = (useGadgetClient.getState().gadget.scroll?.length ?? 0) > 0
   return !editoropen && !terminalopen && !scrollopen
 }
@@ -595,7 +590,7 @@ function handlekeydown(event: KeyboardEvent) {
     },
     event.key,
   )
-  if (chromeaction && readchromedispatchok(chromeaction)) {
+  if (chromeaction && readchromedispatchok()) {
     dispatchchromeaction(chromeaction, player)
   }
 

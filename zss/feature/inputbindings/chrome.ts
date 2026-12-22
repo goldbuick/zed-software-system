@@ -10,9 +10,6 @@ export function dispatchchromeaction(
     case 'quickcli':
       registerterminalquickopen(SOFTWARE, player, '')
       break
-    case 'tapeopen':
-      registerterminalopen(SOFTWARE, player)
-      break
     case 'openhash':
       registerterminalopen(SOFTWARE, player, '#')
       break

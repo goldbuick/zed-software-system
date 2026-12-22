@@ -2,7 +2,7 @@
 
 Change bindings with `#controls` (also linked from `#admin`).
 
-- type a comma list on each keyboard action (example: `3, #`)
+- type a comma list on each keyboard action (example: `/ , ?`)
 - pad rows are buttons; type one INPUT (`MOVE_LEFT`, `ACTION_OK`) or one key (`Z`, `ENTER`)
 - empty the field to leave that action or button dead until rebound
 - keys: `A-Z` `0-9` `#` `@` `/` `?` `UP` `ENTER` `ESC` `L-CTRL` `CTRL+C`
@@ -18,8 +18,7 @@ Change bindings with `#controls` (also linked from `#admin`).
 - escape - $greencancel / close (`inputcancel`)
 - tab - $greenmenu / layout (`inputmenu`, fixed)
 - c - $greenquick CLI
-- / or shift+? - $greenopen tape
-- # / 3 - $greenopen # CLI
+- / or shift+? - $greenopen # CLI
 
 ## controller input (defaults)
 
