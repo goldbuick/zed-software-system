@@ -13,8 +13,8 @@ constexpr int kPlayVoiceCount = 4;
 constexpr int kVoiceStride = 6;
 constexpr int kDrumCount = 12;
 constexpr int kFxGroups = 4;
-constexpr int kFxSendCount = 7;
-constexpr int kFxParamCount = 20;
+constexpr int kFxSendCount = 8;
+constexpr int kFxParamCount = 25;
 /** 0–5 env/port/vol; 6–9 pluck or string ensemble */
 constexpr int kVoiceCfgStride = 10;
 constexpr int kOscCfgStride = 21;
@@ -287,6 +287,7 @@ enum FxSend {
   kFxVibrato = 4,
   kFxDistort = 5,
   kFxAutowah = 6,
+  kFxPhaser = 7,
 };
 
 enum FxParam {
@@ -310,6 +311,11 @@ enum FxParam {
   kFxAutofilterOct = 17,
   kFxAutofilterQ = 18,
   kFxAutofilterType = 19,
+  kFxPhaserFreq = 20,
+  kFxPhaserDepth = 21,
+  kFxPhaserFeedback = 22,
+  kFxPhaserBase = 23,
+  kFxPhaserPoles = 24,
 };
 
 } // namespace zss_daisy

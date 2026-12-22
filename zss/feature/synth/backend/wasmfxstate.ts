@@ -25,8 +25,8 @@ import {
 
 export const WASM_FX_SAB = 'zss_fx'
 export const WASM_FX_GROUP_COUNT = 4
-export const WASM_FX_SEND_COUNT = 7
-export const WASM_FX_PARAM_COUNT = 20
+export const WASM_FX_SEND_COUNT = 8
+export const WASM_FX_PARAM_COUNT = 25
 export const WASM_FX_SAB_LEN =
   WASM_FX_GROUP_COUNT * WASM_FX_SEND_COUNT +
   WASM_FX_GROUP_COUNT * WASM_FX_PARAM_COUNT
@@ -39,6 +39,7 @@ export const WASM_FX_SEND_IDX = {
   VIBRATO: 4,
   DISTORTION: 5,
   AUTOWAH: 6,
+  PHASER: 7,
 } as const
 
 export const WASM_FX_PARAM_OFFSET = WASM_FX_GROUP_COUNT * WASM_FX_SEND_COUNT
@@ -68,7 +69,18 @@ export const WASM_FX_PARAM_IDX = {
   AUTOFILTER_OCTAVES: 17,
   AUTOFILTER_Q: 18,
   AUTOFILTER_TYPE: 19,
+  PHASER_FREQ: 20,
+  PHASER_DEPTH: 21,
+  PHASER_FEEDBACK: 22,
+  PHASER_BASE: 23,
+  PHASER_POLES: 24,
 } as const
+
+export const WASM_PHASER_DEFAULT_FREQUENCY = 0.3
+export const WASM_PHASER_DEFAULT_DEPTH = 0.9
+export const WASM_PHASER_DEFAULT_FEEDBACK = 0.2
+export const WASM_PHASER_DEFAULT_BASE_FREQ = 200
+export const WASM_PHASER_DEFAULT_POLES = 4
 
 export type WASM_FX_NAME =
   | 'fc'
@@ -80,6 +92,7 @@ export type WASM_FX_NAME =
   | 'distortion'
   | 'distort'
   | 'autowah'
+  | 'phaser'
 
 /** Linear wet 0-1 from player `#fx 0-100`. */
 function linearwet(value: number): number {
@@ -98,6 +111,7 @@ function insertonwet(fxname: WASM_FX_NAME): number {
     case 'echo':
     case 'reverb':
     case 'autofilter':
+    case 'phaser':
       return 0.5
     case 'vibrato':
       return 1
@@ -128,6 +142,11 @@ function defaultfxparams(): number[] {
     WASM_AUTOFILTER_DEFAULT_OCTAVES,
     WASM_AUTOFILTER_DEFAULT_Q,
     0,
+    WASM_PHASER_DEFAULT_FREQUENCY,
+    WASM_PHASER_DEFAULT_DEPTH,
+    WASM_PHASER_DEFAULT_FEEDBACK,
+    WASM_PHASER_DEFAULT_BASE_FREQ,
+    WASM_PHASER_DEFAULT_POLES,
   ]
 }
 
@@ -161,6 +180,8 @@ function normalizefxname(fxname: string): WASM_FX_NAME | undefined {
       return 'distortion'
     case 'autowah':
       return 'autowah'
+    case 'phaser':
+      return 'phaser'
     default:
       return undefined
   }
@@ -184,6 +205,8 @@ function sendindexfor(fxname: WASM_FX_NAME): number {
       return WASM_FX_SEND_IDX.DISTORTION
     case 'autowah':
       return WASM_FX_SEND_IDX.AUTOWAH
+    case 'phaser':
+      return WASM_FX_SEND_IDX.PHASER
   }
 }
 
@@ -332,6 +355,28 @@ export function applywasmfxconfig(
       }
       if (config === 'follower' && isnumber(value)) {
         sab[parambase + WASM_FX_PARAM_IDX.AUTOWAH_FOLLOWER] = value
+        return true
+      }
+      break
+    case 'phaser':
+      if (config === 'frequency' && isnumber(value)) {
+        sab[parambase + WASM_FX_PARAM_IDX.PHASER_FREQ] = value
+        return true
+      }
+      if (config === 'depth' && isnumber(value)) {
+        sab[parambase + WASM_FX_PARAM_IDX.PHASER_DEPTH] = value
+        return true
+      }
+      if (config === 'feedback' && isnumber(value)) {
+        sab[parambase + WASM_FX_PARAM_IDX.PHASER_FEEDBACK] = value
+        return true
+      }
+      if (config === 'basefrequency' && isnumber(value)) {
+        sab[parambase + WASM_FX_PARAM_IDX.PHASER_BASE] = value
+        return true
+      }
+      if (config === 'poles' && isnumber(value)) {
+        sab[parambase + WASM_FX_PARAM_IDX.PHASER_POLES] = value
         return true
       }
       break

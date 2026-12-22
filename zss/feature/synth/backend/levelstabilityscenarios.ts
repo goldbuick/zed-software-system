@@ -6,7 +6,11 @@ import {
   dynamicsvetnocompscenario,
   dynamicsvetnoscenario,
 } from './dynamicsvettingsong'
-import { FX_MATRIX_SCENARIOS } from './fxlevelscenarios'
+import {
+  FX_MATRIX_SCENARIOS,
+  PITCH_ACCURACY_SCENARIOS,
+  VOICE_LOUDNESS_SCENARIOS,
+} from './fxlevelscenarios'
 import type { LEVEL_STABILITY_SCENARIO } from './levelstabilitytypes'
 import {
   SCALE_CREW_FX,
@@ -180,10 +184,18 @@ export const SCALE_CREW_SCENARIO_IDS = LEVEL_STABILITY_SCENARIOS.filter(
   (item) => item.id.startsWith('scalecrew-'),
 ).map((item) => item.id)
 
+const LEVEL_STABILITY_FILTER_EXTRAS: LEVEL_STABILITY_SCENARIO[] = [
+  ...PITCH_ACCURACY_SCENARIOS,
+  ...VOICE_LOUDNESS_SCENARIOS,
+]
+
 export function findlevelstabilityscenario(
   id: string,
 ): LEVEL_STABILITY_SCENARIO | undefined {
-  return LEVEL_STABILITY_SCENARIOS.find((item) => item.id === id)
+  return (
+    LEVEL_STABILITY_SCENARIOS.find((item) => item.id === id) ??
+    LEVEL_STABILITY_FILTER_EXTRAS.find((item) => item.id === id)
+  )
 }
 
 export function filterlevelstabilityscenarios(
@@ -211,6 +223,12 @@ export function filterlevelstabilityscenarios(
     return LEVEL_STABILITY_SCENARIOS.filter((item) =>
       item.id.startsWith('dynamics-vet-'),
     )
+  }
+  if (filter === 'pitchaccuracy') {
+    return PITCH_ACCURACY_SCENARIOS
+  }
+  if (filter === 'voiceloudness') {
+    return VOICE_LOUDNESS_SCENARIOS
   }
   const one = findlevelstabilityscenario(filter)
   return one ? [one] : []

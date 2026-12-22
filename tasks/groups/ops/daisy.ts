@@ -761,29 +761,26 @@ async function rundaisyrunlevelstability(ctx: TaskContext): Promise<number> {
       metrics: Record<string, LEVEL_STABILITY_METRICS>
     }
 
+    function flagvalue(flag: string, offset = 1): string | undefined {
+      const ctxidx = ctx.args.indexOf(flag)
+      if (ctxidx >= 0 && ctx.args[ctxidx + offset]) {
+        return ctx.args[ctxidx + offset]
+      }
+      const argvidx = process.argv.indexOf(flag)
+      if (argvidx >= 0 && process.argv[argvidx + offset]) {
+        return process.argv[argvidx + offset]
+      }
+      return undefined
+    }
+
     function parseargs() {
-      const strict = ctx.args.includes('--strict')
-      const scenidx = process.argv.indexOf('--scenario')
-      const filteridx = process.argv.indexOf('--filter')
-      const compareidx = process.argv.indexOf('--compare')
-      const scenarioid =
-        scenidx >= 0 && process.argv[scenidx + 1]
-          ? process.argv[scenidx + 1]
-          : 'all'
+      const strict =
+        ctx.args.includes('--strict') || process.argv.includes('--strict')
+      const scenarioid = flagvalue('--scenario') ?? 'all'
       const filter =
-        filteridx >= 0 && process.argv[filteridx + 1]
-          ? process.argv[filteridx + 1]
-          : scenarioid === 'all'
-            ? 'all'
-            : scenarioid
-      const comparea =
-        compareidx >= 0 && process.argv[compareidx + 1]
-          ? process.argv[compareidx + 1]
-          : undefined
-      const compareb =
-        compareidx >= 0 && process.argv[compareidx + 2]
-          ? process.argv[compareidx + 2]
-          : undefined
+        flagvalue('--filter') ?? (scenarioid === 'all' ? 'all' : scenarioid)
+      const comparea = flagvalue('--compare')
+      const compareb = flagvalue('--compare', 2)
       return { strict, scenarioid, filter, comparea, compareb }
     }
 
@@ -956,7 +953,11 @@ async function rundaisyrunlevelstability(ctx: TaskContext): Promise<number> {
             `${id}: peak ${cand.overallpeakdb.toFixed(1)} dBFS is ${peakdelta.toFixed(1)} dB vs dry (min ${FX_MATRIX_MIN_SOLO_PEAK_VS_DRY_DB} dB)`,
           )
         }
-        if (Math.abs(rmsdelta) < FX_MATRIX_MIN_SOLO_RMS_MOVE_DB) {
+        // Vibrato is pitch modulation, not a wet insert; overall RMS stays put.
+        if (
+          id !== 'fxmatrix-vibrato' &&
+          Math.abs(rmsdelta) < FX_MATRIX_MIN_SOLO_RMS_MOVE_DB
+        ) {
           failures.push(
             `${id}: RMS move ${rmsdelta.toFixed(1)} dB vs dry (min abs ${FX_MATRIX_MIN_SOLO_RMS_MOVE_DB} dB)`,
           )
@@ -1082,8 +1083,8 @@ async function rundaisyrunlevelstability(ctx: TaskContext): Promise<number> {
         }
       }
     }
-    await main()
-    return 0
+    const code = await main()
+    return code === 1 ? 1 : 0
   } catch (err) {
     console.error(err)
     return 1

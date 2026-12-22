@@ -10,6 +10,8 @@ export const FX_BUS_SOLO_SCENARIO_SUFFIXES = [
   'fxmatrix-autofilter',
   'fxmatrix-distort',
   'fxmatrix-autowah',
+  'fxmatrix-phaser',
+  'fxmatrix-vibrato',
 ] as const
 
 export type FX_BUS_METRICS = {

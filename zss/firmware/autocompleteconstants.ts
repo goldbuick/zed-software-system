@@ -88,6 +88,7 @@ export const FX_FIRST_ARG_KEYWORDS = [
   'sensitivity',
   'gain',
   'follower',
+  'poles',
 ] as const
 
 export const TTS_ENGINE_KEYWORDS = ['piper', 'supertonic', 'fish'] as const

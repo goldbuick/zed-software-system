@@ -21,7 +21,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 
 <a id="all-commands"></a>
 
-## All commands (164)
+## All commands (169)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -118,6 +118,11 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#pagetrash`](/firmware/cli#pagetrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a code page (operator only) |
 | [`#perf`](/firmware/cli#perf) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | performance monitor overlay |
 | [`#permissions`](/firmware/cli#permissions) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | list player $26 role and role $26 commands - #access to change preset |
+| [`#phaser`](/firmware/audio#phaser) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | phaser to all 4 channels of #play |
+| [`#phaser1`](/firmware/audio#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for first 2 channels of #play |
+| [`#phaser2`](/firmware/audio#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for last 2 channels of #play |
+| [`#phaser3`](/firmware/audio#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #bgplay |
+| [`#phaser4`](/firmware/audio#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #tts |
 | [`#pivot`](/firmware/transforms#pivot) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | board elements by degrees; optional shear keyword (taper_floor, taper_ceil, taper_trunc, mishin_floor, mishin_ceil, shear_soft, shear_hard) then region / targetset |
 | [`#play`](/firmware/audio#play) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | music notes |
 | [`#playvol`](/firmware/audio#playvol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | linear play + drum stem |

@@ -277,6 +277,37 @@ float fxdistort(float x, int group) {
   return std::tanh(x * drive) / std::tanh(drive);
 }
 
+float fxphaser(float x, int group) {
+  if (!std::isfinite(x)) {
+    return 0.f;
+  }
+  ZssFxGroup& fx = g_engine.fx[group];
+  float freq = fxparam(group, kFxPhaserFreq);
+  if (freq <= 0.f) {
+    freq = 0.3f;
+  }
+  float depth = clampf(fxparam(group, kFxPhaserDepth), 0.f, 1.f);
+  float feedback = clampf(fxparam(group, kFxPhaserFeedback), 0.f, 0.75f);
+  float base = fxparam(group, kFxPhaserBase);
+  if (base <= 0.f) {
+    base = 200.f;
+  }
+  int poles = static_cast<int>(fxparam(group, kFxPhaserPoles) + 0.5f);
+  if (poles < 1) {
+    poles = 4;
+  }
+  if (poles > 8) {
+    poles = 8;
+  }
+  fx.phaser.SetLfoFreq(freq);
+  fx.phaser.SetLfoDepth(depth);
+  fx.phaser.SetFeedback(feedback);
+  fx.phaser.SetFreq(base);
+  fx.phaser.SetPoles(poles);
+  // Daisy Phaser::Process sums stages; divide so wet stays near unity.
+  return fx.phaser.Process(x) / static_cast<float>(poles);
+}
+
 float fxwet(int group, int send_idx) {
   return clampf(fxsendval(group, send_idx), 0.f, 1.f);
 }
@@ -327,6 +358,8 @@ float applyfxgroup(float sig, int group) {
   x = fxinsert(x, fxwet(group, kFxFc), processed);
   processed = fxdistort(x, group);
   x = fxinsert(x, fxwet(group, kFxDistort), processed);
+  processed = fxphaser(x, group);
+  x = fxinsert(x, fxwet(group, kFxPhaser), processed);
   processed = fxecho(x, group);
   x = fxechoinsert(x, fxwet(group, kFxEcho), processed);
   processed = fxreverb(x, group);

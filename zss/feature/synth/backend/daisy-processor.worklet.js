@@ -9,17 +9,17 @@ const DAISY_SAB_CHANNEL_OFFSET = {
   "zss_drums": 48,
   "zss_main": 72,
   "zss_fx": 80,
-  "zss_voicecfg": 188,
-  "zss_osccfg": 268,
-  "zss_algocfg": 436,
-  "zss_vibrato": 644,
-  "zss_play": 657
+  "zss_voicecfg": 212,
+  "zss_osccfg": 292,
+  "zss_algocfg": 460,
+  "zss_vibrato": 668,
+  "zss_play": 681
 }
 const DAISY_SAB_CHANNEL_LEN = {
   "zss_voices": 48,
   "zss_drums": 24,
   "zss_main": 8,
-  "zss_fx": 108,
+  "zss_fx": 132,
   "zss_voicecfg": 80,
   "zss_osccfg": 168,
   "zss_algocfg": 208,

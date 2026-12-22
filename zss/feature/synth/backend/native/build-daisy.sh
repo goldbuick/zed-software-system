@@ -69,6 +69,7 @@ DAISY_CPPS=(
   "$DAISY_SRC/Dynamics/crossfade.cpp"
   "$DAISY_SRC/Dynamics/limiter.cpp"
   "$DAISY_SRC/Effects/chorus.cpp"
+  "$DAISY_SRC/Effects/phaser.cpp"
   "$DAISY_SRC/Filters/svf.cpp"
   "$DAISY_SRC/PhysicalModeling/KarplusString.cpp"
   "$DAISY_SRC/PhysicalModeling/drip.cpp"

@@ -83,6 +83,10 @@ const AUDIO_CMD_DESC: Record<string, string> = {
   autowah2: 'for last 2 channels of #play',
   autowah3: 'for #bgplay',
   autowah4: 'for #tts',
+  phaser1: 'for first 2 channels of #play',
+  phaser2: 'for last 2 channels of #play',
+  phaser3: 'for #bgplay',
+  phaser4: 'for #tts',
 }
 
 function dedupekeywords(words: readonly string[]): string[] {
@@ -562,6 +566,24 @@ export const AUDIO_FIRMWARE = createfirmware()
     },
     FX_ARGMETA,
   )
+  .command(
+    'phaser',
+    [
+      ARG_TYPE.NUMBER_OR_STRING,
+      ARG_TYPE.MAYBE_NUMBER_OR_STRING,
+      'phaser to all 4 channels of #play',
+    ],
+    (_, words) => {
+      handlesynthplayvoicefx(
+        READ_CONTEXT.elementfocus,
+        READ_CONTEXT.board?.id ?? '',
+        'phaser',
+        words,
+      )
+      return 0
+    },
+    FX_ARGMETA,
+  )
 
 // handle individual synth voices
 for (let i = 0; i < 4; ++i) {
@@ -724,6 +746,26 @@ for (let i = 0; i < 4; ++i) {
           bid,
           group,
           'autowah',
+          words,
+        )
+        return 0
+      },
+      FX_ARGMETA,
+    )
+    .command(
+      `phaser${idx}`,
+      [
+        ARG_TYPE.NUMBER_OR_STRING,
+        ARG_TYPE.MAYBE_NUMBER_OR_STRING,
+        AUDIO_CMD_DESC[`phaser${idx}`],
+      ],
+      (_, words) => {
+        const bid = READ_CONTEXT.board?.id ?? ''
+        handlesynthvoicefx(
+          READ_CONTEXT.elementfocus,
+          bid,
+          group,
+          'phaser',
           words,
         )
         return 0

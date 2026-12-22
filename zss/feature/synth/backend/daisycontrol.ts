@@ -3,8 +3,8 @@ export const DAISY_VOICE_COUNT = 8
 export const DAISY_VOICE_STRIDE = 6
 export const DAISY_DRUM_COUNT = 12
 export const DAISY_FX_GROUP_COUNT = 4
-export const DAISY_FX_SEND_COUNT = 7
-export const DAISY_FX_PARAM_COUNT = 20
+export const DAISY_FX_SEND_COUNT = 8
+export const DAISY_FX_PARAM_COUNT = 25
 /** Voice cfg slots 0–5: ADSR, portamento, volume; 6–9: pluck or string ensemble params. */
 export const DAISY_VOICE_CFG_STRIDE = 10
 export const DAISY_OSC_CFG_STRIDE = 21

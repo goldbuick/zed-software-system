@@ -47,6 +47,8 @@ describe('fxbusmetrics', () => {
 
   it('flags solo fxmatrix scenarios', () => {
     expect(isfxbussoloscenario('fxmatrix-echo')).toBe(true)
+    expect(isfxbussoloscenario('fxmatrix-phaser')).toBe(true)
+    expect(isfxbussoloscenario('fxmatrix-vibrato')).toBe(true)
     expect(isfxbussoloscenario('fxmatrix-dry')).toBe(false)
     expect(isfxbussoloscenario('fxmatrix-heavy-six-low')).toBe(false)
   })

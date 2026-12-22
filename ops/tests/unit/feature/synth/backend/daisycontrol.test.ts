@@ -4,8 +4,10 @@ import {
   DAISY_SAB_CHANNEL_OFFSET,
   formatdaisyworkletsablayout,
 } from 'zss/feature/synth/backend/daisycontrol'
+import { WASM_FX_SAB_LEN } from 'zss/feature/synth/backend/wasmfxstate'
 import {
   WASM_ALGO_CFG_SAB_LEN,
+  WASM_FX_SAB_LEN as WASM_CHANNEL_FX_SAB_LEN,
   WASM_OSC_CFG_SAB_LEN,
   WASM_SAB_CHANNELS,
   WASM_VIBRATO_SAB_LEN,
@@ -20,6 +22,8 @@ describe('daisycontrol layout', () => {
     expect(DAISY_SAB_CHANNEL_LEN.zss_osccfg).toBe(WASM_OSC_CFG_SAB_LEN)
     expect(DAISY_SAB_CHANNEL_LEN.zss_algocfg).toBe(WASM_ALGO_CFG_SAB_LEN)
     expect(DAISY_SAB_CHANNEL_LEN.zss_vibrato).toBe(WASM_VIBRATO_SAB_LEN)
+    expect(DAISY_SAB_CHANNEL_LEN.zss_fx).toBe(WASM_CHANNEL_FX_SAB_LEN)
+    expect(DAISY_SAB_CHANNEL_LEN.zss_fx).toBe(WASM_FX_SAB_LEN)
   })
 
   it('packs sab channels contiguously to control len', () => {
