@@ -17,7 +17,7 @@ DSP spec for per-group voice FX routing in `zss_daisy_synth.cpp`.
 Time FX last:
 
 ```text
-dry -> autofilter -> autowah -> fcrush -> distort -> echo -> reverb -> group out
+dry -> autofilter -> autowah -> fcrush -> distort -> phaser -> echo -> reverb -> group out
 ```
 
 An insert at wet 0 bypasses the output. An insert at wet `w` mixes:
@@ -33,7 +33,7 @@ Delay and reverb state keep running while wet is 0 so turning the insert back on
 | Source | Range |
 |--------|--------|
 | `#fx off` / `0` | wet 0, bypass |
-| `#fx on` | echo / reverb / autofilter **0.5**; fcrush / distort / autowah **1.0**; vibrato pitch scale **1.0** |
+| `#fx on` | echo / reverb / autofilter / phaser **0.5**; fcrush / distort / autowah **1.0**; vibrato pitch scale **1.0** |
 | `#fx 0–100` | linear wet `N/100` (clamped 0–1 in native) |
 
 Bare `#echo` still writes play groups 0 and 1.
@@ -44,6 +44,7 @@ Bare `#echo` still writes play groups 0 and 1.
 - Autowah: swept peak on the full chain sample so echo hears a wah'd voice with body
 - Fcrush: sample-and-hold of the incoming chain signal
 - Distortion: `tanh(in × drive) / tanh(drive)` with `drive = 1 + amt × 7` so wet 1 keeps the note
+- Phaser: DaisySP `Phaser` (1-8 poles); `Process` is divided by pole count so wet stays near unity
 - Echo: delay-line output; feedback stays on the delay write
 - Reverb: DaisySP-LGPL **ReverbSc** + predelay; `tanh(wet × kReverbPostGain)` (**1.5**)
 - Echo feedback clamp 0–0.95

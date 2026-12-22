@@ -37,7 +37,7 @@
   PARTB[&quot;Part B hiss x kRazzleOutGain&quot;] --> SUM
   SUM --> OUT[&quot;clamp +/-1&quot;]"></blume-mermaid>
 <p><code>#playvol</code> / <code>#bgvol</code> / <code>#ttsvol</code> push <strong>raw</strong> linear stem trims (no <code>#vol</code> premultiply). <code>#vol</code> is a post-limiter linear master. Drum stem tracks <code>#playvol</code> (<code>readdrumvolume</code> → <code>readplayvolume</code>); relative kit level is <code>kDrumBusGain</code>. Part A (vibrato+chorus) is post-comp / pre-lim and scales with <code>#vol</code>. Part B (tape hiss) is additive after master so the bed does not scale with <code>#vol</code>.</p>
-<p><strong>Absolute targets</strong> (sweep SAB: <code>#playvol</code> 90, <code>#vol</code> 100, maincomp/SC/lim bypass): play mid-window RMS <strong>−12 dBFS</strong>; drum stem peak <strong>−10 dBFS</strong>. Per-type <code>VOICE_LEVEL_VOLUME_DB</code> and <code>kDrumBusGain</code> are the drum-like multipliers that hit those targets.</p>
+<p><strong>Absolute targets</strong> (sweep SAB: <code>#playvol</code> 90, <code>#vol</code> 100, maincomp/SC/lim bypass): play mid-window RMS <strong>−12 dBFS</strong>; drum stem peak <strong>−14 dBFS</strong>. Per-type <code>VOICE_LEVEL_VOLUME_DB</code> and <code>kDrumBusGain</code> are the drum-like multipliers that hit those targets.</p>
 <h2 id="user-faders-sab-zss_main-0-100"><a class="blume-heading-anchor" href="#user-faders-sab-zss_main-0-100">User faders (SAB <code>zss_main</code>, 0-100)</a></h2>
 <p>Defined in <a href="../../backend/wasmmainsab.ts"><code>wasmmainsab.ts</code></a>. Mute floor: raw <code>&lt;= 0.001</code> -&gt; gain <code>0</code>. Linear law: <code>vol / 100</code>.</p>
 <div class="blume-table-scroll" tabIndex="0"><table>
@@ -124,8 +124,8 @@
 </tr>
 <tr>
 <td><code>kDrumBusGain</code></td>
-<td><strong>6.980</strong></td>
-<td>Kit so drum peak ≈ <strong>−10 dBFS</strong> (gate drum−play <strong>+2 ±2</strong> dB vs play −12)</td>
+<td><strong>4.404</strong></td>
+<td>Kit so drum peak ≈ <strong>−14 dBFS</strong> (gate drum−play <strong>−2 ±2</strong> dB vs play −12). Audible kit only; clap/bass SC taps stay pre-bus</td>
 </tr>
 <tr>
 <td><code>kVoiceOutGain</code></td>
@@ -164,7 +164,7 @@
 </tr>
 <tr>
 <td>SC clap/bass tap</td>
-<td>pre-<code>kDrumGains</code></td>
+<td>pre-<code>kDrumGains</code> / <code>kDrumBusGain</code></td>
 <td><code>drumsout()</code> — kit gain is audible-only</td>
 </tr>
 <tr>
@@ -233,7 +233,7 @@
 <h2 id="fx-insert-chain-multi-fx"><a class="blume-heading-anchor" href="#fx-insert-chain-multi-fx">FX insert chain (multi-FX)</a></h2>
 <p>Bus law (<code>zss_fx.cpp</code> <code>applyfxgroup</code>): serial inserts, each</p>
 <pre class="astro-code astro-code-themes github-dark github-dark" style="--shiki-light:#e1e4e8;--shiki-dark:#e1e4e8;--shiki-light-bg:#24292e;--shiki-dark-bg:#24292e;overflow-x:auto" tabindex="0" data-language="text"><code><span class="line"><span>out = in * (1 - w) + processed(in) * w</span></span></code></pre>
-<p>Order: autofilter → autowah → fcrush → distort → echo → reverb.</p>
+<p>Order: autofilter → autowah → fcrush → distort → phaser → echo → reverb.</p>
 <div class="blume-table-scroll" tabIndex="0"><table>
 <thead>
 <tr>
@@ -245,7 +245,7 @@
 </thead>
 <tbody>
 <tr>
-<td><code>#fx on</code> echo, reverb, autofilter</td>
+<td><code>#fx on</code> echo, reverb, autofilter, phaser</td>
 <td>wet <strong>0.5</strong></td>
 <td><code>wasmfxstate.ts</code></td>
 <td>Mid insert</td>
@@ -443,7 +443,7 @@
 <tr>
 <td><code>kDrumGains[12]</code></td>
 <td><strong>0.05</strong> each</td>
-<td>Flat kit (−26 dB into bus before <code>kDrumBusGain</code>); with bus → peak ≈ <strong>−10 dBFS</strong></td>
+<td>Flat kit (−26 dB into bus before <code>kDrumBusGain</code>); with bus → peak ≈ <strong>−14 dBFS</strong></td>
 </tr>
 <tr>
 <td><code>kDrumCowbellVolumeDb</code></td>

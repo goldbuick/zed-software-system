@@ -13,7 +13,7 @@ Voice FX are **serial inserts**: each effect hears the previous one, and `#fx 0�
 | `#echo <0–100>` | Wet/dry (`0` = bypass, `100` = fully wet) |
 | `#echo delaytime …` | Effect parameter |
 
-Chain order: autofilter, autowah, fcrush, distort, echo, reverb. Vibrato is pitch wobble on the voice before that chain.
+Chain order: autofilter, autowah, fcrush, distort, phaser, echo, reverb. Vibrato is pitch wobble on the voice before that chain.
 
 :::tip Isolate one effect
 Turn others off, change one knob, listen. If A/B gets sticky, `#synth restart` clears FX SAB.
@@ -32,7 +32,7 @@ Bare `#echo`, `#reverb`, … hit **play groups 0 and 1** (all four `#play` voice
 
 Mnemonic: `*1` = play, `*3` = bgplay. Example: `#echo3 on` for background delay only.
 
-**`on` wet:** echo / reverb / autofilter `50`; fcrush / distort / autowah `100`.
+**`on` wet:** echo / reverb / autofilter / phaser `50`; fcrush / distort / autowah `100`.
 
 ---
 
@@ -215,9 +215,36 @@ LFO moves a filter (unlike autowah’s follower).
 
 ---
 
+## Phaser — moving notches
+
+DaisySP allpass phaser after distort, before echo. A held note is enough to hear the sweep.
+
+| Key | Default | Ear |
+|-----|---------|-----|
+| `frequency` | 0.3 | LFO rate (Hz) |
+| `depth` | 0.9 | Sweep intensity |
+| `basefrequency` | 200 | Allpass center (Hz) |
+| `feedback` | 0.2 | Resonance, clamped 0-0.75 |
+| `poles` | 4 | Stages 1-8; more poles = deeper notches |
+
+```text
+#synth square
+#phaser off
+#play hc
+#phaser on
+#play hc
+#phaser poles 8
+#phaser feedback 0.6
+#play hc
+```
+
+**Expect:** dry square, then a jet / moving-notch sweep without a volume jump. `#echo on` after that repeats the phased tone.
+
+---
+
 ## Multi-FX together
 
-Inserts chain in order. Echo repeats the tone after distort; reverb hears the delay.
+Inserts chain in order. Phaser sits after distort; echo repeats that tone; reverb hears the delay.
 
 ```text
 #synth square

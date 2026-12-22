@@ -8,7 +8,7 @@
 </ul>
 <h2 id="chain-order"><a class="blume-heading-anchor" href="#chain-order">Chain order</a></h2>
 <p>Time FX last:</p>
-<pre class="astro-code astro-code-themes github-dark github-dark" style="--shiki-light:#e1e4e8;--shiki-dark:#e1e4e8;--shiki-light-bg:#24292e;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>dry -&gt; autofilter -&gt; autowah -&gt; fcrush -&gt; distort -&gt; echo -&gt; reverb -&gt; group out</span></span></code></pre>
+<pre class="astro-code astro-code-themes github-dark github-dark" style="--shiki-light:#e1e4e8;--shiki-dark:#e1e4e8;--shiki-light-bg:#24292e;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>dry -&gt; autofilter -&gt; autowah -&gt; fcrush -&gt; distort -&gt; phaser -&gt; echo -&gt; reverb -&gt; group out</span></span></code></pre>
 <p>An insert at wet 0 bypasses the output. An insert at wet <code>w</code> mixes:</p>
 <pre class="astro-code astro-code-themes github-dark github-dark" style="--shiki-light:#e1e4e8;--shiki-dark:#e1e4e8;--shiki-light-bg:#24292e;--shiki-dark-bg:#24292e; overflow-x: auto;" tabindex="0" data-language="text"><code><span class="line"><span>out = in * (1 - w) + processed(in) * w</span></span></code></pre>
 <p>Delay and reverb state keep running while wet is 0 so turning the insert back on does not click.</p>
@@ -27,7 +27,7 @@
 </tr>
 <tr>
 <td><code>#fx on</code></td>
-<td>echo / reverb / autofilter <strong>0.5</strong>; fcrush / distort / autowah <strong>1.0</strong>; vibrato pitch scale <strong>1.0</strong></td>
+<td>echo / reverb / autofilter / phaser <strong>0.5</strong>; fcrush / distort / autowah <strong>1.0</strong>; vibrato pitch scale <strong>1.0</strong></td>
 </tr>
 <tr>
 <td><code>#fx 0–100</code></td>
@@ -42,6 +42,7 @@
 <li>Autowah: swept peak on the full chain sample so echo hears a wah’d voice with body</li>
 <li>Fcrush: sample-and-hold of the incoming chain signal</li>
 <li>Distortion: <code>tanh(in × drive) / tanh(drive)</code> with <code>drive = 1 + amt × 7</code> so wet 1 keeps the note</li>
+<li>Phaser: DaisySP <code>Phaser</code> (1-8 poles); <code>Process</code> is divided by pole count so wet stays near unity</li>
 <li>Echo: delay-line output; feedback stays on the delay write</li>
 <li>Reverb: DaisySP-LGPL <strong>ReverbSc</strong> + predelay; <code>tanh(wet × kReverbPostGain)</code> (<strong>1.5</strong>)</li>
 <li>Echo feedback clamp 0–0.95</li>

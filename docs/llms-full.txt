@@ -1852,7 +1852,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 
 <a id="all-commands"></a>
 
-## All commands (164)
+## All commands (169)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -1949,6 +1949,11 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#pagetrash`](/firmware/cli#pagetrash) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | a code page (operator only) |
 | [`#perf`](/firmware/cli#perf) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | performance monitor overlay |
 | [`#permissions`](/firmware/cli#permissions) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | list player $26 role and role $26 commands - #access to change preset |
+| [`#phaser`](/firmware/audio#phaser) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | phaser to all 4 channels of #play |
+| [`#phaser1`](/firmware/audio#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for first 2 channels of #play |
+| [`#phaser2`](/firmware/audio#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for last 2 channels of #play |
+| [`#phaser3`](/firmware/audio#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #bgplay |
+| [`#phaser4`](/firmware/audio#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #tts |
 | [`#pivot`](/firmware/transforms#pivot) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | board elements by degrees; optional shear keyword (taper_floor, taper_ceil, taper_trunc, mishin_floor, mishin_ceil, shear_soft, shear_hard) then region / targetset |
 | [`#play`](/firmware/audio#play) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | music notes |
 | [`#playvol`](/firmware/audio#playvol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | linear play + drum stem |
@@ -2048,7 +2053,7 @@ Source: https://zed.cafe/docs/firmware/audio
 
 <a id="module-commands"></a>
 
-## All commands (53)
+## All commands (58)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -2082,6 +2087,11 @@ Source: https://zed.cafe/docs/firmware/audio
 | [`#fcrush3`](#fcrush1-fcrush4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | crush for #bgplay |
 | [`#fcrush4`](#fcrush1-fcrush4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | crush for #tts |
 | [`#mediavol`](#mediavol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | board TV volume |
+| [`#phaser`](#phaser) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | phaser to all 4 channels of #play |
+| [`#phaser1`](#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for first 2 channels of #play |
+| [`#phaser2`](#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for last 2 channels of #play |
+| [`#phaser3`](#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #bgplay |
+| [`#phaser4`](#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #tts |
 | [`#play`](#play) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | music notes |
 | [`#playvol`](#playvol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | linear play + drum stem |
 | [`#reverb`](#reverb) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | reverb to all 4 channels of #play |
@@ -2267,6 +2277,10 @@ Vibrato on voices 0–1.
 
 Autowah on voices 0–1.
 
+#### #phaser
+
+Phaser on voices 0–1.
+
 Example:
 
 ```
@@ -2304,6 +2318,10 @@ Vibrato on voice pair / bgplay / TTS.
 #### #autowah1 … #autowah4
 
 Autowah on voice pair / bgplay / TTS.
+
+#### #phaser1 … #phaser4
+
+Phaser on voice pair / bgplay / TTS.
 
 Example:
 
@@ -2800,8 +2818,8 @@ Simulate input actions (up/down/left/right/…).
 
 No args opens the input bindings scroll (keyboard, gamepad, chrome hotkeys). Also linked from `#admin`.
 
-- type a comma list on each keyboard `#controls` row (example: `3, #`); pad rows take one INPUT or key; empty clears
-- `#controls bind <action> c | # | 3` — add a keyboard binding (conflict moves a busy source onto the new action)
+- type a comma list on each keyboard `#controls` row (example: `/ , ?`); pad rows take one INPUT or key; empty clears
+- `#controls bind <action> c | / | ?` — add a keyboard binding (conflict moves a busy source onto the new action)
 - `#controls bind A MOVE_LEFT` or `#controls bind A q` — map a pad button to an INPUT or key (`L3` / `R3` too)
 - `#controls bind sticks:swap` — swap stick roles
 - `#controls bind reset` — restore defaults
@@ -8994,7 +9012,7 @@ Stem faders are linear SAB (`vol/100`, mute `<= 0.001`). Drums track `#playvol` 
 - **Sidechain sources:** bgplay + TTS @ -12 dB as level keys; clap/bass drum **onset** then `kScDrumKeyDb` (−20 dB)
 - **Purpose:** Ducks `#play` when bg/TTS sound or drums hit (not bg/TTS/drum buses themselves)
 - **Tone:** `SidechainCompressor` AudioWorklet — input 0 = play, input 1 = summed key bus; clap/bass feed `drumaction` before kit bus gain; bass MembraneSynth volume +8 on that path
-- **Daisy:** `sidechainupdate()` is a peak-aware power follower. `drumsout()` taps clap with `kScDrumClapKeyDb` (+8) and bass with `kScDrumBassKeyDb` (+2) into `drumsidechain`; `sidechaindrumonset()` turns that tap into a fast-minus-slow onset so clap/bass tails do not hold the duck; `sidechainkey()` then applies `kScDrumKeyDb` (−20 dB). Bg/TTS stay `|x|` level keys. Audible kit still uses `kDrumGains` / `kDrumBassVolumeDb`. SAB slot 4 bypasses duck (`yarn sidechain:render:ab`, `?no_sc=1`). SAB slot 5 mutes the key only (`?no_sc_key=1`) — duck stays at idle makeup, no triggers. After mix+comp, **Part A** razzle modulation, then **Daisy Limiter** (SoftLimit 0.7, no makeup), then `#vol` master and **Part B** hiss (`kRazzleOutGain`) before `clamp +/-1`. SAB slot 7 / `?no_lim=1` bypasses the limiter for A/B.
+- **Daisy:** `sidechainupdate()` is a peak-aware power follower. `drumsout()` taps clap with `kScDrumClapKeyDb` (+8) and bass with `kScDrumBassKeyDb` (+2) into `drumsidechain`; `sidechaindrumonset()` turns that tap into a fast-minus-slow onset so clap/bass tails do not hold the duck; `sidechainkey()` then applies `kScDrumKeyDb` (−20 dB). Bg/TTS stay `|x|` level keys. Audible kit still uses `kDrumGains` / `kDrumBassVolumeDb` / `kDrumBusGain`. SC keys do not go through `kDrumBusGain`. SAB slot 4 bypasses duck (`yarn sidechain:render:ab`, `?no_sc=1`). SAB slot 5 mutes the key only (`?no_sc_key=1`) — duck stays at idle makeup, no triggers. After mix+comp, **Part A** razzle modulation, then **Daisy Limiter** (SoftLimit 0.7, no makeup), then `#vol` master and **Part B** hiss (`kRazzleOutGain`) before `clamp +/-1`. SAB slot 7 / `?no_lim=1` bypasses the limiter for A/B.
 
 ### Razzle Chain
 
@@ -9013,7 +9031,7 @@ Full gain chart: [gain-levels.mdx](gain-levels.mdx).
 | Razzle Part A | `applyrazzlemodulation(comp)` on program path (scales with `#vol`) |
 | Razzle Part B | `applyrazzlehiss() * kRazzleOutGain` added after master |
 
-Boot SAB defaults: `#vol` **50**, stem trims **90**, `kDrumBusGain` **6.980**, `kRazzleOutGain` **0.1**. Level targets: play mid RMS **−12 dBFS**, drum peak **−10 dBFS** (bypassed dynamics).
+Boot SAB defaults: `#vol` **50**, stem trims **90**, `kDrumBusGain` **4.404**, `kRazzleOutGain` **0.1**. Level targets: play mid RMS **−12 dBFS**, drum peak **−14 dBFS** (bypassed dynamics). Drum SC onset taps clap/bass **before** `kDrumBusGain`.
 
 ### Web Audio output Gain
 
@@ -9116,7 +9134,7 @@ Voice FX are **serial inserts**: each effect hears the previous one, and `#fx 0�
 | `#echo <0–100>` | Wet/dry (`0` = bypass, `100` = fully wet) |
 | `#echo delaytime …` | Effect parameter |
 
-Chain order: autofilter, autowah, fcrush, distort, echo, reverb. Vibrato is pitch wobble on the voice before that chain.
+Chain order: autofilter, autowah, fcrush, distort, phaser, echo, reverb. Vibrato is pitch wobble on the voice before that chain.
 
 :::tip Isolate one effect
 Turn others off, change one knob, listen. If A/B gets sticky, `#synth restart` clears FX SAB.
@@ -9135,7 +9153,7 @@ Bare `#echo`, `#reverb`, … hit **play groups 0 and 1** (all four `#play` voice
 
 Mnemonic: `*1` = play, `*3` = bgplay. Example: `#echo3 on` for background delay only.
 
-**`on` wet:** echo / reverb / autofilter `50`; fcrush / distort / autowah `100`.
+**`on` wet:** echo / reverb / autofilter / phaser `50`; fcrush / distort / autowah `100`.
 
 ---
 
@@ -9318,9 +9336,36 @@ LFO moves a filter (unlike autowah’s follower).
 
 ---
 
+## Phaser — moving notches
+
+DaisySP allpass phaser after distort, before echo. A held note is enough to hear the sweep.
+
+| Key | Default | Ear |
+|-----|---------|-----|
+| `frequency` | 0.3 | LFO rate (Hz) |
+| `depth` | 0.9 | Sweep intensity |
+| `basefrequency` | 200 | Allpass center (Hz) |
+| `feedback` | 0.2 | Resonance, clamped 0-0.75 |
+| `poles` | 4 | Stages 1-8; more poles = deeper notches |
+
+```text
+#synth square
+#phaser off
+#play hc
+#phaser on
+#play hc
+#phaser poles 8
+#phaser feedback 0.6
+#play hc
+```
+
+**Expect:** dry square, then a jet / moving-notch sweep without a volume jump. `#echo on` after that repeats the phased tone.
+
+---
+
 ## Multi-FX together
 
-Inserts chain in order. Echo repeats the tone after distort; reverb hears the delay.
+Inserts chain in order. Phaser sits after distort; echo repeats that tone; reverb hears the delay.
 
 ```text
 #synth square
@@ -9517,7 +9562,7 @@ flowchart LR
 
 `#playvol` / `#bgvol` / `#ttsvol` push **raw** linear stem trims (no `#vol` premultiply). `#vol` is a post-limiter linear master. Drum stem tracks `#playvol` (`readdrumvolume` → `readplayvolume`); relative kit level is `kDrumBusGain`. Part A (vibrato+chorus) is post-comp / pre-lim and scales with `#vol`. Part B (tape hiss) is additive after master so the bed does not scale with `#vol`.
 
-**Absolute targets** (sweep SAB: `#playvol` 90, `#vol` 100, maincomp/SC/lim bypass): play mid-window RMS **−12 dBFS**; drum stem peak **−10 dBFS**. Per-type `VOICE_LEVEL_VOLUME_DB` and `kDrumBusGain` are the drum-like multipliers that hit those targets.
+**Absolute targets** (sweep SAB: `#playvol` 90, `#vol` 100, maincomp/SC/lim bypass): play mid-window RMS **−12 dBFS**; drum stem peak **−14 dBFS**. Per-type `VOICE_LEVEL_VOLUME_DB` and `kDrumBusGain` are the drum-like multipliers that hit those targets.
 
 ## User faders (SAB `zss_main`, 0-100)
 
@@ -9543,7 +9588,7 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 | Main limiter | DaisySP `Limiter` @ 1 SoftLimit(0.7); **no makeup** | Safety `clamp +/-1` after master+Part B |
 | `kRazzleOutGain` | **0.1** | Part B hiss bed only (post-master) |
 | `kPlayBusGain` | **1.000** | Retired for live play (linear SAB); calibrate may rewrite |
-| `kDrumBusGain` | **6.980** | Kit so drum peak ≈ **−10 dBFS** (gate drum−play **+2 ±2** dB vs play −12) |
+| `kDrumBusGain` | **4.404** | Kit so drum peak ≈ **−14 dBFS** (gate drum−play **−2 ±2** dB vs play −12). Audible kit only; clap/bass SC taps stay pre-bus |
 | `kVoiceOutGain` | **0.5** (−6 dB) | Post-FX voice output (flat trim after type-level normalize) |
 | `kScMakeupDb` | **+5** | Sidechain makeup (Tone +24 buried kit; cafe ear) |
 | `kScMix` | **0.75** | Sidechain wet mix (Tone product) |
@@ -9551,7 +9596,7 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 | SC key trims | bg/tts **-12 dB**, drums **`kScDrumKeyDb` (−20)** | Key bus only (`zss_main.cpp`) |
 | `kScDrumBassKeyDb` | **+2** | Bass into SC only; audible kick stays `kDrumBassVolumeDb` |
 | `kScDrumClapKeyDb` | **+8** | Clap into SC only so noise peaks duck play; audible clap stays `kDrumGains[3]` |
-| SC clap/bass tap | pre-`kDrumGains` | `drumsout()` — kit gain is audible-only |
+| SC clap/bass tap | pre-`kDrumGains` / `kDrumBusGain` | `drumsout()` — kit gain is audible-only |
 | Drum SC key | fast-minus-slow onset | `sidechaindrumonset()` — tails do not hold duck; bg/TTS stay level keys |
 | `kScDrumOnsetFastReleaseSec` / slow attack / slow release | **0.008** / 0.010 / 0.035 | Drum onset envelopes |
 | `kScDrumOnsetGain` | **2.5** | Isolated clap/kick ear knob after onset |
@@ -9575,11 +9620,11 @@ Bus law (`zss_fx.cpp` `applyfxgroup`): serial inserts, each
 out = in * (1 - w) + processed(in) * w
 ```
 
-Order: autofilter → autowah → fcrush → distort → echo → reverb.
+Order: autofilter → autowah → fcrush → distort → phaser → echo → reverb.
 
 | Knob | Value | File | Notes |
 |------|-------|------|-------|
-| `#fx on` echo, reverb, autofilter | wet **0.5** | `wasmfxstate.ts` | Mid insert |
+| `#fx on` echo, reverb, autofilter, phaser | wet **0.5** | `wasmfxstate.ts` | Mid insert |
 | `#fx on` fc, distort, autowah | wet **1.0** | same | Full insert |
 | `#fx on` vibrato | pitch scale **1.0** | same | Not a wet insert |
 | `#fx 0-100` | `N/100` | same | Linear wet/dry |
@@ -9621,7 +9666,7 @@ Order: autofilter → autowah → fcrush → distort → echo → reverb.
 | `kBellsVoiceGain` | 0.35 | Bells mix (cafe ear trim; was 0.49) |
 | `kBellsModalTuneScale` | **1.66** | Bells `ModalVoice` SetFreq so mode 0 tracks the played note |
 | `kDrumTickTrim` / `kDrumTweetTrim` | **1.0** / **1.0** | Hi-hat extras folded into flat gains |
-| `kDrumGains[12]` | **0.05** each | Flat kit (−26 dB into bus before `kDrumBusGain`); with bus → peak ≈ **−10 dBFS** |
+| `kDrumGains[12]` | **0.05** each | Flat kit (−26 dB into bus before `kDrumBusGain`); with bus → peak ≈ **−14 dBFS** |
 | `kDrumCowbellVolumeDb` | **0** | Was +8; cowbell matches flat gains |
 | `kDrumBassVolumeDb` | **−6** | Audible kick trim on top of `kDrumGains[9]`; SC key stays ungained |
 
@@ -9675,7 +9720,7 @@ flowchart LR
 
 Playback boots through [`createsynthbackend`](../../backend/bootdaisysynth.ts), which only starts Daisy. DSP is C++ under [`native/zss/`](../../backend/native/zss/) with the WASM API in [`zss_daisy_synth.cpp`](../../backend/native/zss_daisy_synth.cpp) and the worklet in [`daisyengine.ts`](../../backend/daisyengine.ts). Shared SAB helpers live in [`backend/`](../../backend/).
 
-**DaisySP modules in use:** `Oscillator`, `Adsr` (doot/sparkle/algo operators only), `Decimator`, `Svf`, `Phasor`, `DelayLine`, `Chorus`, `WhiteNoise`, `DcBlock`, `OnePole`, `Autowah`, `StringVoice` (`#synth pluck` strike), `ModalVoice` (bells), and `SyntheticBassDrum` (tom). `#distort` is a tanh soft-clip in `fxdistort()`. Bass is a custom membrane. **`#synth env`** on play voices uses **`ZssLinearEnv`** (linear ADSR, note-on reset), not DaisySP `Adsr`. Envelope checks are `yarn task run ops:daisy:adsr-parity:test` (Jest `adsrenvcurve`). **`#synth string`** uses the SOS ensemble (saws + `Svf`/`OnePole`). **Voice FX** are serial inserts in `applyfxgroup()` ([parallel-fx-bus.md](parallel-fx-bus.md)). **Main compressor** is a Tone-shaped knee in `maincompressor()`. **Sidechain duck** is a custom power-domain envelope on the play bus. **`#reverb`** uses DaisySP-LGPL **ReverbSc** plus predelay and `tanh(wet × kReverbPostGain)`.
+**DaisySP modules in use:** `Oscillator`, `Adsr` (doot/sparkle/algo operators only), `Decimator`, `Svf`, `Phasor`, `Phaser`, `DelayLine`, `Chorus`, `WhiteNoise`, `DcBlock`, `OnePole`, `Autowah`, `StringVoice` (`#synth pluck` strike), `ModalVoice` (bells), and `SyntheticBassDrum` (tom). `#distort` is a tanh soft-clip in `fxdistort()`. Bass is a custom membrane. **`#synth env`** on play voices uses **`ZssLinearEnv`** (linear ADSR, note-on reset), not DaisySP `Adsr`. Envelope checks are `yarn task run ops:daisy:adsr-parity:test` (Jest `adsrenvcurve`). **`#synth string`** uses the SOS ensemble (saws + `Svf`/`OnePole`). **Voice FX** are serial inserts in `applyfxgroup()` ([parallel-fx-bus.md](parallel-fx-bus.md)). **Main compressor** is a Tone-shaped knee in `maincompressor()`. **Sidechain duck** is a custom power-domain envelope on the play bus. **`#reverb`** uses DaisySP-LGPL **ReverbSc** plus predelay and `tanh(wet × kReverbPostGain)`.
 
 ---
 
@@ -9722,6 +9767,7 @@ Serial inserts (wet/dry per effect). Vibrato is pitch modulation, not an insert.
 | `vibrato` | — | Pitch cents + `fxvibratolfo` | cpp |
 | `distortion` | `distort` | tanh soft-clip | cpp `fxdistort()` |
 | `autowah` | — | `Autowah` | cpp |
+| `phaser` | — | `Phaser` | cpp `fxphaser()` |
 
 **Bus layout:** 4 groups via [`voicefxgroup.ts`](../../voicefxgroup.ts). SAB: [`wasmfxstate.ts`](../../backend/wasmfxstate.ts).
 
@@ -9742,7 +9788,7 @@ Serial inserts (wet/dry per effect). Vibrato is pitch modulation, not an insert.
 
 **Sidechain params:** threshold −42 dB (power domain), ratio 5:1, attack 0.25 ms, detector hold 15 ms, gain release 60 ms, mix 0.75, makeup **+5 dB**; bg/TTS send −12 dB as level keys, drum send **−20 dB** (`kScDrumKeyDb`) after `sidechaindrumonset()`; clap key **+8 dB** (`kScDrumClapKeyDb`), bass key **+2 dB** (`kScDrumBassKeyDb`); onset gain **2.5** (`kScDrumOnsetGain`).
 
-**FX wet:** linear `N/100` from [`wasmfxstate.ts`](../../backend/wasmfxstate.ts) (`on` → 0.5 for echo/reverb/autofilter, 1.0 for fc/distort/autowah). Serial inserts mix `in*(1-w)+processed*w`. Offline matrix: `yarn task run ops:daisy:level-stability:test:fxmatrix`.
+**FX wet:** linear `N/100` from [`wasmfxstate.ts`](../../backend/wasmfxstate.ts) (`on` → 0.5 for echo/reverb/autofilter/phaser, 1.0 for fc/distort/autowah). Serial inserts mix `in*(1-w)+processed*w`. Offline matrix: `yarn task run ops:daisy:level-stability:test:fxmatrix`.
 
 ```mermaid
 flowchart LR
@@ -9836,7 +9882,7 @@ DSP spec for per-group voice FX routing in `zss_daisy_synth.cpp`.
 Time FX last:
 
 ```text
-dry -> autofilter -> autowah -> fcrush -> distort -> echo -> reverb -> group out
+dry -> autofilter -> autowah -> fcrush -> distort -> phaser -> echo -> reverb -> group out
 ```
 
 An insert at wet 0 bypasses the output. An insert at wet `w` mixes:
@@ -9852,7 +9898,7 @@ Delay and reverb state keep running while wet is 0 so turning the insert back on
 | Source | Range |
 |--------|--------|
 | `#fx off` / `0` | wet 0, bypass |
-| `#fx on` | echo / reverb / autofilter **0.5**; fcrush / distort / autowah **1.0**; vibrato pitch scale **1.0** |
+| `#fx on` | echo / reverb / autofilter / phaser **0.5**; fcrush / distort / autowah **1.0**; vibrato pitch scale **1.0** |
 | `#fx 0–100` | linear wet `N/100` (clamped 0–1 in native) |
 
 Bare `#echo` still writes play groups 0 and 1.
@@ -9863,6 +9909,7 @@ Bare `#echo` still writes play groups 0 and 1.
 - Autowah: swept peak on the full chain sample so echo hears a wah'd voice with body
 - Fcrush: sample-and-hold of the incoming chain signal
 - Distortion: `tanh(in × drive) / tanh(drive)` with `drive = 1 + amt × 7` so wet 1 keeps the note
+- Phaser: DaisySP `Phaser` (1-8 poles); `Process` is divided by pole count so wet stays near unity
 - Echo: delay-line output; feedback stays on the delay write
 - Reverb: DaisySP-LGPL **ReverbSc** + predelay; `tanh(wet × kReverbPostGain)` (**1.5**)
 - Echo feedback clamp 0–0.95

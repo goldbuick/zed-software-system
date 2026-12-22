@@ -9,7 +9,7 @@ title: Audio
 
 <a id="module-commands"></a>
 
-## All commands (53)
+## All commands (58)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -43,6 +43,11 @@ title: Audio
 | [`#fcrush3`](#fcrush1-fcrush4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | crush for #bgplay |
 | [`#fcrush4`](#fcrush1-fcrush4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | crush for #tts |
 | [`#mediavol`](#mediavol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | board TV volume |
+| [`#phaser`](#phaser) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | phaser to all 4 channels of #play |
+| [`#phaser1`](#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for first 2 channels of #play |
+| [`#phaser2`](#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for last 2 channels of #play |
+| [`#phaser3`](#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #bgplay |
+| [`#phaser4`](#phaser1-phaser4) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | for #tts |
 | [`#play`](#play) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | music notes |
 | [`#playvol`](#playvol) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | linear play + drum stem |
 | [`#reverb`](#reverb) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | reverb to all 4 channels of #play |
@@ -228,6 +233,10 @@ Vibrato on voices 0–1.
 
 Autowah on voices 0–1.
 
+#### #phaser
+
+Phaser on voices 0–1.
+
 Example:
 
 ```
@@ -265,6 +274,10 @@ Vibrato on voice pair / bgplay / TTS.
 #### #autowah1 … #autowah4
 
 Autowah on voice pair / bgplay / TTS.
+
+#### #phaser1 … #phaser4
+
+Phaser on voice pair / bgplay / TTS.
 
 Example:
 

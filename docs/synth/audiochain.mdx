@@ -44,7 +44,7 @@ Stem faders are linear SAB (`vol/100`, mute `<= 0.001`). Drums track `#playvol` 
 - **Sidechain sources:** bgplay + TTS @ -12 dB as level keys; clap/bass drum **onset** then `kScDrumKeyDb` (−20 dB)
 - **Purpose:** Ducks `#play` when bg/TTS sound or drums hit (not bg/TTS/drum buses themselves)
 - **Tone:** `SidechainCompressor` AudioWorklet — input 0 = play, input 1 = summed key bus; clap/bass feed `drumaction` before kit bus gain; bass MembraneSynth volume +8 on that path
-- **Daisy:** `sidechainupdate()` is a peak-aware power follower. `drumsout()` taps clap with `kScDrumClapKeyDb` (+8) and bass with `kScDrumBassKeyDb` (+2) into `drumsidechain`; `sidechaindrumonset()` turns that tap into a fast-minus-slow onset so clap/bass tails do not hold the duck; `sidechainkey()` then applies `kScDrumKeyDb` (−20 dB). Bg/TTS stay `|x|` level keys. Audible kit still uses `kDrumGains` / `kDrumBassVolumeDb`. SAB slot 4 bypasses duck (`yarn sidechain:render:ab`, `?no_sc=1`). SAB slot 5 mutes the key only (`?no_sc_key=1`) — duck stays at idle makeup, no triggers. After mix+comp, **Part A** razzle modulation, then **Daisy Limiter** (SoftLimit 0.7, no makeup), then `#vol` master and **Part B** hiss (`kRazzleOutGain`) before `clamp +/-1`. SAB slot 7 / `?no_lim=1` bypasses the limiter for A/B.
+- **Daisy:** `sidechainupdate()` is a peak-aware power follower. `drumsout()` taps clap with `kScDrumClapKeyDb` (+8) and bass with `kScDrumBassKeyDb` (+2) into `drumsidechain`; `sidechaindrumonset()` turns that tap into a fast-minus-slow onset so clap/bass tails do not hold the duck; `sidechainkey()` then applies `kScDrumKeyDb` (−20 dB). Bg/TTS stay `|x|` level keys. Audible kit still uses `kDrumGains` / `kDrumBassVolumeDb` / `kDrumBusGain`. SC keys do not go through `kDrumBusGain`. SAB slot 4 bypasses duck (`yarn sidechain:render:ab`, `?no_sc=1`). SAB slot 5 mutes the key only (`?no_sc_key=1`) — duck stays at idle makeup, no triggers. After mix+comp, **Part A** razzle modulation, then **Daisy Limiter** (SoftLimit 0.7, no makeup), then `#vol` master and **Part B** hiss (`kRazzleOutGain`) before `clamp +/-1`. SAB slot 7 / `?no_lim=1` bypasses the limiter for A/B.
 
 ### Razzle Chain
 
@@ -63,7 +63,7 @@ Full gain chart: [gain-levels.mdx](gain-levels.mdx).
 | Razzle Part A | `applyrazzlemodulation(comp)` on program path (scales with `#vol`) |
 | Razzle Part B | `applyrazzlehiss() * kRazzleOutGain` added after master |
 
-Boot SAB defaults: `#vol` **50**, stem trims **90**, `kDrumBusGain` **6.980**, `kRazzleOutGain` **0.1**. Level targets: play mid RMS **−12 dBFS**, drum peak **−10 dBFS** (bypassed dynamics).
+Boot SAB defaults: `#vol` **50**, stem trims **90**, `kDrumBusGain` **4.404**, `kRazzleOutGain` **0.1**. Level targets: play mid RMS **−12 dBFS**, drum peak **−14 dBFS** (bypassed dynamics). Drum SC onset taps clap/bass **before** `kDrumBusGain`.
 
 ### Web Audio output Gain
 

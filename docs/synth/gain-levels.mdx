@@ -48,7 +48,7 @@ flowchart LR
 
 `#playvol` / `#bgvol` / `#ttsvol` push **raw** linear stem trims (no `#vol` premultiply). `#vol` is a post-limiter linear master. Drum stem tracks `#playvol` (`readdrumvolume` → `readplayvolume`); relative kit level is `kDrumBusGain`. Part A (vibrato+chorus) is post-comp / pre-lim and scales with `#vol`. Part B (tape hiss) is additive after master so the bed does not scale with `#vol`.
 
-**Absolute targets** (sweep SAB: `#playvol` 90, `#vol` 100, maincomp/SC/lim bypass): play mid-window RMS **−12 dBFS**; drum stem peak **−10 dBFS**. Per-type `VOICE_LEVEL_VOLUME_DB` and `kDrumBusGain` are the drum-like multipliers that hit those targets.
+**Absolute targets** (sweep SAB: `#playvol` 90, `#vol` 100, maincomp/SC/lim bypass): play mid-window RMS **−12 dBFS**; drum stem peak **−14 dBFS**. Per-type `VOICE_LEVEL_VOLUME_DB` and `kDrumBusGain` are the drum-like multipliers that hit those targets.
 
 ## User faders (SAB `zss_main`, 0-100)
 
@@ -74,7 +74,7 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 | Main limiter | DaisySP `Limiter` @ 1 SoftLimit(0.7); **no makeup** | Safety `clamp +/-1` after master+Part B |
 | `kRazzleOutGain` | **0.1** | Part B hiss bed only (post-master) |
 | `kPlayBusGain` | **1.000** | Retired for live play (linear SAB); calibrate may rewrite |
-| `kDrumBusGain` | **6.980** | Kit so drum peak ≈ **−10 dBFS** (gate drum−play **+2 ±2** dB vs play −12) |
+| `kDrumBusGain` | **4.404** | Kit so drum peak ≈ **−14 dBFS** (gate drum−play **−2 ±2** dB vs play −12). Audible kit only; clap/bass SC taps stay pre-bus |
 | `kVoiceOutGain` | **0.5** (−6 dB) | Post-FX voice output (flat trim after type-level normalize) |
 | `kScMakeupDb` | **+5** | Sidechain makeup (Tone +24 buried kit; cafe ear) |
 | `kScMix` | **0.75** | Sidechain wet mix (Tone product) |
@@ -82,7 +82,7 @@ Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or
 | SC key trims | bg/tts **-12 dB**, drums **`kScDrumKeyDb` (−20)** | Key bus only (`zss_main.cpp`) |
 | `kScDrumBassKeyDb` | **+2** | Bass into SC only; audible kick stays `kDrumBassVolumeDb` |
 | `kScDrumClapKeyDb` | **+8** | Clap into SC only so noise peaks duck play; audible clap stays `kDrumGains[3]` |
-| SC clap/bass tap | pre-`kDrumGains` | `drumsout()` — kit gain is audible-only |
+| SC clap/bass tap | pre-`kDrumGains` / `kDrumBusGain` | `drumsout()` — kit gain is audible-only |
 | Drum SC key | fast-minus-slow onset | `sidechaindrumonset()` — tails do not hold duck; bg/TTS stay level keys |
 | `kScDrumOnsetFastReleaseSec` / slow attack / slow release | **0.008** / 0.010 / 0.035 | Drum onset envelopes |
 | `kScDrumOnsetGain` | **2.5** | Isolated clap/kick ear knob after onset |
@@ -106,11 +106,11 @@ Bus law (`zss_fx.cpp` `applyfxgroup`): serial inserts, each
 out = in * (1 - w) + processed(in) * w
 ```
 
-Order: autofilter → autowah → fcrush → distort → echo → reverb.
+Order: autofilter → autowah → fcrush → distort → phaser → echo → reverb.
 
 | Knob | Value | File | Notes |
 |------|-------|------|-------|
-| `#fx on` echo, reverb, autofilter | wet **0.5** | `wasmfxstate.ts` | Mid insert |
+| `#fx on` echo, reverb, autofilter, phaser | wet **0.5** | `wasmfxstate.ts` | Mid insert |
 | `#fx on` fc, distort, autowah | wet **1.0** | same | Full insert |
 | `#fx on` vibrato | pitch scale **1.0** | same | Not a wet insert |
 | `#fx 0-100` | `N/100` | same | Linear wet/dry |
@@ -152,7 +152,7 @@ Order: autofilter → autowah → fcrush → distort → echo → reverb.
 | `kBellsVoiceGain` | 0.35 | Bells mix (cafe ear trim; was 0.49) |
 | `kBellsModalTuneScale` | **1.66** | Bells `ModalVoice` SetFreq so mode 0 tracks the played note |
 | `kDrumTickTrim` / `kDrumTweetTrim` | **1.0** / **1.0** | Hi-hat extras folded into flat gains |
-| `kDrumGains[12]` | **0.05** each | Flat kit (−26 dB into bus before `kDrumBusGain`); with bus → peak ≈ **−10 dBFS** |
+| `kDrumGains[12]` | **0.05** each | Flat kit (−26 dB into bus before `kDrumBusGain`); with bus → peak ≈ **−14 dBFS** |
 | `kDrumCowbellVolumeDb` | **0** | Was +8; cowbell matches flat gains |
 | `kDrumBassVolumeDb` | **−6** | Audible kick trim on top of `kDrumGains[9]`; SC key stays ungained |
 
