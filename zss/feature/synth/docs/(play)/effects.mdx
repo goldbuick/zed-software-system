@@ -122,7 +122,7 @@ Follower opens a swept peak on the voice from note energy. Needs a **run of note
 #play qc eg
 ```
 
-**Expect:** tight short repeats; dry note ducks as wet rises.
+**Expect:** tight short repeats; dry note stays a little present as wet rises (echo keeps a dry floor).
 
 ### Starter: long hall delay
 

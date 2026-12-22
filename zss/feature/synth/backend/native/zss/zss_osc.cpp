@@ -148,9 +148,27 @@ float oscwavewithphase(Oscillator& o, int wavetype, float hz, float phase,
   return oscbasicwave(o, wavetype, hz, 1.f);
 }
 
+float oscpartialsatphase(float phase01, int count, const float* partials) {
+  int n = count > 0 ? std::min(8, count) : 0;
+  if (n <= 0) {
+    return std::sin(phase01 * kTwoPi);
+  }
+  float sum = 0.f, norm = 0.f;
+  for (int pi = 0; pi < n; ++pi) {
+    float amp = partials[pi];
+    if (amp == 0.f) {
+      continue;
+    }
+    sum += std::sin((phase01 * static_cast<float>(pi + 1)) * kTwoPi) * amp;
+    norm += amp < 0.f ? -amp : amp;
+  }
+  return norm <= 0.f ? std::sin(phase01 * kTwoPi) : sum / norm;
+}
+
 float fmcarriersample(ZssVoice& v, Oscillator& modulator, int modtype, float hz,
                       float modhz, float modidx, float moddepth,
-                      int carriertype) {
+                      int carriertype, int partialcount, const float* partials,
+                      float phase) {
   // Tone FMOscillator: f = fc + (fc * I) * m = fc * (1 + I * m), m in ±1.
   // Full-scale mod (not kOscModWaveGain) so #synth modindex matches Tone depth.
   const float mod =
@@ -159,6 +177,10 @@ float fmcarriersample(ZssVoice& v, Oscillator& modulator, int modtype, float hz,
   // Through-zero like Tone AudioParam FM: signed Hz runs phase backward.
   // Do not fold with |f| (that added harsh discontinuities vs Omni).
   v.voicephasestep += fmh / g_engine.sample_rate;
+  if (partialcount > 0) {
+    // Tone custom carrier: partials replace the named FM wave.
+    return oscpartialsatphase(v.voicephasestep + phase, partialcount, partials);
+  }
   return oscwavefromphase(carriertype, v.voicephasestep);
 }
 
@@ -181,24 +203,15 @@ static int familywavetobasic(int familywave) {
   }
 }
 
-float oscpartialsynth(ZssVoice& v, float hz, int count, const float* partials) {
+float oscpartialsynth(ZssVoice& v, float hz, int count, const float* partials,
+                      float phase) {
   int n = count > 0 ? std::min(8, count) : 0;
   if (n <= 0) {
     return oscbasicwave(v.synthosc, 1, hz, 1.f);
   }
   // One phase accumulator — do not Process() the shared osc per partial.
   v.voicephasestep += hz / g_engine.sample_rate;
-  float sum = 0.f, norm = 0.f;
-  for (int pi = 0; pi < n; ++pi) {
-    float amp = partials[pi];
-    if (amp == 0.f) {
-      continue;
-    }
-    sum +=
-        std::sin(v.voicephasestep * static_cast<float>(pi + 1) * kTwoPi) * amp;
-    norm += amp < 0.f ? -amp : amp;
-  }
-  return norm <= 0.f ? std::sin(v.voicephasestep * kTwoPi) : sum / norm;
+  return oscpartialsatphase(v.voicephasestep + phase, n, partials);
 }
 
 static float oscshapemakeup(int shape) {
@@ -251,8 +264,8 @@ float synthwavegain(int osc) {
 //  10–13 am*sine|square|triangle|sawtooth
 //  20–23 fm*sine|square|triangle|sawtooth
 //  30–33 fat*sine|square|triangle|sawtooth
-// Partials: only basic osctypes 0-3 (custom maps to square + partials array).
-// Never let stale partialcount hijack pulse/pwm/am/fm/fat.
+// Partials: Tone custom carrier on basic 0-3 and am/fm/fat families.
+// Pulse/pwm ignore partials. Wave select clears stale partialcount.
 float synthsource(ZssVoice& v, int vi, float freq, bool gate, float detune,
                   int osctype, float vfreq[kVibratoGroups]) {
   OscCfg cfg = readosccfg(vi);
@@ -262,7 +275,10 @@ float synthsource(ZssVoice& v, int vi, float freq, bool gate, float detune,
   float harm = cfg.harmonicity > 0.f ? cfg.harmonicity : 1.f;
   int pcount =
       static_cast<int>(cfg.partialcount > 0.f ? cfg.partialcount : 0.f);
-  const bool basicpartials = pcount > 0 && osctype >= 0 && osctype <= 3;
+  const bool carrierpartials =
+      pcount > 0 &&
+      ((osctype >= 0 && osctype <= 3) || (osctype >= 10 && osctype <= 13) ||
+       (osctype >= 20 && osctype <= 23) || (osctype >= 30 && osctype <= 33));
   float sig = 0.f;
 
   if (v.modenvprev_a != cfg.modenv_a || v.modenvprev_d != cfg.modenv_d ||
@@ -274,8 +290,8 @@ float synthsource(ZssVoice& v, int vi, float freq, bool gate, float detune,
     v.modenvprev_r = cfg.modenv_r;
   }
 
-  if (basicpartials) {
-    sig = oscpartialsynth(v, hz, pcount, cfg.partials);
+  if (carrierpartials && osctype >= 0 && osctype <= 3) {
+    sig = oscpartialsynth(v, hz, pcount, cfg.partials, cfg.phase);
   } else if (osctype == 4) // #synth pulse
   {
     v.synthosc.SetFreq(hz);
@@ -299,9 +315,14 @@ float synthsource(ZssVoice& v, int vi, float freq, bool gate, float detune,
     // Full-scale mod (±1) — matches Tone AMOscillator AudioToGain depth.
     float modwave = oscbasicwave(v.synthmod, cfg.modtype, hz * harm, 1.f);
     int cartype = familywavetobasic(osctype - 10);
+    float carrier = 0.f;
+    if (carrierpartials) {
+      carrier = oscpartialsynth(v, hz, pcount, cfg.partials, cfg.phase);
+    } else {
+      carrier = oscbasicwave(v.synthosc, cartype, hz, 1.f);
+    }
     // Tone AMOscillator: AudioToGain(mod) → 0.5 carrier when mod crosses 0.
-    sig = oscbasicwave(v.synthosc, cartype, hz, 1.f) *
-          (0.5f + 0.5f * modwave * modamp);
+    sig = carrier * (0.5f + 0.5f * modwave * modamp);
   } else if (osctype >= 20 && osctype <= 23) // #synth fm*
   {
     float moddepth = v.modenv.process(gate);
@@ -309,7 +330,8 @@ float synthsource(ZssVoice& v, int vi, float freq, bool gate, float detune,
     // Tone FMOscillator: modulator rate = carrier hz * harmonicity
     const float fmmodhz = hz * harm;
     sig = fmcarriersample(v, v.synthmod, cfg.modtype, hz, fmmodhz, modidx,
-                          moddepth, cartype);
+                          moddepth, cartype, carrierpartials ? pcount : 0,
+                          cfg.partials, cfg.phase);
   } else if (osctype >= 30 && osctype <= 33) // #synth fat*
   {
     // Unison via one phase accumulator: φ' = hz/sr, voice i at φ*mul_i.
@@ -329,7 +351,12 @@ float synthsource(ZssVoice& v, int vi, float freq, bool gate, float detune,
     sig = 0.f;
     for (int fi = 0; fi < cnt; ++fi) {
       float mul = 1.f + (fi - (cnt - 1) * 0.5f) * det;
-      sig += oscwavefromphase(cartype, v.voicephasestep * mul + cfg.phase);
+      float tapphase = v.voicephasestep * mul + cfg.phase;
+      if (carrierpartials) {
+        sig += oscpartialsatphase(tapphase, pcount, cfg.partials);
+      } else {
+        sig += oscwavefromphase(cartype, tapphase);
+      }
     }
     sig /= static_cast<float>(cnt);
   } else if (osctype >= 0 &&
