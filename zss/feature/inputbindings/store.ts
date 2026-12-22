@@ -189,6 +189,35 @@ function ispostsplitpaddefault(buttons: PAD_PROFILE['buttons']): boolean {
   return true
 }
 
+function keylistsareequal(
+  a: KEY_SOURCE[] | undefined,
+  b: KEY_SOURCE[] | undefined,
+): boolean {
+  const left = a ?? []
+  const right = b ?? []
+  if (left.length !== right.length) {
+    return false
+  }
+  for (let i = 0; i < left.length; ++i) {
+    if (!keysourcesequal(left[i], right[i])) {
+      return false
+    }
+  }
+  return true
+}
+
+/** Previous factory openhash: 3 #. tapeopen may already be gone from saved maps. */
+function isoldfactoryopenhash(c: Record<string, unknown>): boolean {
+  const openhash = validatekeylist(c.openhash)
+  if (!openhash) {
+    return false
+  }
+  return keylistsareequal(openhash, [
+    { kind: 'key', code: '', char: '3' },
+    { kind: 'key', code: '', char: '#' },
+  ])
+}
+
 function validatekeylist(raw: unknown): KEY_SOURCE[] | undefined {
   if (!Array.isArray(raw)) {
     return undefined
@@ -302,6 +331,9 @@ export function validateinputbindings(
     }
     chrome[id] = list
   }
+  if (isoldfactoryopenhash(c)) {
+    chrome.openhash = clonekeysources(defaults.chrome.openhash)
+  }
   // Saved per-Gamepad.id maps are ignored; missing `pad` uses defaults.
   let pad = clonepadprofile(defaults.pad)
   if (o.pad !== undefined) {
@@ -346,6 +378,7 @@ export async function hydrateinputbindings(): Promise<{
     return { ok: false, useddefaults: true }
   }
   state = parsed
+  await persistinputbindings()
   return { ok: true, useddefaults: false }
 }
 

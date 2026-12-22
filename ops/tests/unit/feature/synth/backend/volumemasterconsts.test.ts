@@ -11,7 +11,7 @@ describe('native volume master consts', () => {
 
   it('defines linear mute floor, drum bus, and razzle gains', () => {
     expect(src).toMatch(/constexpr float kVolMuteFloor = 0\.001f/)
-    expect(src).toMatch(/constexpr float kDrumBusGain = 6\.980f/)
+    expect(src).toMatch(/constexpr float kDrumBusGain = 4\.404f/)
     expect(src).toMatch(/constexpr float kRazzleOutGain = 0\.1f/)
   })
 

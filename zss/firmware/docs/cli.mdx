@@ -290,8 +290,8 @@ Simulate input actions (up/down/left/right/…).
 
 No args opens the input bindings scroll (keyboard, gamepad, chrome hotkeys). Also linked from `#admin`.
 
-- type a comma list on each keyboard `#controls` row (example: `3, #`); pad rows take one INPUT or key; empty clears
-- `#controls bind <action> c | # | 3` — add a keyboard binding (conflict moves a busy source onto the new action)
+- type a comma list on each keyboard `#controls` row (example: `/ , ?`); pad rows take one INPUT or key; empty clears
+- `#controls bind <action> c | / | ?` — add a keyboard binding (conflict moves a busy source onto the new action)
 - `#controls bind A MOVE_LEFT` or `#controls bind A q` — map a pad button to an INPUT or key (`L3` / `R3` too)
 - `#controls bind sticks:swap` — swap stick roles
 - `#controls bind reset` — restore defaults

@@ -140,7 +140,7 @@ export function memorycontrolsmenu(player: string): void {
   rows.push(DIVIDER)
   rows.push('$grey type a comma list')
   rows.push('$grey empty clears the action')
-  rows.push('$grey example: 3, #')
+  rows.push('$grey example: / , ?')
   rows.push('')
   rows.push('$grey keys: A-Z 0-9')
   rows.push('$grey # @ / ? and other chars')

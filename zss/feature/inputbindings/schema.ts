@@ -16,7 +16,7 @@ export const GAME_ACTION_IDS = [
 
 export type GAME_ACTION_ID = (typeof GAME_ACTION_IDS)[number]
 
-export const CHROME_ACTION_IDS = ['quickcli', 'tapeopen', 'openhash'] as const
+export const CHROME_ACTION_IDS = ['quickcli', 'openhash'] as const
 
 export type CHROME_ACTION_ID = (typeof CHROME_ACTION_IDS)[number]
 
@@ -113,7 +113,6 @@ export const GAME_ACTION_LABELS: Record<GAME_ACTION_ID, string> = {
 
 export const CHROME_ACTION_LABELS: Record<CHROME_ACTION_ID, string> = {
   quickcli: 'open chat',
-  tapeopen: 'open terminal',
   openhash: 'open # command',
 }
 

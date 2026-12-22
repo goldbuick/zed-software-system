@@ -50,16 +50,28 @@ function arpeggioscenario(
 /** Solo, pair, and heavy FX stacks for bus gain tuning (filter: fxmatrix). */
 export const FX_MATRIX_SCENARIOS: LEVEL_STABILITY_SCENARIO[] = [
   arpeggioscenario('fxmatrix-dry', 'arpeggio dry baseline'),
-  arpeggioscenario('fxmatrix-fc', 'fc on rate 12', [
-    ...fxon('fcrush', [{ fx: 'fcrush', config: 'rate', value: 12 }]),
+  arpeggioscenario('fxmatrix-fc', 'fc on rate 256', [
+    ...fxon('fcrush', [{ fx: 'fcrush', config: 'rate', value: 256 }]),
   ]),
   arpeggioscenario('fxmatrix-echo', 'echo on', fxon('echo')),
   arpeggioscenario('fxmatrix-reverb', 'reverb on decay 0.5', [
     ...fxon('reverb', [{ fx: 'reverb', config: 'decay', value: 0.5 }]),
   ]),
-  arpeggioscenario('fxmatrix-autofilter', 'autofilter on', fxon('autofilter')),
+  arpeggioscenario('fxmatrix-autofilter', 'autofilter on depth 1 freq 0.4', [
+    ...fxon('autofilter', [
+      { fx: 'autofilter', config: 'depth', value: 1 },
+      { fx: 'autofilter', config: 'frequency', value: 0.4 },
+      { fx: 'autofilter', config: 'octaves', value: 6 },
+    ]),
+  ]),
   arpeggioscenario('fxmatrix-distort', 'distortion on', fxon('distortion')),
-  arpeggioscenario('fxmatrix-autowah', 'autowah on', fxon('autowah')),
+  arpeggioscenario('fxmatrix-autowah', 'autowah on gain 30', [
+    ...fxon('autowah', [{ fx: 'autowah', config: 'gain', value: 30 }]),
+  ]),
+  arpeggioscenario('fxmatrix-phaser', 'phaser on', fxon('phaser')),
+  arpeggioscenario('fxmatrix-vibrato', 'vibrato on depth 0.8', [
+    ...fxon('vibrato', [{ fx: 'vibrato', config: 'depth', value: 0.8 }]),
+  ]),
   arpeggioscenario('fxmatrix-reverb-fc', 'reverb + fcrush', [
     ...fxon('reverb', [{ fx: 'reverb', config: 'decay', value: 0.5 }]),
     ...fxon('fcrush', [{ fx: 'fcrush', config: 'rate', value: 12 }]),
@@ -98,13 +110,14 @@ export const FX_MATRIX_SCENARIOS: LEVEL_STABILITY_SCENARIO[] = [
     ...fxon('echo'),
     ...fxon('reverb', [{ fx: 'reverb', config: 'decay', value: 0.5 }]),
   ]),
-  arpeggioscenario('fxmatrix-heavy-six-low', 'all six serial FX at wet 10', [
+  arpeggioscenario('fxmatrix-heavy-six-low', 'all serial FX at wet 10', [
     { fx: 'fcrush', config: 10, value: '' },
     { fx: 'echo', config: 10, value: '' },
     { fx: 'reverb', config: 10, value: '' },
     { fx: 'autofilter', config: 10, value: '' },
     { fx: 'distortion', config: 10, value: '' },
     { fx: 'autowah', config: 10, value: '' },
+    { fx: 'phaser', config: 10, value: '' },
   ]),
 ]
 

@@ -176,7 +176,7 @@ export function ActionRow({ width, y = 0 }: ActionRowProps) {
       },
       {
         letters: '?',
-        onToggle: () => registerterminalopen(SOFTWARE, player),
+        onToggle: () => registerterminalopen(SOFTWARE, player, '#'),
       },
     ]
     row2 = [

@@ -76,6 +76,7 @@ void initengine(float sr) {
     ZssFxGroup& fx = g_engine.fx[f];
     fx.echo_line.Init();
     initreverbgroup(fx, sr);
+    fx.phaser.Init(sr);
     refreshfxderived(f);
   }
   for (int g = 0; g < kVibratoGroups; ++g) {

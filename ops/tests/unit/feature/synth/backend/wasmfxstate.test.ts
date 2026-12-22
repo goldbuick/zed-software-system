@@ -1,10 +1,16 @@
 import {
   WASM_FX_GROUP_COUNT,
+  WASM_FX_PARAM_COUNT,
   WASM_FX_PARAM_IDX,
   WASM_FX_PARAM_OFFSET,
   WASM_FX_SAB_LEN,
   WASM_FX_SEND_COUNT,
   WASM_FX_SEND_IDX,
+  WASM_PHASER_DEFAULT_BASE_FREQ,
+  WASM_PHASER_DEFAULT_DEPTH,
+  WASM_PHASER_DEFAULT_FEEDBACK,
+  WASM_PHASER_DEFAULT_FREQUENCY,
+  WASM_PHASER_DEFAULT_POLES,
   applywasmfxconfig,
   defaultwasmfxsab,
   replaywasmfxfromstate,
@@ -17,7 +23,8 @@ describe('wasmfxstate', () => {
     const sab = defaultwasmfxsab()
     expect(sab).toHaveLength(WASM_FX_SAB_LEN)
     expect(WASM_FX_SAB_LEN).toBe(
-      WASM_FX_GROUP_COUNT * WASM_FX_SEND_COUNT + WASM_FX_GROUP_COUNT * 20,
+      WASM_FX_GROUP_COUNT * WASM_FX_SEND_COUNT +
+        WASM_FX_GROUP_COUNT * WASM_FX_PARAM_COUNT,
     )
     for (let group = 0; group < WASM_FX_GROUP_COUNT; group++) {
       const parambase = wasmfxgroupparambase(group)
@@ -26,6 +33,21 @@ describe('wasmfxstate', () => {
         4,
       )
       expect(sab[parambase + WASM_FX_PARAM_IDX.FC_RATE]).toBe(32)
+      expect(sab[parambase + WASM_FX_PARAM_IDX.PHASER_FREQ]).toBe(
+        WASM_PHASER_DEFAULT_FREQUENCY,
+      )
+      expect(sab[parambase + WASM_FX_PARAM_IDX.PHASER_DEPTH]).toBe(
+        WASM_PHASER_DEFAULT_DEPTH,
+      )
+      expect(sab[parambase + WASM_FX_PARAM_IDX.PHASER_FEEDBACK]).toBe(
+        WASM_PHASER_DEFAULT_FEEDBACK,
+      )
+      expect(sab[parambase + WASM_FX_PARAM_IDX.PHASER_BASE]).toBe(
+        WASM_PHASER_DEFAULT_BASE_FREQ,
+      )
+      expect(sab[parambase + WASM_FX_PARAM_IDX.PHASER_POLES]).toBe(
+        WASM_PHASER_DEFAULT_POLES,
+      )
     }
     expect(
       sab[WASM_FX_PARAM_OFFSET + WASM_FX_PARAM_IDX.ECHO_DELAY],
@@ -46,10 +68,30 @@ describe('wasmfxstate', () => {
     expect(applywasmfxconfig(sab, 0, 'autofilter', 'on', '')).toBe(true)
     expect(applywasmfxconfig(sab, 0, 'autowah', 'on', '')).toBe(true)
     expect(applywasmfxconfig(sab, 0, 'distort', 'on', '')).toBe(true)
+    expect(applywasmfxconfig(sab, 0, 'phaser', 'on', '')).toBe(true)
     expect(sab[WASM_FX_SEND_IDX.FC]).toBeGreaterThan(0)
     expect(sab[WASM_FX_SEND_IDX.AUTOFILTER]).toBeGreaterThan(0)
     expect(sab[WASM_FX_SEND_IDX.AUTOWAH]).toBeGreaterThan(0)
     expect(sab[WASM_FX_SEND_IDX.DISTORTION]).toBeGreaterThan(0)
+    expect(sab[WASM_FX_SEND_IDX.PHASER]).toBeGreaterThan(0)
+  })
+
+  it('maps all phaser params to per-group sab slots', () => {
+    const sab = defaultwasmfxsab()
+    const parambase = wasmfxgroupparambase(1)
+    expect(applywasmfxconfig(sab, 1, 'phaser', 'frequency', 0.8)).toBe(true)
+    expect(applywasmfxconfig(sab, 1, 'phaser', 'depth', 0.4)).toBe(true)
+    expect(applywasmfxconfig(sab, 1, 'phaser', 'feedback', 0.5)).toBe(true)
+    expect(applywasmfxconfig(sab, 1, 'phaser', 'basefrequency', 400)).toBe(true)
+    expect(applywasmfxconfig(sab, 1, 'phaser', 'poles', 8)).toBe(true)
+    expect(sab[parambase + WASM_FX_PARAM_IDX.PHASER_FREQ]).toBe(0.8)
+    expect(sab[parambase + WASM_FX_PARAM_IDX.PHASER_DEPTH]).toBe(0.4)
+    expect(sab[parambase + WASM_FX_PARAM_IDX.PHASER_FEEDBACK]).toBe(0.5)
+    expect(sab[parambase + WASM_FX_PARAM_IDX.PHASER_BASE]).toBe(400)
+    expect(sab[parambase + WASM_FX_PARAM_IDX.PHASER_POLES]).toBe(8)
+    expect(
+      sab[WASM_FX_PARAM_OFFSET + WASM_FX_PARAM_IDX.PHASER_POLES],
+    ).toBe(WASM_PHASER_DEFAULT_POLES)
   })
 
   it('maps all autowah params to per-group sab slots', () => {
@@ -128,9 +170,11 @@ describe('wasmfxstate', () => {
     applywasmfxconfig(sab, 0, 'fcrush', 'on', '')
     applywasmfxconfig(sab, 0, 'autowah', 'on', '')
     applywasmfxconfig(sab, 0, 'vibrato', 'on', '')
+    applywasmfxconfig(sab, 0, 'phaser', 'on', '')
     expect(sab[WASM_FX_SEND_IDX.AUTOFILTER]).toBe(0.5)
     expect(sab[WASM_FX_SEND_IDX.ECHO]).toBe(0.5)
     expect(sab[WASM_FX_SEND_IDX.REVERB]).toBe(0.5)
+    expect(sab[WASM_FX_SEND_IDX.PHASER]).toBe(0.5)
     expect(sab[WASM_FX_SEND_IDX.DISTORTION]).toBe(1)
     expect(sab[WASM_FX_SEND_IDX.FC]).toBe(1)
     expect(sab[WASM_FX_SEND_IDX.AUTOWAH]).toBe(1)
@@ -151,11 +195,16 @@ describe('wasmfxstate', () => {
       },
       '3': {
         autowah: { on: 30 },
+        phaser: { on: 'on', poles: 6 },
       },
     })
     expect(sab[WASM_FX_SEND_IDX.ECHO]).toBe(0.5)
     expect(sab[WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.REVERB]).toBe(0.4)
     expect(sab[2 * WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.FC]).toBe(1)
     expect(sab[3 * WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.AUTOWAH]).toBe(0.3)
+    expect(sab[3 * WASM_FX_SEND_COUNT + WASM_FX_SEND_IDX.PHASER]).toBe(0.5)
+    expect(
+      sab[wasmfxgroupparambase(3) + WASM_FX_PARAM_IDX.PHASER_POLES],
+    ).toBe(6)
   })
 })

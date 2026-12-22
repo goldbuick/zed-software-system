@@ -6,7 +6,7 @@
 export const TARGET_LEVEL_DBFS = -12
 
 /** Drum stem peak (hi-snare proxy). */
-export const TARGET_LEVEL_DRUM_DBFS = -10
+export const TARGET_LEVEL_DRUM_DBFS = -14
 
 /** Mid-window RMS gate for leveled `#synth` voices vs TARGET_LEVEL_DBFS. */
 export const TARGET_LEVEL_VOICE_TOLERANCE_DB = 1.5

@@ -60,6 +60,15 @@ describe('AUDIO_FIRMWARE fx and ttsengine argmeta', () => {
     expect(echo1?.byposition?.[0]).toEqual(reverb?.byposition?.[0])
   })
 
+  it('registers on/off/poles for phaser and phaser1', () => {
+    const phaser = AUDIO_FIRMWARE.getcommandargmeta('phaser')
+    const phaser1 = AUDIO_FIRMWARE.getcommandargmeta('phaser1')
+    expect(phaser?.byposition?.[0]).toContain('on')
+    expect(phaser?.byposition?.[0]).toContain('off')
+    expect(phaser?.byposition?.[0]).toContain('poles')
+    expect(phaser1?.byposition?.[0]).toEqual(phaser?.byposition?.[0])
+  })
+
   it('suggests on for prefix o on reverb', () => {
     const meta = AUDIO_FIRMWARE.getcommandargmeta('reverb')
     const items = resolveargitems({

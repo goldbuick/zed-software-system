@@ -244,7 +244,8 @@ struct ZssDrumState {
   BiquadState eq[3], bp;
 };
 
-/** Per-bus FX rack: sample-hold crush, Tone autofilter/autowah, ReverbSc, echo
+/** Per-bus FX rack: sample-hold crush, autofilter/autowah, Phaser, ReverbSc,
+ * echo
  */
 struct ZssFxGroup {
   int fcrush_counter = 0;
@@ -267,6 +268,7 @@ struct ZssFxGroup {
   float echo_feedback = 0.f;
   MaxiCombLine rev_predelay_line;
   ReverbSc reverbsc;
+  Phaser phaser;
   float rev_predelay_fb = 0.f;
   int rev_predelay_len = 0;
   float return_comp_env = 0.f;
