@@ -117,6 +117,32 @@ AM rings the carrier with a modulator. FM bends pitch with a modulator (`#synth 
 
 ---
 
+## Partials (custom harmonics)
+
+Trailing numbers after a wave name are harmonic amplitudes. The first number is the fundamental, the next is the octave, and so on (up to 8). A `0` skips that harmonic. Digit suffixes such as `fmsawtooth5` still need the number list.
+
+Works on basic waves and on `am*` / `fm*` / `fat*` carriers. Pulse and PWM ignore the list. FM still uses `harmonicity` and `modindex`; the list only changes the carrier shape.
+
+```text
+#synth fmsawtooth
+#play qc
+#synth fmsawtooth5 1 0 0 0.25 1
+#play qc
+#synth modindex 8
+#play qc
+```
+
+**Expect:** plain FM saw, then a thinner FM tone (fundamental + 4th + 5th), then more clang when modindex rises.
+
+```text
+#synth sawtooth 1 0 0 0.25 1
+#play qc
+```
+
+**Expect:** same thin harmonic stack with no FM sidebands.
+
+---
+
 ## Fat (unison)
 
 Several detuned copies of one wave: `fatsine`, `fatsquare`, `fattriangle`, `fatsawtooth`.

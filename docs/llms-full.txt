@@ -9225,7 +9225,7 @@ Follower opens a swept peak on the voice from note energy. Needs a **run of note
 #play qc eg
 ```
 
-**Expect:** tight short repeats; dry note ducks as wet rises.
+**Expect:** tight short repeats; dry note stays a little present as wet rises (echo keeps a dry floor).
 
 ### Starter: long hall delay
 
@@ -11368,6 +11368,32 @@ AM rings the carrier with a modulator. FM bends pitch with a modulator (`#synth 
 ```
 
 **Expect:** amplitude wobble at twice the note rate (octave-related AM).
+
+---
+
+## Partials (custom harmonics)
+
+Trailing numbers after a wave name are harmonic amplitudes. The first number is the fundamental, the next is the octave, and so on (up to 8). A `0` skips that harmonic. Digit suffixes such as `fmsawtooth5` still need the number list.
+
+Works on basic waves and on `am*` / `fm*` / `fat*` carriers. Pulse and PWM ignore the list. FM still uses `harmonicity` and `modindex`; the list only changes the carrier shape.
+
+```text
+#synth fmsawtooth
+#play qc
+#synth fmsawtooth5 1 0 0 0.25 1
+#play qc
+#synth modindex 8
+#play qc
+```
+
+**Expect:** plain FM saw, then a thinner FM tone (fundamental + 4th + 5th), then more clang when modindex rises.
+
+```text
+#synth sawtooth 1 0 0 0.25 1
+#play qc
+```
+
+**Expect:** same thin harmonic stack with no FM sidebands.
 
 ---
 
