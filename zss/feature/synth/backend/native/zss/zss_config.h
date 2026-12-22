@@ -156,9 +156,10 @@ constexpr float kEnvReleaseTauScale = 0.060f;
  */
 constexpr float kPlayBusGain = 1.000f;
 /** Kit vs play stem. Drums track `#playvol` via readdrumvolume() →
- * readplayvolume(). Tuned so hi-snare stem peak ≈ TARGET_LEVEL_DRUM_DBFS (−10).
+ * readplayvolume(). Tuned so hi-snare stem peak ≈ TARGET_LEVEL_DRUM_DBFS (−14).
+ * Audible kit only — clap/bass SC taps stay pre-bus.
  */
-constexpr float kDrumBusGain = 6.980f;
+constexpr float kDrumBusGain = 4.404f;
 /** DaisySP Limiter SoftLimit pad (ceiling ~0.61); no post-lim makeup. */
 constexpr float kMainLimiterPad = 0.7f;
 /** CLI `#playvol` / `#bgvol` / `#ttsvol` / `#vol`: linear SAB → gain (mute

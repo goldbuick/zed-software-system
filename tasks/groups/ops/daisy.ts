@@ -1858,10 +1858,21 @@ async function rundaisyrunsidechainrender(ctx: TaskContext): Promise<number> {
       withscripttimeout,
       RENDERS_FIXTURES_DIR,
     } = await loaddaisyparityruntime()
-    const { SIDECHAIN_SCENARIO_ID, sidechainabscenario } =
-      await import('zss/feature/synth/backend/sidechainscenario.ts')
+    const {
+      SIDECHAIN_SCENARIO_ID,
+      SIDECHAIN_DRUM_SCENARIO_IDS,
+      sidechainabscenario,
+    } = await import('zss/feature/synth/backend/sidechainscenario.ts')
+    const { PARITY_RENDER_SCRIPT_TIMEOUT_MS } =
+      await import('tasks/lib/parity/parity-timeouts.ts')
+    const {
+      analyzedrumduckdepthpair,
+      evaldrumsidechaingate,
+      formatdrumsidechaingate,
+      readwavmono16,
+    } = await import('ops/lib/daisy-parity/sidechainparity.ts')
     /**
-     * Offline A/B render for play-bus sidechain duck (duck-bg-stab scenario).
+     * Offline A/B render for play-bus sidechain duck.
      *
      * Usage:
      *   yarn sidechain:render
@@ -1871,6 +1882,7 @@ async function rundaisyrunsidechainrender(ctx: TaskContext): Promise<number> {
      * Outputs:
      *   ops/public/renders/duck-bg-stab.wav (default, sidechain ON)
      *   ops/public/renders/duck-bg-stab-sc-on.* / -sc-off.* (--ab)
+     *   ops/public/renders/duck-drum-kick-sc-on.* / duck-drum-clap-sc-on.* (--ab)
      *
      * Browser preview (yarn task cafe dev):
      *   yarn sidechain-song:render
@@ -1901,97 +1913,158 @@ async function rundaisyrunsidechainrender(ctx: TaskContext): Promise<number> {
       return [{ suffix: '', sidechainbypass: false }]
     }
 
+    function scenarioids(): string[] {
+      if (ctx.args.includes('--ab')) {
+        return [SIDECHAIN_SCENARIO_ID, ...SIDECHAIN_DRUM_SCENARIO_IDS]
+      }
+      return [SIDECHAIN_SCENARIO_ID]
+    }
+
     async function renderpass(
       page: import('@playwright/test').Page,
+      scenarioid: string,
       sidechainbypass: boolean,
     ): Promise<SONG_RENDER_PAYLOAD> {
-      return page.evaluate(async (bypass) => {
-        const { renderdaisysongpayload } =
-          await import('/zss/feature/synth/backend/daisysongrender.ts')
-        const { sidechainabscenario } =
-          await import('/zss/feature/synth/backend/sidechainscenario.ts')
-        const scenario = {
-          ...sidechainabscenario(),
-          sidechainbypass: bypass,
-        }
-        console.warn('[sidechain] booting daisy wasm…')
-        const payload = await renderdaisysongpayload(scenario)
-        console.warn('[sidechain] render complete, encoding wav…')
-        return payload
-      }, sidechainbypass)
+      return page.evaluate(
+        async (spec) => {
+          const { renderdaisysongpayload } =
+            await import('/zss/feature/synth/backend/daisysongrender.ts')
+          const { findlevelstabilityscenario } =
+            await import('/zss/feature/synth/backend/levelstabilityscenarios.ts')
+          const base = findlevelstabilityscenario(spec.scenarioid)
+          if (!base) {
+            throw new Error(
+              `missing level stability scenario ${spec.scenarioid}`,
+            )
+          }
+          const scenario = {
+            ...base,
+            sidechainbypass: spec.sidechainbypass,
+          }
+          console.warn('[sidechain] booting daisy wasm…')
+          const payload = await renderdaisysongpayload(scenario)
+          console.warn('[sidechain] render complete, encoding wav…')
+          return payload
+        },
+        { scenarioid, sidechainbypass },
+      )
     }
 
     async function main() {
       fs.mkdirSync(OUTDIR, { recursive: true })
 
-      const scenario = sidechainabscenario()
       const passes = parsepasses()
-      console.log('Sidechain scenario:', scenario.id, scenario.description)
+      const ids = scenarioids()
+      const bg = sidechainabscenario()
+      console.log('Sidechain scenario:', bg.id, bg.description)
+      if (ids.length > 1) {
+        console.log(
+          'Drum SC scenarios:',
+          SIDECHAIN_DRUM_SCENARIO_IDS.join(', '),
+        )
+      }
 
       const parity = await startparityvite(PROJECT, PORT)
       const browser = await launchparitybrowser()
+      let gatefail = 0
 
       try {
-        for (const pass of passes) {
-          const passpage = await browser.newPage()
-          passpage.setDefaultTimeout(600_000)
-          passpage.on('console', (msg) => {
-            const text = msg.text()
-            if (
-              text.startsWith('[sidechain]') ||
-              text.startsWith('[daisy boot]') ||
-              text.startsWith('[daisy render]')
-            ) {
-              console.log(text)
+        for (const scenarioid of ids) {
+          for (const pass of passes) {
+            const passpage = await browser.newPage()
+            passpage.setDefaultTimeout(600_000)
+            passpage.on('console', (msg) => {
+              const text = msg.text()
+              if (
+                text.startsWith('[sidechain]') ||
+                text.startsWith('[daisy boot]') ||
+                text.startsWith('[daisy render]')
+              ) {
+                console.log(text)
+              }
+            })
+
+            await passpage.goto(parityhosturl(PORT), {
+              waitUntil: 'domcontentloaded',
+            })
+            console.log(
+              `Rendering ${scenarioid}${pass.suffix || ''} (sidechain ${pass.sidechainbypass ? 'OFF' : 'ON'})…`,
+            )
+            const payload = await withscripttimeout(
+              `sidechain-render-${scenarioid}${pass.suffix || ''}`,
+              PARITY_RENDER_SCRIPT_TIMEOUT_MS,
+              () => renderpass(passpage, scenarioid, pass.sidechainbypass),
+            )
+            await passpage.close()
+            const typed = payload
+            const basename = `${typed.meta.scenarioid}${pass.suffix}`
+            const wavpath = path.join(OUTDIR, `${basename}.wav`)
+            const jsonpath = path.join(OUTDIR, `${basename}.json`)
+            const txtpath = path.join(OUTDIR, `${basename}.txt`)
+
+            fs.writeFileSync(wavpath, Buffer.from(typed.wavbase64, 'base64'))
+            fs.writeFileSync(
+              jsonpath,
+              JSON.stringify(
+                {
+                  meta: typed.meta,
+                  sidechainbypass: pass.sidechainbypass,
+                  metrics: typed.metrics,
+                  loudestwindows: typed.loudestwindows,
+                },
+                null,
+                2,
+              ),
+            )
+            fs.writeFileSync(txtpath, typed.report)
+
+            console.log('')
+            console.log(typed.report)
+            console.log('')
+            console.log(`WAV:  ${wavpath}`)
+            console.log(`JSON: ${jsonpath}`)
+            console.log(`TXT:  ${txtpath}`)
+            console.log('')
+            console.log(`Listen: afplay ${wavpath}`)
+          }
+
+          if (
+            ctx.args.includes('--ab') &&
+            (SIDECHAIN_DRUM_SCENARIO_IDS as readonly string[]).includes(
+              scenarioid,
+            )
+          ) {
+            const onwav = readwavmono16(
+              readFileSync(path.join(OUTDIR, `${scenarioid}-sc-on.wav`)),
+            )
+            const offwav = readwavmono16(
+              readFileSync(path.join(OUTDIR, `${scenarioid}-sc-off.wav`)),
+            )
+            const ab = analyzedrumduckdepthpair(
+              onwav.samples,
+              offwav.samples,
+              onwav.samplerate,
+            )
+            const gate = evaldrumsidechaingate(scenarioid, ab)
+            const report = formatdrumsidechaingate(gate)
+            console.log('')
+            console.log(report)
+            fs.writeFileSync(
+              path.join(OUTDIR, `${scenarioid}-sidechain-parity.txt`),
+              report,
+            )
+            if (!gate.pass) {
+              gatefail = 1
             }
-          })
-
-          await passpage.goto(parityhosturl(PORT), {
-            waitUntil: 'domcontentloaded',
-          })
-          console.log(
-            `Rendering ${SIDECHAIN_SCENARIO_ID}${pass.suffix || ''} (sidechain ${pass.sidechainbypass ? 'OFF' : 'ON'})…`,
-          )
-          const payload = await renderpass(passpage, pass.sidechainbypass)
-          await passpage.close()
-          const typed = payload
-          const basename = `${typed.meta.scenarioid}${pass.suffix}`
-          const wavpath = path.join(OUTDIR, `${basename}.wav`)
-          const jsonpath = path.join(OUTDIR, `${basename}.json`)
-          const txtpath = path.join(OUTDIR, `${basename}.txt`)
-
-          fs.writeFileSync(wavpath, Buffer.from(typed.wavbase64, 'base64'))
-          fs.writeFileSync(
-            jsonpath,
-            JSON.stringify(
-              {
-                meta: typed.meta,
-                sidechainbypass: pass.sidechainbypass,
-                metrics: typed.metrics,
-                loudestwindows: typed.loudestwindows,
-              },
-              null,
-              2,
-            ),
-          )
-          fs.writeFileSync(txtpath, typed.report)
-
-          console.log('')
-          console.log(typed.report)
-          console.log('')
-          console.log(`WAV:  ${wavpath}`)
-          console.log(`JSON: ${jsonpath}`)
-          console.log(`TXT:  ${txtpath}`)
-          console.log('')
-          console.log(`Listen: afplay ${wavpath}`)
+          }
         }
       } finally {
         await browser.close()
         await stopparityvite(parity)
       }
+      return gatefail
     }
-    await main()
-    return 0
+    return await main()
   } catch (err) {
     console.error(err)
     return 1

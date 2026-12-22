@@ -184,9 +184,33 @@ export const SCALE_CREW_SCENARIO_IDS = LEVEL_STABILITY_SCENARIOS.filter(
   (item) => item.id.startsWith('scalecrew-'),
 ).map((item) => item.id)
 
+const DUCK_DRUM_SCENARIOS: LEVEL_STABILITY_SCENARIO[] = [
+  {
+    id: 'duck-drum-kick',
+    description: 'Sustained play + bass hit — drum sidechain duck isolation',
+    ticks: [
+      [0, [0, '2n', 'C4']],
+      [0.75, [0, '8n', 9]],
+    ],
+    durationsec: 2.5,
+    voiceconfig: 'square',
+  },
+  {
+    id: 'duck-drum-clap',
+    description: 'Sustained play + clap hit — drum sidechain duck isolation',
+    ticks: [
+      [0, [0, '2n', 'C4']],
+      [0.75, [0, '8n', 3]],
+    ],
+    durationsec: 2.5,
+    voiceconfig: 'square',
+  },
+]
+
 const LEVEL_STABILITY_FILTER_EXTRAS: LEVEL_STABILITY_SCENARIO[] = [
   ...PITCH_ACCURACY_SCENARIOS,
   ...VOICE_LOUDNESS_SCENARIOS,
+  ...DUCK_DRUM_SCENARIOS,
 ]
 
 export function findlevelstabilityscenario(

@@ -16,6 +16,11 @@ export const SIDECHAIN_MAX_BYPASS_DUCK_DB = 2
 
 export const SIDECHAIN_PARITY_PATCH_ID = 'main-duck-bg'
 
+/** Short post-hit window so drum duck (kScReleaseSec 60 ms) is visible. */
+export const SIDECHAIN_DRUM_POST_START_SEC = 0.01
+export const SIDECHAIN_DRUM_POST_END_SEC = 0.08
+export const SIDECHAIN_DRUM_WINDOW_MS = 10
+
 export type SIDECHAIN_DUCK_METRICS = {
   duckdepthdb: number
   prepeakdb: number
@@ -134,6 +139,125 @@ export function analyzeduckdepthpair(
     return 0
   }
   return offpost - onpost
+}
+
+function peakdbinrange(
+  samples: Float32Array,
+  samplerate: number,
+  tstart: number,
+  tend: number,
+): number {
+  const start = Math.max(0, Math.floor(tstart * samplerate))
+  const end = Math.min(samples.length, Math.ceil(tend * samplerate))
+  let peak = 0
+  for (let i = start; i < end; i++) {
+    const abs = samples[i] < 0 ? -samples[i] : samples[i]
+    if (abs > peak) {
+      peak = abs
+    }
+  }
+  return peak > 0 ? 20 * Math.log10(peak) : -120
+}
+
+/** A/B duck depth in the short drum-hit window: SC-off peak − SC-on peak. */
+export function analyzedrumduckdepthpair(
+  onsamples: Float32Array,
+  offsamples: Float32Array,
+  samplerate: number,
+  stabtime = SIDECHAIN_STAB_TIME_SEC,
+): number {
+  const poststart = stabtime + SIDECHAIN_DRUM_POST_START_SEC
+  const postend = stabtime + SIDECHAIN_DRUM_POST_END_SEC
+  const onpost = peakdbinrange(onsamples, samplerate, poststart, postend)
+  const offpost = peakdbinrange(offsamples, samplerate, poststart, postend)
+  if (onpost <= SILENCE_PEAK_DB + 1 || offpost <= SILENCE_PEAK_DB + 1) {
+    return 0
+  }
+  return offpost - onpost
+}
+
+export type SIDECHAIN_DRUM_GATE_RESULT = {
+  pass: boolean
+  reasons: string[]
+  scenarioid: string
+  abduckdepthdb: number
+}
+
+export function evaldrumsidechaingate(
+  scenarioid: string,
+  abduckdepthdb: number,
+  minduck = SIDECHAIN_MIN_DUCK_DEPTH_DB,
+): SIDECHAIN_DRUM_GATE_RESULT {
+  const reasons: string[] = []
+  if (abduckdepthdb < minduck) {
+    reasons.push(
+      `${scenarioid} A/B duck ${abduckdepthdb.toFixed(1)} dB < ${minduck} dB (short post-hit OFF − ON)`,
+    )
+  }
+  return {
+    pass: reasons.length === 0,
+    reasons,
+    scenarioid,
+    abduckdepthdb,
+  }
+}
+
+export function formatdrumsidechaingate(
+  gate: SIDECHAIN_DRUM_GATE_RESULT,
+): string {
+  const lines = [
+    `Sidechain drum A/B: ${gate.scenarioid}`,
+    `stab @ ${SIDECHAIN_STAB_TIME_SEC}s`,
+    `window +${SIDECHAIN_DRUM_POST_START_SEC}-${SIDECHAIN_DRUM_POST_END_SEC}s`,
+    `A/B duck ${gate.abduckdepthdb.toFixed(1)} dB (OFF - ON; need >= ${SIDECHAIN_MIN_DUCK_DEPTH_DB})`,
+    '',
+    gate.pass ? 'PASS' : `FAIL: ${gate.reasons.join('; ')}`,
+  ]
+  return lines.join('\n')
+}
+
+/** Decode mono 16-bit PCM WAV written by daisysongrender. */
+export function readwavmono16(bytes: Uint8Array): {
+  samples: Float32Array
+  samplerate: number
+} {
+  if (bytes.length < 44) {
+    throw new Error('wav too short')
+  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const samplerate = view.getUint32(24, true)
+  const bits = view.getUint16(34, true)
+  if (bits !== 16) {
+    throw new Error(`expected 16-bit wav, got ${bits}`)
+  }
+  let offset = 12
+  let dataoff = -1
+  let datasize = 0
+  while (offset + 8 <= bytes.length) {
+    const id = String.fromCharCode(
+      bytes[offset],
+      bytes[offset + 1],
+      bytes[offset + 2],
+      bytes[offset + 3],
+    )
+    const size = view.getUint32(offset + 4, true)
+    if (id === 'data') {
+      dataoff = offset + 8
+      datasize = size
+      break
+    }
+    offset += 8 + size
+  }
+  if (dataoff < 0) {
+    throw new Error('wav missing data chunk')
+  }
+  const count = Math.floor(datasize / 2)
+  const samples = new Float32Array(count)
+  for (let i = 0; i < count; i++) {
+    const v = view.getInt16(dataoff + i * 2, true)
+    samples[i] = v < 0 ? v / 0x8000 : v / 0x7fff
+  }
+  return { samples, samplerate }
 }
 
 export function evalsidechainparitygate(

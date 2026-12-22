@@ -10,7 +10,7 @@ import {
 } from 'zss/feature/synth/backend/targetlevel'
 
 describe('playdrumbalance', () => {
-  it('passes when drums sit ~2 dB above play mid RMS', () => {
+  it('passes when drums sit ~2 dB below play mid RMS', () => {
     const gate = evalplaydrumbalancegate({
       playpeakdb: TARGET_LEVEL_DBFS,
       drumpeakdb: TARGET_LEVEL_DRUM_DBFS,
@@ -38,11 +38,11 @@ describe('playdrumbalance', () => {
     expect(gate.reasons[0]).toContain(String(PLAY_DRUM_BALANCE_MAX_DB))
   })
 
-  it('uses target +2 dB band 0..+4 at play -12 / drum -10', () => {
-    expect(PLAY_DRUM_TARGET_DRUM_MINUS_PLAY_DB).toBe(2)
-    expect(PLAY_DRUM_BALANCE_MIN_DB).toBe(0)
-    expect(PLAY_DRUM_BALANCE_MAX_DB).toBe(4)
+  it('uses target -2 dB band -4..0 at play -12 / drum -14', () => {
+    expect(PLAY_DRUM_TARGET_DRUM_MINUS_PLAY_DB).toBe(-2)
+    expect(PLAY_DRUM_BALANCE_MIN_DB).toBe(-4)
+    expect(PLAY_DRUM_BALANCE_MAX_DB).toBe(0)
     expect(TARGET_LEVEL_DBFS).toBe(-12)
-    expect(TARGET_LEVEL_DRUM_DBFS).toBe(-10)
+    expect(TARGET_LEVEL_DRUM_DBFS).toBe(-14)
   })
 })
