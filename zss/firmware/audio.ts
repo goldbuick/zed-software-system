@@ -18,6 +18,7 @@ import {
   synthvoicefx,
 } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
+import { iswasmosctypeconfig } from 'zss/feature/synth/backend/wasmosctype'
 import { rejointonenotation } from 'zss/feature/synth/playnotation'
 import { synthdebugtrace } from 'zss/feature/synth/synthdebugtrace'
 import { SYNTH_DEFAULT_WAVE } from 'zss/feature/synth/synthdefaults'
@@ -195,7 +196,11 @@ function handlesynthvoice(
     const argtypes = new Array<ARG_TYPE>(count).fill(ARG_TYPE.NUMBER)
     // @ts-expect-error argtypes ?
     const partials = readargs(words, ii, argtypes).slice(0, count)
-    const maybevalue = partials.length === 1 ? partials[0] : partials
+    // Digit-suffix waves require an array (`fmsawtooth5 1`); keep a 1-list.
+    const wavepartials =
+      isstring(voiceorconfig) && iswasmosctypeconfig(voiceorconfig)
+    const maybevalue =
+      partials.length === 1 && !wavepartials ? partials[0] : partials
     synthvoice(SOFTWARE, player, board, idx, voiceorconfig, maybevalue)
     memorymergesynthvoice(board, idx, voiceorconfig, maybevalue)
   } else {

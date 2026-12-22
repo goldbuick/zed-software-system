@@ -7,7 +7,9 @@ import {
 import { initwasmvoicesab } from 'zss/feature/synth/backend/wasminitsab'
 import {
   DEFAULT_WASM_OSC_CONFIG,
+  WASM_OSC_CFG_IDX,
   defaultwasmoscconfig,
+  wasmoscconfigtosab,
 } from 'zss/feature/synth/backend/wasmoscconfigsab'
 import {
   WASM_OSC_TYPE,
@@ -664,6 +666,65 @@ describe('wasmvoiceconfig', () => {
     applyvoiceconfig(voices, 0, 'fmsquare', '', osc, algo)
     expect(osc[0].partialcount).toBe(0)
     expect(osc[0].partials.every((p) => p === 0)).toBe(true)
+  })
+
+  it('selects fmsawtooth then stores Tone carrier partials', () => {
+    const voices = defaultwasmvoicestate()
+    const osc = defaultwasmoscconfig()
+    const algo = defaultwasmalgoconfig()
+    applyvoiceconfig(voices, 0, 'harmonicity', 11, osc, algo)
+    applyvoiceconfig(voices, 0, 'modindex', 8, osc, algo)
+    expect(
+      applyvoiceconfig(
+        voices,
+        0,
+        'fmsawtooth5',
+        [1, 0, 0, 0.25, 1],
+        osc,
+        algo,
+      ),
+    ).toBe(true)
+    expect(voices[0].osc).toBe(WASM_OSC_TYPE.FM_SAWTOOTH)
+    expect(osc[0].partialcount).toBe(5)
+    expect(osc[0].partials.slice(0, 5)).toEqual([1, 0, 0, 0.25, 1])
+    expect(osc[0].harmonicity).toBe(DEFAULT_WASM_OSC_CONFIG.harmonicity)
+    expect(osc[0].modindex).toBe(DEFAULT_WASM_OSC_CONFIG.modindex)
+    const sab = wasmoscconfigtosab(osc)
+    expect(sab[WASM_OSC_CFG_IDX.PARTIALCOUNT]).toBe(5)
+    expect(sab[WASM_OSC_CFG_IDX.PARTIAL0]).toBe(1)
+    expect(sab[WASM_OSC_CFG_IDX.PARTIAL3]).toBe(0.25)
+    expect(sab[WASM_OSC_CFG_IDX.PARTIAL4]).toBe(1)
+    const voicesab = wasmvoicestatetosab(voices, new Array(48).fill(0), 6)
+    expect(voicesab[5]).toBe(WASM_OSC_TYPE.FM_SAWTOOTH)
+  })
+
+  it('switches from square to fmsawtooth when the command carries partials', () => {
+    const voices = defaultwasmvoicestate()
+    const osc = defaultwasmoscconfig()
+    const algo = defaultwasmalgoconfig()
+    applyvoiceconfig(voices, 0, 'square', '', osc, algo)
+    applyvoiceconfig(voices, 0, 'fmsawtooth5', [1, 0, 0, 0.25, 1], osc, algo)
+    expect(voices[0].osc).toBe(WASM_OSC_TYPE.FM_SAWTOOTH)
+    expect(osc[0].partialcount).toBe(5)
+  })
+
+  it('keeps square partials on a basic wave command', () => {
+    const voices = defaultwasmvoicestate()
+    const osc = defaultwasmoscconfig()
+    const algo = defaultwasmalgoconfig()
+    applyvoiceconfig(voices, 0, 'square', [1, 0, 0, 0.25, 1], osc, algo)
+    expect(voices[0].osc).toBe(WASM_OSC_TYPE.SQUARE)
+    expect(osc[0].partialcount).toBe(5)
+  })
+
+  it('ignores partials on pulse select', () => {
+    const voices = defaultwasmvoicestate()
+    const osc = defaultwasmoscconfig()
+    const algo = defaultwasmalgoconfig()
+    applyvoiceconfig(voices, 0, 'square', [1, 0.5], osc, algo)
+    applyvoiceconfig(voices, 0, 'pulse', [1, 0.5], osc, algo)
+    expect(voices[0].osc).toBe(WASM_OSC_TYPE.PULSE)
+    expect(osc[0].partialcount).toBe(0)
   })
 
   it('reseeds fat count and spread on fatsawtooth select', () => {

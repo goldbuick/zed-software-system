@@ -177,6 +177,20 @@ describe('AUDIO_FIRMWARE synth command', () => {
     expect(AUDIO_FIRMWARE.getcommandargmeta('piano')).toBeUndefined()
   })
 
+  it('packs a one-number wave partials list as an array', () => {
+    const handler = AUDIO_FIRMWARE.getcommand('synth1')
+    expect(handler).toBeDefined()
+    handler!(chip, ['fmsawtooth5', 1])
+    expect(synthvoice).toHaveBeenCalledWith(
+      expect.anything(),
+      'player1',
+      'board1',
+      0,
+      'fmsawtooth5',
+      [1],
+    )
+  })
+
   it('selects string on play voices 0-3', () => {
     const handler = AUDIO_FIRMWARE.getcommand('synth')
     expect(handler).toBeDefined()

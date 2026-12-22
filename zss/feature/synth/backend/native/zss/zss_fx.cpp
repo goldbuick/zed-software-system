@@ -15,6 +15,9 @@ constexpr int kFxCoefRecomputeTicks = 32;
 constexpr float kFxCoefCutoffEps = 0.01f;
 constexpr float kAutowahQ = 2.f;
 constexpr float kAutowahScaleExp = 0.5f;
+/** Echo keeps this much dry even at wet 1 so the same #echo knob stays drier.
+ */
+constexpr float kEchoDryFloor = 0.15f;
 
 float reverbscfeedbackfromdecay(float decay) {
   if (decay <= 0.05f) {
@@ -285,6 +288,14 @@ float fxinsert(float in, float wet, float processed) {
   return in * (1.f - wet) + processed * wet;
 }
 
+float fxechoinsert(float in, float wet, float delayed) {
+  if (wet <= 0.0001f) {
+    return in;
+  }
+  const float dry = 1.f - wet * (1.f - kEchoDryFloor);
+  return in * dry + delayed * wet;
+}
+
 void initfxreturnchain(float sr) {
   g_engine.fx_return_attack_coef =
       1.f - std::exp(-1.f / (kFxReturnCompAttackSec * sr));
@@ -317,7 +328,7 @@ float applyfxgroup(float sig, int group) {
   processed = fxdistort(x, group);
   x = fxinsert(x, fxwet(group, kFxDistort), processed);
   processed = fxecho(x, group);
-  x = fxinsert(x, fxwet(group, kFxEcho), processed);
+  x = fxechoinsert(x, fxwet(group, kFxEcho), processed);
   processed = fxreverb(x, group);
   x = fxinsert(x, fxwet(group, kFxReverb), processed);
   return x;

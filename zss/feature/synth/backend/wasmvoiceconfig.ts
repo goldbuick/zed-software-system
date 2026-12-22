@@ -697,23 +697,25 @@ export function applywasmvoiceconfig(
       // bare `drawbar` is no longer a voice type — reject
       return false
     }
+    // Wave names select Omni type first; partials apply after reseed.
+    const waveselect = parsewasmosc(config) !== undefined
     // Osc vs algo: active family first; dormant write into the other row.
     if (voice.type === SOURCE_TYPE.ALGO_SYNTH) {
       if (applywasmalgoconfig(algoconfig, index, config, value)) {
         return true
       }
-      if (applywasmoscconfig(oscconfig, index, config, value)) {
+      if (!waveselect && applywasmoscconfig(oscconfig, index, config, value)) {
         return true
       }
     } else if (voice.type === SOURCE_TYPE.SYNTH) {
-      if (applywasmoscconfig(oscconfig, index, config, value)) {
+      if (!waveselect && applywasmoscconfig(oscconfig, index, config, value)) {
         return true
       }
       if (applywasmalgoconfig(algoconfig, index, config, value)) {
         return true
       }
     } else {
-      if (applywasmoscconfig(oscconfig, index, config, value)) {
+      if (!waveselect && applywasmoscconfig(oscconfig, index, config, value)) {
         return true
       }
       if (applywasmalgoconfig(algoconfig, index, config, value)) {
@@ -761,7 +763,10 @@ export function applywasmvoiceconfig(
       }
       // Tone OmniOscillator: new subclass defaults on each wave select.
       seedomnioscdefaults(oscconfig, index, osc)
-      if (isarray(value) || isnumber(value)) {
+      // Pulse/PWM ignore partials (Tone OmniOscillator).
+      const pulseorpwm =
+        osc === WASM_OSC_TYPE.PULSE || osc === WASM_OSC_TYPE.PWM
+      if (!pulseorpwm && (isarray(value) || isnumber(value))) {
         applywasmoscconfig(oscconfig, index, config, value)
       }
       return true
