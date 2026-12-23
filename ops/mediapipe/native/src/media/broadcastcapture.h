@@ -2,7 +2,6 @@
 
 #include <condition_variable>
 #include <cstdint>
-#include <deque>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -43,11 +42,12 @@ public:
 
   void onbroadcastvideo(const std::string& connectionid, const uint8_t* data,
                         size_t size) override;
+  void onbroadcastvideoloss(const std::string& connectionid) override;
   void onbroadcastaudio(const std::string& connectionid, int index,
                         const uint8_t* data, size_t size) override;
 
-  // Egress pump threads. RGBA BROADCAST_WIDTH x BROADCAST_HEIGHT; black
-  // until the call decodes a frame.
+  // Egress pump threads. YUV420 BROADCAST_WIDTH x BROADCAST_HEIGHT; limited
+  // black until the call decodes a frame.
   std::shared_ptr<const MediaBytes> composeframe();
   // Interleaved stereo 48 kHz s16, `frames` per bus; silence when idle.
   // vod may be null (classic single-track egress).
@@ -72,6 +72,8 @@ private:
   std::mutex audiomu_;
   std::string audioconn_;
   std::vector<std::unique_ptr<AudioTrack>> audio_;
+  std::vector<float> livemix_;
+  std::vector<float> vodmix_;
 
   std::unique_ptr<Video> video_;
   std::thread decode_;

@@ -1,4 +1,7 @@
 #include <cmath>
+#include <cstdarg>
+#include <cstdio>
+#include <cstring>
 #include <random>
 #include <string>
 #include <vector>
@@ -12,7 +15,15 @@
 #include "media/glcontext.h"
 #include "media/mediatypes.h"
 #include "media/milkdrop.h"
+#include "media/swsframe.h"
 #include "media/visualizer.h"
+
+extern "C" {
+#include <libavutil/frame.h>
+#include <libavutil/log.h>
+#include <libavutil/pixfmt.h>
+#include <libswscale/swscale.h>
+}
 
 using namespace mediapipe;
 
@@ -173,6 +184,91 @@ TEST_CASE("milkdrop presets load and render non-black within 30 frames") {
   CHECK(failures.empty());
 }
 
+namespace {
+
+int g_swswarn = 0;
+
+void swswarncounter(void* ptr, int level, const char* fmt, va_list vl) {
+  (void)ptr;
+  (void)level;
+  char line[1024];
+  vsnprintf(line, sizeof(line), fmt, vl);
+  if (std::string(line).find("deprecated pixel format") != std::string::npos) {
+    g_swswarn += 1;
+  }
+}
+
+void fillyuv(AVFrame* frame, uint8_t y, uint8_t u, uint8_t v) {
+  for (int row = 0; row < frame->height; ++row) {
+    std::memset(frame->data[0] + row * frame->linesize[0], y,
+                size_t(frame->width));
+  }
+  const int ch = (frame->height + 1) / 2;
+  const int cw = (frame->width + 1) / 2;
+  for (int row = 0; row < ch; ++row) {
+    std::memset(frame->data[1] + row * frame->linesize[1], u, size_t(cw));
+    std::memset(frame->data[2] + row * frame->linesize[2], v, size_t(cw));
+  }
+}
+
+std::vector<uint8_t> scalergba(const AVFrame* frame) {
+  SwsContext* sws = swsgetcached(nullptr, frame, frame->width, frame->height,
+                                 AV_PIX_FMT_RGBA, SWS_POINT);
+  REQUIRE(sws);
+  std::vector<uint8_t> rgba(size_t(frame->width) * size_t(frame->height) * 4);
+  uint8_t* dst[4] = {rgba.data(), nullptr, nullptr, nullptr};
+  int dststride[4] = {frame->width * 4, 0, 0, 0};
+  sws_scale(sws, frame->data, frame->linesize, 0, frame->height, dst,
+            dststride);
+  sws_freeContext(sws);
+  return rgba;
+}
+
+} // namespace
+
+TEST_CASE("swscale maps yuvj420p without deprecated format warning") {
+  AVFrame* frame = av_frame_alloc();
+  REQUIRE(frame);
+  frame->format = AV_PIX_FMT_YUVJ420P;
+  frame->width = 16;
+  frame->height = 16;
+  frame->color_range = AVCOL_RANGE_JPEG;
+  frame->colorspace = AVCOL_SPC_BT470BG;
+  REQUIRE(av_frame_get_buffer(frame, 32) >= 0);
+  fillyuv(frame, 0, 128, 128);
+  g_swswarn = 0;
+  av_log_set_callback(swswarncounter);
+  const std::vector<uint8_t> jpegblack = scalergba(frame);
+  fillyuv(frame, 16, 128, 128);
+  const std::vector<uint8_t> jpegdark = scalergba(frame);
+  av_log_set_callback(av_log_default_callback);
+  av_frame_free(&frame);
+  CHECK(g_swswarn == 0);
+  // Full-range JPEG: Y=0 is black and Y=16 is a dark gray, not black.
+  CHECK(jpegblack[0] <= 2);
+  CHECK(jpegblack[1] <= 2);
+  CHECK(jpegblack[2] <= 2);
+  CHECK(jpegdark[0] >= 10);
+  CHECK(jpegdark[0] <= 24);
+}
+
+TEST_CASE("swscale keeps limited yuv420p range") {
+  AVFrame* frame = av_frame_alloc();
+  REQUIRE(frame);
+  frame->format = AV_PIX_FMT_YUV420P;
+  frame->width = 16;
+  frame->height = 16;
+  frame->color_range = AVCOL_RANGE_MPEG;
+  frame->colorspace = AVCOL_SPC_BT709;
+  REQUIRE(av_frame_get_buffer(frame, 32) >= 0);
+  fillyuv(frame, 16, 128, 128);
+  const std::vector<uint8_t> limitedblack = scalergba(frame);
+  av_frame_free(&frame);
+  CHECK(limitedblack[0] <= 2);
+  CHECK(limitedblack[1] <= 2);
+  CHECK(limitedblack[2] <= 2);
+}
+
 TEST_CASE("pcmfloattos16 matches pcmaudio.ts float32tos16le") {
   CHECK(pcmfloattos16(0.0f) == 0);
   CHECK(pcmfloattos16(1.0f) == 32767);
@@ -184,13 +280,40 @@ TEST_CASE("pcmfloattos16 matches pcmaudio.ts float32tos16le") {
   CHECK(pcmfloattos16(0.5f) == 16384);
 }
 
+TEST_CASE("compositor HUD draws unicode fallback glyphs") {
+  GlContext gl;
+  gl.makecurrent();
+  Compositor compositor(std::string(MEDIAPIPE_FONTS_DIR) + "/IBMEGA8x14.ttf",
+                        MEDIAPIPE_PRESETS_DIR);
+  Analyser analyser;
+  CompositorScene empty;
+  CompositorScene unicode;
+  unicode.hud.metalines = {"日本語テスト — café ’90s 한글"};
+  std::vector<uint8_t> blank;
+  std::vector<uint8_t> drawn;
+  // PBO readback returns the previous frame after the first call.
+  compositor.render(empty, analyser, blank);
+  compositor.render(empty, analyser, blank);
+  compositor.render(unicode, analyser, drawn);
+  compositor.render(unicode, analyser, drawn);
+  REQUIRE(blank.size() == drawn.size());
+  int changed = 0;
+  for (size_t at = 0; at + 3 < blank.size(); at += 4) {
+    if (blank[at] != drawn[at] || blank[at + 1] != drawn[at + 1] ||
+        blank[at + 2] != drawn[at + 2]) {
+      ++changed;
+    }
+  }
+  CHECK(changed > 80);
+}
+
 TEST_CASE("BroadcastCapture idle output is black video and silence") {
   BroadcastCapture capture([](const std::string&) {});
   const auto frame = capture.composeframe();
   REQUIRE(frame);
-  CHECK(frame->size() == size_t(BROADCAST_WIDTH) * BROADCAST_HEIGHT * 4);
-  CHECK((*frame)[0] == 0);
-  CHECK((*frame)[3] == 255);
+  CHECK(frame->size() == size_t(BROADCAST_WIDTH) * BROADCAST_HEIGHT * 3 / 2);
+  CHECK((*frame)[0] == 16);
+  CHECK((*frame)[size_t(BROADCAST_WIDTH) * BROADCAST_HEIGHT] == 128);
   std::vector<int16_t> live(960 * 2, 7);
   std::vector<int16_t> vod(960 * 2, 7);
   capture.mixaudio(live.data(), vod.data(), 960);

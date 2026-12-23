@@ -225,6 +225,7 @@ private:
   std::shared_ptr<PlaylistScan> activescan_;
   std::optional<nlohmann::json> streamdisk_;
   std::string broadcastconn_;
+  bool replacingdataconn_ = false;
   // app.ts rtmpstreaming / streamjobwidth / streamjobheight.
   bool rtmpstreaming_ = false;
   double streamjobwidth_ = 0;

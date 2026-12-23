@@ -11,7 +11,6 @@ import {
   memoryreadgadgetlayers,
 } from 'zss/memory/rendering'
 import { BOARD_WIDTH } from 'zss/memory/types'
-import { DIR } from 'zss/words/types'
 
 jest.mock('zss/config', () => ({
   LANG_DEV: false,
@@ -83,17 +82,17 @@ describe('PERF_INCREMENTAL_LAYERS regression', () => {
     const player = board.objects.pid_player!
 
     memoryupdatedrawdirty(board, 1)
-    let layers = memoryconverttogadgetlayers('iso', 0, board, DIR.MID)
+    let layers = memoryconverttogadgetlayers('iso', 0, board, 'mid')
     expect(readplayersprite(layers)).toMatchObject({ x: 5, y: 5 })
 
     memoryupdatedrawdirty(board, 2)
-    layers = memoryconverttogadgetlayers('iso', 0, board, DIR.MID)
+    layers = memoryconverttogadgetlayers('iso', 0, board, 'mid')
     expect(readplayersprite(layers)).toMatchObject({ x: 5, y: 5 })
 
     player.x = 6
     player.y = 6
     memoryupdatedrawdirty(board, 3)
-    layers = memoryconverttogadgetlayers('iso', 0, board, DIR.MID)
+    layers = memoryconverttogadgetlayers('iso', 0, board, 'mid')
     expect(readplayersprite(layers)).toMatchObject({ x: 6, y: 6 })
   })
 

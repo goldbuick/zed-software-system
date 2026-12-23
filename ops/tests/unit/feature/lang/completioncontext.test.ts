@@ -46,4 +46,26 @@ describe('resolvedirphase', () => {
     const words = ['oo']
     expect(resolvedirphase(words, 0, 0).kind).toBe('mod_or_base')
   })
+
+  it('keeps need_number while a by pair expression is open', () => {
+    const words = ['by', 'p2', '+', '1']
+    expect(resolvedirphase(words, 0, 2).kind).toBe('need_number')
+    expect(resolvedirphase(words, 0, 3).kind).toBe('need_number')
+  })
+
+  it('keeps need_number on the second by value', () => {
+    const words = ['by', 'p2', 'p3']
+    expect(resolvedirphase(words, 0, 2).kind).toBe('need_number')
+  })
+
+  it('leaves the dir slot after two by values', () => {
+    const words = ['by', 'p2', 'p3', 'player']
+    expect(resolvedirphase(words, 0, 3).kind).toBe('mod_or_base')
+  })
+
+  it('keeps need_number across parenthesized by args', () => {
+    const words = ['by', '(', 'playerx', '-', 'thisx', ')', '0']
+    expect(resolvedirphase(words, 0, 4).kind).toBe('need_number')
+    expect(resolvedirphase(words, 0, 6).kind).toBe('need_number')
+  })
 })

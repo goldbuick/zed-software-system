@@ -466,8 +466,6 @@ export function memoryreadboardbyevaldir(dir: EVAL_DIR, board: MAYBE<BOARD>) {
   switch (dir.layer) {
     case DIR.OVER:
       return memoryreadoverboard(board)
-    case DIR.UNDER:
-      return memoryreadunderboard(board)
     default:
       return board
   }

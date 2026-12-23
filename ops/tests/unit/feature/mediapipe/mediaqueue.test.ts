@@ -131,11 +131,11 @@ describe('mediaqueue queue projection', () => {
         urls: ['https://a.example', 'https://b.example'],
         names: ['a', 'b'],
         index: 99,
-        limit: 99,
+        limit: 999,
       },
       helper,
     )
-    expect(mediaqueuereadperplayerlimit(helper)).toBe(50)
+    expect(mediaqueuereadperplayerlimit(helper)).toBe(200)
     expect(mediaqueuereadstate(helper).index).toBe(1)
     mediaqueueapplysnapshot(
       {

@@ -23,7 +23,7 @@ import { pttoindex } from 'zss/mapping/2d'
 import { ispid } from 'zss/mapping/guid'
 import { MAYBE, isnumber, ispresent, isstring } from 'zss/mapping/types'
 import { measurestage } from 'zss/perf/ticktimingstats'
-import { COLLISION, COLOR, DIR, NAME, PT } from 'zss/words/types'
+import { COLLISION, COLOR, NAME, PT } from 'zss/words/types'
 
 import { READ_LAYER, memoryreadelement } from './boardaccess'
 import { memorycornerexitboardids } from './boardcornerexits'
@@ -522,7 +522,7 @@ export function memoryconverttogadgetlayers(
   graphics: string,
   index: number,
   board: MAYBE<BOARD>,
-  whichlayer: DIR.UNDER | DIR.MID | DIR.OVER,
+  whichlayer: 'mid' | 'over' | 'under',
   multi = false,
 ): LAYER[] {
   if (
@@ -598,7 +598,7 @@ export function memoryconverttogadgetlayers(
       tile,
       0,
       COLOR.WHITE,
-      whichlayer === DIR.OVER ? COLOR.ONCLEAR : COLOR.BLACK,
+      whichlayer === 'over' ? COLOR.ONCLEAR : COLOR.BLACK,
     )
     const collision = memoryreadelementstat(tile, 'collision')
     let char = display.char
@@ -701,7 +701,7 @@ export function memoryconverttogadgetlayers(
   }
 
   // layers for display media
-  if (whichlayer === DIR.MID) {
+  if (whichlayer === 'mid') {
     // set mood
     layers.push(
       createcachedmedia(
@@ -947,23 +947,17 @@ function memoryreadgadgetlayersbody(
   }
 
   // compose layers (tickers collected separately so layer cache hits cannot drop them)
-  under.push(...memoryconverttogadgetlayers(graphics, 0, underboard, DIR.UNDER))
+  under.push(...memoryconverttogadgetlayers(graphics, 0, underboard, 'under'))
   const multi = ispresent(overboard)
   layers.push(
-    ...memoryconverttogadgetlayers(
-      graphics,
-      under.length,
-      board,
-      DIR.MID,
-      multi,
-    ),
+    ...memoryconverttogadgetlayers(graphics, under.length, board, 'mid', multi),
   )
   over.push(
     ...memoryconverttogadgetlayers(
       graphics,
       under.length + layers.length,
       overboard,
-      DIR.OVER,
+      'over',
       multi,
     ),
   )

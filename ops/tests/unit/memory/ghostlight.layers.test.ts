@@ -9,7 +9,7 @@ import { memoryensureboardready } from 'zss/memory/boardlookup'
 import { memoryconverttogadgetlayers } from 'zss/memory/rendering'
 import { memoryresetbooks } from 'zss/memory/session'
 import { BOARD_WIDTH } from 'zss/memory/types'
-import { COLLISION, DIR } from 'zss/words/types'
+import { COLLISION } from 'zss/words/types'
 
 jest.mock('zss/config', () => ({
   LANG_DEV: false,
@@ -52,7 +52,7 @@ describe('isghost object lighting', () => {
     memoryensureboardready(board)
     memoryupdatedrawdirty(board, 1)
 
-    const layers = memoryconverttogadgetlayers('flat', 0, board, DIR.MID)
+    const layers = memoryconverttogadgetlayers('flat', 0, board, 'mid')
     const sprites = layers.find((layer) => layer.type === LAYER_TYPE.SPRITES)
     const dither = layers.find((layer) => layer.type === LAYER_TYPE.DITHER)
     expect(sprites?.type).toBe(LAYER_TYPE.SPRITES)

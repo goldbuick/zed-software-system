@@ -9,6 +9,7 @@ import {
   broadcastconfigapplyobservedsize,
   broadcastconfigcleardest,
   broadcastconfigclearobservedsize,
+  broadcastconfigreadfps,
 } from 'zss/feature/broadcast/broadcastconfig'
 import { BroadcastFrameClock } from 'zss/feature/broadcast/broadcastframeclock'
 import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
@@ -58,14 +59,22 @@ let capturenextvisible = 0
 let listenplayer = ''
 let menuboardid = ''
 let broadcastmenupending = false
+let mediapipereconnecttimer: ReturnType<typeof setTimeout> | undefined
+const MEDIAPIPE_RECONNECT_MS = 1000
 
-const CAPTURE_FPS = 30
 /** PeerJS capture size. Full game-canvas frames (retina) congest the call until audio dies. */
 const CAPTURE_WIDTH = 1280
 const CAPTURE_HEIGHT = 720
+/** Cafe-to-helper hop cap; Twitch bitrate is applied later by ffmpeg. */
+const CAPTURE_MAX_BITRATEK = 8000
 
 let captureel: HTMLCanvasElement | undefined
 let capturectx: CanvasRenderingContext2D | undefined
+let gamecanvas: HTMLCanvasElement | undefined
+
+function capturefps(): number {
+  return broadcastconfigreadfps()
+}
 
 function ensurecaptureel(): HTMLCanvasElement | undefined {
   if (typeof document === 'undefined') {
@@ -77,7 +86,7 @@ function ensurecaptureel(): HTMLCanvasElement | undefined {
   const el = document.createElement('canvas')
   el.width = CAPTURE_WIDTH
   el.height = CAPTURE_HEIGHT
-  const ctx = el.getContext('2d', { alpha: false })
+  const ctx = el.getContext('2d', { alpha: false, desynchronized: true })
   if (!ctx) {
     return undefined
   }
@@ -86,14 +95,33 @@ function ensurecaptureel(): HTMLCanvasElement | undefined {
   return el
 }
 
+function readgamecanvas(): HTMLCanvasElement | undefined {
+  if (typeof document === 'undefined') {
+    return undefined
+  }
+  if (
+    ispresent(gamecanvas) &&
+    gamecanvas.isConnected &&
+    gamecanvas !== captureel
+  ) {
+    return gamecanvas
+  }
+  const found = document.querySelector('canvas')
+  gamecanvas =
+    found instanceof HTMLCanvasElement && found !== captureel
+      ? found
+      : undefined
+  return gamecanvas
+}
+
 function drawcaptureframe(): void {
   if (!capturectx || typeof document === 'undefined') {
     return
   }
-  const game = document.querySelector('canvas')
+  const game = readgamecanvas()
   capturectx.fillStyle = '#000'
   capturectx.fillRect(0, 0, CAPTURE_WIDTH, CAPTURE_HEIGHT)
-  if (!game || game === captureel) {
+  if (!game) {
     return
   }
   const sw = game.width
@@ -157,12 +185,13 @@ function requestcaptureframe(): void {
 
 /**
  * Same hidden/visible split as WHIP: worker clock + R3F advance when rAF stops.
- * Visible path must gate to CAPTURE_FPS -- uncapped after-effects track the
+ * Visible path must gate to the encode fps -- uncapped after-effects track the
  * game loop (often 60fps) and flood PeerJS / helper decode until audio dies.
  */
 function startcaptureframepump(): void {
   stopcaptureframepump()
   capturenextvisible = 0
+  const fps = capturefps()
   const clock = new BroadcastFrameClock()
   clock.setonrender(() => {
     broadcasthiddenrendertick()
@@ -173,9 +202,9 @@ function startcaptureframepump(): void {
     }
     requestcaptureframe()
   })
-  clock.start(CAPTURE_FPS)
+  clock.start(fps)
   captureclock = clock
-  const interval = 1000 / CAPTURE_FPS
+  const interval = 1000 / fps
   capturevisibleunsub = broadcastvisibleframesubscribe((now) => {
     if (now < capturenextvisible) {
       return
@@ -257,11 +286,34 @@ export function mediapipegetgatecopy(): string {
   return GATE_MEDIA
 }
 
-function sendtoapp(message: MEDIAPIPE_MESSAGE) {
+function sendtoapp(message: MEDIAPIPE_MESSAGE): boolean {
   if (!ispresent(appconn) || !appconn.open) {
-    return
+    return false
   }
   void appconn.send(message)
+  return true
+}
+
+function clearmediapipereconnecttimer(): void {
+  if (mediapipereconnecttimer) {
+    clearTimeout(mediapipereconnecttimer)
+    mediapipereconnecttimer = undefined
+  }
+}
+
+function schedulemediapipereconnect(): void {
+  if (!mediapipeisbound() || mediapipereconnecttimer) {
+    return
+  }
+  const peerid = mediapipereadboundpeerid()
+  const player = listenplayer
+  mediapipereconnecttimer = setTimeout(() => {
+    mediapipereconnecttimer = undefined
+    if (!mediapipeisbound() || mediapipeconnopen() || !peerid) {
+      return
+    }
+    mediapipebind(player, peerid)
+  }, MEDIAPIPE_RECONNECT_MS)
 }
 
 export function mediapipesend(message: MEDIAPIPE_MESSAGE) {
@@ -287,6 +339,7 @@ function teardowncapture() {
     }
   }
   capturestream = undefined
+  gamecanvas = undefined
 }
 
 function buildcapturestream(): MAYBE<{
@@ -303,7 +356,11 @@ function buildcapturestream(): MAYBE<{
   }
   // 0 + requestFrame when supported (hidden-page driver); else timed capture.
   const usecaptureframe = typeof CanvasCaptureMediaStreamTrack !== 'undefined'
-  const stream = canvas.captureStream(usecaptureframe ? 0 : CAPTURE_FPS)
+  const stream = canvas.captureStream(usecaptureframe ? 0 : capturefps())
+  const capturevideo = stream.getVideoTracks()[0]
+  if (ispresent(capturevideo)) {
+    capturevideo.contentHint = 'detail'
+  }
   // Receiver demuxes by index; contentHint does not survive WebRTC.
   const audiotracks: MEDIAPIPE_AUDIO_TRACK_VALUE[] = []
   const audio = synthbroadcastdestination()
@@ -351,6 +408,43 @@ function pushcapture() {
   capturetvsender = call?.peerConnection
     ?.getSenders()
     .find((sender) => sender.track === capture.tvslot)
+  void applycapturevideocaps(call)
+}
+
+async function applycapturevideocaps(
+  call: MAYBE<MediaConnection>,
+): Promise<void> {
+  const pc = call?.peerConnection
+  if (!ispresent(pc)) {
+    return
+  }
+  const fps = capturefps()
+  const maxbitratebps = CAPTURE_MAX_BITRATEK * 1000
+  try {
+    for (const sender of pc.getSenders()) {
+      if (sender.track?.kind !== 'video') {
+        continue
+      }
+      const params = sender.getParameters()
+      const encodings = params.encodings?.length ? [...params.encodings] : [{}]
+      encodings[0] = {
+        ...encodings[0],
+        maxBitrate: maxbitratebps,
+        maxFramerate: fps,
+      }
+      await sender.setParameters({
+        ...params,
+        encodings,
+      })
+    }
+  } catch (err: unknown) {
+    apierror(
+      SOFTWARE,
+      listenplayer,
+      'broadcast',
+      `capture encode caps failed: ${String(err)}`,
+    )
+  }
 }
 
 function handlemessage(raw: unknown) {
@@ -471,10 +565,13 @@ function wireconnection(conn: DataConnection) {
   conn.on('close', () => {
     if (appconn === conn) {
       appconn = undefined
+      mediapipewritestreaming(false)
+      teardowncapture()
       const closed = oncloseboundlistener
       if (closed) {
         closed()
       }
+      schedulemediapipereconnect()
     }
   })
 }
@@ -487,6 +584,7 @@ export function mediapipebind(player: string, peerid: string): void {
   }
   listenplayer = player
   mediapipewriteboundpeerid(trimmed)
+  clearmediapipereconnecttimer()
   if (ispresent(appconn)) {
     try {
       appconn.close()
@@ -505,6 +603,7 @@ export function mediapipebind(player: string, peerid: string): void {
 }
 
 export function mediapipeunbindsession(): void {
+  clearmediapipereconnecttimer()
   sendtoapp({ type: 'mediapipe:stream:stop' })
   mediapipewritestreaming(false)
   teardowncapture()
@@ -548,7 +647,17 @@ export function mediapipestopstream(player: string): boolean {
   if (!mediapipereadstreaming() && !mediapipeisbound()) {
     return false
   }
-  sendtoapp({ type: 'mediapipe:stream:stop' })
+  if (!sendtoapp({ type: 'mediapipe:stream:stop' })) {
+    mediapipewritestreaming(false)
+    teardowncapture()
+    apierror(
+      SOFTWARE,
+      player,
+      'broadcast',
+      'mediapipe disconnected; stop did not reach helper',
+    )
+    return true
+  }
   mediapipewritestreaming(false)
   teardowncapture()
   apilog(SOFTWARE, player, 'mediapipe stream stopped')

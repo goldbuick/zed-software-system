@@ -14,6 +14,7 @@ extern "C" {
 }
 
 #include "media/mediatypes.h"
+#include "media/swsframe.h"
 
 namespace mediapipe {
 
@@ -104,9 +105,8 @@ RgbaImage torgba(AVFrame* frame, int width, int height, int flags) {
   image.width = width;
   image.height = height;
   image.rgba.resize(size_t(width) * size_t(height) * 4);
-  std::unique_ptr<SwsContext, SwsCloser> sws(sws_getContext(
-      frame->width, frame->height, AVPixelFormat(frame->format), width, height,
-      AV_PIX_FMT_RGBA, flags, nullptr, nullptr, nullptr));
+  std::unique_ptr<SwsContext, SwsCloser> sws(
+      swsgetcached(nullptr, frame, width, height, AV_PIX_FMT_RGBA, flags));
   if (!sws) {
     throw std::runtime_error("sws_getContext failed");
   }
@@ -246,13 +246,13 @@ void MediaDecoder::decodeloop() {
       state_->srcwidth = decoded->width;
       state_->srcheight = decoded->height;
       state_->srcformat = decoded->format;
-      state_->sws.reset(sws_getContext(
-          decoded->width, decoded->height, AVPixelFormat(decoded->format),
-          state_->dstwidth, state_->dstheight, AV_PIX_FMT_RGBA, SWS_POINT,
-          nullptr, nullptr, nullptr));
-      if (!state_->sws) {
-        throw std::runtime_error("sws_getContext failed");
-      }
+    }
+    SwsContext* sws =
+        swsgetcached(state_->sws.release(), decoded, state_->dstwidth,
+                     state_->dstheight, AV_PIX_FMT_RGBA, SWS_POINT);
+    state_->sws.reset(sws);
+    if (!state_->sws) {
+      throw std::runtime_error("sws_getContext failed");
     }
     auto out = std::make_shared<DecodedVideoFrame>();
     out->pts = pts;

@@ -18,7 +18,7 @@ std::vector<std::string> buildrtmpegressargs(const RtmpArgOpts& opts) {
 
   const std::string videoindex = dual ? "2" : "1";
   const std::string bitrate = jsnumbertostring(opts.bitratek) + "k";
-  args.insert(args.end(), {"-f", "rawvideo", "-pix_fmt", "rgba", "-s",
+  args.insert(args.end(), {"-f", "rawvideo", "-pix_fmt", "yuv420p", "-s",
                            jsnumbertostring(opts.width) + "x" +
                                jsnumbertostring(opts.height),
                            "-r", jsnumbertostring(opts.fps), "-i", "pipe:0",
@@ -26,19 +26,46 @@ std::vector<std::string> buildrtmpegressargs(const RtmpArgOpts& opts) {
   if (dual) {
     args.insert(args.end(), {"-map", "1:a:0"});
   }
-  args.insert(args.end(),
-              {"-c:v",     "libx264",
-               "-preset",  "veryfast",
-               "-tune",    "zerolatency",
-               "-b:v",     bitrate,
-               "-maxrate", bitrate,
-               "-bufsize", jsnumbertostring(opts.bitratek * 2) + "k",
-               "-pix_fmt", "yuv420p",
-               "-g",       jsnumbertostring(opts.fps * 2),
-               "-c:a",     "aac",
-               "-b:a",     "160k",
-               "-f",       "flv",
-               opts.dest});
+  const std::string gop = jsnumbertostring(opts.fps * 2);
+  args.insert(args.end(), {"-c:v",
+                           "libx264",
+                           "-preset",
+                           "veryfast",
+                           "-tune",
+                           "zerolatency",
+                           "-profile:v",
+                           "high",
+                           "-threads",
+                           "0",
+                           "-b:v",
+                           bitrate,
+                           "-maxrate",
+                           bitrate,
+                           "-bufsize",
+                           jsnumbertostring(opts.bitratek * 2) + "k",
+                           "-pix_fmt",
+                           "yuv420p",
+                           "-g",
+                           gop,
+                           "-keyint_min",
+                           gop,
+                           "-sc_threshold",
+                           "0",
+                           "-colorspace",
+                           "bt709",
+                           "-color_primaries",
+                           "bt709",
+                           "-color_trc",
+                           "bt709",
+                           "-color_range",
+                           "tv",
+                           "-c:a",
+                           "aac",
+                           "-b:a",
+                           "160k",
+                           "-f",
+                           "flv",
+                           opts.dest});
   return args;
 }
 

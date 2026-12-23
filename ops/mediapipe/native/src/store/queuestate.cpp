@@ -11,7 +11,7 @@ namespace mediapipe {
 namespace {
 
 const double MQ_MIN_PER_PLAYER_LIMIT = 1;
-const double MQ_MAX_PER_PLAYER_LIMIT = 50;
+const double MQ_MAX_PER_PLAYER_LIMIT = 200;
 const size_t MQ_PLAYED_CAP = 100;
 
 double nowms() {

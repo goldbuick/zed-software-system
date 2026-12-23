@@ -44,6 +44,7 @@ public:
   virtual ~BroadcastSink() = default;
   virtual void onbroadcastvideo(const std::string& connectionid,
                                 const uint8_t* data, size_t size) = 0;
+  virtual void onbroadcastvideoloss(const std::string& connectionid) = 0;
   virtual void onbroadcastaudio(const std::string& connectionid, int index,
                                 const uint8_t* data, size_t size) = 0;
 };

@@ -1505,9 +1505,6 @@ class ScriptVisitor
     if (ctx.token_under) {
       value = 'under'
     }
-    if (ctx.token_ground) {
-      value = 'ground'
-    }
     if (ctx.token_elements) {
       value = 'elements'
     }
@@ -1526,7 +1523,9 @@ class ScriptVisitor
         literal: LITERAL.STRING,
         value: 'by',
       }),
-      ...this.go(ctx.simple_token),
+      ...(ctx.arith_expr ?? []).map((cst) =>
+        this.createexprnodeondemand(this.go(cst), location),
+      ),
     ]
   }
 
@@ -1537,7 +1536,9 @@ class ScriptVisitor
         literal: LITERAL.STRING,
         value: 'at',
       }),
-      ...this.go(ctx.simple_token),
+      ...(ctx.arith_expr ?? []).map((cst) =>
+        this.createexprnodeondemand(this.go(cst), location),
+      ),
     ]
   }
 
@@ -1548,7 +1549,9 @@ class ScriptVisitor
         literal: LITERAL.STRING,
         value: 'away',
       }),
-      ...this.go(ctx.simple_token),
+      ...(ctx.arith_expr ?? []).map((cst) =>
+        this.createexprnodeondemand(this.go(cst), location),
+      ),
     ]
   }
 
@@ -1559,7 +1562,9 @@ class ScriptVisitor
         literal: LITERAL.STRING,
         value: 'toward',
       }),
-      ...this.go(ctx.simple_token),
+      ...(ctx.arith_expr ?? []).map((cst) =>
+        this.createexprnodeondemand(this.go(cst), location),
+      ),
     ]
   }
 

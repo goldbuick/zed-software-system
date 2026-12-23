@@ -81,6 +81,7 @@ if(MEDIAPIPE_PEER)
     src/media/broadcastcapture.cpp
     src/media/compositor.cpp
     src/media/decoder.cpp
+    src/media/swsframe.cpp
     src/media/encoders.cpp
     src/media/glcontext.cpp
     src/media/milkdrop.cpp
@@ -89,6 +90,7 @@ if(MEDIAPIPE_PEER)
     src/peer/loop.cpp
     src/peer/peerhost.cpp
     src/peer/peerjs.cpp
+    src/peer/rtcpnackrequester.cpp
   )
   target_include_directories(mediapipemedia PUBLIC ${FFMPEG_INCLUDE_DIRS}
     ${OPENH264_INCLUDE_DIR})
@@ -192,10 +194,13 @@ add_executable(mediapipetests
 )
 target_link_libraries(mediapipetests PRIVATE mediapipecore doctest::doctest)
 if(MEDIAPIPE_PEER)
-  target_sources(mediapipetests PRIVATE tests/test_media.cpp)
+  target_sources(mediapipetests PRIVATE tests/test_media.cpp
+                                       tests/test_nack.cpp)
   target_link_libraries(mediapipetests PRIVATE mediapipemedia)
 endif()
 target_compile_definitions(mediapipetests PRIVATE
   MEDIAPIPE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
-  MEDIAPIPE_PRESETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/presets")
+  MEDIAPIPE_PRESETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/presets"
+  MEDIAPIPE_FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fonts")
+target_sources(mediapipetests PRIVATE tests/test_fonts.cpp)
 add_test(NAME mediapipetests COMMAND mediapipetests)

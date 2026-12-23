@@ -124,14 +124,18 @@ function memoryinspecteditboardlines(player: string): string[] {
         zsszedlinklinechip(
           'batch',
           'editboard:over',
-          `edit over: ${over.name}`,
+          `inspect over: ${over.name}`,
         ),
       )
     }
   }
   if (editboard !== 'mid') {
     lines.push(
-      zsszedlinklinechip('batch', 'editboard:mid', `edit: ${playerboard.name}`),
+      zsszedlinklinechip(
+        'batch',
+        'editboard:mid',
+        `inspect mid: ${playerboard.name}`,
+      ),
     )
   }
   if (editboard !== 'under') {
@@ -141,7 +145,7 @@ function memoryinspecteditboardlines(player: string): string[] {
         zsszedlinklinechip(
           'batch',
           'editboard:under',
-          `edit under: ${under.name}`,
+          `inspect under: ${under.name}`,
         ),
       )
     }

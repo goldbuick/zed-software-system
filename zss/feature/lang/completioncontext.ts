@@ -38,7 +38,6 @@ export const DIR_MOD_CONTINUES = new Set([
   'rndp',
   'over',
   'under',
-  'ground',
   'elements',
   'flood',
   'inbeam',
@@ -96,10 +95,11 @@ export function resolvedirphase(
     const w = wordlower(words, ii)
     if (DIR_NEED_PAIR.has(w)) {
       pendingmod = false
-      ii++
-      while (ii < cursortokenidx && isnumericword(words[ii])) {
-        ii++
+      const skipped = skippairdirexprs(words, ii + 1, cursortokenidx)
+      if (!skipped.complete) {
+        return { kind: 'need_number' }
       }
+      ii = skipped.next
       continue
     }
     if (w === 'within' || w === 'awayby') {
@@ -163,6 +163,130 @@ function isnumericword(word: string | undefined): boolean {
   }
   const n = parseFloat(word)
   return !Number.isNaN(n)
+}
+
+const DIR_EXPR_ADD = new Set(['+', '-'])
+const DIR_EXPR_MUL = new Set(['*', '/', '%', '%%'])
+const DIR_EXPR_UNARY = new Set([
+  'abs',
+  'intceil',
+  'intfloor',
+  'intround',
+  'intsign',
+])
+
+type DIREXPRSKIP = { next: number; ok: boolean }
+
+function wordat(words: string[], index: number): string {
+  return words[index] ?? ''
+}
+
+/** Advance past two pair-dir arithmetic values, stopping at `end`. */
+function skippairdirexprs(
+  words: string[],
+  start: number,
+  end: number,
+): { next: number; complete: boolean } {
+  const first = skiponearithexpr(words, start, end)
+  if (!first.ok) {
+    return { next: first.next, complete: false }
+  }
+  const second = skiponearithexpr(words, first.next, end)
+  if (!second.ok) {
+    return { next: second.next, complete: false }
+  }
+  return { next: second.next, complete: true }
+}
+
+function skiponearithexpr(
+  words: string[],
+  start: number,
+  end: number,
+): DIREXPRSKIP {
+  if (start >= end) {
+    return { next: start, ok: false }
+  }
+  const name = NAME(wordat(words, start)).toLowerCase()
+  if (DIR_EXPR_UNARY.has(name)) {
+    return skiponearithexpr(words, start + 1, end)
+  }
+  return skipadditiveexpr(words, start, end)
+}
+
+function skipadditiveexpr(
+  words: string[],
+  start: number,
+  end: number,
+): DIREXPRSKIP {
+  let skipped = skiptermexpr(words, start, end)
+  if (!skipped.ok) {
+    return skipped
+  }
+  let ii = skipped.next
+  while (ii < end && DIR_EXPR_ADD.has(wordat(words, ii))) {
+    skipped = skiptermexpr(words, ii + 1, end)
+    if (!skipped.ok) {
+      return skipped
+    }
+    ii = skipped.next
+  }
+  return { next: ii, ok: true }
+}
+
+function skiptermexpr(
+  words: string[],
+  start: number,
+  end: number,
+): DIREXPRSKIP {
+  let skipped = skipfactorexpr(words, start, end)
+  if (!skipped.ok) {
+    return skipped
+  }
+  let ii = skipped.next
+  while (ii < end && DIR_EXPR_MUL.has(wordat(words, ii))) {
+    skipped = skipfactorexpr(words, ii + 1, end)
+    if (!skipped.ok) {
+      return skipped
+    }
+    ii = skipped.next
+  }
+  return { next: ii, ok: true }
+}
+
+function skipfactorexpr(
+  words: string[],
+  start: number,
+  end: number,
+): DIREXPRSKIP {
+  if (start >= end) {
+    return { next: start, ok: false }
+  }
+  let ii = start
+  if (DIR_EXPR_ADD.has(wordat(words, ii))) {
+    return skipfactorexpr(words, ii + 1, end)
+  }
+  if (wordat(words, ii) === '(') {
+    ii++
+    let depth = 1
+    while (ii < end && depth > 0) {
+      const word = wordat(words, ii)
+      if (word === '(') {
+        depth++
+      } else if (word === ')') {
+        depth--
+      }
+      ii++
+    }
+    if (depth > 0) {
+      return { next: ii, ok: false }
+    }
+  } else {
+    ii++
+  }
+  if (ii < end && wordat(words, ii) === '**') {
+    return skipfactorexpr(words, ii + 1, end)
+  }
+  return { next: ii, ok: true }
 }
 
 export function resolveargslot(

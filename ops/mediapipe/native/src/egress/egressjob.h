@@ -33,7 +33,7 @@ struct EgressJobOpts {
   std::function<void(int code)> onexit;
 };
 
-// rtmpegress.ts / ertmp.ts job: one ffmpeg child fed RGBA on stdin and
+// rtmpegress.ts / ertmp.ts job: one ffmpeg child fed yuv420p on stdin and
 // s16le PCM over localhost TCP. Frames are dropped while stdin is busy.
 class EgressJob {
 public:
