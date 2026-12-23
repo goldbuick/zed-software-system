@@ -1216,7 +1216,9 @@ void MediaApp::onsignalfatal(const std::string& reason) {
 
 void MediaApp::ondataopen(const PeerCallInfo& info) {
   if (!dataconn_.empty() && dataconn_ != info.connectionid && host_) {
+    replacingdataconn_ = true;
     host_->closesession(dataconn_, "replaced");
+    replacingdataconn_ = false;
   }
   dataconn_ = info.connectionid;
   setlink("connected", "data open");
@@ -1235,6 +1237,11 @@ void MediaApp::ondatamessage(const PeerCallInfo& info, const BpValue& msg) {
 void MediaApp::ondataclosed(const PeerCallInfo& info) {
   if (dataconn_ == info.connectionid) {
     dataconn_.clear();
+  }
+  // Cafe owns start/stop. A dropped control channel cannot deliver
+  // #broadcast stop, so egress must not keep publishing to Twitch.
+  if (!replacingdataconn_) {
+    stopgolive();
   }
   setlink("waiting", "waiting for cafe");
 }

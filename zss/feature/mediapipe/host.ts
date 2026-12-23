@@ -59,6 +59,8 @@ let capturenextvisible = 0
 let listenplayer = ''
 let menuboardid = ''
 let broadcastmenupending = false
+let mediapipereconnecttimer: ReturnType<typeof setTimeout> | undefined
+const MEDIAPIPE_RECONNECT_MS = 1000
 
 /** PeerJS capture size. Full game-canvas frames (retina) congest the call until audio dies. */
 const CAPTURE_WIDTH = 1280
@@ -284,11 +286,34 @@ export function mediapipegetgatecopy(): string {
   return GATE_MEDIA
 }
 
-function sendtoapp(message: MEDIAPIPE_MESSAGE) {
+function sendtoapp(message: MEDIAPIPE_MESSAGE): boolean {
   if (!ispresent(appconn) || !appconn.open) {
-    return
+    return false
   }
   void appconn.send(message)
+  return true
+}
+
+function clearmediapipereconnecttimer(): void {
+  if (mediapipereconnecttimer) {
+    clearTimeout(mediapipereconnecttimer)
+    mediapipereconnecttimer = undefined
+  }
+}
+
+function schedulemediapipereconnect(): void {
+  if (!mediapipeisbound() || mediapipereconnecttimer) {
+    return
+  }
+  const peerid = mediapipereadboundpeerid()
+  const player = listenplayer
+  mediapipereconnecttimer = setTimeout(() => {
+    mediapipereconnecttimer = undefined
+    if (!mediapipeisbound() || mediapipeconnopen() || !peerid) {
+      return
+    }
+    mediapipebind(player, peerid)
+  }, MEDIAPIPE_RECONNECT_MS)
 }
 
 export function mediapipesend(message: MEDIAPIPE_MESSAGE) {
@@ -540,10 +565,13 @@ function wireconnection(conn: DataConnection) {
   conn.on('close', () => {
     if (appconn === conn) {
       appconn = undefined
+      mediapipewritestreaming(false)
+      teardowncapture()
       const closed = oncloseboundlistener
       if (closed) {
         closed()
       }
+      schedulemediapipereconnect()
     }
   })
 }
@@ -556,6 +584,7 @@ export function mediapipebind(player: string, peerid: string): void {
   }
   listenplayer = player
   mediapipewriteboundpeerid(trimmed)
+  clearmediapipereconnecttimer()
   if (ispresent(appconn)) {
     try {
       appconn.close()
@@ -574,6 +603,7 @@ export function mediapipebind(player: string, peerid: string): void {
 }
 
 export function mediapipeunbindsession(): void {
+  clearmediapipereconnecttimer()
   sendtoapp({ type: 'mediapipe:stream:stop' })
   mediapipewritestreaming(false)
   teardowncapture()
@@ -617,7 +647,17 @@ export function mediapipestopstream(player: string): boolean {
   if (!mediapipereadstreaming() && !mediapipeisbound()) {
     return false
   }
-  sendtoapp({ type: 'mediapipe:stream:stop' })
+  if (!sendtoapp({ type: 'mediapipe:stream:stop' })) {
+    mediapipewritestreaming(false)
+    teardowncapture()
+    apierror(
+      SOFTWARE,
+      player,
+      'broadcast',
+      'mediapipe disconnected; stop did not reach helper',
+    )
+    return true
+  }
   mediapipewritestreaming(false)
   teardowncapture()
   apilog(SOFTWARE, player, 'mediapipe stream stopped')
