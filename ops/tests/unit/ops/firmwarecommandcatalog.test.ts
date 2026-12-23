@@ -33,6 +33,12 @@ describe('firmwarecommandcatalog', () => {
     expect(books?.modulepath).toBe('/firmware/cli')
     const readline = rows.find((row) => row.name === 'readline')
     expect(readline?.modulepath).toBe('/firmware/loader')
+    const readstring = rows.find((row) => row.name === 'readstring')
+    expect(readstring).toBeDefined()
+    expect(readstring?.modulepath).toBe('/firmware/element')
+    expect(readstring?.where.cli).toBe(true)
+    expect(readstring?.where.loader).toBe(true)
+    expect(readstring?.where.runtime).toBe(true)
   })
 
   it('parses command anchors from #### #cmd headings', () => {

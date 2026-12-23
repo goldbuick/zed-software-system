@@ -1,17 +1,19 @@
 ---
-description: Task manifest conventions (citty CLI)
+description: Task manifest conventions (task CLI)
 globs: tasks/**/*,package.json,ops/jest.config.ts
 alwaysApply: true
 ---
 
 # Task manifest
 
-All build, test, deploy, and dev workflows live in `tasks/`. Run them via the citty CLI — not `package.json` scripts.
+All build, test, deploy, and dev workflows live in `tasks/`. Run them via the task CLI — not `package.json` scripts.
 
 ## Invocation
 
 ```bash
+yarn task                   # interactive Clack menu (TTY)
 yarn task list
+yarn task find <words>
 yarn task run <task-id>
 yarn task explain <task-id>
 yarn task docs              # regenerate ops/docs/tasks.md

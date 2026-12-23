@@ -90,7 +90,7 @@ If a name matches an object id key on the current board, **get** returns that id
 
 <a id="module-commands"></a>
 
-## All commands (22)
+## All commands (23)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -111,6 +111,7 @@ If a name matches an object id key on the current board, **get** returns that id
 | [`#morph`](#morph) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | change kind in place, drop code and kinddata |
 | [`#pset`](#pset) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | attr on dir |
 | [`#read`](#read) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | property from object into variable |
+| [`#readstring`](#readstring) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | regex capture groups from a string into stats |
 | [`#restore`](#restore) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | all labels of given name |
 | [`#run`](#run) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | object codepage of given name |
 | [`#runwith`](#runwith) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | function with argument |
@@ -129,6 +130,24 @@ If a name matches an object id key on the current board, **get** returns that id
 **Args:** `name` `value`
 
 Set stat (default value 1). Value may be an expr, e.g. `set name pget <dir> <attr>`.
+
+#### #readstring
+
+**Args:** `<haystack>` `<regex>` `<name1> [name2] …`
+
+Match `regex` (case-insensitive) against `haystack` and store capture groups. Implemented by [`regexcaptures.ts`](../regexcaptures.ts). Available on CLI, loader, and runtime.
+
+- `haystack` is a string expr (stat, quoted string, or other string value)
+- `regex` is a raw pattern token, same as `#readline`
+- Capture group 1 → `name1`, group 2 → `name2`, etc.
+- Unmatched captures get `0`
+
+```
+#readstring chatmessage "(.*?)\\|(.*?):(.*)" chatuser chatvoice chattext
+#readstring "42 foo" "^(\\d+)\\s+(\\w+)$" count label
+```
+
+If `chatmessage` is `alice|F1:hi`, the first line sets `chatuser=alice`, `chatvoice=F1`, `chattext=hi`. Loaders still use `#readline` for the current text-reader line.
 
 #### #clear
 

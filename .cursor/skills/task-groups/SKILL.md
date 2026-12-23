@@ -1,7 +1,7 @@
 ---
 name: task-groups
 description: >-
-  Edit citty task groups (tasks/groups/*.ts), extract shared glue to tasks/lib/
+  Edit task groups (tasks/groups/*.ts), extract shared glue to tasks/lib/
   and ops/lib/, and keep yarn task list registry-safe. Use when adding tasks,
   inlining scripts, refactoring daisy/content handlers, or debugging
   registry load failures (nanoid-dictionary, etc.).
@@ -9,7 +9,7 @@ description: >-
 
 # Task groups
 
-Citty tasks are defined in [`tasks/groups/`](../../../tasks/groups/) (`cafe.ts`, `headless.ts`, `ops/`) and registered via [`tasks/registry.ts`](../../../tasks/registry.ts). Skill complements rule `task-manifest.mdc` and memory [`.cursor/memory/tasks-lessons.md`](../../memory/tasks-lessons.md).
+Tasks are defined in [`tasks/groups/`](../../../tasks/groups/) (`cafe.ts`, `headless.ts`, `ops/`) and registered via [`tasks/registry.ts`](../../../tasks/registry.ts). The front door is [`tasks/cli.ts`](../../../tasks/cli.ts) plus the Clack menu in [`tasks/menu.ts`](../../../tasks/menu.ts). Skill complements rule `task-manifest.mdc` and memory [`.cursor/memory/tasks-lessons.md`](../../memory/tasks-lessons.md).
 
 ## Before you edit
 

@@ -1,5 +1,6 @@
 import { TEXT_READER } from 'zss/device/api'
 import { FIRMWARE_COMMAND } from 'zss/firmware'
+import { regexcaptures } from 'zss/firmware/regexcaptures'
 import { clamp } from 'zss/mapping/number'
 import { ispresent } from 'zss/mapping/types'
 import { memoryloadercontent } from 'zss/memory/loader'
@@ -47,15 +48,7 @@ export const loadertext: FIRMWARE_COMMAND = (chip, words) => {
         break
       }
       const line = textreader.lines[textreader.cursor] ?? ''
-      const regex = new RegExp(kind, 'i')
-      const result = regex.exec(line) ?? []
-      let m = 1
-      for (let i = ii; i < words.length; ) {
-        const [name, next] = readargs(words, i, [ARG_TYPE.NAME])
-        chip.set(name, result[m] ?? 0)
-        ++m
-        i = next
-      }
+      regexcaptures(chip, line, kind, words, ii)
       break
     }
   }
