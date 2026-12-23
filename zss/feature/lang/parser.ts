@@ -530,26 +530,26 @@ class ScriptParser extends CstParser {
 
   dir_by = this.RULED('dir_by', () => {
     this.CONSUME(lexer.dir_by)
-    this.SUBRULE1(this.simple_token)
-    this.SUBRULE2(this.simple_token)
+    this.SUBRULE1(this.arith_expr)
+    this.SUBRULE2(this.arith_expr)
   })
 
   dir_at = this.RULED('dir_at', () => {
     this.CONSUME(lexer.dir_at)
-    this.SUBRULE1(this.simple_token)
-    this.SUBRULE2(this.simple_token)
+    this.SUBRULE1(this.arith_expr)
+    this.SUBRULE2(this.arith_expr)
   })
 
   dir_away = this.RULED('dir_away', () => {
     this.CONSUME(lexer.dir_away)
-    this.SUBRULE1(this.simple_token)
-    this.SUBRULE2(this.simple_token)
+    this.SUBRULE1(this.arith_expr)
+    this.SUBRULE2(this.arith_expr)
   })
 
   dir_toward = this.RULED('dir_toward', () => {
     this.CONSUME(lexer.dir_toward)
-    this.SUBRULE1(this.simple_token)
-    this.SUBRULE2(this.simple_token)
+    this.SUBRULE1(this.arith_expr)
+    this.SUBRULE2(this.arith_expr)
   })
 
   dir_find = this.RULED('dir_find', () => {

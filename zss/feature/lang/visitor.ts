@@ -1526,7 +1526,9 @@ class ScriptVisitor
         literal: LITERAL.STRING,
         value: 'by',
       }),
-      ...this.go(ctx.simple_token),
+      ...(ctx.arith_expr ?? []).map((cst) =>
+        this.createexprnodeondemand(this.go(cst), location),
+      ),
     ]
   }
 
@@ -1537,7 +1539,9 @@ class ScriptVisitor
         literal: LITERAL.STRING,
         value: 'at',
       }),
-      ...this.go(ctx.simple_token),
+      ...(ctx.arith_expr ?? []).map((cst) =>
+        this.createexprnodeondemand(this.go(cst), location),
+      ),
     ]
   }
 
@@ -1548,7 +1552,9 @@ class ScriptVisitor
         literal: LITERAL.STRING,
         value: 'away',
       }),
-      ...this.go(ctx.simple_token),
+      ...(ctx.arith_expr ?? []).map((cst) =>
+        this.createexprnodeondemand(this.go(cst), location),
+      ),
     ]
   }
 
@@ -1559,7 +1565,9 @@ class ScriptVisitor
         literal: LITERAL.STRING,
         value: 'toward',
       }),
-      ...this.go(ctx.simple_token),
+      ...(ctx.arith_expr ?? []).map((cst) =>
+        this.createexprnodeondemand(this.go(cst), location),
+      ),
     ]
   }
 
