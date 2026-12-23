@@ -42,6 +42,7 @@ public:
 
   void onbroadcastvideo(const std::string& connectionid, const uint8_t* data,
                         size_t size) override;
+  void onbroadcastvideoloss(const std::string& connectionid) override;
   void onbroadcastaudio(const std::string& connectionid, int index,
                         const uint8_t* data, size_t size) override;
 

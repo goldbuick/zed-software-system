@@ -216,6 +216,14 @@ void BroadcastCapture::detach(const std::string& connectionid) {
   }
 }
 
+void BroadcastCapture::onbroadcastvideoloss(const std::string& connectionid) {
+  std::lock_guard<std::mutex> lock(video_->mu);
+  if (connectionid != video_->connectionid) {
+    return;
+  }
+  video_->waitidr = true;
+}
+
 void BroadcastCapture::onbroadcastvideo(const std::string& connectionid,
                                         const uint8_t* data, size_t size) {
   bool overflow = false;

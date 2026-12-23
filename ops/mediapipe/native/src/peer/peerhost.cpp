@@ -9,6 +9,7 @@
 
 #include "peer/chunker.h"
 #include "peer/peerjs.h"
+#include "peer/rtcpnackrequester.h"
 #include "statuslog.h"
 
 using json = nlohmann::json;
@@ -466,6 +467,13 @@ bool PeerHost::addbroadcasttracks(const std::shared_ptr<PeerSession>& s,
       auto track = s->pc->addTrack(desc);
       track->setMediaHandler(std::make_shared<rtc::H264RtpDepacketizer>(
           rtc::NalUnit::Separator::StartSequence));
+      track->chainMediaHandler(
+          std::make_shared<RtcpNackRequester>([this, sink, connectionid]() {
+            sink->onbroadcastvideoloss(connectionid);
+            loop_.post([this, connectionid]() {
+              requestbroadcastkeyframe(connectionid);
+            });
+          }));
       track->chainMediaHandler(std::make_shared<rtc::RtcpReceivingSession>());
       track->onFrame([sink, connectionid](rtc::binary data, rtc::FrameInfo) {
         sink->onbroadcastvideo(connectionid,
