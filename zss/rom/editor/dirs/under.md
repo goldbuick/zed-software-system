@@ -1,3 +1,3 @@
 ---
-hint: "Target the layer below"
+hint: "Target the tile under a stat"
 ---

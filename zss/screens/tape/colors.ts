@@ -222,7 +222,6 @@ export const ZSS_COLOR_MAP: Record<number, COLOR> = {
   [lexer.dir_east.tokenTypeIdx ?? 0]: ZSS_TYPE_DIR,
   [lexer.dir_over.tokenTypeIdx ?? 0]: ZSS_TYPE_DIR,
   [lexer.dir_under.tokenTypeIdx ?? 0]: ZSS_TYPE_DIR,
-  [lexer.dir_ground.tokenTypeIdx ?? 0]: ZSS_TYPE_DIR,
   [lexer.dir_within.tokenTypeIdx ?? 0]: ZSS_TYPE_DIR,
   [lexer.dir_inrect.tokenTypeIdx ?? 0]: ZSS_TYPE_DIR,
   [lexer.dir_elements.tokenTypeIdx ?? 0]: ZSS_TYPE_DIR,

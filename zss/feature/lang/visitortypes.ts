@@ -377,7 +377,6 @@ export type Dir_modCstChildren = {
   token_rndp?: IToken[]
   token_over?: IToken[]
   token_under?: IToken[]
-  token_ground?: IToken[]
   dir_within?: CstNode[]
   dir_awayby?: CstNode[]
   token_elements?: IToken[]

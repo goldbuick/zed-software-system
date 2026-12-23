@@ -101,7 +101,6 @@ export const DIR_CONSTS = {
   // layer specifier
   over: 'OVER',
   under: 'UNDER',
-  ground: 'GROUND',
   // multi-target specifiers
   within: 'WITHIN',
   awayby: 'AWAYBY',
@@ -303,7 +302,6 @@ export function readdir(index: number): [STR_DIR | undefined, number] {
       case 'RNDP':
       case 'OVER':
       case 'UNDER':
-      case 'GROUND':
       case 'WITHIN':
       case 'AWAYBY':
       case 'ELEMENTS':

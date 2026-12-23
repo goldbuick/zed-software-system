@@ -122,6 +122,11 @@ describe('dir', () => {
       expect(DIR_CONSTS.e).toBe('EAST')
       expect(DIR_CONSTS.w).toBe('WEST')
     })
+
+    it('maps under and drops ground', () => {
+      expect(DIR_CONSTS.under).toBe('UNDER')
+      expect('ground' in DIR_CONSTS).toBe(false)
+    })
   })
 
   describe('mapstrdir', () => {
@@ -129,11 +134,13 @@ describe('dir', () => {
       expect(mapstrdir('north')).toBe('NORTH')
       expect(mapstrdir('NORTH')).toBe('NORTH')
       expect(mapstrdir('n')).toBe('NORTH')
+      expect(mapstrdir('under')).toBe('UNDER')
     })
 
     it('returns undefined for unknown strings', () => {
       expect(mapstrdir('foo')).toBeUndefined()
       expect(mapstrdir('')).toBeUndefined()
+      expect(mapstrdir('ground')).toBeUndefined()
     })
 
     it('returns undefined for non-string', () => {
@@ -195,6 +202,13 @@ describe('dir', () => {
       const [strdir, nextindex] = readdir(0)
       expect(strdir).toEqual(['INRECT', 1, 2, 3, 4])
       expect(nextindex).toBe(5)
+    })
+
+    it('parses under as a continuing layer modifier', () => {
+      READ_CONTEXT.words = ['under', 'north']
+      const [strdir, nextindex] = readdir(0)
+      expect(strdir).toEqual(['UNDER', 'NORTH'])
+      expect(nextindex).toBe(2)
     })
   })
 

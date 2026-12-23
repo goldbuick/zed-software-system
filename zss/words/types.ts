@@ -97,8 +97,7 @@ export enum DIR {
   // layer specifiers
   MID,
   OVER,
-  UNDER,
-  GROUND, // this is like weave's UNDER
+  UNDER, // Weave-style: tile under a stat on the same board
   // multi-target specifiers
   WITHIN,
   AWAYBY,

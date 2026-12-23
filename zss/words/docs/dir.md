@@ -16,7 +16,7 @@ title: dir.ts
 
 | Export | Description |
 |--------|-------------|
-| `dirconsts` | String → STR_DIR_CONST mapping |
+| `DIR_CONSTS` | String → STR_DIR_CONST mapping. Layer mods: `over` targets the over board; `under` targets the tile under a stat on the same board (Weave `UNDER`). |
 | `ispt` | Type guard for PT |
 | `ptapplydir` | Mutates pt by cardinal direction |
 | `dirfromdelta` | (dx, dy) → DIR (cardinal) |

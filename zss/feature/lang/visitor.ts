@@ -1505,9 +1505,6 @@ class ScriptVisitor
     if (ctx.token_under) {
       value = 'under'
     }
-    if (ctx.token_ground) {
-      value = 'ground'
-    }
     if (ctx.token_elements) {
       value = 'elements'
     }

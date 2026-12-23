@@ -140,7 +140,7 @@ function readdirelementmatch(
     return undefined
   }
   const maybelement =
-    layer === DIR.GROUND
+    layer === DIR.UNDER
       ? memoryreadelement(board, pt, READ_LAYER.TERRAIN)
       : memoryreadelement(board, pt, READ_LAYER.ANY)
   if (!ispresent(maybelement)) {
@@ -161,7 +161,7 @@ function readdirelementmatch(
     maybelement,
     self,
     match.group,
-    layer === DIR.GROUND,
+    layer === DIR.UNDER,
   )
   return didmatch ? maybelement : undefined
 }

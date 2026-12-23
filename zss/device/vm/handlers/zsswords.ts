@@ -40,7 +40,6 @@ const dirmods = [
   'to',
   'over',
   'under',
-  'ground',
   'within',
   'awayby',
   'elements',

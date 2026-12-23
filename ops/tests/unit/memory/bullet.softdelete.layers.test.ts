@@ -13,7 +13,7 @@ import {
   memoryincrementallayerscachestable,
 } from 'zss/memory/rendering'
 import { memoryresetbooks } from 'zss/memory/session'
-import { COLLISION, DIR } from 'zss/words/types'
+import { COLLISION } from 'zss/words/types'
 
 jest.mock('zss/config', () => ({
   LANG_DEV: false,
@@ -97,12 +97,12 @@ describe('bullet soft-delete + incremental layers', () => {
     memoryensureboardready(board)
 
     memoryupdatedrawdirty(board, 1)
-    let layers = memoryconverttogadgetlayers('flat', 0, board, DIR.MID)
+    let layers = memoryconverttogadgetlayers('flat', 0, board, 'mid')
     expect(readbulletsprites(layers).length).toBe(1)
 
     // idle tick with no changes -> warm stable cache
     memoryupdatedrawdirty(board, 2)
-    layers = memoryconverttogadgetlayers('flat', 0, board, DIR.MID)
+    layers = memoryconverttogadgetlayers('flat', 0, board, 'mid')
     expect(readbulletsprites(layers).length).toBe(1)
     expect(memoryincrementallayerscachestable(board)).toBe(true)
 
@@ -111,7 +111,7 @@ describe('bullet soft-delete + incremental layers', () => {
     const runtime = board
     // Must not reuse stale sprite list that still contains the bullet.
     expect(memoryincrementallayerscachestable(runtime)).toBe(false)
-    layers = memoryconverttogadgetlayers('flat', 0, board, DIR.MID)
+    layers = memoryconverttogadgetlayers('flat', 0, board, 'mid')
     expect(readbulletsprites(layers).length).toBe(0)
   })
 

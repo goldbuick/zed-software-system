@@ -38,7 +38,6 @@ export const DIR_MOD_CONTINUES = new Set([
   'rndp',
   'over',
   'under',
-  'ground',
   'elements',
   'flood',
   'inbeam',

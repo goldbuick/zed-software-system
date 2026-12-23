@@ -381,8 +381,7 @@ export function memoryevaldir(
       }
       case DIR.MID:
       case DIR.OVER:
-      case DIR.UNDER:
-      case DIR.GROUND: {
+      case DIR.UNDER: {
         const modeval = memoryevaldir(
           board,
           element,
