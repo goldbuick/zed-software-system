@@ -72,7 +72,7 @@ title: parser.ts
 |------|-------------|
 | `words` | One or more `expr` |
 | `kind` | Optional color + string_token |
-| `dir` | dir_mod* + direction (by, at, away, find, etc.) |
+| `dir` | dir_mod* + direction (by, at, away, find, etc.). Pair dirs `by` / `at` / `away` / `toward` take two `arith_expr` args |
 | `token` | category, collision, color, dir, literal, (expr) |
 
 ## Parser Configuration

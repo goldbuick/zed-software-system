@@ -385,22 +385,22 @@ export type Dir_modCstChildren = {
 
 export type Dir_byCstChildren = {
   token_by: IToken[]
-  simple_token: CstNode[]
+  arith_expr: CstNode[]
 }
 
 export type Dir_atCstChildren = {
   token_at: IToken[]
-  simple_token: CstNode[]
+  arith_expr: CstNode[]
 }
 
 export type Dir_awayCstChildren = {
   token_away: IToken[]
-  simple_token: CstNode[]
+  arith_expr: CstNode[]
 }
 
 export type Dir_towardCstChildren = {
   token_toward: IToken[]
-  simple_token: CstNode[]
+  arith_expr: CstNode[]
 }
 
 export type Dir_findCstChildren = {
