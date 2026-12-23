@@ -950,13 +950,7 @@ function memoryreadgadgetlayersbody(
   under.push(...memoryconverttogadgetlayers(graphics, 0, underboard, 'under'))
   const multi = ispresent(overboard)
   layers.push(
-    ...memoryconverttogadgetlayers(
-      graphics,
-      under.length,
-      board,
-      'mid',
-      multi,
-    ),
+    ...memoryconverttogadgetlayers(graphics, under.length, board, 'mid', multi),
   )
   over.push(
     ...memoryconverttogadgetlayers(
