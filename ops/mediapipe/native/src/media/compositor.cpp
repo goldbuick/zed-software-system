@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <random>
@@ -295,6 +296,20 @@ float emscale(const std::string& fontpath) {
   return (ascent - descent) / upm;
 }
 
+void addfallbackfont(NVGcontext* vg, int basefont, const std::string& path,
+                     const char* name) {
+  if (!std::filesystem::exists(path)) {
+    throw std::runtime_error("HUD unicode font missing: " + path);
+  }
+  const int font = nvgCreateFont(vg, name, path.c_str());
+  if (font < 0) {
+    throw std::runtime_error("HUD unicode font load failed: " + path);
+  }
+  if (!nvgAddFallbackFontId(vg, basefont, font)) {
+    throw std::runtime_error("HUD unicode font fallback failed: " + path);
+  }
+}
+
 unsigned compileshader(GLenum type, const char* source) {
   const GLuint shader = glCreateShader(type);
   glShaderSource(shader, 1, &source, nullptr);
@@ -457,6 +472,24 @@ Compositor::Compositor(const std::string& fontpath, std::string presetsdir)
   if (font_ < 0) {
     throw std::runtime_error("HUD font load failed: " + fontpath);
   }
+  const std::string fontdir =
+      std::filesystem::path(fontpath).parent_path().string();
+  addfallbackfont(
+      vg_, font_,
+      (std::filesystem::path(fontdir) / "NotoSans-Regular.ttf").string(),
+      "notosans");
+  addfallbackfont(
+      vg_, font_,
+      (std::filesystem::path(fontdir) / "NotoSansJP-Regular.otf").string(),
+      "notosansjp");
+  addfallbackfont(
+      vg_, font_,
+      (std::filesystem::path(fontdir) / "NotoSansSC-Regular.otf").string(),
+      "notosanssc");
+  addfallbackfont(
+      vg_, font_,
+      (std::filesystem::path(fontdir) / "NotoSansKR-Regular.otf").string(),
+      "notosanskr");
 
   // Canvas pixels are sRGB; three.js decodes them on sample (SRGBColorSpace
   // CanvasTexture) and writes linear out, which VHS_GAIN compensates.

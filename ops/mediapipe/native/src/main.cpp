@@ -101,7 +101,8 @@ int main(int argc, char** argv) {
                  "Media download cache (default: platform cache/mediapipe)");
   app.add_option(
       "--font", font,
-      "Board TV HUD font (default: <resources>/fonts/IBMEGA8x14.ttf)");
+      "Board TV HUD font (default: <resources>/fonts/IBMEGA8x14.ttf; Noto "
+      "fallbacks load from the same dir)");
   app.add_option("--presets", presets,
                  "Milkdrop .milk presets dir (default: <resources>/presets)");
   CLI11_PARSE(app, argc, argv);

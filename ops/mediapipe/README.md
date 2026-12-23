@@ -49,7 +49,7 @@ Packaged layout (also the `--resources` default, the executable dir):
 mediapipe[.exe]
 libav* + libprojectM shared libraries (LGPL)
 bin/{yt-dlp,ffmpeg,ffprobe,deno}
-fonts/IBMEGA8x14.ttf
+fonts/IBMEGA8x14.ttf + Noto Sans / JP / SC / KR fallbacks
 presets/*.milk, presets/textures/*.jpg
 ```
 
@@ -62,7 +62,7 @@ presets/*.milk, presets/textures/*.jpg
 | `--userdata` | Store dir (default: per-OS app data `Zed Cafe Mediapipe`); one running instance per dir |
 | `--resources` | Root holding `bin/` sidecars (default: executable dir; dev also checks `vendor/<os>-<arch>/`) |
 | `--cache` | Download cache (default: per-OS cache + `/mediapipe`) |
-| `--font` | VHS / HUD font (default: `<resources>/fonts/IBMEGA8x14.ttf`) |
+| `--font` | VHS / HUD font (default: `<resources>/fonts/IBMEGA8x14.ttf`). Unicode glyphs missing from that face come from Noto fallbacks in the same `fonts/` dir. |
 | `--presets` | Milkdrop `.milk` dir for audio-only visualizers (default: `<resources>/presets`; missing or empty fails at startup) |
 | `MP_PEER_ID` | Force PeerJS id (`mp_` prefix applied if missing) |
 | `MP_PEER_ID_FILE` | Write advertised peer id when signaling opens |

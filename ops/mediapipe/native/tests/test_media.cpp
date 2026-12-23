@@ -280,6 +280,33 @@ TEST_CASE("pcmfloattos16 matches pcmaudio.ts float32tos16le") {
   CHECK(pcmfloattos16(0.5f) == 16384);
 }
 
+TEST_CASE("compositor HUD draws unicode fallback glyphs") {
+  GlContext gl;
+  gl.makecurrent();
+  Compositor compositor(std::string(MEDIAPIPE_FONTS_DIR) + "/IBMEGA8x14.ttf",
+                        MEDIAPIPE_PRESETS_DIR);
+  Analyser analyser;
+  CompositorScene empty;
+  CompositorScene unicode;
+  unicode.hud.metalines = {"日本語テスト — café ’90s 한글"};
+  std::vector<uint8_t> blank;
+  std::vector<uint8_t> drawn;
+  // PBO readback returns the previous frame after the first call.
+  compositor.render(empty, analyser, blank);
+  compositor.render(empty, analyser, blank);
+  compositor.render(unicode, analyser, drawn);
+  compositor.render(unicode, analyser, drawn);
+  REQUIRE(blank.size() == drawn.size());
+  int changed = 0;
+  for (size_t at = 0; at + 3 < blank.size(); at += 4) {
+    if (blank[at] != drawn[at] || blank[at + 1] != drawn[at + 1] ||
+        blank[at + 2] != drawn[at + 2]) {
+      ++changed;
+    }
+  }
+  CHECK(changed > 80);
+}
+
 TEST_CASE("BroadcastCapture idle output is black video and silence") {
   BroadcastCapture capture([](const std::string&) {});
   const auto frame = capture.composeframe();

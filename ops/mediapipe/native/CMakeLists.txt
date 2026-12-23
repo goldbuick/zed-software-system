@@ -198,5 +198,7 @@ if(MEDIAPIPE_PEER)
 endif()
 target_compile_definitions(mediapipetests PRIVATE
   MEDIAPIPE_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
-  MEDIAPIPE_PRESETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/presets")
+  MEDIAPIPE_PRESETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/presets"
+  MEDIAPIPE_FONTS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fonts")
+target_sources(mediapipetests PRIVATE tests/test_fonts.cpp)
 add_test(NAME mediapipetests COMMAND mediapipetests)
