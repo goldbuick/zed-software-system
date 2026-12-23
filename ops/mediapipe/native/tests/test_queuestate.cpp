@@ -71,7 +71,7 @@ TEST_CASE("queue enforces per-player limit, counting pending") {
 
 TEST_CASE("queue clamps limit and parses disk past the index") {
   MqQueue queue;
-  CHECK(queue.setlimit(99) == 50);
+  CHECK(queue.setlimit(999) == 200);
   CHECK(queue.setlimit(0) == 1);
   queue.applydisk(mediapipe::mqqueueparsedisk(
       json{{"urls", {"https://a.example", "https://b.example"}},
