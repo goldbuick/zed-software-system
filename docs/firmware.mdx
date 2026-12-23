@@ -21,7 +21,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 
 <a id="all-commands"></a>
 
-## All commands (169)
+## All commands (170)
 
 <p class="fw-where-legend"> <span class="fw-where fw-where-cli">C</span> CLI - terminal / operator <span class="fw-where fw-where-loader">L</span> Loader - import <span class="fw-where fw-where-runtime">R</span> Runtime - codepages </p>
 
@@ -134,6 +134,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#readbin`](/firmware/loader#readbin) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | binary data |
 | [`#readjson`](/firmware/loader#readjson) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | JSON data |
 | [`#readline`](/firmware/loader#readline) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | text data |
+| [`#readstring`](/firmware/element#readstring) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | regex capture groups from a string into stats |
 | [`#remix`](/firmware/transforms#remix) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | from source with pattern size and mirror to current board |
 | [`#restart`](/firmware/cli#restart) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | software, deletes all chip and player state |
 | [`#restore`](/firmware/element#restore) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | all labels of given name |

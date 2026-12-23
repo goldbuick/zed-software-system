@@ -255,6 +255,7 @@
 <li>Unmatched captures on a real line get <code>0</code></li>
 <li><strong>Does not advance</strong> — use <code>#readline next</code> to move</li>
 <li>On <strong>EOF</strong> (<code>cursor = lines</code>): every capture name is set to <code>&#39;&#39;</code> (empty string)</li>
+<li>Same capture rules as <code>#readstring</code>, which matches any string on CLI, loader, and runtime</li>
 </ul>
 <p>If line is <code>42 foo</code>, <code>#readline ^(\d+)\s+(\w+)$ count label</code> sets <code>count=42</code>, <code>label=&#39;foo&#39;</code>. Cursor stays put.</p>
 <p>EOF checks: <code>#while not eof do</code> / <code>#if not eof</code> (readable <code>eof</code> flag), or <code>#if cursor = lines</code>. On EOF, captures are <code>&#39;&#39;</code> (vs <code>0</code> for a failed match on a real line).</p>

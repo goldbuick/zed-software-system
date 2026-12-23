@@ -101,6 +101,7 @@ Text line reader — implemented by [`loader/text.ts`](../loader/text.ts).
 - Unmatched captures on a real line get `0`
 - **Does not advance** — use `#readline next` to move
 - On **EOF** (`cursor = lines`): every capture name is set to `''` (empty string)
+- Same capture rules as `#readstring`, which matches any string on CLI, loader, and runtime
 
 If line is `42 foo`, `#readline ^(\d+)\s+(\w+)$ count label` sets `count=42`, `label='foo'`. Cursor stays put.
 
