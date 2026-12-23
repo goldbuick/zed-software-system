@@ -16,7 +16,7 @@ title: dir.ts
 
 | Export | Description |
 |--------|-------------|
-| `dirconsts` | String → STR_DIR_CONST mapping |
+| `DIR_CONSTS` | String → STR_DIR_CONST mapping. Layer mods: `over` targets the over board; `under` targets the tile under a stat on the same board (Weave `UNDER`). |
 | `ispt` | Type guard for PT |
 | `ptapplydir` | Mutates pt by cardinal direction |
 | `dirfromdelta` | (dx, dy) → DIR (cardinal) |
@@ -33,7 +33,7 @@ Array of STR_DIR_CONST, STR_KIND, numbers, and strings. Modifiers (CW, CCW, OPP,
 
 | Dir | Args |
 |-----|------|
-| BY, AT, AWAY, TOWARD | x, y (numbers) |
+| BY, AT, AWAY, TOWARD | x, y (numbers at runtime; compiled sources may use arithmetic exprs) |
 | FIND, FLEE | group |
 | TO | dir1, dir2 (combined dest) |
 | WITHIN, AWAYBY | amount (number) |
@@ -46,7 +46,7 @@ Array of STR_DIR_CONST, STR_KIND, numbers, and strings. Modifiers (CW, CCW, OPP,
 ## readdir Logic
 
 1. Read dir const(s); mods (CW, CCW, OVER, etc.) allow more dirs
-2. For BY/AT/AWAY/TOWARD: read two numbers
+2. For BY/AT/AWAY/TOWARD: read two numbers (`readexpr`, so compiled math arrives already evaluated)
 3. For FIND/FLEE: read group
 4. For TO: read two dirs; combine destpts relative to element
 5. For WITHIN/AWAYBY: read number

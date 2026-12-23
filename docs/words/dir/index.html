@@ -17,8 +17,8 @@
 </thead>
 <tbody>
 <tr>
-<td><code>dirconsts</code></td>
-<td>String → STR_DIR_CONST mapping</td>
+<td><code>DIR_CONSTS</code></td>
+<td>String → STR_DIR_CONST mapping. Layer mods: <code>over</code> targets the over board; <code>under</code> targets the tile under a stat on the same board (Weave <code>UNDER</code>).</td>
 </tr>
 <tr>
 <td><code>ispt</code></td>
@@ -70,7 +70,7 @@
 <tbody>
 <tr>
 <td>BY, AT, AWAY, TOWARD</td>
-<td>x, y (numbers)</td>
+<td>x, y (numbers at runtime; compiled sources may use arithmetic exprs)</td>
 </tr>
 <tr>
 <td>FIND, FLEE</td>
@@ -102,7 +102,7 @@
 <h2 id="readdir-logic"><a class="blume-heading-anchor" href="#readdir-logic">readdir Logic</a></h2>
 <ol>
 <li>Read dir const(s); mods (CW, CCW, OVER, etc.) allow more dirs</li>
-<li>For BY/AT/AWAY/TOWARD: read two numbers</li>
+<li>For BY/AT/AWAY/TOWARD: read two numbers (<code>readexpr</code>, so compiled math arrives already evaluated)</li>
 <li>For FIND/FLEE: read group</li>
 <li>For TO: read two dirs; combine destpts relative to element</li>
 <li>For WITHIN/AWAYBY: read number</li>
