@@ -14,6 +14,7 @@ import {
   type PLAYER_INPUT_FLAGS,
   applyinputqueue,
 } from 'zss/firmware/elementinput'
+import { regexcaptures } from 'zss/firmware/regexcaptures'
 import { pick } from 'zss/mapping/array'
 import { clamp } from 'zss/mapping/number'
 import {
@@ -972,6 +973,22 @@ export const ELEMENT_FIRMWARE = createfirmware({
       return 0
     },
     { editor: ['variables'], lists: ['flags'] },
+  )
+  .command(
+    'readstring',
+    [
+      ARG_TYPE.STRING,
+      ARG_TYPE.NAME,
+      'regex capture groups from a string into stats',
+    ],
+    (chip, words) => {
+      const [haystack, pattern, ii] = readargs(words, 0, [
+        ARG_TYPE.STRING,
+        ARG_TYPE.NAME,
+      ])
+      regexcaptures(chip, haystack, pattern, words, ii)
+      return 0
+    },
   )
   .command(
     'pset',

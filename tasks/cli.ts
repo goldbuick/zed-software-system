@@ -1,319 +1,298 @@
 #!/usr/bin/env node
-import { defineCommand, runMain } from 'citty'
-
-import { getalltasks, gettaskmap, taskidfromsegments } from './registry'
-import { explaintask, listtasks, runtask } from './runner'
+import { gettaskmap, taskidfromsegments } from './registry'
+import {
+  explaintask,
+  findtasks,
+  listtasks,
+  nestedprefixids,
+  nestedtaskid,
+  runtask,
+  suggesttaskids,
+} from './runner'
 import { TASK_GROUPS } from './types'
-import type { TaskDef } from './types'
 
-type Subtree = {
-  tasks: TaskDef[]
-  children: Map<string, Subtree>
+const RESERVED = new Set(['list', 'run', 'explain', 'docs', 'find', 'help'])
+
+function printhelp() {
+  console.log(`ZSS task runner
+
+Interactive:
+  yarn task                 open the menu (TTY only)
+
+Scripted:
+  yarn task list [--group cafe] [--tag dev] [--all]
+  yarn task find <words>
+  yarn task run <task-id> [args...]
+  yarn task explain <task-id>
+  yarn task docs [--check]
+  yarn task <group> <segment> ... [args...]
+
+Examples:
+  yarn task cafe dev
+  yarn task ops test
+  yarn task run ops:daisy:build
+`)
 }
 
-function emptysubtree(): Subtree {
-  return { tasks: [], children: new Map() }
+function printunknown(id: string) {
+  console.error(`unknown task: ${id}`)
+  const suggestions = suggesttaskids(id)
+  if (suggestions.length > 0) {
+    console.error('did you mean:')
+    for (const suggestion of suggestions) {
+      console.error(`  ${suggestion}`)
+    }
+  }
+  const words = id.replace(/:/g, ' ')
+  console.error(`search: yarn task find ${words}`)
 }
 
-function insertsubtree(root: Subtree, segments: string[], task: TaskDef) {
-  if (segments.length === 0) {
-    root.tasks.push(task)
-    return
+function readflag(argv: string[], name: string): string | undefined {
+  const eq = `--${name}=`
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    if (arg === `--${name}`) {
+      return argv[i + 1]
+    }
+    if (arg?.startsWith(eq)) {
+      return arg.slice(eq.length)
+    }
   }
-  const [head, ...rest] = segments
-  if (!head) {
-    root.tasks.push(task)
-    return
-  }
-  let child = root.children.get(head)
-  if (!child) {
-    child = emptysubtree()
-    root.children.set(head, child)
-  }
-  insertsubtree(child, rest, task)
+  return undefined
 }
 
-function collectflagargs(args: Record<string, unknown>): string[] {
-  const extraargs: string[] = []
-  for (const [key, value] of Object.entries(args)) {
-    if (key === '_' || key === 'id') {
-      continue
-    }
-    if (value === true) {
-      extraargs.push(`--${key}`)
-    } else if (typeof value === 'string' && value.length > 0) {
-      extraargs.push(`--${key}`, value)
-    }
-  }
-  return extraargs
+function hasflag(argv: string[], name: string): boolean {
+  return argv.includes(`--${name}`)
 }
 
-function subtreecommand(
-  name: string,
-  meta: { description?: string },
-  subtree: Subtree,
-  group: string,
-  prefix: string[],
-): ReturnType<typeof defineCommand> {
-  const subcommands: Record<string, ReturnType<typeof defineCommand>> = {}
-
-  for (const [childname, childtree] of subtree.children.entries()) {
-    subcommands[childname] = subtreecommand(
-      childname,
-      { description: `Tasks under ${[group, ...prefix, childname].join(':')}` },
-      childtree,
-      group,
-      [...prefix, childname],
-    )
-  }
-
-  for (const task of subtree.tasks) {
-    const leafname = task.id.split(':').pop() ?? task.id
-    const leafrun = async ({ args }: { args: Record<string, unknown> }) => {
-      const positionals = (args._ as string[] | undefined) ?? []
-      const extraargs = [...positionals, ...collectflagargs(args)]
-      const code = await runtask(task.id, extraargs)
-      process.exit(code)
-    }
-    if (subcommands[leafname]) {
-      subcommands[`_${leafname}`] = defineCommand({
-        meta: {
-          name: `_${leafname}`,
-          description: `${task.description} (${task.id})`,
-        },
-        run: leafrun,
-      })
-    } else {
-      subcommands[leafname] = defineCommand({
-        meta: {
-          name: leafname,
-          description: task.description,
-        },
-        run: leafrun,
-      })
-    }
-  }
-
-  return defineCommand({
-    meta: {
-      name,
-      description: meta.description,
-    },
-    subCommands: subcommands,
-    async run({ args }) {
-      const segments = [...prefix]
-      const extras = (args._ as string[] | undefined) ?? []
-      if (extras.length > 0) {
-        segments.push(...extras)
-      }
-      if (segments.length === 0) {
-        return
-      }
-      const id = taskidfromsegments(group, segments)
-      if (!gettaskmap()[id]) {
-        console.error(`unknown task: ${id}`)
-        process.exit(1)
-      }
-      const code = await runtask(
-        id,
-        collectflagargs(args as Record<string, unknown>),
-      )
-      process.exit(code)
-    },
+function printlist(argv: string[]) {
+  const tasks = listtasks({
+    group: readflag(argv, 'group'),
+    tag: readflag(argv, 'tag'),
+    all: hasflag(argv, 'all'),
   })
+  let currentgroup = ''
+  for (const task of tasks) {
+    if (task.group !== currentgroup) {
+      currentgroup = task.group
+      console.log(`\n[${currentgroup}]`)
+    }
+    const tags = task.tags?.length ? ` (${task.tags.join(', ')})` : ''
+    console.log(`  ${task.id}${tags}`)
+    console.log(`    ${task.description}`)
+  }
+  console.log('')
 }
 
-const RESERVED_SUBCOMMANDS = new Set(['list', 'run', 'explain', 'docs'])
-
-function buildgroupcommands(): Record<
-  string,
-  ReturnType<typeof defineCommand>
-> {
-  const bygroup = new Map<string, TaskDef[]>()
-  for (const group of TASK_GROUPS) {
-    bygroup.set(group, [])
+function printexplain(id: string) {
+  if (!gettaskmap()[id]) {
+    printunknown(id)
+    return 1
   }
-  for (const task of getalltasks()) {
-    const list = bygroup.get(task.group) ?? []
-    list.push(task)
-    bygroup.set(task.group, list)
-  }
-
-  const commands: Record<string, ReturnType<typeof defineCommand>> = {}
-  for (const group of TASK_GROUPS) {
-    if (RESERVED_SUBCOMMANDS.has(group)) {
+  const { order, tasks } = explaintask(id)
+  console.log(`Task: ${id}\n`)
+  console.log('Execution order:')
+  for (const [index, taskid] of order.entries()) {
+    const task = tasks[index]
+    if (!task) {
       continue
     }
-    const tasks = bygroup.get(group) ?? []
-    if (tasks.length === 0) {
-      continue
+    console.log(`  ${index + 1}. ${taskid}`)
+    console.log(`     ${task.description}`)
+    if (task.env && Object.keys(task.env).length > 0) {
+      console.log(
+        `     env: ${Object.entries(task.env)
+          .map(([k, v]) => `${k}=${String(v)}`)
+          .join(', ')}`,
+      )
     }
-    const root = emptysubtree()
-    for (const task of tasks) {
-      const segments = task.id.split(':').slice(1)
-      insertsubtree(root, segments, task)
+    if (task.deps?.length) {
+      console.log(`     deps: ${task.deps.join(', ')}`)
     }
-    commands[group] = subtreecommand(
-      group,
-      { description: `${group} tasks` },
-      root,
-      group,
-      [],
-    )
   }
-  return commands
+  console.log('')
+  return 0
 }
 
-const listcmd = defineCommand({
-  meta: {
-    name: 'list',
-    description: 'List tasks (optionally filter by group or tag)',
-  },
-  args: {
-    group: {
-      type: 'string',
-      description: 'Filter by task group (e.g. cafe, headless, ops)',
-    },
-    tag: {
-      type: 'string',
-      description: 'Filter by tag (ci, dev, deploy, slow, calibrate)',
-    },
-  },
-  run({ args }) {
-    const tasks = listtasks({
-      group: args.group,
-      tag: args.tag,
-    })
-    let currentgroup = ''
-    for (const task of tasks) {
-      if (task.group !== currentgroup) {
-        currentgroup = task.group
-        console.log(`\n[${currentgroup}]`)
+async function rundocs(argv: string[]): Promise<number> {
+  const {
+    checkfirmwarecatalogdocs,
+    checktasksdoc,
+    writefirmwarecatalogdocs,
+    writetasksdoc,
+  } = await import('./docs')
+  if (hasflag(argv, 'check')) {
+    if (!checktasksdoc()) {
+      console.error('ops/docs/tasks.md is out of date — run: yarn task docs')
+      return 1
+    }
+    console.log('ops/docs/tasks.md is up to date')
+    if (!checkfirmwarecatalogdocs()) {
+      console.error(
+        'firmware command catalog is out of date — run: yarn task docs',
+      )
+      return 1
+    }
+    console.log('firmware command catalog is up to date')
+    return 0
+  }
+  writetasksdoc()
+  console.log('wrote ops/docs/tasks.md')
+  writefirmwarecatalogdocs()
+  console.log('wrote firmware command catalog (overview)')
+  return 0
+}
+
+function printfind(query: string) {
+  const tasks = findtasks(query)
+  if (tasks.length === 0) {
+    console.error(`no tasks match: ${query}`)
+    return 1
+  }
+  for (const task of tasks) {
+    const shorthand = task.id.split(':').join(' ')
+    console.log(`${task.id}`)
+    console.log(`  yarn task ${shorthand}`)
+    console.log(`  ${task.description}`)
+  }
+  return 0
+}
+
+function splitnested(
+  group: string,
+  argv: string[],
+): {
+  id?: string
+  extra: string[]
+  prefix: string[]
+} {
+  const prefix: string[] = []
+  let index = 0
+  while (index < argv.length) {
+    const next = argv[index]
+    if (!next || next.startsWith('-')) {
+      break
+    }
+    const candidate = [...prefix, next]
+    const matches = nestedprefixids(group, candidate)
+    if (matches.length === 0) {
+      break
+    }
+    prefix.push(next)
+    index += 1
+  }
+  return {
+    id: nestedtaskid(group, prefix),
+    extra: argv.slice(index),
+    prefix,
+  }
+}
+
+async function runid(id: string, extra: string[]): Promise<number> {
+  if (!gettaskmap()[id]) {
+    printunknown(id)
+    return 1
+  }
+  return runtask(id, extra)
+}
+
+async function main(): Promise<number> {
+  const argv = process.argv.slice(2)
+
+  if (argv.length === 0) {
+    if (process.stdin.isTTY && process.stdout.isTTY) {
+      const { runtaskmenu } = await import('./menu')
+      return runtaskmenu()
+    }
+    printhelp()
+    return 1
+  }
+
+  const cmd = argv[0] ?? ''
+  if (cmd === '--help' || cmd === '-h' || cmd === 'help') {
+    printhelp()
+    return 0
+  }
+
+  if (cmd === 'list') {
+    printlist(argv.slice(1))
+    return 0
+  }
+
+  if (cmd === 'find') {
+    const query = argv.slice(1).join(' ').trim()
+    if (!query) {
+      console.error('usage: yarn task find <words>')
+      return 1
+    }
+    return printfind(query)
+  }
+
+  if (cmd === 'run') {
+    const id = argv[1]
+    if (!id) {
+      console.error('usage: yarn task run <task-id> [args...]')
+      return 1
+    }
+    return runid(id, argv.slice(2))
+  }
+
+  if (cmd === 'explain') {
+    const id = argv[1]
+    if (!id) {
+      console.error('usage: yarn task explain <task-id>')
+      return 1
+    }
+    return printexplain(id)
+  }
+
+  if (cmd === 'docs') {
+    return rundocs(argv.slice(1))
+  }
+
+  if ((TASK_GROUPS as readonly string[]).includes(cmd) && !RESERVED.has(cmd)) {
+    const rest = argv.slice(1)
+    if (rest.includes('--help') || rest.includes('-h')) {
+      printhelp()
+      return 0
+    }
+    const nested = splitnested(cmd, rest)
+    if (nested.id) {
+      return runid(nested.id, nested.extra)
+    }
+    const leftover = nested.extra.filter((arg) => !arg.startsWith('-'))
+    const attempted =
+      nested.prefix.length > 0 || leftover.length > 0
+        ? [cmd, ...nested.prefix, ...leftover].join(':')
+        : cmd
+    if (nested.prefix.length > 0 && leftover.length === 0) {
+      const matches = nestedprefixids(cmd, nested.prefix)
+      console.error(`unknown task: ${attempted}`)
+      if (matches.length > 0) {
+        console.error('tasks under that path:')
+        for (const match of matches.slice(0, 12)) {
+          console.error(`  ${match}`)
+        }
       }
-      const tags = task.tags?.length ? ` (${task.tags.join(', ')})` : ''
-      console.log(`  ${task.id}${tags}`)
-      console.log(`    ${task.description}`)
+      return 1
     }
-    console.log('')
-  },
-})
+    printunknown(attempted)
+    return 1
+  }
 
-const runcmd = defineCommand({
-  meta: {
-    name: 'run',
-    description: 'Run a task by id (e.g. cafe:dev)',
-  },
-  args: {
-    id: {
-      type: 'positional',
-      description: 'Task id',
-      required: true,
-    },
-  },
-  async run({ args }) {
-    const positionals = (args._ as string[] | undefined) ?? []
-    const extraargs = [
-      ...positionals.slice(1),
-      ...collectflagargs(args as Record<string, unknown>),
-    ]
-    const code = await runtask(args.id, extraargs)
+  if (cmd.includes(':')) {
+    return runid(cmd, argv.slice(1))
+  }
+
+  printunknown(cmd)
+  return 1
+}
+
+void main()
+  .then((code) => {
     process.exit(code)
-  },
-})
-
-const explaincmd = defineCommand({
-  meta: {
-    name: 'explain',
-    description: 'Show dependency order and metadata for a task',
-  },
-  args: {
-    id: {
-      type: 'positional',
-      description: 'Task id',
-      required: true,
-    },
-  },
-  run({ args }) {
-    const { order, tasks } = explaintask(args.id)
-    console.log(`Task: ${args.id}\n`)
-    console.log('Execution order:')
-    for (const [index, taskid] of order.entries()) {
-      const task = tasks[index]
-      if (!task) {
-        continue
-      }
-      console.log(`  ${index + 1}. ${taskid}`)
-      console.log(`     ${task.description}`)
-      if (task.env && Object.keys(task.env).length > 0) {
-        console.log(
-          `     env: ${Object.entries(task.env)
-            .map(([k, v]) => `${k}=${String(v)}`)
-            .join(', ')}`,
-        )
-      }
-      if (task.deps?.length) {
-        console.log(`     deps: ${task.deps.join(', ')}`)
-      }
-    }
-    console.log('')
-  },
-})
-
-const docscmd = defineCommand({
-  meta: {
-    name: 'docs',
-    description:
-      'Generate ops/docs/tasks.md and firmware command catalog (use --check in CI)',
-  },
-  args: {
-    check: {
-      type: 'boolean',
-      description:
-        'Exit 1 if tasks.md or firmware command catalog docs are out of date',
-      default: false,
-    },
-  },
-  async run({ args }) {
-    const {
-      checkfirmwarecatalogdocs,
-      checktasksdoc,
-      writefirmwarecatalogdocs,
-      writetasksdoc,
-    } = await import('./docs')
-    if (args.check) {
-      if (!checktasksdoc()) {
-        console.error('ops/docs/tasks.md is out of date — run: yarn task docs')
-        process.exit(1)
-      }
-      console.log('ops/docs/tasks.md is up to date')
-      if (!checkfirmwarecatalogdocs()) {
-        console.error(
-          'firmware command catalog is out of date — run: yarn task docs',
-        )
-        process.exit(1)
-      }
-      console.log('firmware command catalog is up to date')
-      return
-    }
-    writetasksdoc()
-    console.log('wrote ops/docs/tasks.md')
-    writefirmwarecatalogdocs()
-    console.log('wrote firmware command catalog (overview)')
-  },
-})
-
-const main = defineCommand({
-  meta: {
-    name: 'task',
-    description: 'ZSS task runner (manifest in tasks/)',
-  },
-  subCommands: {
-    list: listcmd,
-    run: runcmd,
-    explain: explaincmd,
-    docs: docscmd,
-    ...buildgroupcommands(),
-  },
-})
-
-void runMain(main)
+  })
+  .catch((err) => {
+    console.error(err)
+    process.exit(1)
+  })

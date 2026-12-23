@@ -143,6 +143,7 @@ Display commands `toast` and `ticker` are registered on **ELEMENT_FIRMWARE** in 
 | Command | Description |
 |---------|-------------|
 | `set` | Set stat value |
+| `readstring` | Regex capture groups from a string into stats |
 | `clear` | Clear multiple stats (set to 0) |
 | `cycle` | Set cycle value (1-255) |
 

@@ -104,12 +104,16 @@ export function rendertasksdoc(): string {
     'Run any task:',
     '',
     '```bash',
+    'yarn task                 # interactive menu (TTY)',
     'yarn task list',
+    'yarn task find <words>',
     'yarn task run <task-id>',
     'yarn task explain <task-id>',
     '```',
     '',
-    'Nested shorthand: `yarn task <group> <segment> …` (e.g. `yarn task cafe dev`).',
+    'Nested shorthand: `yarn task <group> <segment> ...` (e.g. `yarn task cafe dev`).',
+    '',
+    '`yarn task list` hides `(internal)` pipeline steps. Use `yarn task list --all` to show them.',
     '',
   ]
 
