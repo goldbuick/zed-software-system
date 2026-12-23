@@ -14,7 +14,6 @@ namespace mediapipe {
 // Hold a sequence hole this long so a late or retransmitted packet can fill it.
 const int NACK_HOLD_MS = 80;
 const int NACK_RETRY_MS = 20;
-const int NACK_RETRY_MAX = 3;
 const size_t NACK_BUFFER_CAP = 512;
 
 // Receive-side NACK + reorder for cafe broadcast H264. Incoming RTP is held
@@ -29,6 +28,9 @@ public:
 
   void incoming(rtc::message_vector& messages,
                 const rtc::message_callback& send) override;
+  // Retry NACK / expire a hold when no RTP is arriving. Uses the last send
+  // callback from incoming().
+  void tick();
 
 private:
   using Clock = std::chrono::steady_clock;
@@ -37,7 +39,10 @@ private:
   bool maybeexpire();
   void flushframes(rtc::message_vector& out);
   bool holeopen() const;
+  bool incompleteau() const;
+  uint16_t firstmissing() const;
   uint16_t maxbuffered() const;
+  void notehole(const rtc::message_callback& send);
 
   LossCallback onloss_;
   int holdms_ = NACK_HOLD_MS;
@@ -50,7 +55,8 @@ private:
   bool hole_ = false;
   Clock::time_point holestart_{};
   Clock::time_point lastnack_{};
-  int nackcount_ = 0;
+  Clock::time_point lastpacket_{};
+  rtc::message_callback send_;
 };
 
 } // namespace mediapipe

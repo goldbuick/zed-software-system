@@ -40,6 +40,9 @@ public:
   virtual void ondatamessage(const PeerCallInfo& info, const BpValue& msg) = 0;
   virtual void ondataclosed(const PeerCallInfo& info) = 0;
   virtual void onboardtvconnected(const PeerCallInfo& info) = 0;
+  // Broadcast offer accepted; attach capture before ICE media can arrive.
+  virtual void onbroadcastoffered(const PeerCallInfo& info,
+                                  int audiotracks) = 0;
   // Media now flows to the BroadcastSink; audiotracks is the number of
   // audio m-lines answered (metadata.audiotracks must match it).
   virtual void onbroadcastconnected(const PeerCallInfo& info,
@@ -82,6 +85,7 @@ private:
   bool addbroadcasttracks(const std::shared_ptr<PeerSession>& s,
                           const std::string& offersdp);
   void subscribeboardtv(const std::shared_ptr<PeerSession>& s);
+  void schedulenacktick(const std::shared_ptr<PeerSession>& s);
   void attachdatachannel(const std::shared_ptr<PeerSession>& s);
   void ondata(const std::shared_ptr<PeerSession>& s, const uint8_t* data,
               size_t size);

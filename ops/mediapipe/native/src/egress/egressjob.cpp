@@ -103,13 +103,17 @@ void EgressJob::videoloop() {
       std::chrono::duration<double>(1.0 / std::max(1, opts_.fps)));
   auto next = Clock::now();
   while (pumping_) {
-    auto frame = opts_.composeframe();
-    {
-      std::lock_guard<std::mutex> lock(mailboxmu_);
-      if (mailbox_) {
-        ++dropped_;
+    try {
+      auto frame = opts_.composeframe();
+      {
+        std::lock_guard<std::mutex> lock(mailboxmu_);
+        if (mailbox_) {
+          ++dropped_;
+        }
+        mailbox_ = std::move(frame);
       }
-      mailbox_ = std::move(frame);
+    } catch (const std::exception& err) {
+      tracejson({{"event", "egress:compose:error"}, {"error", err.what()}});
     }
     sleepuntil(next, tick);
   }

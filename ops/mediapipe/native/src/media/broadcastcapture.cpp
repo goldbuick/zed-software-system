@@ -173,6 +173,13 @@ void BroadcastCapture::attach(const std::string& connectionid,
                               const std::vector<std::string>& roles) {
   {
     std::lock_guard<std::mutex> lock(audiomu_);
+    std::lock_guard<std::mutex> videolock(video_->mu);
+    if (audioconn_ == connectionid && video_->connectionid == connectionid) {
+      return;
+    }
+  }
+  {
+    std::lock_guard<std::mutex> lock(audiomu_);
     audioconn_ = connectionid;
     audio_.clear();
     for (const std::string& role : roles) {
@@ -268,7 +275,7 @@ void BroadcastCapture::onbroadcastaudio(const std::string& connectionid,
   }
   track.fifo.insert(track.fifo.end(), pcm, pcm + frames * OPUS_CHANNELS);
   while (track.fifosize() > AUDIO_CAP_SAMPLES) {
-    track.fiforead += 1;
+    track.fiforead += size_t(OPUS_CHANNELS);
   }
 }
 

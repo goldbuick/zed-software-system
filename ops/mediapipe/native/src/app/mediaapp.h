@@ -70,6 +70,7 @@ public:
   void ondatamessage(const PeerCallInfo& info, const BpValue& msg) override;
   void ondataclosed(const PeerCallInfo& info) override;
   void onboardtvconnected(const PeerCallInfo& info) override;
+  void onbroadcastoffered(const PeerCallInfo& info, int audiotracks) override;
   void onbroadcastconnected(const PeerCallInfo& info, int audiotracks) override;
   void oncallclosed(const PeerCallInfo& info,
                     const std::string& reason) override;
@@ -159,6 +160,8 @@ private:
   nlohmann::json& ensurestreamdisk();
   void writestreamdisk();
   void streamstatusmessage(bool streaming, const std::string& status);
+  void attachbroadcastcapture(const PeerCallInfo& info, int audiotracks,
+                              std::string& error);
   void startgolive();
   void stopgolive();
   // index.ts stopegressinternal.

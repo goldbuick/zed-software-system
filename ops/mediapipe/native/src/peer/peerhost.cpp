@@ -65,6 +65,8 @@ struct PeerSession {
   PeerReassembler reassembler;
   int subscription = 0;
   std::shared_ptr<rtc::Track> broadcastvideo;
+  std::shared_ptr<RtcpNackRequester> broadcastnack;
+  uint64_t nacktimer = 0;
   int broadcastaudio = 0;
   bool broadcastconnected = false;
   bool dataopen = false;
@@ -216,6 +218,10 @@ void PeerHost::handleoffer(const std::string& src, const json& payload) {
     return;
   }
   sessions_[session->info.connectionid] = session;
+  if (session->info.purpose == CALL_PURPOSE_BROADCAST) {
+    events_.onbroadcastoffered(session->info, session->broadcastaudio);
+    schedulenacktick(session);
+  }
   session->pc->setRemoteDescription(rtc::Description(offersdp, "offer"));
 }
 
@@ -467,13 +473,15 @@ bool PeerHost::addbroadcasttracks(const std::shared_ptr<PeerSession>& s,
       auto track = s->pc->addTrack(desc);
       track->setMediaHandler(std::make_shared<rtc::H264RtpDepacketizer>(
           rtc::NalUnit::Separator::StartSequence));
-      track->chainMediaHandler(
+      auto nack =
           std::make_shared<RtcpNackRequester>([this, sink, connectionid]() {
             sink->onbroadcastvideoloss(connectionid);
             loop_.post([this, connectionid]() {
               requestbroadcastkeyframe(connectionid);
             });
-          }));
+          });
+      track->chainMediaHandler(nack);
+      s->broadcastnack = nack;
       track->chainMediaHandler(std::make_shared<rtc::RtcpReceivingSession>());
       track->onFrame([sink, connectionid](rtc::binary data, rtc::FrameInfo) {
         sink->onbroadcastvideo(connectionid,
@@ -518,6 +526,26 @@ bool PeerHost::addbroadcasttracks(const std::shared_ptr<PeerSession>& s,
                ": offer has no video m-line");
   }
   return video;
+}
+
+void PeerHost::schedulenacktick(const std::shared_ptr<PeerSession>& s) {
+  if (!s || s->closed || !s->broadcastnack) {
+    return;
+  }
+  if (s->nacktimer) {
+    loop_.cancel(s->nacktimer);
+    s->nacktimer = 0;
+  }
+  std::weak_ptr<PeerSession> weak = s;
+  s->nacktimer = loop_.after(NACK_RETRY_MS, [this, weak]() {
+    auto live = weak.lock();
+    if (!live || live->closed || !live->broadcastnack) {
+      return;
+    }
+    live->nacktimer = 0;
+    live->broadcastnack->tick();
+    schedulenacktick(live);
+  });
 }
 
 void PeerHost::requestbroadcastkeyframe(const std::string& connectionid) {
@@ -680,6 +708,11 @@ void PeerHost::closesession(const std::shared_ptr<PeerSession>& s,
     return;
   }
   s->closed = true;
+  if (s->nacktimer) {
+    loop_.cancel(s->nacktimer);
+    s->nacktimer = 0;
+  }
+  s->broadcastnack.reset();
   if (s->subscription) {
     boardtv_.unsubscribe(s->subscription);
     s->subscription = 0;

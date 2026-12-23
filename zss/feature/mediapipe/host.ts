@@ -325,14 +325,15 @@ function teardowncapture() {
   capturetvsender?.track?.stop()
   capturetvsender = undefined
   capturetvsource = undefined
-  if (ispresent(capturecall)) {
+  const call = capturecall
+  capturecall = undefined
+  if (ispresent(call)) {
     try {
-      capturecall.close()
+      call.close()
     } catch {
       // ignore
     }
   }
-  capturecall = undefined
   if (ispresent(capturestream)) {
     for (const track of capturestream.getTracks()) {
       track.stop()
@@ -366,7 +367,8 @@ function buildcapturestream(): MAYBE<{
   const audio = synthbroadcastdestination()
   if (ispresent(audio)) {
     for (const track of audio.stream.getAudioTracks()) {
-      stream.addTrack(track)
+      // Clone so teardowncapture stop() cannot end the Daisy singleton tracks.
+      stream.addTrack(track.clone())
       audiotracks.push(MEDIAPIPE_AUDIO_TRACK.SYNTH)
     }
   }
@@ -387,7 +389,38 @@ function buildcapturestream(): MAYBE<{
   return { stream, audiotracks, tvslot }
 }
 
+function recaptureiflive() {
+  teardowncapture()
+  if (mediapipereadstreaming()) {
+    pushcapture()
+  }
+}
+
+function wirecapturecall(call: MediaConnection) {
+  call.on('close', () => {
+    if (capturecall !== call) {
+      return
+    }
+    recaptureiflive()
+  })
+  call.on('error', (err: unknown) => {
+    if (capturecall !== call) {
+      return
+    }
+    const message =
+      err &&
+      typeof err === 'object' &&
+      'message' in err &&
+      typeof (err as { message: unknown }).message === 'string'
+        ? (err as { message: string }).message
+        : 'unknown error'
+    apierror(SOFTWARE, listenplayer, 'broadcast', `capture call: ${message}`)
+    recaptureiflive()
+  })
+}
+
 function pushcapture() {
+  teardowncapture()
   const peerid = mediapipereadboundpeerid()
   if (!peerid) {
     return
@@ -404,8 +437,14 @@ function pushcapture() {
     audiotracks: capture.audiotracks,
   }
   const call = netterminalmediacall(peerid, capture.stream, metadata)
+  if (!ispresent(call)) {
+    teardowncapture()
+    apierror(SOFTWARE, listenplayer, 'broadcast', 'broadcast call failed')
+    return
+  }
   capturecall = call
-  capturetvsender = call?.peerConnection
+  wirecapturecall(call)
+  capturetvsender = call.peerConnection
     ?.getSenders()
     .find((sender) => sender.track === capture.tvslot)
   void applycapturevideocaps(call)

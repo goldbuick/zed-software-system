@@ -1257,7 +1257,8 @@ void MediaApp::onboardtvconnected(const PeerCallInfo& info) {
   syncplayerlinkstatus();
 }
 
-void MediaApp::onbroadcastconnected(const PeerCallInfo& info, int audiotracks) {
+void MediaApp::attachbroadcastcapture(const PeerCallInfo& info, int audiotracks,
+                                      std::string& error) {
   if (!broadcastconn_.empty() && broadcastconn_ != info.connectionid && host_) {
     const std::string previous = broadcastconn_;
     capture_.detach(previous);
@@ -1268,7 +1269,7 @@ void MediaApp::onbroadcastconnected(const PeerCallInfo& info, int audiotracks) {
   // app.ts wirecafecaptureaudio: on a mismatch video still captures.
   const json* tracks = jsget(info.metadata, "audiotracks");
   std::vector<std::string> roles;
-  std::string error;
+  error.clear();
   if (!tracks || !tracks->is_array()) {
     error = "broadcast call missing audiotracks metadata (update cafe)";
   } else if (tracks->size() != size_t(audiotracks)) {
@@ -1290,6 +1291,19 @@ void MediaApp::onbroadcastconnected(const PeerCallInfo& info, int audiotracks) {
     roles.clear();
   }
   capture_.attach(info.connectionid, roles);
+}
+
+void MediaApp::onbroadcastoffered(const PeerCallInfo& info, int audiotracks) {
+  std::string error;
+  attachbroadcastcapture(info, audiotracks, error);
+  if (!error.empty()) {
+    setlink("error", error);
+  }
+}
+
+void MediaApp::onbroadcastconnected(const PeerCallInfo& info, int audiotracks) {
+  std::string error;
+  attachbroadcastcapture(info, audiotracks, error);
   if (!error.empty()) {
     setlink("error", error);
     return;
@@ -1451,7 +1465,7 @@ void MediaApp::handlecafemessage(const json& raw) {
             std::min(8000.0, std::max(500.0, jsround(bitratek->get<double>())));
       }
       writestreamdisk();
-      streamstatusmessage(false, "encode updated");
+      streamstatusmessage(rtmpstreaming_, "encode updated");
     } catch (const std::exception& err) {
       statusline(std::string("mediapipe: encode failed: ") + err.what());
     }
@@ -1894,8 +1908,11 @@ void MediaApp::startgolive() {
           return;
         }
         const std::string coded = code < 0 ? "?" : std::to_string(code);
+        stopegress();
+        streamjobwidth_ = 0;
+        streamjobheight_ = 0;
         streamstatusmessage(
-            rtmpstreaming_,
+            false,
             (plan.twitch ? "twitch egress exited " : "egress exited ") + coded);
       });
     };
