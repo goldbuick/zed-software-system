@@ -81,6 +81,7 @@ if(MEDIAPIPE_PEER)
     src/media/broadcastcapture.cpp
     src/media/compositor.cpp
     src/media/decoder.cpp
+    src/media/swsframe.cpp
     src/media/encoders.cpp
     src/media/glcontext.cpp
     src/media/milkdrop.cpp
