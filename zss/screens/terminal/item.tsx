@@ -1,8 +1,6 @@
 import { useContext } from 'react'
-import {
-  maskbroadcastsecrets,
-  useBroadcastSecretsPaint,
-} from 'zss/feature/broadcast/broadcastsecrets'
+import { maskbroadcastsecrets } from 'zss/feature/broadcast/broadcastsecrets'
+import { useBroadcastSecretsPaint } from 'zss/feature/broadcast/broadcastsecretspaint'
 import { parsezedlinkline } from 'zss/feature/zedlinkparse'
 import { useTape } from 'zss/gadget/data/zustandstores'
 import { useWriteText } from 'zss/gadget/writetext'

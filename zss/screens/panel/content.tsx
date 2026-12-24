@@ -1,7 +1,5 @@
-import {
-  maskbroadcastsecrets,
-  useBroadcastSecretsPaint,
-} from 'zss/feature/broadcast/broadcastsecrets'
+import { maskbroadcastsecrets } from 'zss/feature/broadcast/broadcastsecrets'
+import { useBroadcastSecretsPaint } from 'zss/feature/broadcast/broadcastsecretspaint'
 import { clamp } from 'zss/mapping/number'
 import { ispresent } from 'zss/mapping/types'
 import {

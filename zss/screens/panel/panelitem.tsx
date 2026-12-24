@@ -1,9 +1,7 @@
 import { useContext } from 'react'
 import { registerreaddisplayplayer } from 'zss/device/registerplayer'
-import {
-  maskbroadcastsecrets,
-  useBroadcastSecretsPaint,
-} from 'zss/feature/broadcast/broadcastsecrets'
+import { maskbroadcastsecrets } from 'zss/feature/broadcast/broadcastsecrets'
+import { useBroadcastSecretsPaint } from 'zss/feature/broadcast/broadcastsecretspaint'
 import { PANEL_ITEM } from 'zss/gadget/data/types'
 import { UserInput } from 'zss/gadget/userinput.bridge'
 import { useWriteText } from 'zss/gadget/writetext'

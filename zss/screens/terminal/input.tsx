@@ -16,8 +16,8 @@ import { SOFTWARE } from 'zss/device/session'
 import {
   maskbroadcastsecrets,
   rememberbroadcastsecretsfromcli,
-  useBroadcastSecretsPaint,
 } from 'zss/feature/broadcast/broadcastsecrets'
+import { useBroadcastSecretsPaint } from 'zss/feature/broadcast/broadcastsecretspaint'
 import { withclipboard } from 'zss/feature/keyboard'
 import { storagewritehistorybuffer } from 'zss/feature/storage'
 import { SpeechToText } from 'zss/feature/stt/speechtotext'

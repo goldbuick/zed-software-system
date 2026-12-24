@@ -96,11 +96,10 @@ export type NETTERMINAL_SIGNAL_PEER = {
  * PeerJS closes every DataConnection / MediaConnection on LEAVE. Helper
  * signaling reconnect emits LEAVE while the P2P sessions are still live.
  */
-export function netterminalinstallmediapipeleavekeepalive(
-  peer: NETTERMINAL_SIGNAL_PEER,
-): void {
-  const handle = peer._handleMessage.bind(peer)
-  peer._handleMessage = (message) => {
+export function netterminalinstallmediapipeleavekeepalive(peer: object): void {
+  const signalpeer = peer as NETTERMINAL_SIGNAL_PEER
+  const handle = signalpeer._handleMessage.bind(signalpeer)
+  signalpeer._handleMessage = (message) => {
     if (
       message?.type === 'LEAVE' &&
       netterminalshouldkeepaliveremoteleave(String(message.src ?? ''))

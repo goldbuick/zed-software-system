@@ -1,6 +1,5 @@
 /** Session-only broadcast/chat/media credentials. Display mask is live-gated. */
 
-import { useSyncExternalStore } from 'react'
 import {
   readbroadcastactive,
   subscribebroadcastactive,
@@ -42,14 +41,6 @@ export function subscribebroadcastsecrets(listener: () => void): () => void {
 
 export function readbroadcastsecretsrevision(): number {
   return revision
-}
-
-export function useBroadcastSecretsPaint(): void {
-  useSyncExternalStore(
-    subscribebroadcastsecrets,
-    readbroadcastsecretsrevision,
-    readbroadcastsecretsrevision,
-  )
 }
 
 export function setmediapipecaptureactive(active: boolean): void {
