@@ -30,6 +30,7 @@ title: netterminal.ts
 
 - Peer ID stored in IndexedDB (`netid`)
 - Host creates Peer, subscribes to topic; joins create DataConnection to host
+- Signaling loss reconnects the same Peer id. Existing join, `#media`, board-TV, and broadcast DataConnections / MediaConnections stay up. Cafe does not `destroy()` the Peer on recoverable `network` / socket errors.
 - `createforward` bridges messages between device and peer; filters by `shouldforwardservertoclient`, `shouldnotforwardonpeerserver`
 - On `peer` `open`, if ZNS session is in IDB, [`znsautopublishpeer`](../url.ts) updates `https://{namespace}.at.zed.cafe/peer`
 - The [session list](sessionlist.md) uses its own Peer (id = book token), separate from this multiplayer peer. `netterminalregisterrosterchangehandler` accepts multiple handlers; the session list uses it to refresh its player count.

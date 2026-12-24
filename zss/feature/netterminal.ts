@@ -19,6 +19,12 @@ import {
 import { registerreadplayer } from 'zss/device/registerplayer'
 import { SOFTWARE } from 'zss/device/session'
 import type { MESSAGE } from 'zss/device/types'
+import {
+  netterminalhandshaketimeoutaction,
+  netterminalreconnectverifyaction,
+  netterminalshoulddialjoinhost,
+  netterminalsignalerroraction,
+} from 'zss/feature/netterminalrecovery'
 import { peerserveroptions } from 'zss/feature/peerserver'
 import {
   decodepeerwire,
@@ -46,6 +52,7 @@ async function writepeerid(
 }
 
 let subscribetopic = ''
+let selfpeerid = ''
 export function readsubscribetopic() {
   return subscribetopic
 }
@@ -217,6 +224,8 @@ const peerbyplayer: Record<string, string> = {}
 const peerconnections = new Map<string, DataConnection>()
 /** peers we already dialed this session (avoid repeat connect storms) */
 const dialedinpeers = new Set<string>()
+/** join tab already dialing the host; skip a second dial on signaling reopen */
+let joinhostdialpending = false
 
 function clearpeercliquestate() {
   for (const key of Object.keys(playerbypeer)) {
@@ -227,6 +236,7 @@ function clearpeercliquestate() {
   }
   peerconnections.clear()
   dialedinpeers.clear()
+  joinhostdialpending = false
 }
 
 function netterminalclearhandshaketimer() {
@@ -294,17 +304,10 @@ function peererrortext(err: unknown): string {
   return message ? `${type}: ${message}` : type
 }
 
-function issignalrecoverableerrortype(type: string) {
-  return (
-    type === 'network' ||
-    type === 'server-error' ||
-    type === 'socket-error' ||
-    type === 'socket-closed'
-  )
-}
-
 function ishost() {
-  return networkpeer?.id === subscribetopic
+  const id =
+    (ispresent(networkpeer) && networkpeer.id) || selfpeerid || undefined
+  return !!id && id === subscribetopic
 }
 
 function netterminaltopic(player: string) {
@@ -417,11 +420,17 @@ function ensurejoinclique() {
 
 function trackpeerconnection(dataconnection: DataConnection) {
   peerconnections.set(dataconnection.peer, dataconnection)
+  if (dataconnection.peer === subscribetopic) {
+    joinhostdialpending = false
+  }
 }
 
 function untrackpeerconnection(peerid: string) {
   peerconnections.delete(peerid)
   dialedinpeers.delete(peerid)
+  if (peerid === subscribetopic) {
+    joinhostdialpending = false
+  }
 }
 
 function handledataconnection(dataconnection: DataConnection) {
@@ -678,15 +687,17 @@ createdevice('netterminal', [], (message) => {
   }
 })
 
-function netterminalcreate(topicpeerid: string, selfpeerid?: string) {
+function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
   const sessionserial = ++netterminalsessionserial
   const player = registerreadplayer()
-  const peerid = selfpeerid ?? topicpeerid
+  const peerid = selfpeeridarg ?? topicpeerid
   let signalretryattempt = 0
   let restartscheduled = false
   let joinoutsignalconnectdone = false
+  let everopened = false
 
   subscribetopic = topicpeerid
+  selfpeerid = peerid
   clearpeercliquestate()
   vmtopic(SOFTWARE, player, subscribetopic)
 
@@ -760,22 +771,105 @@ function netterminalcreate(topicpeerid: string, selfpeerid?: string) {
       mediacallhandler?.(call)
     })
 
-    signalhandshaketimer = setTimeout(() => {
-      signalhandshaketimer = undefined
-      if (!sessionstillactive() || !ispresent(networkpeer)) {
+    function trykeepalivereconnect(): void {
+      if (!ispresent(networkpeer) || networkpeer.destroyed) {
+        requestfullsignalingrestart('peer destroyed')
         return
       }
       if (networkpeer.open) {
         return
       }
+      if (!networkpeer.disconnected) {
+        return
+      }
+      try {
+        networkpeer.reconnect()
+      } catch {
+        // PeerJS throws if the peer is not disconnected yet.
+      }
+    }
+
+    function schedulekeepalivereconnect(delayms: number): void {
+      if (signalreconnecttimer !== undefined || restartscheduled) {
+        return
+      }
+      signalreconnecttimer = setTimeout(() => {
+        signalreconnecttimer = undefined
+        if (!sessionstillactive() || !ispresent(networkpeer)) {
+          return
+        }
+        apierror(
+          SOFTWARE,
+          player,
+          `netterminal`,
+          `retrying the connection to netterminal`,
+        )
+        trykeepalivereconnect()
+        signalreconnectverifytimer = setTimeout(() => {
+          signalreconnectverifytimer = undefined
+          if (!sessionstillactive() || !ispresent(networkpeer)) {
+            return
+          }
+          const action = netterminalreconnectverifyaction({
+            open: !!networkpeer.open,
+            destroyed: !!networkpeer.destroyed,
+            everopened,
+          })
+          if (action === 'ok') {
+            return
+          }
+          if (action === 'recreate') {
+            apierror(
+              SOFTWARE,
+              player,
+              `netterminal`,
+              `signaling reconnect failed; recreating peer`,
+            )
+            requestfullsignalingrestart('reconnect verify failed')
+            return
+          }
+          apierror(
+            SOFTWARE,
+            player,
+            `netterminal`,
+            `signaling reconnect failed; retrying`,
+          )
+          const delay = Math.min(
+            SIGNAL_RETRY_MAX_MS,
+            SIGNAL_RETRY_BASE_MS * 2 ** signalretryattempt,
+          )
+          signalretryattempt += 1
+          schedulekeepalivereconnect(delay)
+        }, RECONNECT_VERIFY_TIMEOUT_MS)
+      }, delayms)
+    }
+
+    signalhandshaketimer = setTimeout(() => {
+      signalhandshaketimer = undefined
+      if (!sessionstillactive() || !ispresent(networkpeer)) {
+        return
+      }
+      const action = netterminalhandshaketimeoutaction({
+        open: !!networkpeer.open,
+        everopened,
+        destroyed: !!networkpeer.destroyed,
+      })
+      if (action === 'ok') {
+        return
+      }
       apierror(SOFTWARE, player, `netterminal`, `signaling handshake timed out`)
-      requestfullsignalingrestart('handshake timeout')
+      if (action === 'recreate') {
+        requestfullsignalingrestart('handshake timeout')
+        return
+      }
+      schedulekeepalivereconnect(DISCONNECTED_RECONNECT_DELAY_MS)
     }, SIGNAL_HANDSHAKE_TIMEOUT_MS)
 
     networkpeer.on('open', () => {
       if (!sessionstillactive()) {
         return
       }
+      everopened = true
       netterminalclearhandshaketimer()
       netterminalclearreconnecttimers()
       signalretryattempt = 0
@@ -783,15 +877,27 @@ function netterminalcreate(topicpeerid: string, selfpeerid?: string) {
       apilog(SOFTWARE, player, 'peer connected')
       runpeeropenhandlers()
       if (topicpeerid !== peerid) {
-        if (!joinoutsignalconnectdone) {
+        const hostconnopen = !!peerconnections.get(topicpeerid)?.open
+        if (
+          netterminalshoulddialjoinhost({
+            joindone: joinoutsignalconnectdone,
+            hostconnopen,
+            dialpending: joinhostdialpending,
+          })
+        ) {
           joinoutsignalconnectdone = true
+          joinhostdialpending = true
           apilog(SOFTWARE, player, `joining topic ${subscribetopic}`)
           const maybedataconnection = networkpeer?.connect(topicpeerid, {
             reliable: true,
           })
           if (ispresent(maybedataconnection)) {
             handledataconnection(maybedataconnection)
+          } else {
+            joinhostdialpending = false
           }
+        } else {
+          joinoutsignalconnectdone = true
         }
       } else {
         apilog(SOFTWARE, player, `hosting topic ${subscribetopic}`)
@@ -819,76 +925,59 @@ function netterminalcreate(topicpeerid: string, selfpeerid?: string) {
         `netterminal`,
         `lost connection to netterminal`,
       )
-      signalreconnecttimer = setTimeout(() => {
-        signalreconnecttimer = undefined
-        if (!sessionstillactive() || !ispresent(networkpeer)) {
-          return
-        }
-        apierror(
-          SOFTWARE,
-          player,
-          `netterminal`,
-          `retrying the connection to netterminal`,
-        )
-        networkpeer.reconnect()
-        signalreconnectverifytimer = setTimeout(() => {
-          signalreconnectverifytimer = undefined
-          if (!sessionstillactive() || !ispresent(networkpeer)) {
-            return
-          }
-          if (networkpeer.open) {
-            return
-          }
-          apierror(
-            SOFTWARE,
-            player,
-            `netterminal`,
-            `signaling reconnect failed; recreating peer`,
-          )
-          requestfullsignalingrestart('reconnect verify failed')
-        }, RECONNECT_VERIFY_TIMEOUT_MS)
-      }, DISCONNECTED_RECONNECT_DELAY_MS)
+      schedulekeepalivereconnect(DISCONNECTED_RECONNECT_DELAY_MS)
     })
 
     networkpeer.on('error', (err) => {
       if (!sessionstillactive()) {
         return
       }
-      switch (err.type) {
-        case 'disconnected':
-        case 'peer-unavailable':
-          return
-        case 'webrtc':
-          // Media-call renegotiation (replaceTrack / skip / type switch) often
-          // emits empty native WebRTC errors; not a signaling failure.
-          return
-        case 'invalid-id':
-        case 'unavailable-id':
-          netterminalclearallschedule()
-          destroyactivenetworkpeer()
-          clearpeercliquestate()
-          doasync(SOFTWARE, player, async () => {
-            await writepeerid(() => '')
-          })
-          return
-        default:
-          break
+      const action = netterminalsignalerroraction({
+        type: String(err.type ?? ''),
+        everopened,
+        destroyed: !!networkpeer?.destroyed,
+      })
+      if (action === 'ignore') {
+        // disconnected / peer-unavailable / webrtc are not signaling recreates.
+        // Media-call renegotiation often emits empty native WebRTC errors.
+        return
       }
-      if (issignalrecoverableerrortype(err.type)) {
+      if (action === 'clearid') {
+        netterminalclearallschedule()
+        destroyactivenetworkpeer()
+        clearpeercliquestate()
+        doasync(SOFTWARE, player, async () => {
+          await writepeerid(() => '')
+        })
+        return
+      }
+      if (action === 'keepalive') {
         apierror(
           SOFTWARE,
           player,
           `netterminal`,
-          `${networkpeer?.id} - ${peererrortext(err)}; reconnecting`,
+          `${networkpeer?.id ?? selfpeerid} - ${peererrortext(err)}; reconnecting`,
         )
-        requestfullsignalingrestart(err.type)
+        if (networkpeer?.disconnected) {
+          schedulekeepalivereconnect(DISCONNECTED_RECONNECT_DELAY_MS)
+        }
+        return
+      }
+      if (action === 'recreate') {
+        apierror(
+          SOFTWARE,
+          player,
+          `netterminal`,
+          `${networkpeer?.id ?? selfpeerid} - ${peererrortext(err)}; reconnecting`,
+        )
+        requestfullsignalingrestart(String(err.type ?? 'error'))
         return
       }
       apierror(
         SOFTWARE,
         player,
         `netterminal`,
-        `${networkpeer?.id} - ${peererrortext(err)}`,
+        `${networkpeer?.id ?? selfpeerid} - ${peererrortext(err)}`,
       )
     })
   }
@@ -939,4 +1028,5 @@ export function netterminalhalt() {
     networkpeer = undefined
   }
   subscribetopic = ''
+  selfpeerid = ''
 }
