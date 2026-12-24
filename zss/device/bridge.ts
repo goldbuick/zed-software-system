@@ -6,6 +6,7 @@ import {
   broadcastconfigapplyintab,
   broadcastconfigclearintab,
 } from 'zss/feature/broadcast/broadcastconfig'
+import { rememberbroadcaststartsecrets } from 'zss/feature/broadcast/broadcastsecrets'
 import {
   createwebbroadcastclient,
   parsebroadcaststartpayload,
@@ -325,6 +326,9 @@ const bridge = createdevice('bridge', [], (message) => {
           return
         }
         const startpayload = parsebroadcaststartpayload(message.data)
+        if (ispresent(startpayload)) {
+          rememberbroadcaststartsecrets(startpayload)
+        }
         if (ispresent(broadcastclient)) {
           apierror(bridge, message.player, 'bridge', 'stream is already open')
         } else {

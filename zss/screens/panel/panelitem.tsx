@@ -1,5 +1,7 @@
 import { useContext } from 'react'
 import { registerreaddisplayplayer } from 'zss/device/registerplayer'
+import { maskbroadcastsecrets } from 'zss/feature/broadcast/broadcastsecrets'
+import { useBroadcastSecretsPaint } from 'zss/feature/broadcast/broadcastsecretspaint'
 import { PANEL_ITEM } from 'zss/gadget/data/types'
 import { UserInput } from 'zss/gadget/userinput.bridge'
 import { useWriteText } from 'zss/gadget/writetext'
@@ -34,6 +36,7 @@ export function PanelItem({
   const scroll = useContext(ScrollContext)
   const player = scroll.player ?? registerreaddisplayplayer()
   const overlayownsinput = useGadgetInputBlocked()
+  useBroadcastSecretsPaint()
 
   setuppanelitem(sidebar, row, context)
   applyactiverowpen(context, active)
@@ -73,7 +76,7 @@ export function PanelItem({
   const surface: LinkSurface = {
     layout: 'panel',
     active,
-    label,
+    label: maskbroadcastsecrets(label),
     words,
     chip,
     modemprefix: '',

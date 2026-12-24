@@ -173,6 +173,13 @@ void BroadcastCapture::attach(const std::string& connectionid,
                               const std::vector<std::string>& roles) {
   {
     std::lock_guard<std::mutex> lock(audiomu_);
+    std::lock_guard<std::mutex> videolock(video_->mu);
+    if (audioconn_ == connectionid && video_->connectionid == connectionid) {
+      return;
+    }
+  }
+  {
+    std::lock_guard<std::mutex> lock(audiomu_);
     audioconn_ = connectionid;
     audio_.clear();
     for (const std::string& role : roles) {
@@ -268,7 +275,7 @@ void BroadcastCapture::onbroadcastaudio(const std::string& connectionid,
   }
   track.fifo.insert(track.fifo.end(), pcm, pcm + frames * OPUS_CHANNELS);
   while (track.fifosize() > AUDIO_CAP_SAMPLES) {
-    track.fiforead += 1;
+    track.fiforead += size_t(OPUS_CHANNELS);
   }
 }
 
@@ -491,34 +498,54 @@ void BroadcastCapture::decodeloop() {
       if (avcodec_open2(ctx, codec, nullptr) < 0) {
         avcodec_free_context(&ctx);
         statusline("mediapipe: broadcast H264 decoder open failed");
+        recover(ctx, connectionid, AVERROR(EINVAL));
+        {
+          std::unique_lock<std::mutex> lock(v.mu);
+          if (!v.stopping && item.first == v.gen) {
+            v.queue.push_front(std::move(item));
+          }
+          v.cv.wait_for(lock, std::chrono::milliseconds(50),
+                        [&v]() { return v.stopping; });
+        }
         continue;
       }
       ctxgen = item.first;
     }
+    auto drainframes = [&]() -> bool {
+      bool corrupt = false;
+      while (avcodec_receive_frame(ctx, frame) == 0) {
+        if (framecorrupt(frame)) {
+          av_frame_unref(frame);
+          corrupt = true;
+          break;
+        }
+        std::lock_guard<std::mutex> lock(v.mu);
+        if (item.first == v.gen) {
+          av_frame_free(&v.latest);
+          v.latest = av_frame_clone(frame);
+          v.latestseq += 1;
+        }
+        av_frame_unref(frame);
+      }
+      return corrupt;
+    };
     packet->data = item.second.data();
     packet->size = int(item.second.size());
-    const int sent = avcodec_send_packet(ctx, packet);
+    int sent = avcodec_send_packet(ctx, packet);
+    if (sent == AVERROR(EAGAIN)) {
+      if (drainframes()) {
+        av_packet_unref(packet);
+        recover(ctx, connectionid, AVERROR_INVALIDDATA);
+        continue;
+      }
+      sent = avcodec_send_packet(ctx, packet);
+    }
     av_packet_unref(packet);
-    if (sent < 0 && sent != AVERROR(EAGAIN)) {
+    if (sent < 0) {
       recover(ctx, connectionid, sent);
       continue;
     }
-    bool corrupt = false;
-    while (avcodec_receive_frame(ctx, frame) == 0) {
-      if (framecorrupt(frame)) {
-        av_frame_unref(frame);
-        corrupt = true;
-        break;
-      }
-      std::lock_guard<std::mutex> lock(v.mu);
-      if (item.first == v.gen) {
-        av_frame_free(&v.latest);
-        v.latest = av_frame_clone(frame);
-        v.latestseq += 1;
-      }
-      av_frame_unref(frame);
-    }
-    if (corrupt) {
+    if (drainframes()) {
       recover(ctx, connectionid, AVERROR_INVALIDDATA);
     }
   }

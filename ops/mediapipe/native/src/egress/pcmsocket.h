@@ -21,8 +21,8 @@ public:
   PcmSocket(const PcmSocket&) = delete;
   PcmSocket& operator=(const PcmSocket&) = delete;
 
-  // writepcmsocket: never blocks; drops the chunk once PCM_WRITE_MAX_QUEUED
-  // is already pending. False once the socket is gone or the chunk dropped.
+  // writepcmsocket: never blocks. False when the socket is gone or
+  // PCM_WRITE_MAX_QUEUED is already pending; the pump retries while alive.
   bool write(const uint8_t* data, size_t size);
   bool destroyed();
   void end();

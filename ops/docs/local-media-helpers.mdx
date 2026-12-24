@@ -62,7 +62,7 @@ Altstream is RTMP-only (no WHIP). Use mediapipe **custom** destination.
 
 1. Start mediapipe — clipboard `#media <mp_id>`; run in cafe.
 2. From Altstream Stream Settings: RTMP server URL + stream key.
-3. `#broadcast custom <rtmp-url> <streamkey>` (key never printed to tape).
+3. `#broadcast custom <rtmp-url> <streamkey>` (key never printed to tape). While capture is live, CLI and scrolls mask the key.
 4. `#broadcast start` → golive → ffmpeg classic RTMP to Altstream.
 5. `#broadcast stop` when done.
 
@@ -72,7 +72,7 @@ Altstream is RTMP-only (no WHIP). Use mediapipe **custom** destination.
 2. `#broadcast twitch <streamkey>`
 3. `#broadcast enhanced on` (negotiates Twitch `api/v3/GetClientConfiguration` for eRTMP + VOD audio).
 4. Optional Dual Format prefs (crop UI only today; V mux not in ffmpeg yet): `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left ... 1=right).
-5. Optional encode prefs (WHIP-aligned defaults **3500 kbps** / **30 fps**): `#broadcast bitrate 3500`, `#broadcast fps 30`. RTMP encode is fixed **1280x720** (cafe capture letterboxed into that box). Stop the stream before changing bitrate/fps.
+5. Optional encode prefs (defaults **3500 kbps** / **60 fps**): `#broadcast bitrate 3500`, `#broadcast fps 60`. RTMP encode is fixed **1280x720** (cafe capture letterboxed into that box). Stop the stream before changing bitrate/fps.
 6. `#broadcast start` → ffmpeg gets cafe canvas video + real PCM (not silence). Twitch with `enhanced on` and a dual-FLV-capable ffmpeg muxes **live** (synth+board-TV) and **VOD** (synth only). If enhanced cannot run (probe or eRTMP fail), start errors and asks to turn enhanced off for classic single-mix. Frame loop matches encode fps. Only one enabled dest is started.
 7. `#broadcast stop`.
 
@@ -90,6 +90,10 @@ Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Settin
 | Enhanced + board-TV demux (no Dual Format) | Supported — real PCM live/VOD buses (no `anullsrc` on go-live) |
 
 `#broadcast` menu shows these as state-aware notes (not a tape blurb on golive): enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD.
+
+While `#broadcast` capture is live (in-tab WHIP/IVS or mediapipe canvas capture), cafe masks credentials on the CLI and scrolls: dest/WHIP/IVS secrets, `#chat` tokens and app passwords, and `mp_` ids. Public config such as channel names, RTMP URLs, fps, and bitrate stays visible. CLI history keeps `#broadcast` lines; recalled secrets paint through the same live mask.
+
+If cafe or mediapipe loses the PeerServer signaling socket, each side reconnects the same Peer id. Live `#media`, board-TV, and `#broadcast` DataConnections and MediaConnections stay up; helper egress keeps publishing. PeerServer `LEAVE` / `EXPIRE` does not hang up those sessions on either side. Cafe skips PeerJS `LEAVE` cleanup for `mp_` peers.
 
 ## Build / dev
 

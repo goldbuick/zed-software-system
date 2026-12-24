@@ -20,7 +20,7 @@ Cafe CLI:
 3. `#media attach` -- turn board TV on; `#media stop` turns it off
 4. `#media viz` -- randomize audio-only visualizer preset (while audio-only is playing)
 5. `#watch` / `#watch <url>` -- list / submit
-6. `#broadcast twitch|custom|...` then `#broadcast bitrate|fps` (defaults 3500k / 30; size from cafe capture) then `#broadcast start` -- one active dest (setting another replaces it)
+6. `#broadcast twitch|custom|...` then `#broadcast bitrate|fps` (defaults 3500k / 60; size from cafe capture) then `#broadcast start` -- one active dest (setting another replaces it)
 
 ## Build
 
@@ -76,7 +76,7 @@ Status lines print to stdout. On peer open it prints and copies `#media <peerid>
 
 ## Compatibility
 
-`#broadcast` menu shows state-aware notes (enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD).
+`#broadcast` menu shows state-aware notes (enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD). Signaling reconnect keeps live data and media calls; PeerServer `LEAVE` / `EXPIRE` does not hang them up.
 
 - RTMP audio: live bus (synth+board-TV) PCM into ffmpeg; Twitch enhanced adds VOD AAC (synth only) when dual-FLV probe + v3 eRTMP succeed
 - Enhanced negotiates `ingest.twitch.tv/api/v3/GetClientConfiguration` (minted auth + `clientConfigId`); unavailable (probe or ingest fail): start errors loud -- turn enhanced off for classic single-mix

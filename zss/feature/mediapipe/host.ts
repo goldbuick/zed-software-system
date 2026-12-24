@@ -12,6 +12,10 @@ import {
   broadcastconfigreadfps,
 } from 'zss/feature/broadcast/broadcastconfig'
 import { BroadcastFrameClock } from 'zss/feature/broadcast/broadcastframeclock'
+import {
+  rememberbroadcastsecret,
+  setmediapipecaptureactive,
+} from 'zss/feature/broadcast/broadcastsecrets'
 import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
 import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
 import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
@@ -106,11 +110,23 @@ function readgamecanvas(): HTMLCanvasElement | undefined {
   ) {
     return gamecanvas
   }
-  const found = document.querySelector('canvas')
-  gamecanvas =
-    found instanceof HTMLCanvasElement && found !== captureel
-      ? found
-      : undefined
+  let best: HTMLCanvasElement | undefined
+  let bestarea = 0
+  for (const el of document.querySelectorAll('canvas')) {
+    if (
+      !(el instanceof HTMLCanvasElement) ||
+      el === captureel ||
+      !el.isConnected
+    ) {
+      continue
+    }
+    const area = el.width * el.height
+    if (area > bestarea) {
+      bestarea = area
+      best = el
+    }
+  }
+  gamecanvas = best
   return gamecanvas
 }
 
@@ -325,14 +341,15 @@ function teardowncapture() {
   capturetvsender?.track?.stop()
   capturetvsender = undefined
   capturetvsource = undefined
-  if (ispresent(capturecall)) {
+  const call = capturecall
+  capturecall = undefined
+  if (ispresent(call)) {
     try {
-      capturecall.close()
+      call.close()
     } catch {
       // ignore
     }
   }
-  capturecall = undefined
   if (ispresent(capturestream)) {
     for (const track of capturestream.getTracks()) {
       track.stop()
@@ -340,6 +357,7 @@ function teardowncapture() {
   }
   capturestream = undefined
   gamecanvas = undefined
+  setmediapipecaptureactive(false)
 }
 
 function buildcapturestream(): MAYBE<{
@@ -366,7 +384,8 @@ function buildcapturestream(): MAYBE<{
   const audio = synthbroadcastdestination()
   if (ispresent(audio)) {
     for (const track of audio.stream.getAudioTracks()) {
-      stream.addTrack(track)
+      // Clone so teardowncapture stop() cannot end the Daisy singleton tracks.
+      stream.addTrack(track.clone())
       audiotracks.push(MEDIAPIPE_AUDIO_TRACK.SYNTH)
     }
   }
@@ -387,7 +406,49 @@ function buildcapturestream(): MAYBE<{
   return { stream, audiotracks, tvslot }
 }
 
+function recaptureiflive() {
+  teardowncapture()
+  if (mediapipereadstreaming()) {
+    pushcapture()
+  }
+}
+
+function wirecapturecall(call: MediaConnection) {
+  call.on('close', () => {
+    if (capturecall !== call) {
+      return
+    }
+    recaptureiflive()
+  })
+  call.on('error', (err: unknown) => {
+    if (capturecall !== call) {
+      return
+    }
+    const message =
+      err &&
+      typeof err === 'object' &&
+      'message' in err &&
+      typeof (err as { message: unknown }).message === 'string'
+        ? (err as { message: string }).message
+        : 'unknown error'
+    apierror(SOFTWARE, listenplayer, 'broadcast', `capture call: ${message}`)
+    recaptureiflive()
+  })
+  const pc = call.peerConnection
+  if (ispresent(pc)) {
+    pc.addEventListener('connectionstatechange', () => {
+      if (capturecall !== call) {
+        return
+      }
+      if (pc.connectionState === 'connected') {
+        void applycapturevideocaps(call)
+      }
+    })
+  }
+}
+
 function pushcapture() {
+  teardowncapture()
   const peerid = mediapipereadboundpeerid()
   if (!peerid) {
     return
@@ -398,14 +459,21 @@ function pushcapture() {
     return
   }
   capturestream = capture.stream
+  setmediapipecaptureactive(true)
   startcaptureframepump()
   const metadata: MEDIAPIPE_BROADCAST_METADATA = {
     purpose: MEDIAPIPE_CALL_PURPOSE.BROADCAST,
     audiotracks: capture.audiotracks,
   }
   const call = netterminalmediacall(peerid, capture.stream, metadata)
+  if (!ispresent(call)) {
+    teardowncapture()
+    apierror(SOFTWARE, listenplayer, 'broadcast', 'broadcast call failed')
+    return
+  }
   capturecall = call
-  capturetvsender = call?.peerConnection
+  wirecapturecall(call)
+  capturetvsender = call.peerConnection
     ?.getSenders()
     .find((sender) => sender.track === capture.tvslot)
   void applycapturevideocaps(call)
@@ -583,6 +651,7 @@ export function mediapipebind(player: string, peerid: string): void {
     return
   }
   listenplayer = player
+  rememberbroadcastsecret(trimmed)
   mediapipewriteboundpeerid(trimmed)
   clearmediapipereconnecttimer()
   if (ispresent(appconn)) {
@@ -739,6 +808,7 @@ export function mediapipesetdest(
     return
   }
   listenplayer = player
+  rememberbroadcastsecret(dest.streamkey)
   broadcastconfigapplydest(dest)
   sendtoapp({ type: 'mediapipe:stream:destset', dest })
   apilog(
@@ -762,14 +832,16 @@ export function mediapipesetencode(
     return
   }
   if (
-    (encode.fps !== undefined || encode.bitratek !== undefined) &&
+    (encode.fps !== undefined ||
+      encode.bitratek !== undefined ||
+      encode.enhanced !== undefined) &&
     mediapipereadstreaming()
   ) {
     apierror(
       SOFTWARE,
       player,
       'broadcast',
-      'stop broadcast before changing bitrate|fps',
+      'stop broadcast before changing bitrate|fps|enhanced',
     )
     return
   }

@@ -276,8 +276,8 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
       (_, words) => {
         const [first, endpoint, bearer] = readargs(words, 0, [
           ARG_TYPE.MAYBE_NAME,
-          ARG_TYPE.MAYBE_NAME,
-          ARG_TYPE.MAYBE_NAME,
+          ARG_TYPE.MAYBE_NUMBER_OR_NAME,
+          ARG_TYPE.MAYBE_NUMBER_OR_NAME,
         ])
         const player = READ_CONTEXT.elementfocus
         if (!first) {

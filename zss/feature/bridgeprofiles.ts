@@ -1,3 +1,4 @@
+import { rememberchatstartsecrets } from 'zss/feature/broadcast/broadcastsecrets'
 import type { BRIDGE_CHAT_START_OBJECT } from 'zss/feature/chat/chattypes'
 import { durableget, durableset } from 'zss/feature/durable'
 
@@ -22,6 +23,7 @@ export async function bridgewriteprofile(
   }
   const all = await bridgereadallprofiles()
   all[trimmed] = payload
+  rememberchatstartsecrets(payload)
   await durableset(BRIDGE_PROFILES_IDB_KEY, all)
 }
 

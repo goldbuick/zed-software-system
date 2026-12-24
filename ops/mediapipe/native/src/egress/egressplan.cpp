@@ -15,7 +15,7 @@ namespace {
 
 const double FALLBACK_WIDTH = 1280;
 const double FALLBACK_HEIGHT = 720;
-const double FALLBACK_FPS = 30;
+const double FALLBACK_FPS = 60;
 const double FALLBACK_BITRATEK = 3500;
 
 double jsround(double value) { return std::floor(value + 0.5); }

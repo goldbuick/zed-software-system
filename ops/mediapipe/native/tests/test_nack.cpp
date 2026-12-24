@@ -108,6 +108,45 @@ TEST_CASE("nack requester handles sequence wraparound") {
   CHECK(rtpseq(messages[1]) == 0);
 }
 
+TEST_CASE("nack requester NACKs a wraparound hole") {
+  RtcpNackRequester requester;
+  rtc::message_vector first{makertp(65534, 1000, true)};
+  requester.incoming(first, [](rtc::message_ptr) {});
+  REQUIRE(first.size() == 1);
+
+  rtc::message_vector gap{makertp(0, 2000, true)};
+  std::vector<rtc::message_ptr> sent;
+  requester.incoming(gap, [&](rtc::message_ptr message) {
+    sent.push_back(std::move(message));
+  });
+  CHECK(gap.empty());
+  REQUIRE(sent.size() == 1);
+  const auto missing = nackseqs(sent[0]);
+  REQUIRE(missing.size() == 1);
+  CHECK(missing[0] == 65535);
+}
+
+TEST_CASE("nack requester NACKs a lost marker with no later packet") {
+  RtcpNackRequester requester;
+  rtc::message_vector first{makertp(1, 1000, true)};
+  requester.incoming(first, [](rtc::message_ptr) {});
+
+  rtc::message_vector partial{makertp(2, 2000, false)};
+  std::vector<rtc::message_ptr> sent;
+  requester.incoming(partial, [&](rtc::message_ptr message) {
+    sent.push_back(std::move(message));
+  });
+  CHECK(partial.empty());
+  CHECK(sent.empty());
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(25));
+  requester.tick();
+  REQUIRE(sent.size() == 1);
+  const auto missing = nackseqs(sent[0]);
+  REQUIRE(missing.size() == 1);
+  CHECK(missing[0] == 3);
+}
+
 TEST_CASE("nack requester drops an expired hole") {
   int losses = 0;
   RtcpNackRequester requester([&]() { losses += 1; }, 20);
@@ -124,6 +163,45 @@ TEST_CASE("nack requester drops an expired hole") {
   requester.incoming(later, [](rtc::message_ptr) {});
   CHECK(losses == 1);
   CHECK(later.empty());
+}
+
+TEST_CASE("nack requester expires a hole on tick without later packets") {
+  int losses = 0;
+  RtcpNackRequester requester([&]() { losses += 1; }, 20);
+  rtc::message_vector first{makertp(1, 1000, true)};
+  requester.incoming(first, [](rtc::message_ptr) {});
+
+  rtc::message_vector gap{makertp(3, 2000, true)};
+  requester.incoming(gap, [](rtc::message_ptr) {});
+  CHECK(gap.empty());
+  CHECK(losses == 0);
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(40));
+  requester.tick();
+  CHECK(losses == 1);
+}
+
+TEST_CASE("nack requester retries NACK through the hold window") {
+  RtcpNackRequester requester({}, 200);
+  rtc::message_vector first{makertp(1, 1000, true)};
+  requester.incoming(first, [](rtc::message_ptr) {});
+
+  std::vector<rtc::message_ptr> sent;
+  auto capture = [&](rtc::message_ptr message) {
+    sent.push_back(std::move(message));
+  };
+  rtc::message_vector gap{makertp(3, 2000, true)};
+  requester.incoming(gap, capture);
+  CHECK(gap.empty());
+  REQUIRE(sent.size() == 1);
+
+  std::this_thread::sleep_for(std::chrono::milliseconds(25));
+  requester.tick();
+  std::this_thread::sleep_for(std::chrono::milliseconds(25));
+  requester.tick();
+  std::this_thread::sleep_for(std::chrono::milliseconds(25));
+  requester.tick();
+  CHECK(sent.size() >= 4);
 }
 
 TEST_CASE("nack requester passes RTCP control through") {

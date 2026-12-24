@@ -28,6 +28,9 @@ void RtcpNackRequester::incoming(rtc::message_vector& messages,
   bool lost = false;
   {
     std::lock_guard<std::mutex> lock(mu_);
+    if (send) {
+      send_ = send;
+    }
     for (auto& message : messages) {
       if (!message) {
         continue;
@@ -50,29 +53,12 @@ void RtcpNackRequester::incoming(rtc::message_vector& messages,
         continue;
       }
       buffer_[seq] = std::move(message);
+      lastpacket_ = Clock::now();
     }
 
     lost = maybeexpire();
     flushframes(out);
-
-    if (holeopen()) {
-      if (!hole_) {
-        hole_ = true;
-        holestart_ = Clock::now();
-        nackcount_ = 0;
-      }
-      const auto now = Clock::now();
-      if (nackcount_ < NACK_RETRY_MAX &&
-          (nackcount_ == 0 ||
-           now - lastnack_ >= std::chrono::milliseconds(NACK_RETRY_MS))) {
-        sendnack(send);
-        lastnack_ = now;
-        nackcount_ += 1;
-      }
-    } else {
-      hole_ = false;
-      nackcount_ = 0;
-    }
+    notehole(send_ ? send_ : send);
   }
   messages.swap(out);
   if (lost && onloss_) {
@@ -80,8 +66,22 @@ void RtcpNackRequester::incoming(rtc::message_vector& messages,
   }
 }
 
-bool RtcpNackRequester::holeopen() const {
-  if (buffer_.empty()) {
+void RtcpNackRequester::tick() {
+  rtc::message_callback send;
+  bool lost = false;
+  {
+    std::lock_guard<std::mutex> lock(mu_);
+    send = send_;
+    lost = maybeexpire();
+    notehole(send);
+  }
+  if (lost && onloss_) {
+    onloss_();
+  }
+}
+
+bool RtcpNackRequester::incompleteau() const {
+  if (buffer_.empty() || buffer_.find(nextseq_) == buffer_.end()) {
     return false;
   }
   uint16_t seq = nextseq_;
@@ -93,12 +93,36 @@ bool RtcpNackRequester::holeopen() const {
     }
     seq = uint16_t(seq + 1);
   }
+  return true;
+}
+
+uint16_t RtcpNackRequester::firstmissing() const {
+  uint16_t seq = nextseq_;
+  while (buffer_.find(seq) != buffer_.end()) {
+    rtc::RtpHeader* header = rtpheader(buffer_.find(seq)->second);
+    if (header && header->marker()) {
+      return uint16_t(seq + 1);
+    }
+    seq = uint16_t(seq + 1);
+  }
+  return seq;
+}
+
+bool RtcpNackRequester::holeopen() const {
+  if (buffer_.empty()) {
+    return false;
+  }
+  const uint16_t missing = firstmissing();
   for (const auto& entry : buffer_) {
-    if (entry.first == seq || !seqbefore(entry.first, seq)) {
+    if (entry.first == missing || !seqbefore(entry.first, missing)) {
       return true;
     }
   }
-  return false;
+  if (!incompleteau()) {
+    return false;
+  }
+  const auto age = Clock::now() - lastpacket_;
+  return age >= std::chrono::milliseconds(NACK_RETRY_MS);
 }
 
 uint16_t RtcpNackRequester::maxbuffered() const {
@@ -126,6 +150,9 @@ void RtcpNackRequester::sendnack(const rtc::message_callback& send) {
     if (seq == last) {
       break;
     }
+  }
+  if (missing.empty() && incompleteau()) {
+    missing.push_back(firstmissing());
   }
   if (missing.empty()) {
     return;
@@ -164,7 +191,6 @@ bool RtcpNackRequester::maybeexpire() {
   nextseq_ = resume;
   started_ = true;
   hole_ = false;
-  nackcount_ = 0;
   return true;
 }
 
@@ -197,6 +223,24 @@ void RtcpNackRequester::flushframes(rtc::message_vector& out) {
       out.push_back(packet);
     }
     nextseq_ = uint16_t(seq + 1);
+  }
+}
+
+void RtcpNackRequester::notehole(const rtc::message_callback& send) {
+  if (holeopen()) {
+    if (!hole_) {
+      hole_ = true;
+      holestart_ = Clock::now();
+    }
+    const auto now = Clock::now();
+    if (lastnack_.time_since_epoch().count() == 0 ||
+        now - lastnack_ >= std::chrono::milliseconds(NACK_RETRY_MS)) {
+      sendnack(send);
+      lastnack_ = now;
+    }
+  } else {
+    hole_ = false;
+    lastnack_ = {};
   }
 }
 

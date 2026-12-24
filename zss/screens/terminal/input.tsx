@@ -13,6 +13,11 @@ import {
 } from 'zss/device/api'
 import { registerreadplayer } from 'zss/device/registerplayer'
 import { SOFTWARE } from 'zss/device/session'
+import {
+  maskbroadcastsecrets,
+  rememberbroadcastsecretsfromcli,
+} from 'zss/feature/broadcast/broadcastsecrets'
+import { useBroadcastSecretsPaint } from 'zss/feature/broadcast/broadcastsecretspaint'
 import { withclipboard } from 'zss/feature/keyboard'
 import { storagewritehistorybuffer } from 'zss/feature/storage'
 import { SpeechToText } from 'zss/feature/stt/speechtotext'
@@ -67,7 +72,7 @@ import { COLOR, NAME } from 'zss/words/types'
 import { useShallow } from 'zustand/react/shallow'
 
 import { findterminalrowindexforcursor } from './logrowhit'
-import { tokenizeline } from './terminalinputhelpers'
+import { nextterminalhistory, tokenizeline } from './terminalinputhelpers'
 
 type TerminalInputProps = {
   top: number
@@ -98,6 +103,7 @@ export function TerminalInput({
   logzoneheight,
 }: TerminalInputProps) {
   const context = useWriteText()
+  useBroadcastSecretsPaint()
   const tapeterminal = useTerminal(
     useShallow((state) => ({
       buffer: state.buffer,
@@ -375,8 +381,8 @@ export function TerminalInput({
   context.active.color = COLOR.WHITE
   tokenizeandwritetextformat(`  ${de}${dm}${de}  `, context, true)
 
-  // draw input line
-  const inputline = inputstate.padEnd(edge.width, ' ')
+  // draw input line (mask credentials while broadcast capture is live)
+  const inputline = maskbroadcastsecrets(inputstate).padEnd(edge.width, ' ')
   setuplogitem(false, 0, edge.height - 1, context)
   context.active.color = COLOR.WHITE
   writeplaintext(inputline, context, true)
@@ -488,11 +494,8 @@ export function TerminalInput({
         if (!inputstate.trim()) {
           return
         }
-        const historybuffer: string[] = [
-          '',
-          inputstate,
-          ...buffer.slice(1).filter((item) => item !== inputstate),
-        ].filter((item) => item.includes('#broadcast') === false)
+        const historybuffer = nextterminalhistory(buffer, inputstate)
+        rememberbroadcastsecretsfromcli(inputstate)
         storagewritehistorybuffer(historybuffer).catch((err: any) =>
           apierror(SOFTWARE, player, 'terminalinput', err.message),
         )
@@ -650,11 +653,8 @@ export function TerminalInput({
           if (invoke.length) {
             if (inputstateactive) {
               const { buffer } = useTerminal.getState()
-              const historybuffer: string[] = [
-                '',
-                invoke,
-                ...buffer.slice(1).filter((item) => item !== invoke),
-              ].filter((item) => item.includes('#broadcast') === false)
+              const historybuffer = nextterminalhistory(buffer, invoke)
+              rememberbroadcastsecretsfromcli(invoke)
               // cache history
               storagewritehistorybuffer(historybuffer).catch((err) =>
                 apierror(SOFTWARE, player, 'terminalinput', err.message),

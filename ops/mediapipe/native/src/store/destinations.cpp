@@ -11,7 +11,7 @@ namespace mediapipe {
 
 namespace {
 
-const double MS_ENCODE_FPS_DEFAULT = 30;
+const double MS_ENCODE_FPS_DEFAULT = 60;
 const double MS_ENCODE_BITRATEK_DEFAULT = 3500;
 const double MS_ENCODE_FPS_MIN = 15;
 const double MS_ENCODE_FPS_MAX = 60;

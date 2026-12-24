@@ -25,6 +25,7 @@ import { TapeComponent } from 'zss/screens/tape/component'
 import { BoardFadeOverlay } from './boardfadeoverlay'
 import { Scanlines } from './fx/scanlines'
 import { useMedia } from './media'
+import { ScreenFlashOverlay } from './screenflashoverlay'
 import { TapeToastConnected } from './toast'
 import { UserFocus } from './userinput'
 import { UserScreen } from './userscreen'
@@ -176,6 +177,7 @@ export function Engine() {
             <TapeViewImage />
             <ScreenUIScrollLayer />
             <BoardFadeOverlay />
+            <ScreenFlashOverlay />
           </ScreenUIScrollProvider>
         </UserScreen>
       </UserFocus>

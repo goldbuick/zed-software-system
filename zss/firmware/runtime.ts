@@ -1,15 +1,8 @@
 import type { CHIP } from 'zss/chip'
-import {
-  apierror,
-  apitoast,
-  gadgetclientbonk,
-  gadgetclientfadein,
-  gadgetclientfadeout,
-  gadgetclientzap,
-  vmrefscroll,
-} from 'zss/device/api'
+import { apierror, apitoast, vmrefscroll } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { createfirmware } from 'zss/firmware'
+import { applytextscreenfx } from 'zss/firmware/applytextscreenfx'
 import {
   gadgetaddcenterpadding,
   gadgetcheckqueue,
@@ -28,18 +21,7 @@ import { memoryopensessionlistscroll } from 'zss/memory/sessionlist'
 import { BOARD, BOARD_ELEMENT } from 'zss/memory/types'
 import { READ_CONTEXT, readargsuntilend } from 'zss/words/reader'
 import { parsesend } from 'zss/words/send'
-import {
-  hasbonk,
-  hasfadein,
-  hasfadeout,
-  hasticker,
-  hastoast,
-  haszap,
-  stripbonk,
-  stripfadein,
-  stripfadeout,
-  stripzap,
-} from 'zss/words/textformat'
+import { hasticker, hastoast } from 'zss/words/textformat'
 import { ARG_TYPE } from 'zss/words/types'
 
 type TICK_READ_CONTEXT = {
@@ -194,22 +176,7 @@ export const RUNTIME_FIRMWARE = createfirmware({
     const [textwords] = readargsuntilend(words, 0, ARG_TYPE.NUMBER_OR_NAME)
     let text = textwords.join(' ')
 
-    if (hasbonk(text)) {
-      gadgetclientbonk(SOFTWARE, READ_CONTEXT.elementfocus)
-      text = stripbonk(text)
-    }
-    if (haszap(text)) {
-      gadgetclientzap(SOFTWARE, READ_CONTEXT.elementfocus)
-      text = stripzap(text)
-    }
-    if (hasfadeout(text)) {
-      gadgetclientfadeout(SOFTWARE, READ_CONTEXT.elementfocus)
-      text = stripfadeout(text)
-    }
-    if (hasfadein(text)) {
-      gadgetclientfadein(SOFTWARE, READ_CONTEXT.elementfocus)
-      text = stripfadein(text)
-    }
+    text = applytextscreenfx(text, READ_CONTEXT.elementfocus)
 
     let diverted = false
 

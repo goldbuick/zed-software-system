@@ -14,24 +14,39 @@ jest.mock('zss/gadget/fx/glitchpulse', () => ({
 }))
 
 const mockstartboardfade = jest.fn()
-const mockstartboardfadeout = jest.fn()
-const mockstartboardfadein = jest.fn()
+const mockstartboardcoverout = jest.fn()
+const mockstartboardcoverin = jest.fn()
 const mockmarkboardfaderesetorigin = jest.fn()
+const mockstartscreenshake = jest.fn()
+const mocktogglescreenrumble = jest.fn()
+const mockstartscreenflash = jest.fn()
 const mockuseboardfadegetstate = jest.fn(() => ({
   alpha: 0,
   phase: 'idle' as const,
+  kind: 'fade' as const,
 }))
 
 jest.mock('zss/gadget/fx/boardfade', () => ({
   startboardfade: (...args: unknown[]) => mockstartboardfade(...args),
-  startboardfadeout: (...args: unknown[]) => mockstartboardfadeout(...args),
-  startboardfadein: (...args: unknown[]) => mockstartboardfadein(...args),
+  startboardcoverout: (...args: unknown[]) => mockstartboardcoverout(...args),
+  startboardcoverin: (...args: unknown[]) => mockstartboardcoverin(...args),
   resetboardfade: jest.fn(),
   markboardfaderesetorigin: (...args: unknown[]) =>
     mockmarkboardfaderesetorigin(...args),
   useBoardFade: {
     getState: () => mockuseboardfadegetstate(),
   },
+}))
+
+jest.mock('zss/gadget/fx/screenshake', () => ({
+  startscreenshake: (...args: unknown[]) => mockstartscreenshake(...args),
+  togglescreenrumble: (...args: unknown[]) => mocktogglescreenrumble(...args),
+  resetscreenshake: jest.fn(),
+}))
+
+jest.mock('zss/gadget/fx/screenflash', () => ({
+  startscreenflash: (...args: unknown[]) => mockstartscreenflash(...args),
+  resetscreenflash: jest.fn(),
 }))
 
 const mocksetstate = jest.fn()
@@ -73,8 +88,11 @@ describe('gadgetclient paint/patch apply', () => {
     mocksetstate.mockClear()
     mockreply.mockClear()
     mockstartboardfade.mockClear()
-    mockstartboardfadeout.mockClear()
-    mockstartboardfadein.mockClear()
+    mockstartboardcoverout.mockClear()
+    mockstartboardcoverin.mockClear()
+    mockstartscreenshake.mockClear()
+    mocktogglescreenrumble.mockClear()
+    mockstartscreenflash.mockClear()
     mockuseboardfadegetstate.mockReturnValue({ alpha: 0, phase: 'idle' })
     resetgadgetclientboardfade()
   })
@@ -224,22 +242,67 @@ describe('gadgetclient paint/patch apply', () => {
     expect(mockmarkboardfaderesetorigin).toHaveBeenCalled()
   })
 
-  it('fadeout starts boardfadeout', () => {
+  it('fadeout starts fade cover out', () => {
     gadgethandler({
       player: 'p1',
       target: 'fadeout',
       data: undefined,
     } as MESSAGE)
-    expect(mockstartboardfadeout).toHaveBeenCalled()
+    expect(mockstartboardcoverout).toHaveBeenCalledWith('fade')
   })
 
-  it('fadein starts boardfadein', () => {
+  it('fadein starts fade cover in', () => {
     gadgethandler({
       player: 'p1',
       target: 'fadein',
       data: undefined,
     } as MESSAGE)
-    expect(mockstartboardfadein).toHaveBeenCalled()
+    expect(mockstartboardcoverin).toHaveBeenCalledWith('fade')
+  })
+
+  it('wipein starts wipe cover in', () => {
+    gadgethandler({
+      player: 'p1',
+      target: 'wipein',
+      data: undefined,
+    } as MESSAGE)
+    expect(mockstartboardcoverin).toHaveBeenCalledWith('wipe')
+  })
+
+  it('irisout starts iris cover out', () => {
+    gadgethandler({
+      player: 'p1',
+      target: 'irisout',
+      data: undefined,
+    } as MESSAGE)
+    expect(mockstartboardcoverout).toHaveBeenCalledWith('iris')
+  })
+
+  it('shake starts screenshake', () => {
+    gadgethandler({
+      player: 'p1',
+      target: 'shake',
+      data: undefined,
+    } as MESSAGE)
+    expect(mockstartscreenshake).toHaveBeenCalled()
+  })
+
+  it('rumble toggles screen rumble', () => {
+    gadgethandler({
+      player: 'p1',
+      target: 'rumble',
+      data: undefined,
+    } as MESSAGE)
+    expect(mocktogglescreenrumble).toHaveBeenCalled()
+  })
+
+  it('flash starts screenflash', () => {
+    gadgethandler({
+      player: 'p1',
+      target: 'flash',
+      data: undefined,
+    } as MESSAGE)
+    expect(mockstartscreenflash).toHaveBeenCalled()
   })
 
   it('defers board-changing paint during fade out then flushes', () => {

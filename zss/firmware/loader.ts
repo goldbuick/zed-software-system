@@ -6,10 +6,6 @@ import {
   apierror,
   apitoast,
   bridgechatsay,
-  gadgetclientbonk,
-  gadgetclientfadein,
-  gadgetclientfadeout,
-  gadgetclientzap,
   registerinput,
 } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
@@ -17,6 +13,7 @@ import { twitchchatstatus } from 'zss/feature/chat/twitchchatstate'
 import { mediaqueuereadstate } from 'zss/feature/mediapipe/queue'
 import { zedlinkjointokens } from 'zss/feature/zedlinkparse'
 import { createfirmware } from 'zss/firmware'
+import { applytextscreenfx } from 'zss/firmware/applytextscreenfx'
 import { USERINPUT_ACTIONS } from 'zss/firmware/autocompleteconstants'
 import { INPUT } from 'zss/gadget/data/types'
 import { ispid } from 'zss/mapping/guid'
@@ -36,18 +33,7 @@ import { memoryreadoperator } from 'zss/memory/session'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { READ_CONTEXT, readargs } from 'zss/words/reader'
 import { parsesend } from 'zss/words/send'
-import {
-  hasbonk,
-  hasfadein,
-  hasfadeout,
-  hasticker,
-  hastoast,
-  haszap,
-  stripbonk,
-  stripfadein,
-  stripfadeout,
-  stripzap,
-} from 'zss/words/textformat'
+import { hasticker, hastoast } from 'zss/words/textformat'
 import { ARG_TYPE, NAME } from 'zss/words/types'
 // After words/types: media.ts re-enters this module while ARG_TYPE is still initializing.
 // eslint-disable-next-line import/order
@@ -157,22 +143,7 @@ const LOADER_BASE = createfirmware({
   .command('text', ['text on element or in sidebar'], (_, words) => {
     let text = words.map(maptostring).join(' ')
 
-    if (hasbonk(text)) {
-      gadgetclientbonk(SOFTWARE, READ_CONTEXT.elementfocus)
-      text = stripbonk(text)
-    }
-    if (haszap(text)) {
-      gadgetclientzap(SOFTWARE, READ_CONTEXT.elementfocus)
-      text = stripzap(text)
-    }
-    if (hasfadeout(text)) {
-      gadgetclientfadeout(SOFTWARE, READ_CONTEXT.elementfocus)
-      text = stripfadeout(text)
-    }
-    if (hasfadein(text)) {
-      gadgetclientfadein(SOFTWARE, READ_CONTEXT.elementfocus)
-      text = stripfadein(text)
-    }
+    text = applytextscreenfx(text, READ_CONTEXT.elementfocus)
 
     let diverted = false
 
