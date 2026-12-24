@@ -104,4 +104,15 @@ describe('memorysendtoelement chip delivery', () => {
       }),
     )
   })
+
+  it('forwards send data onto the chip message', () => {
+    mockedmemorychipispresent.mockReturnValue(true)
+    memorysendtoelement(player, gate, 'fresh', board, 'banana')
+    expect(mockedmemorymessagechip).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: 'obj_gate:fresh',
+        data: 'banana',
+      }),
+    )
+  })
 })

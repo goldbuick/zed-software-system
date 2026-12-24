@@ -7,7 +7,7 @@ import { MAYBE, ispresent } from 'zss/mapping/types'
 import { ispt } from 'zss/words/dir'
 import { READ_CONTEXT } from 'zss/words/reader'
 import { SEND_META } from 'zss/words/send'
-import { NAME, PT } from 'zss/words/types'
+import { NAME, PT, WORD } from 'zss/words/types'
 
 import { READ_LAYER, memorylistelement, memoryreadelement } from './boardaccess'
 import {
@@ -137,11 +137,20 @@ function memorytouchtickelement(
   })
 }
 
+/** Join `#send` trailing words into chip `arg`. Empty args leave `arg` unchanged. */
+function memorysendargdata(args: WORD[]): MAYBE<string> {
+  if (args.length === 0) {
+    return undefined
+  }
+  return args.map((word) => `${word ?? ''}`).join(' ')
+}
+
 export function memorysendtoelement(
   fromelement: MAYBE<BOARD_ELEMENT>,
   toelement: BOARD_ELEMENT,
   label: string,
   board: MAYBE<BOARD> = READ_CONTEXT.board,
+  data?: unknown,
 ) {
   if (!ispresent(board) || !ispresent(fromelement)) {
     return
@@ -235,7 +244,7 @@ export function memorysendtoelement(
       player: withplayer,
       sender: senderidorindex,
       target: `${toelement.id}:${withlabel}`,
-      data: undefined,
+      data,
     })
     return
   }
@@ -265,6 +274,7 @@ export function memorysendtoelements(
 ) {
   if (ispresent(send.targetname)) {
     const objectids = Object.keys(READ_CONTEXT.board?.objects ?? {})
+    const data = memorysendargdata(send.args)
 
     switch (send.targetname) {
       case 'all':
@@ -276,7 +286,13 @@ export function memorysendtoelements(
             READ_LAYER.OBJECT,
           )
           if (ispresent(object)) {
-            memorysendtoelement(fromelement, object, send.label)
+            memorysendtoelement(
+              fromelement,
+              object,
+              send.label,
+              READ_CONTEXT.board,
+              data,
+            )
           }
         }
         break
@@ -289,7 +305,13 @@ export function memorysendtoelements(
             READ_LAYER.OBJECT,
           )
           if (id !== chip.id() && ispresent(object)) {
-            memorysendtoelement(fromelement, object, send.label)
+            memorysendtoelement(
+              fromelement,
+              object,
+              send.label,
+              READ_CONTEXT.board,
+              data,
+            )
           }
         }
         break
@@ -301,7 +323,13 @@ export function memorysendtoelements(
           READ_LAYER.ANY,
         )
         if (ispresent(sender) && memoryboardelementisobject(sender)) {
-          memorysendtoelement(fromelement, sender, send.label)
+          memorysendtoelement(
+            fromelement,
+            sender,
+            send.label,
+            READ_CONTEXT.board,
+            data,
+          )
         }
         break
       }
@@ -326,9 +354,16 @@ export function memorysendtoelements(
             READ_CONTEXT.elementfocus,
             READ_CONTEXT.elementid,
             send.label,
+            data,
           )
         } else if (ispresent(READ_CONTEXT.element)) {
-          memorysendtoelement(fromelement, READ_CONTEXT.element, send.label)
+          memorysendtoelement(
+            fromelement,
+            READ_CONTEXT.element,
+            send.label,
+            READ_CONTEXT.board,
+            data,
+          )
         }
         break
       default: {
@@ -339,7 +374,13 @@ export function memorysendtoelements(
         for (let i = 0; i < elements.length; ++i) {
           const element = elements[i]
           if (ispresent(element)) {
-            memorysendtoelement(fromelement, element, send.label)
+            memorysendtoelement(
+              fromelement,
+              element,
+              send.label,
+              READ_CONTEXT.board,
+              data,
+            )
           }
         }
         break
@@ -350,12 +391,13 @@ export function memorysendtoelements(
       send.targetdir.targets.length > 0
         ? send.targetdir.targets
         : [send.targetdir.destpt]
+    const data = memorysendargdata(send.args)
     for (let i = 0; i < pts.length; ++i) {
       const pt = pts[i]
       if (!ispt(pt)) {
         continue
       }
-      memorysendtolabelatpt(fromelement, pt, send.label)
+      memorysendtolabelatpt(fromelement, pt, send.label, data)
     }
   }
 }
@@ -365,12 +407,13 @@ function memorysendtolabelatpt(
   fromelement: MAYBE<BOARD_ELEMENT>,
   pt: PT,
   label: string,
+  data?: unknown,
 ) {
   const board = READ_CONTEXT.board
   if (NAME(label) === 'shot') {
     const object = memoryreadelement(board, pt, READ_LAYER.OBJECT)
     if (ispresent(object)) {
-      memorysendtoelement(fromelement, object, label)
+      memorysendtoelement(fromelement, object, label, board, data)
     }
     const terrain = memoryreadelement(board, pt, READ_LAYER.TERRAIN)
     if (ispresent(terrain)) {
@@ -381,12 +424,12 @@ function memorysendtolabelatpt(
       if (!ispresent(terrain.y)) {
         terrain.y = pt.y
       }
-      memorysendtoelement(fromelement, terrain, label)
+      memorysendtoelement(fromelement, terrain, label, board, data)
     }
     return
   }
   const element = memoryreadelement(board, pt, READ_LAYER.ANY)
   if (ispresent(element)) {
-    memorysendtoelement(fromelement, element, label)
+    memorysendtoelement(fromelement, element, label, board, data)
   }
 }
