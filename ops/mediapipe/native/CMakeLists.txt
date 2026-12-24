@@ -91,6 +91,7 @@ if(MEDIAPIPE_PEER)
     src/peer/peerhost.cpp
     src/peer/peerjs.cpp
     src/peer/rtcpnackrequester.cpp
+    src/peer/rtcppacketnackrequester.cpp
   )
   target_include_directories(mediapipemedia PUBLIC ${FFMPEG_INCLUDE_DIRS}
     ${OPENH264_INCLUDE_DIR})
@@ -195,7 +196,8 @@ add_executable(mediapipetests
 target_link_libraries(mediapipetests PRIVATE mediapipecore doctest::doctest)
 if(MEDIAPIPE_PEER)
   target_sources(mediapipetests PRIVATE tests/test_media.cpp
-                                       tests/test_nack.cpp)
+                                       tests/test_nack.cpp
+                                       tests/test_packetnack.cpp)
   target_link_libraries(mediapipetests PRIVATE mediapipemedia)
 endif()
 target_compile_definitions(mediapipetests PRIVATE

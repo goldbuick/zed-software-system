@@ -106,11 +106,23 @@ function readgamecanvas(): HTMLCanvasElement | undefined {
   ) {
     return gamecanvas
   }
-  const found = document.querySelector('canvas')
-  gamecanvas =
-    found instanceof HTMLCanvasElement && found !== captureel
-      ? found
-      : undefined
+  let best: HTMLCanvasElement | undefined
+  let bestarea = 0
+  for (const el of document.querySelectorAll('canvas')) {
+    if (
+      !(el instanceof HTMLCanvasElement) ||
+      el === captureel ||
+      !el.isConnected
+    ) {
+      continue
+    }
+    const area = el.width * el.height
+    if (area > bestarea) {
+      bestarea = area
+      best = el
+    }
+  }
+  gamecanvas = best
   return gamecanvas
 }
 
@@ -417,6 +429,17 @@ function wirecapturecall(call: MediaConnection) {
     apierror(SOFTWARE, listenplayer, 'broadcast', `capture call: ${message}`)
     recaptureiflive()
   })
+  const pc = call.peerConnection
+  if (ispresent(pc)) {
+    pc.addEventListener('connectionstatechange', () => {
+      if (capturecall !== call) {
+        return
+      }
+      if (pc.connectionState === 'connected') {
+        void applycapturevideocaps(call)
+      }
+    })
+  }
 }
 
 function pushcapture() {
@@ -801,14 +824,16 @@ export function mediapipesetencode(
     return
   }
   if (
-    (encode.fps !== undefined || encode.bitratek !== undefined) &&
+    (encode.fps !== undefined ||
+      encode.bitratek !== undefined ||
+      encode.enhanced !== undefined) &&
     mediapipereadstreaming()
   ) {
     apierror(
       SOFTWARE,
       player,
       'broadcast',
-      'stop broadcast before changing bitrate|fps',
+      'stop broadcast before changing bitrate|fps|enhanced',
     )
     return
   }

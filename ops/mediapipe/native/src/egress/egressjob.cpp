@@ -4,6 +4,7 @@
 #include <chrono>
 #include <stdexcept>
 #include <system_error>
+#include <thread>
 #include <tuple>
 
 #include <reproc++/reproc.hpp>
@@ -43,6 +44,20 @@ void sleepuntil(Clock::time_point& next, Duration tick) {
     next = now;
   }
   std::this_thread::sleep_until(next);
+}
+
+bool writepcm(PcmSocket* socket, const uint8_t* data, size_t size,
+              const std::atomic<bool>& stopping) {
+  while (!stopping.load()) {
+    if (socket->write(data, size)) {
+      return true;
+    }
+    if (socket->destroyed()) {
+      return false;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+  }
+  return false;
 }
 
 } // namespace
@@ -125,11 +140,23 @@ void EgressJob::audioloop() {
   auto next = Clock::now();
   while (pumping_) {
     opts_.mixaudio(live.data(), vod_ ? vod.data() : nullptr, AUDIO_FRAMES);
-    live_->write(reinterpret_cast<const uint8_t*>(live.data()),
-                 live.size() * sizeof(int16_t));
+    if (!writepcm(live_.get(), reinterpret_cast<const uint8_t*>(live.data()),
+                  live.size() * sizeof(int16_t), stopping_)) {
+      if (live_->destroyed()) {
+        tracejson({{"event", "egress:pcm:gone"}, {"pipe", "live"}});
+      }
+      pumping_ = false;
+      break;
+    }
     if (vod_) {
-      vod_->write(reinterpret_cast<const uint8_t*>(vod.data()),
-                  vod.size() * sizeof(int16_t));
+      if (!writepcm(vod_.get(), reinterpret_cast<const uint8_t*>(vod.data()),
+                    vod.size() * sizeof(int16_t), stopping_)) {
+        if (vod_->destroyed()) {
+          tracejson({{"event", "egress:pcm:gone"}, {"pipe", "vod"}});
+        }
+        pumping_ = false;
+        break;
+      }
     }
     sleepuntil(next, AUDIO_TICK);
   }

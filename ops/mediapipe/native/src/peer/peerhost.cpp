@@ -10,6 +10,7 @@
 #include "peer/chunker.h"
 #include "peer/peerjs.h"
 #include "peer/rtcpnackrequester.h"
+#include "peer/rtcppacketnackrequester.h"
 #include "statuslog.h"
 
 using json = nlohmann::json;
@@ -66,6 +67,7 @@ struct PeerSession {
   int subscription = 0;
   std::shared_ptr<rtc::Track> broadcastvideo;
   std::shared_ptr<RtcpNackRequester> broadcastnack;
+  std::vector<std::shared_ptr<RtcpPacketNackRequester>> broadcastaudionack;
   uint64_t nacktimer = 0;
   int broadcastaudio = 0;
   bool broadcastconnected = false;
@@ -203,6 +205,20 @@ void PeerHost::handleoffer(const std::string& src, const json& payload) {
   if (session->info.purpose.empty()) {
     return;
   }
+  {
+    const rtc::Description offer(offersdp, "offer");
+    session->localmids.clear();
+    for (int i = 0; i < offer.mediaCount(); ++i) {
+      const auto entry = offer.media(i);
+      if (std::holds_alternative<const rtc::Description::Media*>(entry)) {
+        session->localmids.push_back(
+            std::get<const rtc::Description::Media*>(entry)->mid());
+      } else {
+        session->localmids.push_back(
+            std::get<const rtc::Description::Application*>(entry)->mid());
+      }
+    }
+  }
   rtc::Configuration config;
   config.iceServers.emplace_back(PEERJS_STUN);
   session->pc = std::make_shared<rtc::PeerConnection>(config);
@@ -216,6 +232,11 @@ void PeerHost::handleoffer(const std::string& src, const json& payload) {
     session->pc->resetCallbacks();
     session->pc->close();
     return;
+  }
+  const auto existing = sessions_.find(session->info.connectionid);
+  if (existing != sessions_.end()) {
+    closesession(existing->second, "replaced");
+    prune();
   }
   sessions_[session->info.connectionid] = session;
   if (session->info.purpose == CALL_PURPOSE_BROADCAST) {
@@ -261,11 +282,20 @@ void PeerHost::wirepc(const std::shared_ptr<PeerSession>& session) {
         return;
       }
       const std::string mid = candidate.mid();
-      int index = 0;
-      for (size_t i = 0; i < s->localmids.size(); ++i) {
-        if (s->localmids[i] == mid) {
-          index = static_cast<int>(i);
+      int index = -1;
+      if (!mid.empty()) {
+        for (size_t i = 0; i < s->localmids.size(); ++i) {
+          if (s->localmids[i] == mid) {
+            index = static_cast<int>(i);
+            break;
+          }
         }
+      }
+      if (index < 0) {
+        tracejson({{"event", "candidate:skip"},
+                   {"connectionId", s->info.connectionid},
+                   {"mid", mid}});
+        return;
       }
       signal_->send({{"type", "CANDIDATE"},
                      {"dst", s->info.peer},
@@ -456,9 +486,16 @@ bool PeerHost::addbroadcasttracks(const std::shared_ptr<PeerSession>& s,
         for (const auto& f : map->fmtps) {
           params += (params.empty() ? "" : ";") + f;
         }
-        if (params.find("packetization-mode=1") != std::string::npos) {
+        if (params.find("packetization-mode=1") == std::string::npos) {
+          continue;
+        }
+        const bool baseline =
+            params.find("profile-level-id=42e01f") != std::string::npos;
+        if (pt < 0 || baseline) {
           pt = candidate;
           fmtp = params;
+        }
+        if (baseline) {
           break;
         }
       }
@@ -509,8 +546,23 @@ bool PeerHost::addbroadcasttracks(const std::shared_ptr<PeerSession>& s,
       rtc::Description::Audio desc(media->mid(),
                                    rtc::Description::Direction::RecvOnly);
       desc.addOpusCodec(pt);
+      if (auto* map = desc.rtpMap(pt)) {
+        bool hasnack = false;
+        for (const auto& fb : map->rtcpFbs) {
+          if (fb == "nack") {
+            hasnack = true;
+            break;
+          }
+        }
+        if (!hasnack) {
+          map->addFeedback("nack");
+        }
+      }
       auto track = s->pc->addTrack(desc);
       track->setMediaHandler(std::make_shared<rtc::OpusRtpDepacketizer>());
+      auto nack = std::make_shared<RtcpPacketNackRequester>();
+      track->chainMediaHandler(nack);
+      s->broadcastaudionack.push_back(nack);
       track->chainMediaHandler(std::make_shared<rtc::RtcpReceivingSession>());
       track->onFrame([sink, connectionid, index](rtc::binary data,
                                                  rtc::FrameInfo) {
@@ -529,7 +581,7 @@ bool PeerHost::addbroadcasttracks(const std::shared_ptr<PeerSession>& s,
 }
 
 void PeerHost::schedulenacktick(const std::shared_ptr<PeerSession>& s) {
-  if (!s || s->closed || !s->broadcastnack) {
+  if (!s || s->closed || (!s->broadcastnack && s->broadcastaudionack.empty())) {
     return;
   }
   if (s->nacktimer) {
@@ -539,11 +591,17 @@ void PeerHost::schedulenacktick(const std::shared_ptr<PeerSession>& s) {
   std::weak_ptr<PeerSession> weak = s;
   s->nacktimer = loop_.after(NACK_RETRY_MS, [this, weak]() {
     auto live = weak.lock();
-    if (!live || live->closed || !live->broadcastnack) {
+    if (!live || live->closed ||
+        (!live->broadcastnack && live->broadcastaudionack.empty())) {
       return;
     }
     live->nacktimer = 0;
-    live->broadcastnack->tick();
+    if (live->broadcastnack) {
+      live->broadcastnack->tick();
+    }
+    for (const auto& nack : live->broadcastaudionack) {
+      nack->tick();
+    }
     schedulenacktick(live);
   });
 }
@@ -695,6 +753,20 @@ void PeerHost::handlecandidate(const json& payload) {
   if (candidate.contains("sdpMid") && candidate["sdpMid"].is_string()) {
     mid = candidate["sdpMid"].get<std::string>();
   }
+  if (mid.empty() && candidate.contains("sdpMLineIndex") &&
+      candidate["sdpMLineIndex"].is_number_integer()) {
+    const int index = candidate["sdpMLineIndex"].get<int>();
+    if (index >= 0 &&
+        static_cast<size_t>(index) < it->second->localmids.size()) {
+      mid = it->second->localmids[static_cast<size_t>(index)];
+    }
+  }
+  if (mid.empty()) {
+    tracejson({{"event", "candidate:skip"},
+               {"connectionId", id},
+               {"reason", "missing mid"}});
+    return;
+  }
   try {
     it->second->pc->addRemoteCandidate(rtc::Candidate(line, mid));
   } catch (const std::exception& err) {
@@ -713,6 +785,7 @@ void PeerHost::closesession(const std::shared_ptr<PeerSession>& s,
     s->nacktimer = 0;
   }
   s->broadcastnack.reset();
+  s->broadcastaudionack.clear();
   if (s->subscription) {
     boardtv_.unsubscribe(s->subscription);
     s->subscription = 0;
