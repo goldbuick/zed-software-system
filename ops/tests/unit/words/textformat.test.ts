@@ -1,5 +1,8 @@
 import {
   BraceFlag,
+  Fadein,
+  Fadeout,
+  Irisin,
   MaybeFlag,
   StringLiteral,
   flagnamefromtoken,
@@ -7,12 +10,19 @@ import {
   hascenter,
   hasfadein,
   hasfadeout,
+  hasflash,
+  hasirisin,
+  hasrumble,
+  hasshake,
+  haswipein,
   hasticker,
   hastoast,
   haszap,
   stripbonk,
   stripfadein,
   stripfadeout,
+  striprumble,
+  stripshake,
   stripzap,
   tokenize,
 } from 'zss/words/textformat'
@@ -206,5 +216,28 @@ describe('textformat line attributes', () => {
     it('handles a fadein-only line by returning an empty string', () => {
       expect(stripfadein('$FADEIN')).toBe('')
     })
+  })
+
+  it('tokenizes $fadein / $fadeout as directives, not flags', () => {
+    const fadein = tokenize('$fadein hello')
+    expect(fadein.errors).toEqual([])
+    expect(fadein.tokens[0].tokenType).toBe(Fadein)
+    expect(flagnamefromtoken(fadein.tokens[0])).toBeUndefined()
+
+    const fadeout = tokenize('$FADEOUT')
+    expect(fadeout.errors).toEqual([])
+    expect(fadeout.tokens[0].tokenType).toBe(Fadeout)
+    expect(flagnamefromtoken(fadeout.tokens[0])).toBeUndefined()
+  })
+
+  it('tokenizes new screen fx directives, not flags', () => {
+    expect(tokenize('$irisin').tokens[0].tokenType).toBe(Irisin)
+    expect(haswipein('$WIPEIN go')).toBe(true)
+    expect(hasirisin('$irisin')).toBe(true)
+    expect(hasshake('$shake')).toBe(true)
+    expect(hasflash('$FLASH')).toBe(true)
+    expect(hasrumble('$rumble')).toBe(true)
+    expect(stripshake('$shake hi')).toBe('hi')
+    expect(striprumble('$RUMBLE')).toBe('')
   })
 })

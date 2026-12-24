@@ -97,6 +97,60 @@ export const Zap = createToken({
   start_chars_hint: ['$'],
 })
 
+export const Fadeout = createToken({
+  name: 'Fadeout',
+  pattern: /\$FADEOUT/i,
+  start_chars_hint: ['$'],
+})
+
+export const Fadein = createToken({
+  name: 'Fadein',
+  pattern: /\$FADEIN/i,
+  start_chars_hint: ['$'],
+})
+
+export const Wipeout = createToken({
+  name: 'Wipeout',
+  pattern: /\$WIPEOUT/i,
+  start_chars_hint: ['$'],
+})
+
+export const Wipein = createToken({
+  name: 'Wipein',
+  pattern: /\$WIPEIN/i,
+  start_chars_hint: ['$'],
+})
+
+export const Irisout = createToken({
+  name: 'Irisout',
+  pattern: /\$IRISOUT/i,
+  start_chars_hint: ['$'],
+})
+
+export const Irisin = createToken({
+  name: 'Irisin',
+  pattern: /\$IRISIN/i,
+  start_chars_hint: ['$'],
+})
+
+export const Shake = createToken({
+  name: 'Shake',
+  pattern: /\$SHAKE/i,
+  start_chars_hint: ['$'],
+})
+
+export const Flash = createToken({
+  name: 'Flash',
+  pattern: /\$FLASH/i,
+  start_chars_hint: ['$'],
+})
+
+export const Rumble = createToken({
+  name: 'Rumble',
+  pattern: /\$RUMBLE/i,
+  start_chars_hint: ['$'],
+})
+
 export const MetaKey = createToken({
   name: 'MetaKey',
   pattern: /\$META/i,
@@ -138,6 +192,15 @@ export const allTokens = [
   Toast,
   Bonk,
   Zap,
+  Fadeout,
+  Fadein,
+  Wipeout,
+  Wipein,
+  Irisout,
+  Irisin,
+  Shake,
+  Flash,
+  Rumble,
   MetaKey,
   BraceFlag,
   MaybeFlag,
@@ -163,6 +226,15 @@ const scriptLexerNoWhitespace = new Lexer(
     Toast,
     Bonk,
     Zap,
+    Fadeout,
+    Fadein,
+    Wipeout,
+    Wipein,
+    Irisout,
+    Irisin,
+    Shake,
+    Flash,
+    Rumble,
     MetaKey,
     BraceFlag,
     MaybeFlag,
@@ -180,6 +252,13 @@ const BONK_LINE = /\$BONK/i
 const ZAP_LINE = /\$ZAP/i
 const FADEOUT_LINE = /\$FADEOUT/i
 const FADEIN_LINE = /\$FADEIN/i
+const WIPEOUT_LINE = /\$WIPEOUT/i
+const WIPEIN_LINE = /\$WIPEIN/i
+const IRISOUT_LINE = /\$IRISOUT/i
+const IRISIN_LINE = /\$IRISIN/i
+const SHAKE_LINE = /\$SHAKE/i
+const FLASH_LINE = /\$FLASH/i
+const RUMBLE_LINE = /\$RUMBLE/i
 
 export function hascenter(text: string): MAYBE<string> {
   if (CENTER_LINE.test(text)) {
@@ -232,6 +311,62 @@ export function hasfadein(text: string): boolean {
 
 export function stripfadein(text: string): string {
   return text.replace(FADEIN_LINE, '').trim()
+}
+
+export function haswipeout(text: string): boolean {
+  return WIPEOUT_LINE.test(text)
+}
+
+export function stripwipeout(text: string): string {
+  return text.replace(WIPEOUT_LINE, '').trim()
+}
+
+export function haswipein(text: string): boolean {
+  return WIPEIN_LINE.test(text)
+}
+
+export function stripwipein(text: string): string {
+  return text.replace(WIPEIN_LINE, '').trim()
+}
+
+export function hasirisout(text: string): boolean {
+  return IRISOUT_LINE.test(text)
+}
+
+export function stripirisout(text: string): string {
+  return text.replace(IRISOUT_LINE, '').trim()
+}
+
+export function hasirisin(text: string): boolean {
+  return IRISIN_LINE.test(text)
+}
+
+export function stripirisin(text: string): string {
+  return text.replace(IRISIN_LINE, '').trim()
+}
+
+export function hasshake(text: string): boolean {
+  return SHAKE_LINE.test(text)
+}
+
+export function stripshake(text: string): string {
+  return text.replace(SHAKE_LINE, '').trim()
+}
+
+export function hasflash(text: string): boolean {
+  return FLASH_LINE.test(text)
+}
+
+export function stripflash(text: string): string {
+  return text.replace(FLASH_LINE, '').trim()
+}
+
+export function hasrumble(text: string): boolean {
+  return RUMBLE_LINE.test(text)
+}
+
+export function striprumble(text: string): string {
+  return text.replace(RUMBLE_LINE, '').trim()
 }
 
 export function tokenize(text: string, noWhitespace = false) {
@@ -441,6 +576,15 @@ function writetextformat(tokens: IToken[], context: WRITE_TEXT_CONTEXT) {
 
       case Zap:
       case Bonk:
+      case Fadeout:
+      case Fadein:
+      case Wipeout:
+      case Wipein:
+      case Irisout:
+      case Irisin:
+      case Shake:
+      case Flash:
+      case Rumble:
       case Toast:
       case Ticker:
       case Center: {

@@ -44,4 +44,30 @@ describe('brace flag template codegen', () => {
     expect(code).not.toContain('opplus')
     expect(code).toContain("'key'")
   })
+
+  it('keeps $fadein / $fadeout literal in chat text', () => {
+    const fadein = emit('$fadein hello\n')
+    expect(fadein).toContain("'$fadein hello'")
+    expect(fadein).not.toContain("api.get('fadein')")
+
+    const fadeout = emit('$fadeout\n')
+    expect(fadeout).toContain("'$fadeout'")
+    expect(fadeout).not.toContain("api.get('fadeout')")
+  })
+
+  it('keeps new screen fx directives literal in chat text', () => {
+    for (const directive of [
+      '$shake',
+      '$flash',
+      '$rumble',
+      '$wipein',
+      '$wipeout',
+      '$irisin',
+      '$irisout',
+    ]) {
+      const code = emit(`${directive} hello\n`)
+      expect(code).toContain(`'${directive} hello'`)
+      expect(code).not.toContain(`api.get('${directive.slice(1)}')`)
+    }
+  })
 })

@@ -261,6 +261,34 @@ export function gadgetclientfadeout(device: DEVICELIKE, player: string) {
   device.emit(player, 'gadgetclient:fadeout', undefined)
 }
 
+export function gadgetclientwipein(device: DEVICELIKE, player: string) {
+  device.emit(player, 'gadgetclient:wipein', undefined)
+}
+
+export function gadgetclientwipeout(device: DEVICELIKE, player: string) {
+  device.emit(player, 'gadgetclient:wipeout', undefined)
+}
+
+export function gadgetclientirisin(device: DEVICELIKE, player: string) {
+  device.emit(player, 'gadgetclient:irisin', undefined)
+}
+
+export function gadgetclientirisout(device: DEVICELIKE, player: string) {
+  device.emit(player, 'gadgetclient:irisout', undefined)
+}
+
+export function gadgetclientshake(device: DEVICELIKE, player: string) {
+  device.emit(player, 'gadgetclient:shake', undefined)
+}
+
+export function gadgetclientflash(device: DEVICELIKE, player: string) {
+  device.emit(player, 'gadgetclient:flash', undefined)
+}
+
+export function gadgetclientrumble(device: DEVICELIKE, player: string) {
+  device.emit(player, 'gadgetclient:rumble', undefined)
+}
+
 export function gadgetclientgotofade(
   device: DEVICELIKE,
   player: string,

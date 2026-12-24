@@ -11,6 +11,7 @@ import { RUNTIME } from 'zss/config'
 import { useEqual } from 'zss/gadget/data/useequal'
 import { useGadgetClient, useTape } from 'zss/gadget/data/zustandstores'
 import { type TOUCHPADS, useDeviceData } from 'zss/gadget/device'
+import { ScreenShakeGroup } from 'zss/gadget/screenshakegroup'
 import { TouchUI } from 'zss/screens/touchui/component'
 import {
   TOUCH_STICK_LAYOUT,
@@ -200,12 +201,9 @@ export function UserScreen({ children }: UserScreenProps) {
     <Screensize.Provider value={screensize}>
       {cols >= 10 && rows >= 10 && (
         <group scale-x={-1} rotation-z={Math.PI}>
-          <group
-            position={[
-              viewwidth * -0.5 + marginx,
-              viewheight * -0.5 + marginy,
-              0,
-            ]}
+          <ScreenShakeGroup
+            x={viewwidth * -0.5 + marginx}
+            y={viewheight * -0.5 + marginy}
           >
             {children}
             {showdockui && dockrows > 0 && (
@@ -220,7 +218,7 @@ export function UserScreen({ children }: UserScreenProps) {
                 </group>
               </>
             )}
-          </group>
+          </ScreenShakeGroup>
         </group>
       )}
     </Screensize.Provider>

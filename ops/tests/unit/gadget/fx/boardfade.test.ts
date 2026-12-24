@@ -2,7 +2,10 @@ import {
   BOARDFADE_HOLD_MS,
   BOARDFADE_IN_MS,
   BOARDFADE_OUT_MS,
+  boardcovercellalpha,
   resetboardfade,
+  startboardcoverin,
+  startboardcoverout,
   startboardfade,
   startboardfadein,
   startboardfadeout,
@@ -75,5 +78,39 @@ describe('boardfade', () => {
     jest.advanceTimersByTime(BOARDFADE_IN_MS + 16)
     expect(useBoardFade.getState().alpha).toBe(0)
     expect(useBoardFade.getState().phase).toBe('idle')
+  })
+
+  it('wipein reveals after fadeout hold', () => {
+    startboardcoverout('fade')
+    jest.advanceTimersByTime(BOARDFADE_OUT_MS + 16)
+    expect(useBoardFade.getState().phase).toBe('hold')
+    expect(useBoardFade.getState().kind).toBe('fade')
+
+    startboardcoverin('wipe')
+    expect(useBoardFade.getState().kind).toBe('wipe')
+    expect(useBoardFade.getState().phase).toBe('in')
+    jest.advanceTimersByTime(BOARDFADE_IN_MS + 16)
+    expect(useBoardFade.getState().alpha).toBe(0)
+    expect(useBoardFade.getState().phase).toBe('idle')
+  })
+
+  it('irisin reveals after wipeout hold', () => {
+    startboardcoverout('wipe')
+    jest.advanceTimersByTime(BOARDFADE_OUT_MS + 16)
+    expect(useBoardFade.getState().kind).toBe('wipe')
+    expect(useBoardFade.getState().alpha).toBe(1)
+
+    startboardcoverin('iris')
+    expect(useBoardFade.getState().kind).toBe('iris')
+    jest.advanceTimersByTime(BOARDFADE_IN_MS + 16)
+    expect(useBoardFade.getState().alpha).toBe(0)
+    expect(useBoardFade.getState().phase).toBe('idle')
+  })
+
+  it('wipe and iris masks cover edges at partial alpha', () => {
+    expect(boardcovercellalpha('wipe', 0.5, 0, 0, 4, 2)).toBe(1)
+    expect(boardcovercellalpha('wipe', 0.5, 3, 0, 4, 2)).toBe(0)
+    expect(boardcovercellalpha('iris', 1, 0, 0, 4, 2)).toBe(1)
+    expect(boardcovercellalpha('iris', 0, 2, 1, 4, 2)).toBe(0)
   })
 })

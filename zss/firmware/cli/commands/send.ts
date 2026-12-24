@@ -2,10 +2,6 @@ import {
   apichat,
   apilog,
   apitoast,
-  gadgetclientbonk,
-  gadgetclientfadein,
-  gadgetclientfadeout,
-  gadgetclientzap,
   vmloader,
   vmmakeitscroll,
 } from 'zss/device/api'
@@ -15,6 +11,7 @@ import { mediaischatqueueurl } from 'zss/feature/mediapipe/urlnormalize'
 import { chattextcontainsslur } from 'zss/feature/slurfilter'
 import { zedlinkjointokens } from 'zss/feature/zedlinkparse'
 import { FIRMWARE } from 'zss/firmware'
+import { applytextscreenfx } from 'zss/firmware/applytextscreenfx'
 import { ispresent, isstring } from 'zss/mapping/types'
 import { maptostring } from 'zss/mapping/value'
 import { memorysettickerfromelement } from 'zss/memory/boardtickers'
@@ -27,18 +24,7 @@ import { memorycanruncommand } from 'zss/memory/permissions'
 import { memoryelementtologprefix } from 'zss/memory/rendering'
 import { READ_CONTEXT, readargsuntilend } from 'zss/words/reader'
 import { parsesend } from 'zss/words/send'
-import {
-  hasbonk,
-  hasfadein,
-  hasfadeout,
-  hasticker,
-  hastoast,
-  haszap,
-  stripbonk,
-  stripfadein,
-  stripfadeout,
-  stripzap,
-} from 'zss/words/textformat'
+import { hasticker, hastoast } from 'zss/words/textformat'
 import { ARG_TYPE, COLOR, type WORD } from 'zss/words/types'
 
 function readscrolltextfromwords(words: WORD[]) {
@@ -87,22 +73,7 @@ export function registersendcommands(fw: FIRMWARE): FIRMWARE {
         return 0
       }
 
-      if (hasbonk(ticker)) {
-        gadgetclientbonk(SOFTWARE, READ_CONTEXT.elementfocus)
-        ticker = stripbonk(ticker)
-      }
-      if (haszap(ticker)) {
-        gadgetclientzap(SOFTWARE, READ_CONTEXT.elementfocus)
-        ticker = stripzap(ticker)
-      }
-      if (hasfadeout(ticker)) {
-        gadgetclientfadeout(SOFTWARE, READ_CONTEXT.elementfocus)
-        ticker = stripfadeout(ticker)
-      }
-      if (hasfadein(ticker)) {
-        gadgetclientfadein(SOFTWARE, READ_CONTEXT.elementfocus)
-        ticker = stripfadein(ticker)
-      }
+      ticker = applytextscreenfx(ticker, READ_CONTEXT.elementfocus)
 
       let diverted = false
 

@@ -33,6 +33,8 @@ public:
   virtual ~PeerHostEvents() = default;
   virtual void onsignalopen(const std::string& peerid) = 0;
   // Signaling dropped; PeerHost reconnects on its own. Calls stay up.
+  // LEAVE/EXPIRE from PeerServer are signaling-plane only and do not close
+  // established DataConnections or MediaConnections.
   virtual void onsignallost(const std::string& reason) = 0;
   // The id cannot be claimed (ID-TAKEN on first open, INVALID-KEY).
   virtual void onsignalfatal(const std::string& reason) = 0;

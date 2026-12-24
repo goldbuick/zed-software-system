@@ -504,7 +504,7 @@ export function parsestatformat(image: string): string[] {
 }
 
 const DIRECTIVE_MARKER_RE =
-  /\$(CENTER|BONK|TICKER|TOAST|ZAP|FADEOUT|FADEIN)\b/gi
+  /\$(CENTER|BONK|TICKER|TOAST|ZAP|FADEOUT|FADEIN|WIPEOUT|WIPEIN|IRISOUT|IRISIN|SHAKE|FLASH|RUMBLE)\b/gi
 
 /**
  * Overlay ZSS_TYPE_DIRECTIVE color on $CENTER / $BONK / $TICKER / $TOAST / $ZAP /

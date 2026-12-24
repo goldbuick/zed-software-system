@@ -168,12 +168,10 @@ void PeerHost::handlesignal(const json& message) {
     return;
   }
   if (type == "LEAVE" || type == "EXPIRE") {
-    for (auto& entry : sessions_) {
-      if (entry.second->info.peer == src) {
-        closesession(entry.second, type == "LEAVE" ? "leave" : "expire");
-      }
-    }
-    prune();
+    // Signaling loss on cafe or this helper makes PeerServer emit LEAVE.
+    // Established DataConnections and MediaConnections stay up; a real hangup
+    // still arrives as datachannel close or ICE failed/closed.
+    tracejson({{"event", "signal:keepalive"}, {"type", type}, {"peer", src}});
     return;
   }
   tracejson({{"event", "signal:unhandled"}, {"type", type}});

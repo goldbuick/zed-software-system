@@ -1,8 +1,10 @@
 import {
   issignalrecoverableerrortype,
   netterminalhandshaketimeoutaction,
+  netterminalinstallmediapipeleavekeepalive,
   netterminalreconnectverifyaction,
   netterminalshoulddialjoinhost,
+  netterminalshouldkeepaliveremoteleave,
   netterminalsignalerroraction,
 } from 'zss/feature/netterminalrecovery'
 
@@ -112,5 +114,25 @@ describe('netterminal keep-alive recovery policy', () => {
         dialpending: false,
       }),
     ).toBe(true)
+  })
+
+  it('treats mediapipe helper LEAVE as signaling keep-alive', () => {
+    expect(netterminalshouldkeepaliveremoteleave('mp_abc')).toBe(true)
+    expect(netterminalshouldkeepaliveremoteleave(' MP_ABC ')).toBe(true)
+    expect(netterminalshouldkeepaliveremoteleave('joinpeer')).toBe(false)
+  })
+
+  it('does not forward mediapipe LEAVE into PeerJS connection cleanup', () => {
+    const seen: string[] = []
+    const peer = {
+      _handleMessage(message: { type?: string; src?: string }) {
+        seen.push(`${message.type}:${message.src ?? ''}`)
+      },
+    }
+    netterminalinstallmediapipeleavekeepalive(peer)
+    peer._handleMessage({ type: 'LEAVE', src: 'mp_helper' })
+    peer._handleMessage({ type: 'LEAVE', src: 'joinpeer' })
+    peer._handleMessage({ type: 'OFFER', src: 'mp_helper' })
+    expect(seen).toEqual(['LEAVE:joinpeer', 'OFFER:mp_helper'])
   })
 })

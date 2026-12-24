@@ -76,7 +76,7 @@ Status lines print to stdout. On peer open it prints and copies `#media <peerid>
 
 ## Compatibility
 
-`#broadcast` menu shows state-aware notes (enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD).
+`#broadcast` menu shows state-aware notes (enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD). Signaling reconnect keeps live data and media calls; PeerServer `LEAVE` / `EXPIRE` does not hang them up.
 
 - RTMP audio: live bus (synth+board-TV) PCM into ffmpeg; Twitch enhanced adds VOD AAC (synth only) when dual-FLV probe + v3 eRTMP succeed
 - Enhanced negotiates `ingest.twitch.tv/api/v3/GetClientConfiguration` (minted auth + `clientConfigId`); unavailable (probe or ingest fail): start errors loud -- turn enhanced off for classic single-mix

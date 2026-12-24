@@ -93,7 +93,7 @@ Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Settin
 
 While `#broadcast` capture is live (in-tab WHIP/IVS or mediapipe canvas capture), cafe masks credentials on the CLI and scrolls: dest/WHIP/IVS secrets, `#chat` tokens and app passwords, and `mp_` ids. Public config such as channel names, RTMP URLs, fps, and bitrate stays visible. CLI history keeps `#broadcast` lines; recalled secrets paint through the same live mask.
 
-If cafe loses the netterminal signaling socket, it reconnects the same Peer id. Live `#media`, board-TV, and `#broadcast` calls stay up; helper egress keeps publishing.
+If cafe or mediapipe loses the PeerServer signaling socket, each side reconnects the same Peer id. Live `#media`, board-TV, and `#broadcast` DataConnections and MediaConnections stay up; helper egress keeps publishing. PeerServer `LEAVE` / `EXPIRE` does not hang up those sessions on either side. Cafe skips PeerJS `LEAVE` cleanup for `mp_` peers.
 
 ## Build / dev
 

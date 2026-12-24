@@ -21,6 +21,7 @@ import { SOFTWARE } from 'zss/device/session'
 import type { MESSAGE } from 'zss/device/types'
 import {
   netterminalhandshaketimeoutaction,
+  netterminalinstallmediapipeleavekeepalive,
   netterminalreconnectverifyaction,
   netterminalshoulddialjoinhost,
   netterminalsignalerroraction,
@@ -760,6 +761,7 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
     }
     clearpeercliquestate()
     networkpeer = new Peer(peerid, peerserveroptions())
+    netterminalinstallmediapipeleavekeepalive(networkpeer)
     registernetterminalpagehide()
 
     workstatus(SOFTWARE, player, 'peer dial')

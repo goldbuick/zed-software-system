@@ -77,3 +77,36 @@ export function netterminalshoulddialjoinhost(opts: {
   }
   return true
 }
+
+/** PeerServer LEAVE for a mediapipe helper is signaling-plane only. */
+export function netterminalshouldkeepaliveremoteleave(peerid: string): boolean {
+  return peerid.trim().toLowerCase().startsWith('mp_')
+}
+
+export type NETTERMINAL_SIGNAL_MESSAGE = {
+  type?: string
+  src?: string
+}
+
+export type NETTERMINAL_SIGNAL_PEER = {
+  _handleMessage: (message: NETTERMINAL_SIGNAL_MESSAGE) => void
+}
+
+/**
+ * PeerJS closes every DataConnection / MediaConnection on LEAVE. Helper
+ * signaling reconnect emits LEAVE while the P2P sessions are still live.
+ */
+export function netterminalinstallmediapipeleavekeepalive(
+  peer: NETTERMINAL_SIGNAL_PEER,
+): void {
+  const handle = peer._handleMessage.bind(peer)
+  peer._handleMessage = (message) => {
+    if (
+      message?.type === 'LEAVE' &&
+      netterminalshouldkeepaliveremoteleave(String(message.src ?? ''))
+    ) {
+      return
+    }
+    handle(message)
+  }
+}

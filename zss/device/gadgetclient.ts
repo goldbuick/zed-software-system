@@ -23,13 +23,19 @@ import {
 import {
   markboardfaderesetorigin,
   resetboardfade,
+  startboardcoverin,
+  startboardcoverout,
   startboardfade,
-  startboardfadein,
-  startboardfadeout,
   useBoardFade,
 } from 'zss/gadget/fx/boardfade'
 import { setcrtcurveamp } from 'zss/gadget/fx/crtanim'
 import { setglitchpulse } from 'zss/gadget/fx/glitchpulse'
+import { resetscreenflash, startscreenflash } from 'zss/gadget/fx/screenflash'
+import {
+  resetscreenshake,
+  startscreenshake,
+  togglescreenrumble,
+} from 'zss/gadget/fx/screenshake'
 import { deepcopy, ispresent } from 'zss/mapping/types'
 import { recordgadgetapply } from 'zss/perf/renderupdatestats'
 
@@ -238,6 +244,13 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
     message.target === 'zap' ||
     message.target === 'fadeout' ||
     message.target === 'fadein' ||
+    message.target === 'wipeout' ||
+    message.target === 'wipein' ||
+    message.target === 'irisout' ||
+    message.target === 'irisin' ||
+    message.target === 'shake' ||
+    message.target === 'flash' ||
+    message.target === 'rumble' ||
     message.target === 'gotofade'
   ) {
     if (!isdisplay) {
@@ -281,11 +294,39 @@ const gadgetclientdevice = createdevice('gadgetclient', [], (message) => {
       break
     }
     case 'fadeout': {
-      startboardfadeout()
+      startboardcoverout('fade')
       break
     }
     case 'fadein': {
-      startboardfadein()
+      startboardcoverin('fade')
+      break
+    }
+    case 'wipeout': {
+      startboardcoverout('wipe')
+      break
+    }
+    case 'wipein': {
+      startboardcoverin('wipe')
+      break
+    }
+    case 'irisout': {
+      startboardcoverout('iris')
+      break
+    }
+    case 'irisin': {
+      startboardcoverin('iris')
+      break
+    }
+    case 'shake': {
+      startscreenshake()
+      break
+    }
+    case 'flash': {
+      startscreenflash()
+      break
+    }
+    case 'rumble': {
+      togglescreenrumble()
       break
     }
     case 'gotofade': {
@@ -344,4 +385,6 @@ export function resetgadgetclientboardfade() {
   awaitingboardreveal = false
   deferredgadget = undefined
   resetboardfade()
+  resetscreenshake()
+  resetscreenflash()
 }

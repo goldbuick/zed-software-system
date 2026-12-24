@@ -32,6 +32,20 @@ title: textformat.ts
 | `stripfadeout(text)` | Returns trimmed text with $FADEOUT removed |
 | `hasfadein(text)` | Boolean test for $FADEIN directive (dither from black to clear) |
 | `stripfadein(text)` | Returns trimmed text with $FADEIN removed |
+| `haswipeout(text)` | Boolean test for $WIPEOUT directive |
+| `stripwipeout(text)` | Returns trimmed text with $WIPEOUT removed |
+| `haswipein(text)` | Boolean test for $WIPEIN directive |
+| `stripwipein(text)` | Returns trimmed text with $WIPEIN removed |
+| `hasirisout(text)` | Boolean test for $IRISOUT directive |
+| `stripirisout(text)` | Returns trimmed text with $IRISOUT removed |
+| `hasirisin(text)` | Boolean test for $IRISIN directive |
+| `stripirisin(text)` | Returns trimmed text with $IRISIN removed |
+| `hasshake(text)` | Boolean test for $SHAKE directive |
+| `stripshake(text)` | Returns trimmed text with $SHAKE removed |
+| `hasflash(text)` | Boolean test for $FLASH directive |
+| `stripflash(text)` | Returns trimmed text with $FLASH removed |
+| `hasrumble(text)` | Boolean test for $RUMBLE directive |
+| `striprumble(text)` | Returns trimmed text with $RUMBLE removed |
 | `createwritetextcontext` | Creates WRITE_TEXT_CONTEXT |
 | `tokenizeandwritetextformat(text, context, shouldreset)` | Tokenize + render |
 | `tokenizeandstriptextformat(text)` | Strip formatting; return plain text |
@@ -64,11 +78,20 @@ title: textformat.ts
 | Zap | `$ZAP` | Glitch pulse (gadget client) |
 | Fadeout | `$FADEOUT` | Bayer dither to black and stay (gadget client) |
 | Fadein | `$FADEIN` | Bayer dither from black to clear (gadget client) |
+| Wipeout | `$WIPEOUT` | Left-to-right wipe to black and stay (gadget client) |
+| Wipein | `$WIPEIN` | Wipe from black to clear (gadget client) |
+| Irisout | `$IRISOUT` | Iris close to black and stay (gadget client) |
+| Irisin | `$IRISIN` | Iris open from black to clear (gadget client) |
+| Shake | `$SHAKE` | Short screen shake (gadget client) |
+| Flash | `$FLASH` | Brief white flash (gadget client) |
+| Rumble | `$RUMBLE` | Toggle continuous rumble (gadget client) |
 | MetaKey | `$META` | Platform meta key (cmd/ctrl) |
 | NumberLiteral | `$-?(\d*\.)?\d+…` | Char code (e.g. `$123`) |
 | EscapedDollar | `$$` | Literal $ |
 | HyperLinkText | `;[^;\r\n]*` | Hyperlink payload |
 | `$black`, `$onblack`, etc. | Color names | Inline color |
+
+`$FADEIN` / `$WIPEIN` / `$IRISIN` and `$FADEOUT` / `$WIPEOUT` / `$IRISOUT` share one cover. Any out can hold black, and any in can reveal from that hold.
 
 ## WRITE_TEXT_CONTEXT / WRITE_PEN_CONTEXT
 
