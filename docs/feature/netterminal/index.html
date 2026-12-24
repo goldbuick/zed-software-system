@@ -52,6 +52,8 @@
 <ul>
 <li>Peer ID stored in IndexedDB (<code>netid</code>)</li>
 <li>Host creates Peer, subscribes to topic; joins create DataConnection to host</li>
+<li>Signaling loss reconnects the same Peer id. Existing join, <code>#media</code>, board-TV, and broadcast DataConnections / MediaConnections stay up. Cafe does not <code>destroy()</code> the Peer on recoverable <code>network</code> / socket errors.</li>
+<li>PeerServer <code>LEAVE</code> for an <code>mp_</code> helper does not close cafe <code>#media</code>, board-TV, or <code>#broadcast</code> connections. A real hangup still arrives as DataConnection / MediaConnection close or ICE failed.</li>
 <li><code>createforward</code> bridges messages between device and peer; filters by <code>shouldforwardservertoclient</code>, <code>shouldnotforwardonpeerserver</code></li>
 <li>On <code>peer</code> <code>open</code>, if ZNS session is in IDB, <a href="../url.ts"><code>znsautopublishpeer</code></a> updates <code>https://{namespace}.at.zed.cafe/peer</code></li>
 <li>The <a href="sessionlist.md">session list</a> uses its own Peer (id = book token), separate from this multiplayer peer. <code>netterminalregisterrosterchangehandler</code> accepts multiple handlers; the session list uses it to refresh its player count.</li>

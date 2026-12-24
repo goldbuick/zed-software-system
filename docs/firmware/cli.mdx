@@ -364,19 +364,19 @@ Open the `cpu #sessions` scroll of active multiplayer games for this book (same 
 
 **Args:** `[channel|start|stop|say|profile]`
 
-Bare `#chat` opens a slot menu: twitch, rss, mastodon, and bluesky. Connected slots show routekey, phase, and detail, plus a Stop link. Saved profiles start and delete from links. Tokens, app passwords, and feed secrets are not shown. Type `#chat <channel>`, `#chat start rss|mastodon|bluesky ...`, `#chat say <text>`, or `#chat profile save ...` when the menu cannot fill in a secret.
+Bare `#chat` opens a slot menu: twitch, rss, mastodon, and bluesky. Connected slots show routekey, phase, and detail, plus a Stop link. Saved profiles start and delete from links. Tokens, app passwords, and feed secrets are not shown. Type `#chat <channel>`, `#chat start rss|mastodon|bluesky ...`, `#chat say <text>`, or `#chat profile save ...` when the menu cannot fill in a secret. While broadcast capture is live, CLI typing of those secrets is masked.
 
 #### #broadcast
 
 **Args:** `[twitch|youtube|tiktok|custom|enhanced|dualformat|crop|start|stop|whip|ivs-ll|ivs-rt|status]`
 
-Bare `#broadcast` (or `#broadcast status`) opens a status table (one active path) plus encode/start/stop actions. Mediapipe RTMP needs `#media` first; setting a dest replaces any previous enabled dest (no multi-stream). `dualformat` is same-dest H+V, not multi-platform. In-tab WHIP/IVS is an alternate single path. Keys are never echoed to the tape.
+Bare `#broadcast` (or `#broadcast status`) opens a status table (one active path) plus encode/start/stop actions. Mediapipe RTMP needs `#media` first; setting a dest replaces any previous enabled dest (no multi-stream). `dualformat` is same-dest H+V, not multi-platform. In-tab WHIP/IVS is an alternate single path. Keys are never echoed to the tape. While broadcast capture is live, the CLI and scrolls mask stream keys, chat tokens/passwords, and mediapipe ids. CLI history keeps those commands.
 
 #### #media
 
 **Args:** `[mp_peerid|menu|cookies|clearcache|attach|stop|skip|clear|limit|approve|reject]`
 
-Bare `#media` (or `#media menu`) opens a companion scroll: bind status, cookie browser links, clear downloads (`#media clearcache`), and a TV section (**Turn tv on** / admin). Paste `#media mp_…` from the helper to bind. `#media cookies [off|chrome|safari|firefox]` configures the helper over PeerJS. `#media attach` turns board TV on; `#media stop` turns it off (session bind stays). Admin: `skip` / `clear` / `limit` / `approve` / `reject`.
+Bare `#media` (or `#media menu`) opens a companion scroll: bind status, cookie browser links, clear downloads (`#media clearcache`), and a TV section (**Turn tv on** / admin). Paste `#media mp_…` from the helper to bind. While broadcast capture is live, the bound mediapipe id is masked on the CLI and scrolls. `#media cookies [off|chrome|safari|firefox]` configures the helper over PeerJS. `#media attach` turns board TV on; `#media stop` turns it off (session bind stays). Admin: `skip` / `clear` / `limit` / `approve` / `reject`.
 
 #### #watch
 

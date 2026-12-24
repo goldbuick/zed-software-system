@@ -68,6 +68,62 @@
 <td>Returns trimmed text with $FADEIN removed</td>
 </tr>
 <tr>
+<td><code>haswipeout(text)</code></td>
+<td>Boolean test for $WIPEOUT directive</td>
+</tr>
+<tr>
+<td><code>stripwipeout(text)</code></td>
+<td>Returns trimmed text with $WIPEOUT removed</td>
+</tr>
+<tr>
+<td><code>haswipein(text)</code></td>
+<td>Boolean test for $WIPEIN directive</td>
+</tr>
+<tr>
+<td><code>stripwipein(text)</code></td>
+<td>Returns trimmed text with $WIPEIN removed</td>
+</tr>
+<tr>
+<td><code>hasirisout(text)</code></td>
+<td>Boolean test for $IRISOUT directive</td>
+</tr>
+<tr>
+<td><code>stripirisout(text)</code></td>
+<td>Returns trimmed text with $IRISOUT removed</td>
+</tr>
+<tr>
+<td><code>hasirisin(text)</code></td>
+<td>Boolean test for $IRISIN directive</td>
+</tr>
+<tr>
+<td><code>stripirisin(text)</code></td>
+<td>Returns trimmed text with $IRISIN removed</td>
+</tr>
+<tr>
+<td><code>hasshake(text)</code></td>
+<td>Boolean test for $SHAKE directive</td>
+</tr>
+<tr>
+<td><code>stripshake(text)</code></td>
+<td>Returns trimmed text with $SHAKE removed</td>
+</tr>
+<tr>
+<td><code>hasflash(text)</code></td>
+<td>Boolean test for $FLASH directive</td>
+</tr>
+<tr>
+<td><code>stripflash(text)</code></td>
+<td>Returns trimmed text with $FLASH removed</td>
+</tr>
+<tr>
+<td><code>hasrumble(text)</code></td>
+<td>Boolean test for $RUMBLE directive</td>
+</tr>
+<tr>
+<td><code>striprumble(text)</code></td>
+<td>Returns trimmed text with $RUMBLE removed</td>
+</tr>
+<tr>
 <td><code>createwritetextcontext</code></td>
 <td>Creates WRITE_TEXT_CONTEXT</td>
 </tr>
@@ -201,6 +257,41 @@
 <td>Bayer dither from black to clear (gadget client)</td>
 </tr>
 <tr>
+<td>Wipeout</td>
+<td><code>$WIPEOUT</code></td>
+<td>Left-to-right wipe to black and stay (gadget client)</td>
+</tr>
+<tr>
+<td>Wipein</td>
+<td><code>$WIPEIN</code></td>
+<td>Wipe from black to clear (gadget client)</td>
+</tr>
+<tr>
+<td>Irisout</td>
+<td><code>$IRISOUT</code></td>
+<td>Iris close to black and stay (gadget client)</td>
+</tr>
+<tr>
+<td>Irisin</td>
+<td><code>$IRISIN</code></td>
+<td>Iris open from black to clear (gadget client)</td>
+</tr>
+<tr>
+<td>Shake</td>
+<td><code>$SHAKE</code></td>
+<td>Short screen shake (gadget client)</td>
+</tr>
+<tr>
+<td>Flash</td>
+<td><code>$FLASH</code></td>
+<td>Brief white flash (gadget client)</td>
+</tr>
+<tr>
+<td>Rumble</td>
+<td><code>$RUMBLE</code></td>
+<td>Toggle continuous rumble (gadget client)</td>
+</tr>
+<tr>
 <td>MetaKey</td>
 <td><code>$META</code></td>
 <td>Platform meta key (cmd/ctrl)</td>
@@ -227,6 +318,7 @@
 </tr>
 </tbody>
 </table></div>
+<p><code>$FADEIN</code> / <code>$WIPEIN</code> / <code>$IRISIN</code> and <code>$FADEOUT</code> / <code>$WIPEOUT</code> / <code>$IRISOUT</code> share one cover. Any out can hold black, and any in can reveal from that hold.</p>
 <h2 id="write_text_context--write_pen_context"><a class="blume-heading-anchor" href="#write_text_context--write_pen_context">WRITE_TEXT_CONTEXT / WRITE_PEN_CONTEXT</a></h2>
 <p><strong>WRITE_PEN_CONTEXT</strong>: color, bg, topedge, leftedge, rightedge, bottomedge (all optional except color/bg).</p>
 <p><strong>WRITE_TEXT_CONTEXT</strong>: cursor (x, y), region (width, height), active/reset pen (WRITE_PEN_CONTEXT), output arrays (char, color, bg), plus disablewrap, measureonly, measuredwidth, writefullwidth, <strong><code>padlineright</code></strong>, <strong><code>panelcarry</code></strong>, optional <strong><code>panelcarrycolor</code></strong> / <strong><code>panelcarrybg</code></strong>, iseven, changed(). Supports measure-only mode and writefullwidth for line filling.</p>
