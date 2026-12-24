@@ -12,6 +12,10 @@ import {
   broadcastconfigreadfps,
 } from 'zss/feature/broadcast/broadcastconfig'
 import { BroadcastFrameClock } from 'zss/feature/broadcast/broadcastframeclock'
+import {
+  rememberbroadcastsecret,
+  setmediapipecaptureactive,
+} from 'zss/feature/broadcast/broadcastsecrets'
 import { showbroadcastmenu } from 'zss/feature/mediapipe/broadcastmenu'
 import { showmediamenu } from 'zss/feature/mediapipe/mediamenu'
 import { mediaqueuereadaudiostream } from 'zss/feature/mediapipe/playerconnect'
@@ -353,6 +357,7 @@ function teardowncapture() {
   }
   capturestream = undefined
   gamecanvas = undefined
+  setmediapipecaptureactive(false)
 }
 
 function buildcapturestream(): MAYBE<{
@@ -454,6 +459,7 @@ function pushcapture() {
     return
   }
   capturestream = capture.stream
+  setmediapipecaptureactive(true)
   startcaptureframepump()
   const metadata: MEDIAPIPE_BROADCAST_METADATA = {
     purpose: MEDIAPIPE_CALL_PURPOSE.BROADCAST,
@@ -645,6 +651,7 @@ export function mediapipebind(player: string, peerid: string): void {
     return
   }
   listenplayer = player
+  rememberbroadcastsecret(trimmed)
   mediapipewriteboundpeerid(trimmed)
   clearmediapipereconnecttimer()
   if (ispresent(appconn)) {
@@ -801,6 +808,7 @@ export function mediapipesetdest(
     return
   }
   listenplayer = player
+  rememberbroadcastsecret(dest.streamkey)
   broadcastconfigapplydest(dest)
   sendtoapp({ type: 'mediapipe:stream:destset', dest })
   apilog(

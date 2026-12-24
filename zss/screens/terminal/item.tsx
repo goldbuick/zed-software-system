@@ -1,4 +1,8 @@
 import { useContext } from 'react'
+import {
+  maskbroadcastsecrets,
+  useBroadcastSecretsPaint,
+} from 'zss/feature/broadcast/broadcastsecrets'
 import { parsezedlinkline } from 'zss/feature/zedlinkparse'
 import { useTape } from 'zss/gadget/data/zustandstores'
 import { useWriteText } from 'zss/gadget/writetext'
@@ -25,13 +29,15 @@ export function TerminalItem({ active, text, y }: TapeTerminalItemProps) {
   const cc = useContext(TapeTerminalContext)
   const terminalmode = useTape((state) => state.terminalmode)
   const edge = textformatreadedges(context)
+  useBroadcastSecretsPaint()
+  const painttext = maskbroadcastsecrets(text)
   const ishyperlink = text.startsWith('!')
 
   context.reset.bg = bgcolorformode(terminalmode)
   setuplogitem(!!active, 0, y, context)
   context.active.bottomedge = edge.bottom
 
-  const centertext = hascenter(text)
+  const centertext = hascenter(painttext)
   if (ispresent(centertext)) {
     const widthmax = edge.width - 3
     const measure = tokenizeandmeasuretextformat(centertext, widthmax, 3)
@@ -47,7 +53,7 @@ export function TerminalItem({ active, text, y }: TapeTerminalItemProps) {
       true,
     )
   } else {
-    tokenizeandwritetextformat(ishyperlink ? '' : text, context, true)
+    tokenizeandwritetextformat(ishyperlink ? '' : painttext, context, true)
   }
 
   if (!ishyperlink) {
@@ -64,7 +70,7 @@ export function TerminalItem({ active, text, y }: TapeTerminalItemProps) {
   const surface: LinkSurface = {
     layout: 'terminal',
     active: !!active,
-    label: parsed.label,
+    label: maskbroadcastsecrets(parsed.label),
     words,
     chip: parsed.chip,
     modemprefix: parsed.modemprefix,

@@ -1,6 +1,7 @@
 import { apierror, apilog, vmloader } from 'zss/device/api'
 import type { DEVICELIKE } from 'zss/device/types'
 import { formatchatmessagebody } from 'zss/device/vm/chatmessageformat'
+import { rememberchatstartsecrets } from 'zss/feature/broadcast/broadcastsecrets'
 import { createblueskyfeedconnector } from 'zss/feature/chat/blueskyfeedconnector'
 import {
   chatpresenceclear,
@@ -178,6 +179,7 @@ export function startchat(device: DEVICELIKE, player: string, data: unknown) {
     )
     return
   }
+  rememberchatstartsecrets(parsed)
   const prev = chatslotget(parsed.kind)
   if (ispresent(prev)) {
     apilog(device, player, `replacing ${parsed.kind} chat connector`)

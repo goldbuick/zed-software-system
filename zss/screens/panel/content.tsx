@@ -1,3 +1,7 @@
+import {
+  maskbroadcastsecrets,
+  useBroadcastSecretsPaint,
+} from 'zss/feature/broadcast/broadcastsecrets'
 import { clamp } from 'zss/mapping/number'
 import { ispresent } from 'zss/mapping/types'
 import {
@@ -26,9 +30,11 @@ export function PanelContent({
 }: PanelItemContentProps) {
   setuppanelitem(sidebar, row, context)
   const edge = textformatreadedges(context)
+  useBroadcastSecretsPaint()
+  const paintitem = maskbroadcastsecrets(item)
 
   // detect $CENTER
-  const centertext = hascenter(item)
+  const centertext = hascenter(paintitem)
   if (ispresent(centertext)) {
     const widthmax = edge.width - 3
     const measure = tokenizeandmeasuretextformat(centertext, widthmax, 3)
@@ -45,7 +51,7 @@ export function PanelContent({
     )
   } else {
     tokenizeandwritetextformat(
-      `${item}${ispresent(row) ? `\n` : ``}`,
+      `${paintitem}${ispresent(row) ? `\n` : ``}`,
       context,
       true,
     )

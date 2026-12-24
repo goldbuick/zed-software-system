@@ -457,7 +457,7 @@
           "enhanced": true,
           "dualformat": false,
           "cropoffsetx": 0.5,
-          "fps": 30,
+          "fps": 60,
           "bitratek": 3500
         }
       },
@@ -466,7 +466,7 @@
           "enhanced": true,
           "dualformat": false,
           "cropoffsetx": 0.5,
-          "fps": 30,
+          "fps": 60,
           "bitratek": 3500
         },
         "destinations": [
@@ -530,7 +530,7 @@
           "enhanced": true,
           "dualformat": false,
           "cropoffsetx": 0.5,
-          "fps": 30,
+          "fps": 60,
           "bitratek": 3500
         }
       },
@@ -539,7 +539,7 @@
           "enhanced": true,
           "dualformat": false,
           "cropoffsetx": 0.5,
-          "fps": 30,
+          "fps": 60,
           "bitratek": 3500
         },
         "destinations": [
@@ -603,7 +603,7 @@
           "enhanced": true,
           "dualformat": false,
           "cropoffsetx": 0.5,
-          "fps": 30,
+          "fps": 60,
           "bitratek": 3500
         }
       },
@@ -612,7 +612,7 @@
           "enhanced": true,
           "dualformat": false,
           "cropoffsetx": 0.5,
-          "fps": 30,
+          "fps": 60,
           "bitratek": 3500
         },
         "destinations": [
@@ -763,7 +763,7 @@
           "enhanced": true,
           "dualformat": false,
           "cropoffsetx": 0,
-          "fps": 30,
+          "fps": 60,
           "bitratek": 500
         }
       },
@@ -772,7 +772,7 @@
           "enhanced": true,
           "dualformat": false,
           "cropoffsetx": 0,
-          "fps": 30,
+          "fps": 60,
           "bitratek": 500
         },
         "destinations": [
@@ -944,7 +944,7 @@
           "enhanced": true,
           "dualformat": false,
           "cropoffsetx": 0.5,
-          "fps": 30,
+          "fps": 60,
           "bitratek": 3500
         }
       },
@@ -953,7 +953,7 @@
           "enhanced": true,
           "dualformat": false,
           "cropoffsetx": 0.5,
-          "fps": 30,
+          "fps": 60,
           "bitratek": 3500
         },
         "destinations": [
@@ -2012,7 +2012,7 @@
       "hex": "cb400921fb54442d18"
     },
     {
-      "value": 1e-7,
+      "value": 1e-07,
       "hex": "cb3e7ad7f29abcaf48"
     },
     {
@@ -3758,7 +3758,7 @@
         "enhanced": true,
         "dualformat": false,
         "cropoffsetx": 0.5,
-        "fps": 30,
+        "fps": 60,
         "bitratek": 3500
       }
     },

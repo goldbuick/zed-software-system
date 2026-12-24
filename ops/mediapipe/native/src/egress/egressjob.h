@@ -24,7 +24,7 @@ struct EgressJobOpts {
   int liveport = 0;
   // 0 = single live AAC track.
   int vodport = 0;
-  int fps = 30;
+  int fps = 60;
   // Called on the pump threads.
   std::function<std::shared_ptr<const std::vector<uint8_t>>()> composeframe;
   std::function<void(int16_t* live, int16_t* vod, size_t frames)> mixaudio;

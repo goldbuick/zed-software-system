@@ -27,9 +27,7 @@ export function handleready(device: DEVICE, message: MESSAGE): void {
     const historybuffer = await storagereadhistorybuffer()
     if (ispresent(historybuffer)) {
       useTerminal.setState({
-        buffer: historybuffer.filter((line: string) => {
-          return line.includes('#broadcast') === false
-        }),
+        buffer: historybuffer,
       })
     }
     await hydratetapelayoutby()
