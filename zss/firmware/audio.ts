@@ -1,5 +1,6 @@
 import { CHIP } from 'zss/chip'
 import {
+  apierror,
   bridgemainvol,
   bridgemediavol,
   synthbgplay,
@@ -36,6 +37,8 @@ import {
   TTS_FISH_MODEL_KEYWORDS,
 } from 'zss/firmware/autocompleteconstants'
 import { isnumber, ispresent, isstring } from 'zss/mapping/types'
+import { memorytickerelementkey } from 'zss/memory/boardtickers'
+import { memoryelementtotickerprefix } from 'zss/memory/rendering'
 import {
   memorymergesynthvoice,
   memorymergesynthvoicefx,
@@ -231,6 +234,35 @@ function handleplaystr(chip: CHIP, words: WORD[]) {
   return withbuffer
 }
 
+function readttsticker(
+  phrase: string,
+): { tickerkey: string; tickertext: string } | undefined {
+  const element = READ_CONTEXT.element
+  if (!ispresent(element)) {
+    apierror(
+      SOFTWARE,
+      READ_CONTEXT.elementfocus,
+      'tts',
+      'tts missing ticker key',
+    )
+    return undefined
+  }
+  const tickerkey = memorytickerelementkey(element)
+  if (!isstring(tickerkey) || tickerkey.length === 0) {
+    apierror(
+      SOFTWARE,
+      READ_CONTEXT.elementfocus,
+      'tts',
+      'tts missing ticker key',
+    )
+    return undefined
+  }
+  return {
+    tickerkey,
+    tickertext: `${memoryelementtotickerprefix(element)}${phrase}`,
+  }
+}
+
 function handlebgplay(chip: CHIP, words: WORD[]) {
   synthbgplay(
     SOFTWARE,
@@ -298,12 +330,18 @@ export const AUDIO_FIRMWARE = createfirmware()
         ARG_TYPE.MAYBE_STRING,
       ])
       if (ispresent(voice) && ispresent(phrase)) {
+        const ticker = readttsticker(phrase)
+        if (!ispresent(ticker)) {
+          return 0
+        }
         synthtts(
           SOFTWARE,
           READ_CONTEXT.elementfocus,
           READ_CONTEXT.board?.id ?? '',
           voice,
           phrase,
+          ticker.tickerkey,
+          ticker.tickertext,
         )
       } else if (isstring(voice)) {
         synthttsinfo(
@@ -330,12 +368,18 @@ export const AUDIO_FIRMWARE = createfirmware()
         ARG_TYPE.NUMBER_OR_STRING,
         ARG_TYPE.STRING,
       ])
+      const ticker = readttsticker(phrase)
+      if (!ispresent(ticker)) {
+        return 0
+      }
       synthttsqueue(
         SOFTWARE,
         READ_CONTEXT.elementfocus,
         READ_CONTEXT.board?.id ?? '',
         voice,
         phrase,
+        ticker.tickerkey,
+        ticker.tickertext,
       )
       return 0
     },

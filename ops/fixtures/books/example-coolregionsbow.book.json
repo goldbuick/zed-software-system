@@ -542,7 +542,7 @@
       },
       {
         "id": "sid_GYBCbrIpv5Bm",
-        "code": "@loader chatvoices\n@event chat:message\n\n' one loader line: name|voice:text  \n#readline \"(.*?)\\|(.*?):(.*)\" chatuser chatvoice chatmessage\n\n' parsed a value for voice \n#if chatvoice do\n #ttsqueue chatvoice chatmessage\n#else do\n ' random consistent pick with chatuser \n #set ttsvoice randomwith chatuser 903\n #ttsqueue ttsvoice chatmessage\n#done"
+        "code": "@loader chatvoices\n@event chat:message\n\n' one loader line: name|voice:text  \n#readline \"(.*?)\\|(.*?):(.{0,300})\" chatuser chatvoice chatmessage\n\n' parsed a value for voice \n#if chatvoice do\n #ttsqueue chatvoice chatmessage\n#else do\n ' random consistent pick with chatuser \n #set ttsvoice randomwith chatuser 903\n #ttsqueue ttsvoice chatmessage\n#done"
       },
       {
         "id": "sid_41RsxUAAwRDO",

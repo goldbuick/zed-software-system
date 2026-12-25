@@ -239,13 +239,15 @@ export async function ttsplay(
   board: string,
   voice: string,
   input: string,
+  tickerkey: string,
+  tickertext: string,
 ): Promise<void> {
   if (input.trim() === '') {
     return
   }
   const bytes = await requestaudiobytes(player, voice, input)
   if (ispresent(bytes)) {
-    synthaudiobytes(SOFTWARE, player, board, bytes)
+    synthaudiobytes(SOFTWARE, player, board, bytes, tickerkey, tickertext)
   }
 }
 
@@ -256,8 +258,10 @@ async function audioplaytask(
   player: string,
   board: string,
   bytes: ArrayBuffer,
+  tickerkey: string,
+  tickertext: string,
 ): Promise<void> {
-  synthaudiobytes(SOFTWARE, player, board, bytes)
+  synthaudiobytes(SOFTWARE, player, board, bytes, tickerkey, tickertext)
   // Local decode for queue spacing only; synth decodes again for playback.
   let waittime = 1000
   try {
@@ -283,12 +287,14 @@ async function audiobuffertask(
   board: string,
   voice: string,
   input: string,
+  tickerkey: string,
+  tickertext: string,
 ): Promise<void> {
   const bytes = await requestaudiobytes(player, voice, input)
   audioplayqueue
     .add(async () => {
       if (ispresent(bytes)) {
-        await audioplaytask(player, board, bytes)
+        await audioplaytask(player, board, bytes, tickerkey, tickertext)
       }
     })
     .catch(console.error)
@@ -299,10 +305,12 @@ export function ttsqueue(
   board: string,
   voice: string,
   input: string,
+  tickerkey: string,
+  tickertext: string,
 ) {
   audiobufferqueue
     .add(async () => {
-      await audiobuffertask(player, board, voice, input)
+      await audiobuffertask(player, board, voice, input, tickerkey, tickertext)
     })
     .catch(console.error)
 }
