@@ -76,6 +76,11 @@
 <td>Read-only</td>
 <td>Array of play-queue rows, <code>index name title</code>. Walk with <code>#foreach</code></td>
 </tr>
+<tr>
+<td><code>didfail</code></td>
+<td>Read/write</td>
+<td>Last targeting or action failure for this loader chip. Unset reads as <code>0</code></td>
+</tr>
 </tbody>
 </table></div>
 <p><code>mediaqueue</code> and <code>medialist</code> read the operator board’s media helper. An unbound helper is an empty array.</p>
@@ -380,17 +385,19 @@
 <h3 id="context"><a class="blume-heading-anchor" href="#context">Context</a></h3>
 <h4 id="withboard"><a class="blume-heading-anchor" href="#withboard">#withboard</a></h4>
 <p><strong>Args:</strong> <code>stat</code></p>
-<p>Set READ_CONTEXT.board to board at stat; element = random pt.</p>
+<p>Set READ_CONTEXT.board to board at stat; element = random pt. Hit sets <code>didfail</code> to <code>0</code>. Miss sets <code>didfail</code> to <code>1</code> and keeps prior targeting.</p>
 <h4 id="withplayerboard"><a class="blume-heading-anchor" href="#withplayerboard">#withplayerboard</a></h4>
 <p><strong>Args:</strong> —</p>
-<p>Cycle next active player’s board via <code>withplayerboard_tracking</code> shuffle queue; element = random pt.</p>
+<p>Cycle next active player’s board via <code>withplayerboard_tracking</code> shuffle queue; element = random pt. Hit sets <code>didfail</code> to <code>0</code>. Miss sets <code>didfail</code> to <code>1</code> and keeps prior targeting.</p>
 <h4 id="withobject"><a class="blume-heading-anchor" href="#withobject">#withobject</a></h4>
 <p><strong>Args:</strong> <code>id</code></p>
-<p>Set READ_CONTEXT.element to object; updates elementid, elementisplayer, elementfocus for send/chat.</p>
+<p>Set READ_CONTEXT.element to object; updates elementid, elementisplayer, elementfocus for send/chat. Hit sets <code>didfail</code> to <code>0</code>. Miss sets <code>didfail</code> to <code>1</code> and keeps prior targeting.</p>
 <p>Example:</p>
 <pre class="astro-code astro-code-themes github-dark github-dark" style="--shiki-light:#e1e4e8;--shiki-dark:#e1e4e8;--shiki-light-bg:#24292e;--shiki-dark-bg:#24292e;overflow-x:auto" tabindex="0" data-language="plaintext"><code><span class="line"><span>#withboard nextroom</span></span>
 <span class="line"><span>#withplayerboard</span></span>
-<span class="line"><span>#withobject chatuser</span></span></code></pre>
+<span class="line"><span>#withobject chatuser</span></span>
+<span class="line"><span>#if didfail</span></span>
+<span class="line"><span>#end</span></span></code></pre>
 <h3 id="loader-context"><a class="blume-heading-anchor" href="#loader-context">Loader context</a></h3>
 <h4 id="endgame"><a class="blume-heading-anchor" href="#endgame">#endgame</a></h4>
 <p><strong>Args:</strong> —</p>
@@ -409,6 +416,7 @@
 <li><code>withobject</code> enables <code>#oneof chatuser … #withobject chatuser #goup &#39;</code> patterns for chat-driven object behavior</li>
 <li><code>#withplayerboard</code> picks among <strong>active</strong> players (activelist + object on board), cycling each pid once through a shuffled <code>ids</code> queue under <code>withplayerboard_tracking</code> (same pattern as <code>@pick shuffle</code>); then sets that player’s board. Does not set player focus — use <code>#withobject</code> for that</li>
 <li><code>#withboard</code> / <code>#withplayerboard</code> / <code>#withobject</code> set board and object <strong>targeting</strong> on <code>READ_CONTEXT</code>; <code>memorytickloaders</code> in <a href="../../memory/runtime.ts"><code>zss/memory/runtime.ts</code></a> persists those five fields per loader chip id across ticks (not whole <code>READ_CONTEXT</code>, not across separate loader invocations)</li>
+<li><code>#withboard</code> / <code>#withplayerboard</code> / <code>#withobject</code> write loader-local <code>didfail</code> (<code>0</code> hit, <code>1</code> miss). Miss keeps prior targeting. Branch with <code>#if didfail</code></li>
 <li>Loader <code>#watch &lt;name&gt; &lt;url&gt;</code> uses <code>READ_CONTEXT.board</code> when set (via <code>#withboard</code> / <code>#withplayerboard</code>), otherwise the operator’s player board, for helper resolution</li>
 <li>Loader context overrides runtime behavior for messaging/UI</li>
 <li><code>endgame</code> is no-op in loaders to avoid ending session during import</li>

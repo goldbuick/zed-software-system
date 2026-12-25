@@ -284,7 +284,7 @@
 <tr>
 <td><a href="#zns"><code>#zns</code></a></td>
 <td><span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span></td>
-<td>zns manager — login, published list, publish bytes/code, import</td>
+<td>zns manager - login, published list, publish bytes</td>
 </tr>
 <tr>
 <td><a href="#zztrandom"><code>#zztrandom</code></a></td>
@@ -497,7 +497,7 @@
 <h3 id="zns-namespace-redirects"><a class="blume-heading-anchor" href="#zns-namespace-redirects">ZNS (namespace redirects)</a></h3>
 <h4 id="zns"><a class="blume-heading-anchor" href="#zns">#zns</a></h4>
 <p><strong>Args:</strong> …</p>
-<p>Bare <code>#zns</code> → gadget scroll content manager (published list first: import/open, republish when local matches, delete; then publish-from-local). Login from the scroll: enter email + namespace and send code; confirm with magic link / QR from email, or <code>#zns &lt;code&gt;</code> in CLI. CLI still accepts <code>#zns &lt;email&gt; &lt;namespace&gt;</code>, then <code>#zns &lt;code&gt;</code>. Subcommands: <code>login</code>, <code>restart</code>, <code>book</code>/<code>code</code>/<code>bytes</code>, <code>import code &lt;key&gt;</code>, <code>del</code>/<code>delete</code>. Peer auto-published on multiplayer connect.</p>
+<p>Bare <code>#zns</code> → gadget scroll content manager (published <code>peer</code> and <code>bytes</code> keys: open, republish bytes when the main book matches, delete; then publish main book bytes). Login from the scroll: enter email + namespace and send code; confirm with magic link / QR from email, or <code>#zns &lt;code&gt;</code> in CLI. CLI still accepts <code>#zns &lt;email&gt; &lt;namespace&gt;</code>, then <code>#zns &lt;code&gt;</code>. Subcommands: <code>login</code>, <code>restart</code>, <code>bytes</code>, <code>del</code>/<code>delete</code>. Peer auto-published on multiplayer connect. In-game help is ROM refscroll.</p>
 <p>Example:</p>
 <pre class="astro-code astro-code-themes github-dark github-dark" style="--shiki-light:#e1e4e8;--shiki-dark:#e1e4e8;--shiki-light-bg:#24292e;--shiki-dark-bg:#24292e;overflow-x:auto" tabindex="0" data-language="plaintext"><code><span class="line"><span>#zns</span></span>
 <span class="line"><span>#zns email@example.com mynamespace</span></span>

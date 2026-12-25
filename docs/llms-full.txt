@@ -1398,7 +1398,7 @@ Feature modules are **stateless utilities** and **domain logic** that:
 | [charset.md](charset.md) | Default character set |
 | [keyboard.md](keyboard.md) | Clipboard, keyboard utilities |
 | [speechtotext.md](speechtotext.md) | Speech recognition |
-| [fetchrefscrolltext](../fetchrefscrolltext.ts) | `docs.at.zed.cafe` then ROM refscroll text |
+| [fetchrefscrolltext](../fetchrefscrolltext.ts) | ROM refscroll text |
 | [itchiopublish.md](itchiopublish.md) | itch.io publishing |
 | [synth/docs](../synth/docs/index.mdx) | Audio synthesis (full docs) |
 
@@ -1735,7 +1735,7 @@ Worker HTTP APIs: [`ops/infra/README.md`](../../../ops/infra/README.md).
 | `znslogin` | `email`, `namespace` | Start ZNS OTP login (namespace normalized to lowercase) |
 | `znslogincode` | `email`, `code` | Confirm OTP (returns `token`) |
 | `znslist` | `email`, `token` | List keys/values |
-| `znsset` | `email`, `token`, `key`, `value` | Set pair: `peer` key, bytes hash, or text (auto-detect) |
+| `znsset` | `email`, `token`, `key`, `value` | Set pair: `peer` key or bytes hash (text rejected) |
 | `znsread` | `namespace`, `key` | POST `/api/read` — public JSON `{ key, value, metadata }` |
 | `znstenanturl` | `namespace`, `key` | Build canonical tenant URL (lowercase host) |
 | `znsnormalizenamespace` | `namespace` | Trim + lowercase namespace label |
@@ -1743,7 +1743,7 @@ Worker HTTP APIs: [`ops/infra/README.md`](../../../ops/infra/README.md).
 | `znskeyispeer` | `key`, `kind?` | True for reserved `peer` key or `kind === 'peer'` |
 | `znskinddisplay` | `kind?`, `key?` | Worker kind → menu label (`text` → `code`) |
 | `znskeyopenlabel` | `key`, `value`, `kind?` | `#zns` menu key row label |
-| `znskeylinkcommand` | `namespace`, `key`, `value`, `kind?` | `#zns` menu hyperlink payload (`openit` or `import code`) |
+| `znskeylinkcommand` | `namespace`, `key`, `value`, `kind?` | `#zns` menu hyperlink payload (`openit`) |
 | `znsautopublishpeer` | `peerid`, `player` | Publish peer id to ZNS `peer` key when logged in |
 | `znspersistlogin` / `znspersistlogout` | — | IDB session for ZNS |
 | `znsdelete` | `email`, `token`, `key` | Delete pair |
@@ -2027,7 +2027,7 @@ Module notes: [CLI](/firmware/cli) · [Runtime](/firmware/runtime) · [Loader](/
 | [`#withplayerboard`](/firmware/loader#withplayerboard) | <span class="fw-where-cell"><span class="fw-where fw-where-loader">L</span></span> | cycle active player board (tracking shuffle) |
 | [`#write`](/firmware/board#write) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | text to board at direction |
 | [`#zap`](/firmware/element#zap) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span><span class="fw-where fw-where-runtime">R</span></span> | -activate first label of given name |
-| [`#zns`](/firmware/cli#zns) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zns manager — login, published list, publish bytes/code, import |
+| [`#zns`](/firmware/cli#zns) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zns manager - login, published list, publish bytes |
 | [`#zztrandom`](/firmware/cli#zztrandom) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | random ZZT content |
 | [`#zztsearch`](/firmware/cli#zztsearch) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | ZZT content by field and text |
 
@@ -2605,7 +2605,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#unban`](#unban) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | unban player by playerid, or list banned players if no id |
 | [`#userinput`](#userinput) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | user input actions (up/down/left/right/etc) |
 | [`#watch`](#watch) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Board TV media queue list or URL submit |
-| [`#zns`](#zns) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zns manager — login, published list, publish bytes/code, import |
+| [`#zns`](#zns) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zns manager - login, published list, publish bytes |
 | [`#zztrandom`](#zztrandom) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | random ZZT content |
 | [`#zztsearch`](#zztsearch) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | ZZT content by field and text |
 {/* firmware-catalog:end */}
@@ -2985,7 +2985,7 @@ Example:
 
 **Args:** …
 
-Bare `#zns` → gadget scroll content manager (published list first: import/open, republish when local matches, delete; then publish-from-local). Login from the scroll: enter email + namespace and send code; confirm with magic link / QR from email, or `#zns <code>` in CLI. CLI still accepts `#zns <email> <namespace>`, then `#zns <code>`. Subcommands: `login`, `restart`, `book`/`code`/`bytes`, `import code <key>`, `del`/`delete`. Peer auto-published on multiplayer connect.
+Bare `#zns` → gadget scroll content manager (published `peer` and `bytes` keys: open, republish bytes when the main book matches, delete; then publish main book bytes). Login from the scroll: enter email + namespace and send code; confirm with magic link / QR from email, or `#zns <code>` in CLI. CLI still accepts `#zns <email> <namespace>`, then `#zns <code>`. Subcommands: `login`, `restart`, `bytes`, `del`/`delete`. Peer auto-published on multiplayer connect. In-game help is ROM refscroll.
 
 Example:
 
@@ -3381,6 +3381,7 @@ These names work for every loader, including a chat loader with no file:
 | `chatusername` | Read-only | Logged-in nick (token user, or the anonymous `justinfan` nick) |
 | `mediaqueue` | Read-only | Array of approval rows, `index duration name title` (`3m` or `unknown`; title falls back to the url). Walk with `#foreach` |
 | `medialist` | Read-only | Array of play-queue rows, `index name title`. Walk with `#foreach` |
+| `didfail` | Read/write | Last targeting or action failure for this loader chip. Unset reads as `0` |
 
 `mediaqueue` and `medialist` read the operator board's media helper. An unbound helper is an empty array.
 
@@ -3579,19 +3580,19 @@ Example:
 
 **Args:** `stat`
 
-Set READ_CONTEXT.board to board at stat; element = random pt.
+Set READ_CONTEXT.board to board at stat; element = random pt. Hit sets `didfail` to `0`. Miss sets `didfail` to `1` and keeps prior targeting.
 
 #### #withplayerboard
 
 **Args:** —
 
-Cycle next active player's board via `withplayerboard_tracking` shuffle queue; element = random pt.
+Cycle next active player's board via `withplayerboard_tracking` shuffle queue; element = random pt. Hit sets `didfail` to `0`. Miss sets `didfail` to `1` and keeps prior targeting.
 
 #### #withobject
 
 **Args:** `id`
 
-Set READ_CONTEXT.element to object; updates elementid, elementisplayer, elementfocus for send/chat.
+Set READ_CONTEXT.element to object; updates elementid, elementisplayer, elementfocus for send/chat. Hit sets `didfail` to `0`. Miss sets `didfail` to `1` and keeps prior targeting.
 
 Example:
 
@@ -3599,6 +3600,8 @@ Example:
 #withboard nextroom
 #withplayerboard
 #withobject chatuser
+#if didfail
+#end
 ```
 
 ### Loader context
@@ -3635,6 +3638,7 @@ Example:
 - `withobject` enables `#oneof chatuser … #withobject chatuser #goup '` patterns for chat-driven object behavior
 - `#withplayerboard` picks among **active** players (activelist + object on board), cycling each pid once through a shuffled `ids` queue under `withplayerboard_tracking` (same pattern as `@pick shuffle`); then sets that player's board. Does not set player focus — use `#withobject` for that
 - `#withboard` / `#withplayerboard` / `#withobject` set board and object **targeting** on `READ_CONTEXT`; `memorytickloaders` in [`zss/memory/runtime.ts`](../../memory/runtime.ts) persists those five fields per loader chip id across ticks (not whole `READ_CONTEXT`, not across separate loader invocations)
+- `#withboard` / `#withplayerboard` / `#withobject` write loader-local `didfail` (`0` hit, `1` miss). Miss keeps prior targeting. Branch with `#if didfail`
 - Loader `#watch <name> <url>` uses `READ_CONTEXT.board` when set (via `#withboard` / `#withplayerboard`), otherwise the operator's player board, for helper resolution
 - Loader context overrides runtime behavior for messaging/UI
 - `endgame` is no-op in loaders to avoid ending session during import
@@ -4063,9 +4067,9 @@ Both surfaces parse bang lines with [`parsezedlinkline`](../../feature/zedlinkpa
 
 Full wiring: [scroll-vs-terminal-hyperlinks.md](./scroll-vs-terminal-hyperlinks.md).
 
-### ZNS docs for `refscroll:<path>`
+### ROM docs for `refscroll:<path>`
 
-The UI briefly shows title `$7$7$7 please wait` and loading text, then [`fetchrefscrolltext`](../../feature/fetchrefscrolltext.ts) (`docs.at.zed.cafe` → ROM fallback) + [`parsemarkdownforscroll`](../../feature/parse/markdownscroll.ts) fill the panel, or an in-scroll “doc not found” error if both miss.
+The UI briefly shows title `$7$7$7 please wait` and loading text, then [`fetchrefscrolltext`](../../feature/fetchrefscrolltext.ts) (ROM) + [`parsemarkdownforscroll`](../../feature/parse/markdownscroll.ts) fill the panel, or an in-scroll “doc not found” error if ROM misses.
 
 ---
 
@@ -4098,11 +4102,11 @@ Special paths (not necessarily ROM filenames) in [`handledefault`](../../device/
 | Path | Title | Notes |
 |------|-------|--------|
 | `adminscroll` | `cpu #admin` | [`memoryadminmenu`](../../memory/utilities.ts). |
-| *(any other)* | `path` | Bundled `.md` or ZNS docs; see below. |
+| *(any other)* | `path` | Bundled ROM `.md`; see below. |
 
 Char / color / bg editors are **inline** on [`menu.md`](../../rom/refscroll/menu.md) (`!char charedit`, etc.) — compact until ENTER. Dedicated `charscroll` / `colorscroll` / `bgscroll` paths were removed.
 
-**Default branch:** loading scroll, then [`fetchrefscrolltext`](../../feature/fetchrefscrolltext.ts) (ZNS first, ROM fallback) + `parsemarkdownforscroll`, or error scroll. Final `scrollname` is `path` once content is ready.
+**Default branch:** loading scroll, then [`fetchrefscrolltext`](../../feature/fetchrefscrolltext.ts) (ROM) + `parsemarkdownforscroll`, or error scroll. Final `scrollname` is `path` once content is ready.
 
 ---
 
@@ -4157,8 +4161,8 @@ flowchart LR
   bookmarkscroll --> apply
   editorbm --> apply
   readzip --> apply
-  refpath --> romzns[fetchrefscrolltext_zns_then_rom]
-  romzns --> mdscroll
+  refpath --> romtext[fetchrefscrolltext_rom]
+  romtext --> mdscroll
 ```
 
 ---
@@ -7183,8 +7187,8 @@ Canonical forms:
 | Export | Description |
 |--------|-------------|
 | `memorysendtoboards` | Send message to elements on boards (target or PT) |
-| `memorysendtoelement` | Send label from element to element (touch/partytouch/shot/thud/partyshot); breakable+shot softdelete |
-| `memorysendtoelements` | Chip sends to targetname or targetdir (shot hits both layers) |
+| `memorysendtoelement` | Send label from element to element (touch/partytouch/shot/thud/partyshot); optional message `data` becomes chip `arg`; breakable+shot softdelete |
+| `memorysendtoelements` | Chip sends to targetname or targetdir (shot hits both layers); trailing `#send` args are joined into message `data` |
 | `memorybulletcollisionlabel` | RoZZT-style `shot` vs `partyshot` for ISBULLET hits |
 
 ---
@@ -8543,7 +8547,7 @@ Do once per release or before a scroll-affecting merge:
 
 1. **Help / refscroll:** Open #help or meta menu; confirm refscroll menu renders.
 2. **Sub-scrolls:** From refscroll, open the char, color, and bg sub-scrolls; confirm each opens without errors.
-3. **ROM + ZNS docs:** Open one ROM-backed refscroll page; publish optional overrides to `docs.at.zed.cafe` via `POST /api/set` after `#zns` login.
+3. **ROM docs:** Open one ROM-backed refscroll page and confirm help text renders.
 4. **Bookmarks:** Open terminal and editor bookmark scrolls; exercise a hotkey link and a delete link.
 5. **Zip import:** Upload a small zip with ASCII names, one entry with a **space in the filename**, and (if possible) **`;` in the name**. Toggle YES on at least one file, use **import selected**, and note that import triggers delayed logout (see `parsezipfilelist` in `zss/feature/parse/file.ts`).
 

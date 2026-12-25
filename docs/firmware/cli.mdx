@@ -74,7 +74,7 @@ Firmware command signatures stay short. Longer inline help for autocomplete hint
 | [`#unban`](#unban) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | unban player by playerid, or list banned players if no id |
 | [`#userinput`](#userinput) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | user input actions (up/down/left/right/etc) |
 | [`#watch`](#watch) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span><span class="fw-where fw-where-loader">L</span></span> | Board TV media queue list or URL submit |
-| [`#zns`](#zns) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zns manager — login, published list, publish bytes/code, import |
+| [`#zns`](#zns) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | zns manager - login, published list, publish bytes |
 | [`#zztrandom`](#zztrandom) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | random ZZT content |
 | [`#zztsearch`](#zztsearch) | <span class="fw-where-cell"><span class="fw-where fw-where-cli">C</span></span> | ZZT content by field and text |
 {/* firmware-catalog:end */}
@@ -454,7 +454,7 @@ Example:
 
 **Args:** …
 
-Bare `#zns` → gadget scroll content manager (published list first: import/open, republish when local matches, delete; then publish-from-local). Login from the scroll: enter email + namespace and send code; confirm with magic link / QR from email, or `#zns <code>` in CLI. CLI still accepts `#zns <email> <namespace>`, then `#zns <code>`. Subcommands: `login`, `restart`, `book`/`code`/`bytes`, `import code <key>`, `del`/`delete`. Peer auto-published on multiplayer connect.
+Bare `#zns` → gadget scroll content manager (published `peer` and `bytes` keys: open, republish bytes when the main book matches, delete; then publish main book bytes). Login from the scroll: enter email + namespace and send code; confirm with magic link / QR from email, or `#zns <code>` in CLI. CLI still accepts `#zns <email> <namespace>`, then `#zns <code>`. Subcommands: `login`, `restart`, `bytes`, `del`/`delete`. Peer auto-published on multiplayer connect. In-game help is ROM refscroll.
 
 Example:
 

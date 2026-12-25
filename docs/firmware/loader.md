@@ -33,6 +33,7 @@ These names work for every loader, including a chat loader with no file:
 | `chatusername` | Read-only | Logged-in nick (token user, or the anonymous `justinfan` nick) |
 | `mediaqueue` | Read-only | Array of approval rows, `index duration name title` (`3m` or `unknown`; title falls back to the url). Walk with `#foreach` |
 | `medialist` | Read-only | Array of play-queue rows, `index name title`. Walk with `#foreach` |
+| `didfail` | Read/write | Last targeting or action failure for this loader chip. Unset reads as `0` |
 
 `mediaqueue` and `medialist` read the operator board's media helper. An unbound helper is an empty array.
 
@@ -231,19 +232,19 @@ Example:
 
 **Args:** `stat`
 
-Set READ_CONTEXT.board to board at stat; element = random pt.
+Set READ_CONTEXT.board to board at stat; element = random pt. Hit sets `didfail` to `0`. Miss sets `didfail` to `1` and keeps prior targeting.
 
 #### #withplayerboard
 
 **Args:** —
 
-Cycle next active player's board via `withplayerboard_tracking` shuffle queue; element = random pt.
+Cycle next active player's board via `withplayerboard_tracking` shuffle queue; element = random pt. Hit sets `didfail` to `0`. Miss sets `didfail` to `1` and keeps prior targeting.
 
 #### #withobject
 
 **Args:** `id`
 
-Set READ_CONTEXT.element to object; updates elementid, elementisplayer, elementfocus for send/chat.
+Set READ_CONTEXT.element to object; updates elementid, elementisplayer, elementfocus for send/chat. Hit sets `didfail` to `0`. Miss sets `didfail` to `1` and keeps prior targeting.
 
 Example:
 
@@ -251,6 +252,8 @@ Example:
 #withboard nextroom
 #withplayerboard
 #withobject chatuser
+#if didfail
+#end
 ```
 
 ### Loader context
@@ -287,6 +290,7 @@ Example:
 - `withobject` enables `#oneof chatuser … #withobject chatuser #goup '` patterns for chat-driven object behavior
 - `#withplayerboard` picks among **active** players (activelist + object on board), cycling each pid once through a shuffled `ids` queue under `withplayerboard_tracking` (same pattern as `@pick shuffle`); then sets that player's board. Does not set player focus — use `#withobject` for that
 - `#withboard` / `#withplayerboard` / `#withobject` set board and object **targeting** on `READ_CONTEXT`; `memorytickloaders` in [`zss/memory/runtime.ts`](../../memory/runtime.ts) persists those five fields per loader chip id across ticks (not whole `READ_CONTEXT`, not across separate loader invocations)
+- `#withboard` / `#withplayerboard` / `#withobject` write loader-local `didfail` (`0` hit, `1` miss). Miss keeps prior targeting. Branch with `#if didfail`
 - Loader `#watch <name> <url>` uses `READ_CONTEXT.board` when set (via `#withboard` / `#withplayerboard`), otherwise the operator's player board, for helper resolution
 - Loader context overrides runtime behavior for messaging/UI
 - `endgame` is no-op in loaders to avoid ending session during import
