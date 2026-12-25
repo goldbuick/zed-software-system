@@ -2136,13 +2136,13 @@ List engines (no args) or set TTS engine and optional config.
 
 **Args:** [voice] [, phrase]
 
-Speak phrase with voice; no args = clear queue; voice only = info.
+Speak phrase with voice; no args = clear queue and hide live TTS tickers; voice only = info. The speaking object's ticker (player ticker for CLI) appears when this tab starts playing the buffer, then clears after the buffer duration. The strip prefix uses `@displayname` the same way silent `$ticker` does.
 
 #### #ttsqueue
 
 **Args:** `voice`, `phrase`
 
-Queue TTS text.
+Queue TTS text. The speaking object's ticker appears at play start for the buffer duration. The strip prefix uses `@displayname` the same way silent `$ticker` does. Silent `$ticker` stays immediate; use `#tts` / `#ttsqueue` for voiced lines.
 
 #### #ttsvol
 
@@ -3028,7 +3028,7 @@ Color, collision, category, and dir **keywords** also resolve through a const ma
 |------|--------|-------|
 | `char`, `color`, `bg` | Read/write | Instance look; `color`/`bg` accept color words or numbers |
 | `displaychar`, `displaycolor`, `displaybg` | Read/write | Display overrides (`:drawdisplay` must set these by name) |
-| `displayname` | Read/write | Prefix before `$ticker` text in the gadget ticker strip |
+| `displayname` | Read/write | Prefix before `$ticker` and `#tts` / `#ttsqueue` ticker text in the gadget ticker strip |
 | `item`, `group`, `party`, `player` | Read/write | Identity / grouping |
 | `pushable`, `collision`, `breakable` | Read/write | Physics flags |
 | `p1` … `p20` | Read/write | Generic numeric params |
