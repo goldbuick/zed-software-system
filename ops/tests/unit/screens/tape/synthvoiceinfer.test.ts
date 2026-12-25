@@ -30,6 +30,7 @@ const words = {
   roles: [],
   permissionconfigs: [],
   players: [],
+  books: [],
   labels: [],
   commandargmeta: {
     synth: AUDIO_FIRMWARE.getcommandargmeta('synth') ?? {},

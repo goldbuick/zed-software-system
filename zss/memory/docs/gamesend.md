@@ -65,6 +65,6 @@ Canonical forms:
 | Export | Description |
 |--------|-------------|
 | `memorysendtoboards` | Send message to elements on boards (target or PT) |
-| `memorysendtoelement` | Send label from element to element (touch/partytouch/shot/thud/partyshot); breakable+shot softdelete |
-| `memorysendtoelements` | Chip sends to targetname or targetdir (shot hits both layers) |
+| `memorysendtoelement` | Send label from element to element (touch/partytouch/shot/thud/partyshot); optional message `data` becomes chip `arg`; breakable+shot softdelete |
+| `memorysendtoelements` | Chip sends to targetname or targetdir (shot hits both layers); trailing `#send` args are joined into message `data` |
 | `memorybulletcollisionlabel` | RoZZT-style `shot` vs `partyshot` for ISBULLET hits |

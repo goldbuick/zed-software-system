@@ -353,6 +353,8 @@ export type GADGET_ZSS_WORDS = {
   roles: string[]
   permissionconfigs: string[]
   players: string[]
+  /** Loaded book names and ids for `#bookopen` / export. */
+  books: string[]
   /** `:label` names collected from object/loader codepages (terminal zap/restore). */
   labels: string[]
   /** Lowercase command name → optional per-arg keyword lists / first-arg variants (from firmware). */

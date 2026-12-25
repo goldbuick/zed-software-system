@@ -3,6 +3,7 @@ import type { GADGET_ZSS_WORDS } from 'zss/gadget/data/types'
 import { isarray, ispresent } from 'zss/mapping/types'
 import { romread } from 'zss/rom'
 import { romhintfrommarkdown } from 'zss/rom/romhint'
+import { REMOTE_STAT_WORDS } from 'zss/words/remotestatwords'
 import { ARG_TYPE } from 'zss/words/types'
 
 import type { AUTO_COMPLETE_SUGGESTION } from './argcomplete'
@@ -96,6 +97,8 @@ export function resolvesuggestionhint(
       return 'charset codepage'
     case 'loaders':
       return 'loader codepage'
+    case 'books':
+      return 'book'
     case 'commands': {
       const wk = suggestion.word.toLowerCase()
       const sig: COMMAND_ARGS_SIGNATURE | undefined =
@@ -107,6 +110,20 @@ export function resolvesuggestionhint(
         const args = [...sig] as ARG_TYPE[]
         const cmd = args.pop()
         return `${argsliststring(args)} ${cmd}`
+      }
+      return ''
+    }
+    case 'commandargmeta': {
+      const metahint = hintfromrom('commandargmeta', suggestion.word)
+      if (metahint) {
+        return metahint
+      }
+      const stathint = hintfromrom('stats', suggestion.word)
+      if (stathint) {
+        return stathint
+      }
+      if (REMOTE_STAT_WORDS.includes(suggestion.word.toLowerCase())) {
+        return `attr ${suggestion.word}`
       }
       return ''
     }

@@ -12,6 +12,7 @@ import { chattextcontainsslur } from 'zss/feature/slurfilter'
 import { zedlinkjointokens } from 'zss/feature/zedlinkparse'
 import { FIRMWARE } from 'zss/firmware'
 import { applytextscreenfx } from 'zss/firmware/applytextscreenfx'
+import { SEND_TARGET_LISTS } from 'zss/firmware/autocompleteconstants'
 import { ispresent, isstring } from 'zss/mapping/types'
 import { maptostring } from 'zss/mapping/value'
 import { memorysettickerfromelement } from 'zss/memory/boardtickers'
@@ -36,7 +37,7 @@ export function registersendcommands(fw: FIRMWARE): FIRMWARE {
   return fw
     .command(
       'shortsend',
-      ['message (short form, no target keyword needed)'],
+      [ARG_TYPE.NAME, 'message (short form, no target keyword needed)'],
       (chip, words) => {
         const send = parsesend(words)
         if (send.targetname === 'self') {
@@ -53,12 +54,21 @@ export function registersendcommands(fw: FIRMWARE): FIRMWARE {
         }
         return 0
       },
+      { lists: ['labels'], editor: ['labels'] },
     )
-    .command('send', ['message to target elements'], (chip, words) => {
-      const send = parsesend(words, true)
-      memorysendtoelements(chip, READ_CONTEXT.element, send)
-      return 0
-    })
+    .command(
+      'send',
+      [ARG_TYPE.ANY, ARG_TYPE.NAME, 'message to target elements'],
+      (chip, words) => {
+        const send = parsesend(words, true)
+        memorysendtoelements(chip, READ_CONTEXT.element, send)
+        return 0
+      },
+      {
+        lists: [[...SEND_TARGET_LISTS], 'labels'],
+        editor: [undefined, 'labels'],
+      },
+    )
     .command('stat', ['text in a scroll window'], (_, words) => {
       vmmakeitscroll(
         SOFTWARE,

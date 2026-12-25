@@ -7,6 +7,7 @@ import { mapelementcopy } from 'zss/feature/boardcopy'
 import { memorytrycontentdestination } from 'zss/feature/contenturlflow'
 import { memorytryjoindestination } from 'zss/feature/joinurlflow'
 import { createfirmware } from 'zss/firmware'
+import { DIR_COMPLETE_LISTS } from 'zss/firmware/autocompleteconstants'
 import { celltorendervalue } from 'zss/gadget/display/cellvalue'
 import { ispid } from 'zss/mapping/guid'
 import { clamp } from 'zss/mapping/number'
@@ -590,6 +591,7 @@ export const BOARD_FIRMWARE = createfirmware()
 
       return 0
     },
+    { lists: ['boards'] },
   )
   .command(
     'shove',
@@ -689,6 +691,9 @@ export const BOARD_FIRMWARE = createfirmware()
       const [arg, ii] = readargs(words, 0, [ARG_TYPE.ANY])
       return commanddupe(chip, words.slice(ii), arg)
     },
+    {
+      lists: [undefined, [...DIR_COMPLETE_LISTS], [...DIR_COMPLETE_LISTS]],
+    },
   )
   .command(
     'dupe',
@@ -701,6 +706,9 @@ export const BOARD_FIRMWARE = createfirmware()
     (chip, words) => {
       const [arg, ii] = readargs(words, 0, [ARG_TYPE.ANY])
       return commanddupe(chip, words.slice(ii), arg)
+    },
+    {
+      lists: [undefined, [...DIR_COMPLETE_LISTS], [...DIR_COMPLETE_LISTS]],
     },
   )
   .command(
@@ -899,6 +907,7 @@ export const BOARD_FIRMWARE = createfirmware()
       const [arg, ii] = readargs(words, 0, [ARG_TYPE.ANY])
       return commandput(chip, words.slice(ii), undefined, arg)
     },
+    { lists: [undefined, [...DIR_COMPLETE_LISTS], 'kinds'] },
   )
   .command(
     'oneof',
@@ -922,6 +931,7 @@ export const BOARD_FIRMWARE = createfirmware()
 
       return commandput(chip, words.slice(ii), mark)
     },
+    { lists: [undefined, [...DIR_COMPLETE_LISTS], 'kinds'] },
   )
   .command(
     'oneofwith',
@@ -946,6 +956,7 @@ export const BOARD_FIRMWARE = createfirmware()
 
       return commandput(chip, words.slice(ii), mark, arg)
     },
+    { lists: [undefined, undefined, [...DIR_COMPLETE_LISTS], 'kinds'] },
   )
   .command(
     'shoot',
@@ -964,6 +975,7 @@ export const BOARD_FIRMWARE = createfirmware()
       const [arg, ii] = readargs(words, 0, [ARG_TYPE.ANY])
       return commandshoot(chip, words.slice(ii), arg)
     },
+    { lists: [undefined, [...DIR_COMPLETE_LISTS], 'kinds'] },
   )
   .command(
     'throwstar',
@@ -979,4 +991,5 @@ export const BOARD_FIRMWARE = createfirmware()
       const [arg, ii] = readargs(words, 0, [ARG_TYPE.ANY])
       return commandshoot(chip, [...words.slice(ii), 'star'], arg)
     },
+    { lists: [undefined, [...DIR_COMPLETE_LISTS]] },
   )

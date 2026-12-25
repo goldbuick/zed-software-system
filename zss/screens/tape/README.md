@@ -11,11 +11,11 @@ Shared pieces for the **terminal input line** and **code editor**: layout chrome
    - `editorwhenfirst` / `editor` sources from [`buildeditorcompletecontext`](editorcomplete.ts) (labels, variables)
    - `listswhenfirst` / `lists` refs into `GADGET_ZSS_WORDS` pools (`objects`, `boards`, `stats`, `commands`, `roles`, …)
    - `ARG_TYPE` fallback for `COLOR`, `DIR`, `KIND`, and unions
-   - Broad word-list merge when past the command signature length
+   - Empty when past the command signature, unless `repeatlists` keeps the last lists pool (expression slots)
 
-   Firmware registers metadata via `.command(name, args, fn, argmeta?)` using types in [`firmware.ts`](../../firmware.ts). Shared keyword constants live in [`autocompleteconstants.ts`](../../firmware/autocompleteconstants.ts). **Register `argmeta` in the same change as any new `.command()` with a closed vocab or gadget word pool.**
+   Firmware registers metadata via `.command(name, args, fn, argmeta?)` using types in [`firmware.ts`](../../firmware.ts). Shared keyword constants live in [`autocompleteconstants.ts`](../../firmware/autocompleteconstants.ts). **Register `argmeta` in the same change as any new `.command()` with a closed vocab or gadget word pool.** Expression slots (`#if` / `#while` / `#waitfor` / `#set` values) use stats, flags, and expr words only.
 
-3. **Drawing** — [`drawautocomplete`](autocomplete.ts) renders the popup; per-suggestion colors use an explicit **`Map<string, COLOR>`** from [`createzsswordcolormap`](colors.ts) (built when `zsswords` changes), so we do not rebuild that map on every cursor move. [`drawcommandarghint`](autocomplete.ts) renders the compact firmware signature; optional ROM prose is passed as `options.romhint`.
+3. **Drawing** — [`drawautocomplete`](autocomplete.ts) renders the popup using [`createzsswordcolormap`](colors.ts) (built when `zsswords` changes). [`drawcommandarghint`](autocomplete.ts) renders the compact firmware signature; optional ROM prose is passed as `options.romhint`.
 
 4. **ROM help** — [`commandromhint`](commandarghints.ts) loads `editor:commands:<name>` from bundled Markdown under [`zss/rom/editor/commands/`](../../rom/editor/commands/). Selected suggestion detail uses [`resolvesuggestionhint`](suggestionhints.ts) (`editor:<category>:<word>`, including `editor:commandargmeta:<word>` for firmware keyword args). Hints use YAML front matter (`hint:`) or a legacy first line `desc;…` (see [`zss/rom/romhint.ts`](../../rom/romhint.ts)). Command ROM results are cached in a module-level `Map`. Command-arg and selected-suggestion prose draw on the **bottom border status strip** (editor frame bottom / terminal divider), not after the code or input line.
 
@@ -29,15 +29,18 @@ Each firmware command must land in exactly one of these states:
 2. **ARG_TYPE covered** — signature already drives colors / dirs / kinds via `resolveargitems` (no extra argmeta required)
 3. **Explicitly free-form / no-arg** — no keyword popup expected (`#play` notation, `#idle`, pure numbers, …). Do not invent fake keyword lists for open strings.
 
-Detail text prefers **many** keyword ROMs under `editor/commandargmeta/` and **few** selective command ROMs under `editor/commands/` (not one Markdown file per command). Editor ROM is client-bundled (Vite); ZNS `ops:zns:docs:publish` only covers `refscroll`, not autocomplete hints.
+Detail text prefers **many** keyword ROMs under `editor/commandargmeta/` and **few** selective command ROMs under `editor/commands/` (not one Markdown file per command). Editor ROM is client-bundled (Vite); in-game help is ROM `refscroll`, not autocomplete hints.
 
 ## Tests
 
 - [`../../../ops/tests/unit/screens/tape/commandargmeta.autocomplete.test.ts`](../../../ops/tests/unit/screens/tape/commandargmeta.autocomplete.test.ts) — keyword `whenfirst` / `byposition` resolution
-- [`../../../ops/tests/unit/screens/tape/argcomplete.test.ts`](../../../ops/tests/unit/screens/tape/argcomplete.test.ts) — lists, editor, and `resolveargitems` priority chain
-- [`../../../ops/tests/unit/screens/tape/editorcomplete.test.ts`](../../../ops/tests/unit/screens/tape/editorcomplete.test.ts) — label/variable scanning
+- [`../../../ops/tests/unit/screens/tape/argcomplete.test.ts`](../../../ops/tests/unit/screens/tape/argcomplete.test.ts) — lists, editor, `repeatlists`, and `resolveargitems` priority chain
+- [`../../../ops/tests/unit/screens/tape/editorcomplete.test.ts`](../../../ops/tests/unit/screens/tape/editorcomplete.test.ts) — label/variable scanning, including `#foreach` loop vars
+- [`../../../ops/tests/unit/screens/tape/autocomplete.commandargs.test.ts`](../../../ops/tests/unit/screens/tape/autocomplete.commandargs.test.ts) — `#if` / `#try` / `#waitfor` / `#pset` / `#send` / `#transport` / `#bookopen` / `#editboard` arg slots
+- [`../../../ops/tests/unit/firmware/autocompletecoverage.test.ts`](../../../ops/tests/unit/firmware/autocompletecoverage.test.ts) — every firmware command is keyword/lists/editor meta, ARG_TYPE-covered, or explicitly free-form
 - [`../../../ops/tests/unit/screens/tape/commandarghints.test.ts`](../../../ops/tests/unit/screens/tape/commandarghints.test.ts) — `commandromhint` caching behavior
 - [`../../../ops/tests/unit/screens/tape/autocompleteui.test.ts`](../../../ops/tests/unit/screens/tape/autocompleteui.test.ts) — status-strip rect helpers
+- [`../../../ops/tests/unit/screens/tape/suggestionhints.test.ts`](../../../ops/tests/unit/screens/tape/suggestionhints.test.ts) — selected-item hints for books, exprs, waitfor, and pset attrs
 
 ## See also
 

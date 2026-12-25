@@ -20,19 +20,6 @@ export function handlepublish(vm: DEVICE, message: MESSAGE): void {
         registerpublishmem(vm, message.player, target, key, content)
         break
       }
-      case 'zns-code': {
-        const [, email, token, key, content] = message.data
-        registerpublishmem(
-          vm,
-          message.player,
-          'zns',
-          email,
-          token,
-          key,
-          content,
-        )
-        break
-      }
       case 'zns-bytes': {
         const [, email, token, key] = message.data
         const content = await compressedbookstate()

@@ -17,6 +17,11 @@ import {
   ZNS_EMAIL_QR_WIDTH,
   buildznscodeemailqrpng,
 } from './zns-email-qr.js'
+import {
+  ZNS_PEER_KEY,
+  resolvepairkind,
+  znssetvaluekind,
+} from './zns-pair-kind.js'
 import { buildapireadpeerbody, buildpeerjoinlocation } from './zns-peer-url.js'
 import {
   measuredrawnwidth,
@@ -33,8 +38,6 @@ import {
   zsssectionlines,
 } from './zns-zedhtml.js'
 
-const ZNS_PEER_KEY = 'peer'
-const ZNS_DOCS_NAMESPACE = 'docs'
 const ZNS_APEX_DEFAULT = 'at.zed.cafe'
 const ZNS_TENANT_SUFFIX_DEFAULT = 'at.zed.cafe'
 const BYTES_ORIGIN_DEFAULT = 'https://bytes.zed.cafe'
@@ -48,18 +51,10 @@ const corsheaders = {
   'Content-Type': 'application/json',
 }
 
-/** bytes short keys: 4 letter + base36 time slice (see net-bytes-worker.js) */
-const BYTES_HASH_RE = /^[A-Za-z0-9]{8,96}$/
-
-/** PeerJS ids: permissive safe string */
-const PEER_ID_RE = /^[a-zA-Z0-9_-]{4,256}$/
-
 const NS_RE = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/
 const PATH_KEY_RE = /^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$/
 
-const TEXT_MAX_BYTES = 512 * 1024
-
-const ZNS_KIND_ORDER = ['peer', 'bytes', 'text']
+const ZNS_KIND_ORDER = ['peer', 'bytes']
 
 const tenantcorsheaders = {
   'Access-Control-Allow-Headers': '*',
@@ -140,56 +135,21 @@ function validatepathkey(pathkey) {
   return true
 }
 
-function validatepeerid(value) {
-  return typeof value === 'string' && PEER_ID_RE.test(value)
-}
-
-function normalizebytesvalue(raw) {
-  const s = String(raw ?? '').trim()
-  if (!s) {
-    return null
-  }
-  if (/^https:\/\/bytes\.zed\.cafe\//i.test(s)) {
-    try {
-      const u = new URL(s)
-      const seg = u.pathname.replace(/^\//, '').split('/')[0]
-      if (BYTES_HASH_RE.test(seg)) {
-        return seg
-      }
-    } catch {
-      return null
+async function purgeinvalidnamespacepairs(env, namespace) {
+  const prefix = `pair:${namespace}:`
+  const result = await env.zns.list({ prefix })
+  const deletes = []
+  for (const keyobj of result.keys) {
+    const shortkey = keyobj.name.slice(prefix.length)
+    const row = await env.zns.getWithMetadata(keyobj.name)
+    const stored = row?.value ?? ''
+    if (!resolvepairkind(shortkey, stored)) {
+      deletes.push(env.zns.delete(keyobj.name))
     }
   }
-  if (BYTES_HASH_RE.test(s)) {
-    return s
+  if (deletes.length > 0) {
+    await Promise.all(deletes)
   }
-  return null
-}
-
-function validatetextvalue(raw) {
-  const s = String(raw ?? '')
-  if (!s.trim()) {
-    return null
-  }
-  const bytes = new TextEncoder().encode(s)
-  if (bytes.length > TEXT_MAX_BYTES) {
-    return null
-  }
-  return s
-}
-
-function resolvepairkind(pathkey, stored, metadata) {
-  const kind = metadata?.kind
-  if (kind === 'peer' || kind === 'bytes' || kind === 'text') {
-    return kind
-  }
-  if (pathkey === ZNS_PEER_KEY) {
-    return 'peer'
-  }
-  if (typeof stored === 'string' && BYTES_HASH_RE.test(stored)) {
-    return 'bytes'
-  }
-  return 'text'
 }
 
 function escapehtml(value) {
@@ -703,7 +663,7 @@ function buildznsapexlanding({ joinorigin, tenantsuffix }) {
   const command = '#zns <email> <namespace>'
   const title = 'ZNS — zed.cafe namespace service'
   const tagline = 'Namespace publishing for zed.cafe'
-  const exampleurl = `https://docs.${tenantsuffix}/notesscroll`
+  const exampleurl = `https://wil.${tenantsuffix}/peer`
   const publishhint = `Publish to https://you.${tenantsuffix}/key`
   const cmdbox = znscmdbox(command)
   const decorinner = Math.max(
@@ -1077,39 +1037,19 @@ async function handleset(request, env) {
     })
   }
   const { namespace } = v
-  if (pathkey === ZNS_PEER_KEY) {
-    if (!validatepeerid(String(rawvalue ?? '').trim())) {
-      return new Response(JSON.stringify({ message: 'invalid peer id' }), {
-        status: 400,
-        headers: corsheaders,
-      })
-    }
-    const peerid = String(rawvalue).trim()
-    await env.zns.put(pairstoragekey(namespace, pathkey), peerid, {
-      metadata: { kind: 'peer', updatedAt: Date.now() },
+  await purgeinvalidnamespacepairs(env, namespace)
+  const parsed = znssetvaluekind(pathkey, rawvalue)
+  if (!parsed) {
+    const message =
+      pathkey === ZNS_PEER_KEY ? 'invalid peer id' : 'invalid bytes hash'
+    return new Response(JSON.stringify({ message }), {
+      status: 400,
+      headers: corsheaders,
     })
-  } else {
-    const hash = normalizebytesvalue(rawvalue)
-    if (hash) {
-      await env.zns.put(pairstoragekey(namespace, pathkey), hash, {
-        metadata: { kind: 'bytes', updatedAt: Date.now() },
-      })
-    } else {
-      const text = validatetextvalue(rawvalue)
-      if (!text) {
-        return new Response(
-          JSON.stringify({ message: 'invalid bytes hash or text content' }),
-          {
-            status: 400,
-            headers: corsheaders,
-          },
-        )
-      }
-      await env.zns.put(pairstoragekey(namespace, pathkey), text, {
-        metadata: { kind: 'text', updatedAt: Date.now() },
-      })
-    }
   }
+  await env.zns.put(pairstoragekey(namespace, pathkey), parsed.value, {
+    metadata: { kind: parsed.kind, updatedAt: Date.now() },
+  })
   return new Response(JSON.stringify({ success: true }), {
     status: 200,
     headers: corsheaders,
@@ -1128,6 +1068,7 @@ async function handlelist(request, env) {
     })
   }
   const { namespace } = v
+  await purgeinvalidnamespacepairs(env, namespace)
   const prefix = `pair:${namespace}:`
   const result = await env.zns.list({ prefix })
   const names = result.keys.map((k) => k.name)
@@ -1145,10 +1086,15 @@ async function handlelist(request, env) {
     const name = names[i]
     const row = rows[i]
     const shortkey = name.slice(prefix.length)
+    const stored = row?.value ?? ''
+    const kind = resolvepairkind(shortkey, stored)
+    if (!kind) {
+      continue
+    }
     list.push({
       key: shortkey,
-      value: row?.value ?? '',
-      metadata: row?.metadata ?? {},
+      value: stored,
+      metadata: { ...(row?.metadata ?? {}), kind },
     })
   }
   return new Response(JSON.stringify({ success: true, list }), {
@@ -1192,29 +1138,8 @@ async function readpair(env, namespace, pathkey) {
   return { stored, metadata: row?.metadata ?? {} }
 }
 
-function tenantscrollresponse(request, env, namespace, pathkey, opts) {
-  const { html } = buildznstenantscrollhtml({
-    namespace,
-    key: pathkey,
-    markdown: opts.markdown,
-    zss: opts.zss,
-    txtcodepage: opts.txtcodepage,
-    notfound: opts.notfound,
-    tenantsuffix: tenantsuffix(env),
-  })
-  const headers = {
-    ...tenantcorsheaders,
-    'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'public, max-age=60',
-    'X-Robots-Tag': 'noindex',
-  }
-  if (request.method === 'HEAD') {
-    return new Response(null, { status: opts.status, headers })
-  }
-  return new Response(html, { status: opts.status, headers })
-}
-
 async function listtenantkvkeys(env, namespace) {
+  await purgeinvalidnamespacepairs(env, namespace)
   const prefix = `pair:${namespace}:`
   const result = await env.zns.list({ prefix })
   const entries = []
@@ -1225,8 +1150,10 @@ async function listtenantkvkeys(env, namespace) {
     }
     const row = await env.zns.getWithMetadata(keyobj.name)
     const stored = row?.value ?? ''
-    const metadata = row?.metadata ?? {}
-    const kind = resolvepairkind(shortkey, stored, metadata)
+    const kind = resolvepairkind(shortkey, stored)
+    if (!kind) {
+      continue
+    }
     entries.push({ key: shortkey, kind })
   }
   return entries
@@ -1286,8 +1213,9 @@ async function handleread(request, env) {
       headers: corsheaders,
     })
   }
+  await purgeinvalidnamespacepairs(env, namespace)
   const row = await readpair(env, namespace, pathkey)
-  if (!row) {
+  if (!row || !resolvepairkind(pathkey, row.stored)) {
     return new Response(JSON.stringify({ message: 'not found' }), {
       status: 404,
       headers: corsheaders,
@@ -1311,38 +1239,23 @@ async function handletenantread(request, env, namespace) {
   if (!validatepathkey(pathkey)) {
     return new Response('not found', { status: 404 })
   }
+  await purgeinvalidnamespacepairs(env, namespace)
   const row = await readpair(env, namespace, pathkey)
   if (row) {
-    const { stored, metadata } = row
-    const kind = resolvepairkind(pathkey, stored, metadata)
-    if (kind === 'text') {
-      return tenantscrollresponse(request, env, namespace, pathkey, {
-        markdown: stored,
-        txtcodepage: scrollsourceistxtcodepage(stored),
-        zss: scrollsourceisrawzss(stored),
-        notfound: false,
-        status: 200,
+    const { stored } = row
+    const kind = resolvepairkind(pathkey, stored)
+    if (kind === 'peer') {
+      return new Response(null, {
+        status: 302,
+        headers: { Location: buildpeerjoinlocation(joinorigin(env), stored) },
       })
     }
-    let location
-    if (kind === 'peer') {
-      location = buildpeerjoinlocation(joinorigin(env), stored)
-    } else if (kind === 'bytes') {
-      location = `${bytesorigin(env)}/${stored}`
-    } else {
-      return new Response('not found', { status: 404 })
+    if (kind === 'bytes') {
+      return new Response(null, {
+        status: 302,
+        headers: { Location: `${bytesorigin(env)}/${stored}` },
+      })
     }
-    return new Response(null, {
-      status: 302,
-      headers: { Location: location },
-    })
-  }
-  if (namespace === ZNS_DOCS_NAMESPACE) {
-    return tenantscrollresponse(request, env, namespace, pathkey, {
-      markdown: '',
-      notfound: true,
-      status: 404,
-    })
   }
   return new Response('not found', { status: 404 })
 }

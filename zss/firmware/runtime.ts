@@ -3,6 +3,7 @@ import { apierror, apitoast, vmrefscroll } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { createfirmware } from 'zss/firmware'
 import { applytextscreenfx } from 'zss/firmware/applytextscreenfx'
+import { SEND_TARGET_LISTS } from 'zss/firmware/autocompleteconstants'
 import {
   gadgetaddcenterpadding,
   gadgetcheckqueue,
@@ -156,18 +157,27 @@ export const RUNTIME_FIRMWARE = createfirmware({
   })
   .command(
     'shortsend',
-    ['message (short form, no target keyword needed)'],
+    [ARG_TYPE.NAME, 'message (short form, no target keyword needed)'],
     (chip, words) => {
       const send = parsesend(words)
       memorysendtoelements(chip, READ_CONTEXT.element, send)
       return 0
     },
+    { lists: ['labels'], editor: ['labels'] },
   )
-  .command('send', ['message to target elements'], (chip, words) => {
-    const send = parsesend(words, true)
-    memorysendtoelements(chip, READ_CONTEXT.element, send)
-    return 0
-  })
+  .command(
+    'send',
+    [ARG_TYPE.ANY, ARG_TYPE.NAME, 'message to target elements'],
+    (chip, words) => {
+      const send = parsesend(words, true)
+      memorysendtoelements(chip, READ_CONTEXT.element, send)
+      return 0
+    },
+    {
+      lists: [[...SEND_TARGET_LISTS], 'labels'],
+      editor: [undefined, 'labels'],
+    },
+  )
   .command('stat', ['text in a scroll window'], () => {
     //  no-op
     return 0

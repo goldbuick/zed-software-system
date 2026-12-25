@@ -1,4 +1,9 @@
 import {
+  normalizebytesvalue,
+  resolvepairkind,
+  znssetvaluekind,
+} from '../../../infra/zns-pair-kind.js'
+import {
   buildapireadpeerbody,
   buildpeerjoinlocation,
 } from '../../../infra/zns-peer-url.js'
@@ -32,3 +37,36 @@ describe('buildapireadpeerbody', () => {
     })
   })
 })
+
+describe('zns pair kinds', () => {
+  it('accepts peer ids and bytes hashes on set', () => {
+    expect(znssetvaluekind('peer', 'HostPeer_1')).toEqual({
+      kind: 'peer',
+      value: 'HostPeer_1',
+    })
+    expect(znssetvaluekind('home', 'abcd1234')).toEqual({
+      kind: 'bytes',
+      value: 'abcd1234',
+    })
+    expect(
+      znssetvaluekind('home', 'https://bytes.zed.cafe/abcd1234'),
+    ).toEqual({
+      kind: 'bytes',
+      value: 'abcd1234',
+    })
+  })
+
+  it('rejects text writes', () => {
+    expect(znssetvaluekind('cliscroll', '# cli help')).toBeUndefined()
+    expect(znssetvaluekind('notes', '@txt notes\nhello')).toBeUndefined()
+    expect(normalizebytesvalue('# markdown')).toBeNull()
+  })
+
+  it('treats leftover text as not a valid kind', () => {
+    expect(resolvepairkind('cliscroll', '# cli help')).toBeUndefined()
+    expect(resolvepairkind('peer', 'HostPeer_1')).toBe('peer')
+    expect(resolvepairkind('home', 'abcd1234')).toBe('bytes')
+    expect(resolvepairkind('peer', 'no')).toBeUndefined()
+  })
+})
+

@@ -50,16 +50,45 @@ const fetchwithsig = [
   'URL with argument, label, method, and optional data',
 ] as const
 const zapsig = [ARG_TYPE.NAME, '-activate first label of given name'] as const
+const ifsig = [ARG_TYPE.ANY, 'conditional logic'] as const
+const trysig = [
+  ARG_TYPE.DIR,
+  ARG_TYPE.NAME,
+  'try moving with a fallback command',
+] as const
+const waitforsig = [ARG_TYPE.ANY, 'wait until the condition is true'] as const
+const psetsig = [
+  ARG_TYPE.DIR,
+  ARG_TYPE.NAME,
+  ARG_TYPE.ANY,
+  'attr on dir',
+] as const
+const sendsig = [
+  ARG_TYPE.ANY,
+  ARG_TYPE.NAME,
+  'message to target elements',
+] as const
+const transportsig = [
+  ARG_TYPE.STRING,
+  'element across board with transporter logic',
+] as const
+const bookopensig = [ARG_TYPE.NAME, 'switch opened book by id or name'] as const
+const editboardsig = [ARG_TYPE.MAYBE_NAME, 'mid, over, or under'] as const
 
 const words = {
   langcommands: {
     give: [...givesig],
     take: [...takesig],
     put: [...putsig],
+    if: [...ifsig],
+    try: [...trysig],
+    waitfor: [...waitforsig],
   },
   clicommands: {
     memoryfs: [...memoryfssig],
     zztsearch: [...zztsearchsig],
+    bookopen: [...bookopensig],
+    editboard: [...editboardsig],
   },
   loadercommands: {},
   runtimecommands: {
@@ -69,17 +98,21 @@ const words = {
     fetch: [...fetchsig],
     fetchwith: [...fetchwithsig],
     zap: [...zapsig],
+    idle: ['execution until next tick'],
+    pset: [...psetsig],
+    send: [...sendsig],
+    transport: [...transportsig],
   },
   flags: ['ammo', 'gems', 'health'],
   statsboard: [],
-  statshelper: [],
+  statshelper: ['playerx'],
   statssender: [],
   statsinteraction: [],
-  statsboolean: [],
+  statsboolean: ['blockedflag'],
   statsconfig: [],
   objects: ['northguard'],
   terrains: [],
-  boards: [],
+  boards: ['start'],
   palettes: [],
   charsets: [],
   loaders: [],
@@ -87,15 +120,35 @@ const words = {
   colors: [],
   dirs: ['north', 'south'],
   dirmods: [],
-  exprs: [],
+  exprs: ['blocked', 'aligned'],
   roles: [],
   permissionconfigs: [],
   players: [],
+  books: ['cafe', 'demo'],
   labels: [':touch', ':think', ':calc'],
   commandargmeta: {
-    give: { lists: ['flags'], editor: ['variables'] },
+    give: {
+      lists: ['flags', ['stats', 'flags', 'exprs']],
+      editor: ['variables'],
+      repeatlists: true,
+    },
     take: { lists: ['flags'], editor: ['variables'] },
-    set: { lists: ['flags'], editor: ['variables'] },
+    if: { lists: [['stats', 'flags', 'exprs']], repeatlists: true },
+    try: { lists: [['dirs', 'dirmods'], 'commands'], repeatlists: true },
+    waitfor: { lists: [['stats', 'flags', 'exprs']], repeatlists: true },
+    pset: { byposition: [[], ['cycle', 'char', 'x']] },
+    send: {
+      lists: [['dirs', 'dirmods', 'kinds', 'labels'], 'labels'],
+      editor: [undefined, 'labels'],
+    },
+    transport: { lists: ['boards'] },
+    bookopen: { lists: ['books'] },
+    editboard: { byposition: [['mid', 'over', 'under']] },
+    set: {
+      lists: ['flags', ['stats', 'flags', 'exprs']],
+      editor: ['variables'],
+      repeatlists: true,
+    },
     clear: { lists: ['flags'], editor: ['variables'] },
     array: { lists: ['flags'], editor: ['variables'] },
     memoryfs: { byposition: [['status', 'detach']] },
@@ -245,5 +298,79 @@ describe('command arg autocomplete (not text category)', () => {
       variables: [],
     })
     expect(ac.suggestions.map((s) => s.word)).toEqual([':thaw', ':think'])
+  })
+
+  it('suggests stats flags and exprs for #if bl, not dirs', () => {
+    const row = rowforcode('#if bl')
+    const cursor = row.code.indexOf('bl') + 2
+    const ac = getautocomplete(row, cursor, words)
+    expect(ac.suggestions.map((s) => s.word)).toEqual(
+      expect.arrayContaining(['blocked', 'blockedflag']),
+    )
+    expect(ac.suggestions.map((s) => s.word)).not.toEqual(
+      expect.arrayContaining(['north']),
+    )
+  })
+
+  it('suggests dirs for #try n', () => {
+    const row = rowforcode('#try n')
+    const cursor = row.code.indexOf('n') + 1
+    const ac = getautocomplete(row, cursor, words)
+    expect(ac.suggestions.map((s) => s.word)).toEqual(
+      expect.arrayContaining(['north']),
+    )
+  })
+
+  it('suggests command names after #try north', () => {
+    const row = rowforcode('#try north i')
+    const cursor = row.code.indexOf(' i') + 2
+    const ac = getautocomplete(row, cursor, words)
+    expect(ac.suggestions.map((s) => s.word)).toEqual(['idle', 'if'])
+  })
+
+  it('suggests exprs for #waitfor bl', () => {
+    const row = rowforcode('#waitfor bl')
+    const cursor = row.code.indexOf('bl') + 2
+    const ac = getautocomplete(row, cursor, words)
+    expect(ac.suggestions.map((s) => s.word)).toEqual(
+      expect.arrayContaining(['blocked']),
+    )
+  })
+
+  it('suggests pset attrs after a dir', () => {
+    const row = rowforcode('#pset north cy')
+    const cursor = row.code.indexOf('cy') + 2
+    const ac = getautocomplete(row, cursor, words)
+    expect(ac.suggestions.map((s) => s.word)).toEqual(['cycle'])
+  })
+
+  it('suggests merged send targets for #send n', () => {
+    const row = rowforcode('#send n')
+    const cursor = row.code.lastIndexOf('n') + 1
+    const ac = getautocomplete(row, cursor, words)
+    expect(ac.suggestions.map((s) => s.word).sort()).toEqual(
+      ['north', 'northguard'].sort(),
+    )
+  })
+
+  it('suggests boards for #transport st', () => {
+    const row = rowforcode('#transport st')
+    const cursor = row.code.indexOf('st') + 2
+    const ac = getautocomplete(row, cursor, words)
+    expect(ac.suggestions.map((s) => s.word)).toEqual(['start'])
+  })
+
+  it('suggests books for #bookopen ca', () => {
+    const row = rowforcode('#bookopen ca')
+    const cursor = row.code.indexOf('ca') + 2
+    const ac = getautocomplete(row, cursor, words)
+    expect(ac.suggestions.map((s) => s.word)).toEqual(['cafe'])
+  })
+
+  it('suggests editboard layers for #editboard m', () => {
+    const row = rowforcode('#editboard m')
+    const cursor = row.code.indexOf('m') + 1
+    const ac = getautocomplete(row, cursor, words)
+    expect(ac.suggestions.map((s) => s.word)).toEqual(['mid'])
   })
 })

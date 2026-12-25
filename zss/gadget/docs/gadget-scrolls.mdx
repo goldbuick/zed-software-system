@@ -76,9 +76,9 @@ Both surfaces parse bang lines with [`parsezedlinkline`](../../feature/zedlinkpa
 
 Full wiring: [scroll-vs-terminal-hyperlinks.md](./scroll-vs-terminal-hyperlinks.md).
 
-### ZNS docs for `refscroll:<path>`
+### ROM docs for `refscroll:<path>`
 
-The UI briefly shows title `$7$7$7 please wait` and loading text, then [`fetchrefscrolltext`](../../feature/fetchrefscrolltext.ts) (`docs.at.zed.cafe` → ROM fallback) + [`parsemarkdownforscroll`](../../feature/parse/markdownscroll.ts) fill the panel, or an in-scroll “doc not found” error if both miss.
+The UI briefly shows title `$7$7$7 please wait` and loading text, then [`fetchrefscrolltext`](../../feature/fetchrefscrolltext.ts) (ROM) + [`parsemarkdownforscroll`](../../feature/parse/markdownscroll.ts) fill the panel, or an in-scroll “doc not found” error if ROM misses.
 
 ---
 
@@ -111,11 +111,11 @@ Special paths (not necessarily ROM filenames) in [`handledefault`](../../device/
 | Path | Title | Notes |
 |------|-------|--------|
 | `adminscroll` | `cpu #admin` | [`memoryadminmenu`](../../memory/utilities.ts). |
-| *(any other)* | `path` | Bundled `.md` or ZNS docs; see below. |
+| *(any other)* | `path` | Bundled ROM `.md`; see below. |
 
 Char / color / bg editors are **inline** on [`menu.md`](../../rom/refscroll/menu.md) (`!char charedit`, etc.) — compact until ENTER. Dedicated `charscroll` / `colorscroll` / `bgscroll` paths were removed.
 
-**Default branch:** loading scroll, then [`fetchrefscrolltext`](../../feature/fetchrefscrolltext.ts) (ZNS first, ROM fallback) + `parsemarkdownforscroll`, or error scroll. Final `scrollname` is `path` once content is ready.
+**Default branch:** loading scroll, then [`fetchrefscrolltext`](../../feature/fetchrefscrolltext.ts) (ROM) + `parsemarkdownforscroll`, or error scroll. Final `scrollname` is `path` once content is ready.
 
 ---
 
@@ -170,8 +170,8 @@ flowchart LR
   bookmarkscroll --> apply
   editorbm --> apply
   readzip --> apply
-  refpath --> romzns[fetchrefscrolltext_zns_then_rom]
-  romzns --> mdscroll
+  refpath --> romtext[fetchrefscrolltext_rom]
+  romtext --> mdscroll
 ```
 
 ---

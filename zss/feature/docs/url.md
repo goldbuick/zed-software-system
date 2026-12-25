@@ -19,7 +19,7 @@ Worker HTTP APIs: [`ops/infra/README.md`](../../../ops/infra/README.md).
 | `znslogin` | `email`, `namespace` | Start ZNS OTP login (namespace normalized to lowercase) |
 | `znslogincode` | `email`, `code` | Confirm OTP (returns `token`) |
 | `znslist` | `email`, `token` | List keys/values |
-| `znsset` | `email`, `token`, `key`, `value` | Set pair: `peer` key, bytes hash, or text (auto-detect) |
+| `znsset` | `email`, `token`, `key`, `value` | Set pair: `peer` key or bytes hash (text rejected) |
 | `znsread` | `namespace`, `key` | POST `/api/read` — public JSON `{ key, value, metadata }` |
 | `znstenanturl` | `namespace`, `key` | Build canonical tenant URL (lowercase host) |
 | `znsnormalizenamespace` | `namespace` | Trim + lowercase namespace label |
@@ -27,7 +27,7 @@ Worker HTTP APIs: [`ops/infra/README.md`](../../../ops/infra/README.md).
 | `znskeyispeer` | `key`, `kind?` | True for reserved `peer` key or `kind === 'peer'` |
 | `znskinddisplay` | `kind?`, `key?` | Worker kind → menu label (`text` → `code`) |
 | `znskeyopenlabel` | `key`, `value`, `kind?` | `#zns` menu key row label |
-| `znskeylinkcommand` | `namespace`, `key`, `value`, `kind?` | `#zns` menu hyperlink payload (`openit` or `import code`) |
+| `znskeylinkcommand` | `namespace`, `key`, `value`, `kind?` | `#zns` menu hyperlink payload (`openit`) |
 | `znsautopublishpeer` | `peerid`, `player` | Publish peer id to ZNS `peer` key when logged in |
 | `znspersistlogin` / `znspersistlogout` | — | IDB session for ZNS |
 | `znsdelete` | `email`, `token`, `key` | Delete pair |

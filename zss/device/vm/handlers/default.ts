@@ -101,14 +101,14 @@ export function handledefault(vm: DEVICE, message: MESSAGE): void {
           memoryadminmenu(message.player, lastinputtime)
           break
         default: {
-          doasync(vm, message.player, async () => {
+          doasync(vm, message.player, () => {
             scrollwritelines(
               message.player,
               '$7$7$7 please wait',
               'loading $7$7$7',
               'refscroll',
             )
-            const markdowntext = await fetchrefscrolltext(path)
+            const markdowntext = fetchrefscrolltext(path)
             if (!markdowntext.trim()) {
               scrollwritelines(
                 message.player,

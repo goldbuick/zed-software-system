@@ -1,11 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-} from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { inflateSync } from 'node:zlib'
 
@@ -210,24 +204,24 @@ function digshort(host: string, type = 'AAAA'): string {
   }).trim()
 }
 
-function curlstatus(url: string): string {
-  return execFileSync(
-    'curl',
-    [
-      '-fsS',
-      '-o',
-      '/dev/null',
-      '-w',
-      '%{http_code}',
-      '--max-time',
-      String(CURL_TIMEOUT_S),
-      url,
-    ],
-    {
-      encoding: 'utf8',
-      timeout: (CURL_TIMEOUT_S + 5) * 1000,
-    },
-  ).trim()
+function curlstatus(url: string, failonerror = true): string {
+  const args = [
+    '-sS',
+    '-o',
+    '/dev/null',
+    '-w',
+    '%{http_code}',
+    '--max-time',
+    String(CURL_TIMEOUT_S),
+    url,
+  ]
+  if (failonerror) {
+    args.unshift('-f')
+  }
+  return execFileSync('curl', args, {
+    encoding: 'utf8',
+    timeout: (CURL_TIMEOUT_S + 5) * 1000,
+  }).trim()
 }
 
 function curlcontenttype(url: string): string {
@@ -314,6 +308,21 @@ function runznstenantverify(ctx: TaskContext): number {
       }
       pass(`${label} ${url} HTTP 200`)
     }
+    const docskeyurl = 'https://docs.at.zed.cafe/cliscroll'
+    let docskeystatus = ''
+    try {
+      docskeystatus = curlstatus(docskeyurl, false)
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err)
+      return fail('https', `docs key ${docskeyurl} request failed: ${message}`)
+    }
+    if (docskeystatus !== '404') {
+      return fail(
+        'https',
+        `docs key ${docskeyurl} returned HTTP ${docskeystatus}, expected 404`,
+      )
+    }
+    pass(`docs key ${docskeyurl} HTTP 404`)
   }
 
   console.log('zns tenant verify: all checks passed')
@@ -507,8 +516,6 @@ async function runznsgridpreview(ctx: TaskContext): Promise<number> {
   return 0
 }
 
-const ZNS_PATH_KEY_RE = /^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$/
-
 async function runznsdocspublish(ctx: TaskContext): Promise<number> {
   const e = mergecafeenv(ctx.root, taskenv(ctx))
   const dryrun =
@@ -516,64 +523,21 @@ async function runznsdocspublish(ctx: TaskContext): Promise<number> {
     ctx.args.includes('dry-run') ||
     e.ZNS_DRY_RUN === '1'
   const apex = (e.ZNS_APEX ?? 'https://at.zed.cafe').replace(/\/+$/, '')
-  const romdir = join(ctx.root, 'zss/rom/refscroll')
-  if (!existsSync(romdir)) {
-    console.error(`missing refscroll dir: ${romdir}`)
-    return 1
-  }
-  const files = readdirSync(romdir)
-    .filter((name) => name.endsWith('.md'))
-    .sort()
-  if (files.length === 0) {
-    console.error(`no .md files in ${romdir}`)
-    return 1
-  }
-  const keys: string[] = []
-  for (const name of files) {
-    const key = name.slice(0, -'.md'.length)
-    if (!ZNS_PATH_KEY_RE.test(key)) {
-      console.error(`invalid ZNS path key from ${name}: ${key}`)
-      return 1
-    }
-    keys.push(key)
-  }
-  console.log(`ops:zns:docs:publish ${keys.length} keys -> ${apex} (docs)`)
-  if (dryrun) {
-    for (const key of keys) {
-      console.log(`dry-run ${key}`)
-    }
-    return 0
-  }
-  const email = requiretaskenv(ctx, 'ZNS_EMAIL', e)
-  const token = requiretaskenv(ctx, 'ZNS_TOKEN', e)
+  console.log(
+    'ops:zns:docs:publish: in-game help is ROM (zss/rom/refscroll); leftover docs text keys are deleted',
+  )
+  const email = e.ZNS_EMAIL?.trim() ?? ''
+  const token = e.ZNS_TOKEN?.trim() ?? ''
   if (!email || !token) {
+    if (dryrun) {
+      console.log('dry-run: no ZNS_EMAIL/ZNS_TOKEN; skip leftover key list')
+      return 0
+    }
+    console.error('missing ZNS_EMAIL or ZNS_TOKEN')
     return 1
   }
-  for (let i = 0; i < files.length; ++i) {
-    const name = files[i]
-    const key = keys[i]
-    const value = readFileSync(join(romdir, name), 'utf8')
-    const formdata = new FormData()
-    formdata.append('email', email)
-    formdata.append('token', token)
-    formdata.append('key', key)
-    formdata.append('value', value)
-    const response = await fetch(`${apex}/api/set`, {
-      method: 'POST',
-      body: formdata,
-    })
-    const body = (await response.json().catch(() => null)) as {
-      success?: boolean
-      error?: string
-    } | null
-    if (!response.ok || !body?.success) {
-      console.error(
-        `FAIL ${key}: HTTP ${response.status} ${body?.error ?? JSON.stringify(body)}`,
-      )
-      return 1
-    }
-    console.log(`ok ${key}`)
-  }
+  const { resolvepairkind } =
+    await import('../../../ops/infra/zns-pair-kind.js')
   const listform = new FormData()
   listform.append('email', email)
   listform.append('token', token)
@@ -583,23 +547,43 @@ async function runznsdocspublish(ctx: TaskContext): Promise<number> {
   })
   const listbody = (await listresponse.json().catch(() => null)) as {
     success?: boolean
-    list?: { key?: string }[]
+    list?: { key?: string; value?: string }[]
   } | null
   if (!listresponse.ok || !listbody?.success || !Array.isArray(listbody.list)) {
-    console.error(`FAIL /api/list after publish: HTTP ${listresponse.status}`)
+    console.error(`FAIL /api/list: HTTP ${listresponse.status}`)
     return 1
   }
-  const listed = new Set(
-    listbody.list.map((row) => row.key).filter((k): k is string => !!k),
-  )
-  const missing = keys.filter((key) => !listed.has(key))
-  if (missing.length > 0) {
-    console.error(`FAIL list missing keys: ${missing.join(', ')}`)
-    return 1
+  const leftovers = listbody.list.filter((row) => {
+    const key = row.key ?? ''
+    return key && !resolvepairkind(key, row.value ?? '')
+  })
+  if (leftovers.length === 0) {
+    console.log('no leftover docs text keys')
+    return 0
   }
-  console.log(
-    `published ${keys.length} keys; namespace list has ${listed.size} keys`,
-  )
+  for (const row of leftovers) {
+    const key = row.key ?? ''
+    if (dryrun) {
+      console.log(`dry-run delete ${key}`)
+      continue
+    }
+    const formdata = new FormData()
+    formdata.append('email', email)
+    formdata.append('token', token)
+    formdata.append('key', key)
+    const response = await fetch(`${apex}/api/delete`, {
+      method: 'POST',
+      body: formdata,
+    })
+    const body = (await response.json().catch(() => null)) as {
+      success?: boolean
+    } | null
+    if (!response.ok || !body?.success) {
+      console.error(`FAIL delete ${key}: HTTP ${response.status}`)
+      return 1
+    }
+    console.log(`deleted ${key}`)
+  }
   return 0
 }
 
@@ -1112,7 +1096,7 @@ export const OPS_DEPLOY_TASKS: TaskDef[] = [
   }),
   def('ops:zns:tenant:verify', {
     description:
-      'Full production verify: tenant DNS + HTTPS apex, index, and scroll',
+      'Full production verify: tenant DNS + HTTPS apex, index, and leftover docs slug 404',
     tags: ['deploy', 'ci'],
     group: 'deploy',
     run: handler(runznstenantverify),
@@ -1151,7 +1135,7 @@ export const OPS_DEPLOY_TASKS: TaskDef[] = [
   }),
   def('ops:zns:docs:publish', {
     description:
-      'Publish zss/rom/refscroll/*.md to docs ZNS namespace (ZNS_EMAIL + ZNS_TOKEN from shell or cafe/.env.local; --dry-run)',
+      'Docs help is ROM; delete leftover docs ZNS text keys (ZNS_EMAIL + ZNS_TOKEN from shell or cafe/.env.local; --dry-run)',
     tags: ['deploy'],
     run: handler(runznsdocspublish),
   }),

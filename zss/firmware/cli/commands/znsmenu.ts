@@ -1,4 +1,4 @@
-import { apitoast, registerznsscroll, vmpublish } from 'zss/device/api'
+import { registerznsscroll, vmpublish } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { rundeeplinks } from 'zss/feature/deeplinkrun'
 import {
@@ -8,33 +8,15 @@ import {
   storagereadznstoken,
 } from 'zss/feature/storage'
 import { terminalwritelines } from 'zss/feature/terminalwritelines'
-import { znsnormalizepathkey, znsread } from 'zss/feature/url'
+import { znsnormalizepathkey } from 'zss/feature/url'
 import { write } from 'zss/feature/writeui'
 import {
-  zssheaderlines,
   zsssectionlines,
   zsstextline,
   zsstexttape,
-  zsszedlinkline,
 } from 'zss/feature/zsstextui'
 import { ispresent } from 'zss/mapping/types'
-import {
-  memorylistcodepage,
-  memoryreadcodepage,
-  memorywritecodepage,
-} from 'zss/memory/bookoperations'
-import {
-  memorycreatecodepage,
-  memoryreadcodepagename,
-  memoryreadcodepagetypeasstring,
-} from 'zss/memory/codepageoperations'
-import { memorycodepagetoprefix } from 'zss/memory/rendering'
-import {
-  memoryreadbookbyaddress,
-  memoryreadbooklist,
-  memoryreadfirstcontentbook,
-  memoryreadmainbook,
-} from 'zss/memory/session'
+import { memoryreadmainbook } from 'zss/memory/session'
 import { READ_CONTEXT, readargs } from 'zss/words/reader'
 import { ARG_TYPE, NAME, WORD } from 'zss/words/types'
 type ZNS_SESSION = { email: string; token: string; namespace: string }
@@ -65,30 +47,6 @@ export function showznsloginguide(player: string) {
   )
 }
 
-function showznspublishbookmenu(player: string, address: string) {
-  const book = memoryreadbookbyaddress(address)
-  if (!ispresent(book)) {
-    write(SOFTWARE, player, zsstextline(`$red book not found: ${address}`))
-    return
-  }
-  terminalwritelines(
-    SOFTWARE,
-    player,
-    zsstexttape(zssheaderlines(book.name), zsssectionlines('Pages')),
-  )
-  const sorted = memorylistcodepage(book, { sort: true })
-  const pagelines = sorted.map((page) => {
-    const name = memoryreadcodepagename(page)
-    const type = memoryreadcodepagetypeasstring(page)
-    const prefix = memorycodepagetoprefix(page)
-    return zsszedlinkline(
-      `zns code ${page.id}`,
-      `$greenPublish $blue[${type}] ${prefix}$white${name}`,
-    )
-  })
-  terminalwritelines(SOFTWARE, player, zsstexttape(...pagelines))
-}
-
 export async function showznsmenu(player: string) {
   if (await rundeeplinks({ player, surface: 'menu' })) {
     return
@@ -102,111 +60,23 @@ export function znsrunpublish(
   session: ZNS_SESSION,
 ) {
   const player = READ_CONTEXT.elementfocus
-  const [mode, iii] = readargs(words, start, [ARG_TYPE.MAYBE_NAME])
+  const [mode] = readargs(words, start, [ARG_TYPE.MAYBE_NAME])
   const modename = NAME(mode)
-  switch (modename) {
-    case 'book': {
-      const [address] = readargs(words, iii, [ARG_TYPE.MAYBE_NAME])
-      if (!address) {
-        write(SOFTWARE, player, zsstextline(`$red missing book address`))
-        return
-      }
-      showznspublishbookmenu(player, address)
-      break
-    }
-    case 'code': {
-      const [address] = readargs(words, iii, [ARG_TYPE.MAYBE_NAME])
-      if (!address) {
-        write(SOFTWARE, player, zsstextline(`$red missing codepage address`))
-        return
-      }
-      const maybecodepage = memoryreadcodepage(memoryreadbooklist(), address)
-      if (!ispresent(maybecodepage)) {
-        write(
-          SOFTWARE,
-          player,
-          zsstextline(`$red codepage not found: ${address}`),
-        )
-        return
-      }
-      const znskey = znsnormalizepathkey(memoryreadcodepagename(maybecodepage))
-      if (!znskey) {
-        write(
-          SOFTWARE,
-          player,
-          zsstextline(`$red invalid zns key for codepage`),
-        )
-        return
-      }
-      vmpublish(
-        SOFTWARE,
-        player,
-        'zns-code',
-        session.email,
-        session.token,
-        znskey,
-        maybecodepage.code,
-      )
-      break
-    }
-    case 'bytes': {
-      const mainbook = memoryreadmainbook()
-      if (!ispresent(mainbook)) {
-        write(SOFTWARE, player, zsstextline(`$red main book not found`))
-        return
-      }
-      const znskey = znsnormalizepathkey(mainbook.name)
-      if (!znskey) {
-        write(SOFTWARE, player, zsstextline(`$red invalid zns key for bytes`))
-        return
-      }
-      vmpublish(
-        SOFTWARE,
-        player,
-        'zns-bytes',
-        session.email,
-        session.token,
-        znskey,
-      )
-      break
-    }
-    default:
-      write(SOFTWARE, player, zsstextline(`$red invalid mode: ${modename}`))
-      return
-  }
-}
-
-export async function znsrunimportcode(
-  words: WORD[],
-  start: number,
-  session: ZNS_SESSION,
-) {
-  const [mode, iii] = readargs(words, start, [ARG_TYPE.NAME])
-  if (NAME(mode) !== 'code') {
+  if (modename !== 'bytes') {
+    write(SOFTWARE, player, zsstextline(`$red invalid mode: ${modename}`))
     return
   }
-  const [keyarg] = readargs(words, iii, [ARG_TYPE.NAME])
-  const key = NAME(keyarg)
-  const player = READ_CONTEXT.elementfocus
-  if (!key) {
-    write(SOFTWARE, player, zsstextline(`$red missing zns key`))
+  const mainbook = memoryreadmainbook()
+  if (!ispresent(mainbook)) {
+    write(SOFTWARE, player, zsstextline(`$red main book not found`))
     return
   }
-  const row = await znsread(session.namespace, key)
-  const text = row.value ?? ''
-  if (!text.trim()) {
-    write(SOFTWARE, player, zsstextline(`$red zns code not found: ${key}`))
+  const znskey = znsnormalizepathkey(mainbook.name)
+  if (!znskey) {
+    write(SOFTWARE, player, zsstextline(`$red invalid zns key for bytes`))
     return
   }
-  const contentbook = memoryreadfirstcontentbook()
-  if (!ispresent(contentbook)) {
-    write(SOFTWARE, player, zsstextline(`$red no content book to import into`))
-    return
-  }
-  const codepage = memorycreatecodepage(text, {})
-  memorywritecodepage(contentbook, codepage)
-  const name = memoryreadcodepagename(codepage)
-  apitoast(SOFTWARE, player, `imported $green${name} from zns [code] ${key}`)
+  vmpublish(SOFTWARE, player, 'zns-bytes', session.email, session.token, znskey)
 }
 
 export async function znsrequiresession(player: string) {

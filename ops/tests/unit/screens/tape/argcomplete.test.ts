@@ -32,6 +32,7 @@ const emptywords = {
   roles: ['mod'],
   permissionconfigs: ['lockdown', 'creative', 'open'],
   players: ['alice'],
+  books: [],
   labels: [],
   commandargmeta: {},
 } satisfies GADGET_ZSS_WORDS
@@ -52,6 +53,23 @@ describe('listsforcommandargcomplete', () => {
     }
     expect(listsforcommandargcomplete(meta, 1, 'start')).toBe('roles')
     expect(listsforcommandargcomplete(meta, 1, 'other')).toBeUndefined()
+  })
+
+  it('repeats the last lists entry when repeatlists is set', () => {
+    const meta = {
+      lists: [['stats', 'flags', 'exprs']] as const,
+      repeatlists: true,
+    }
+    expect(listsforcommandargcomplete(meta, 0, '')).toEqual([
+      'stats',
+      'flags',
+      'exprs',
+    ])
+    expect(listsforcommandargcomplete(meta, 3, '')).toEqual([
+      'stats',
+      'flags',
+      'exprs',
+    ])
   })
 })
 

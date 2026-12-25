@@ -262,7 +262,7 @@ Display commands `toast` and `ticker` are registered on **ELEMENT_FIRMWARE** in 
 #### ZNS (namespace string sharing)
 | Command | Description |
 |---------|-------------|
-| `zns` | ZNS menu — login, publish bytes/code, import code, delete, restart |
+| `zns` | ZNS menu — login, publish bytes, delete, restart |
 
 ---
 

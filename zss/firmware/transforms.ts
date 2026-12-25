@@ -169,6 +169,7 @@ export const TRANSFORM_FIRMWARE = createfirmware()
       )
       return 0
     },
+    { lists: ['boards'] },
   )
   .command(
     'remix',
@@ -215,6 +216,7 @@ export const TRANSFORM_FIRMWARE = createfirmware()
       )
       return 0
     },
+    { lists: ['boards'] },
   )
   .command(
     'weave',

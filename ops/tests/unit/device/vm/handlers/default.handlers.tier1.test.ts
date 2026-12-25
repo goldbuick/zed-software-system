@@ -35,7 +35,7 @@ jest.mock('zss/gadget/data/scrollwritelines', () => ({
 }))
 
 jest.mock('zss/feature/fetchrefscrolltext', () => ({
-  fetchrefscrolltext: jest.fn(() => Promise.resolve('')),
+  fetchrefscrolltext: jest.fn(() => ''),
 }))
 
 jest.mock('zss/gadget/data/api', () => ({
@@ -145,7 +145,7 @@ describe('handledefault refscroll', () => {
   beforeEach(() => {
     jest.mocked(scrollwritelines).mockClear()
     jest.mocked(scrollwritemarkdownlines).mockClear()
-    jest.mocked(fetchrefscrolltext).mockReset().mockResolvedValue('')
+    jest.mocked(fetchrefscrolltext).mockReset().mockReturnValue('')
     jest.mocked(romread).mockReset()
     jest.mocked(romread).mockReturnValue(undefined)
     jest.mocked(memoryadminmenu).mockClear()
@@ -186,7 +186,7 @@ describe('handledefault refscroll', () => {
   it('refscroll:notesscroll uses parsemarkdownforscroll when fetch returns content', async () => {
     jest
       .mocked(fetchrefscrolltext)
-      .mockResolvedValue('$ltgrey intro\n\n[Major](<notescalesmajor>)\n')
+      .mockReturnValue('$ltgrey intro\n\n[Major](<notescalesmajor>)\n')
     handledefault(vm, {
       session: '',
       player: 'p1',
@@ -213,7 +213,7 @@ describe('handledefault refscroll', () => {
   it('refscroll:notescalesmajor uses parsemarkdownforscroll when fetch returns content', async () => {
     jest
       .mocked(fetchrefscrolltext)
-      .mockResolvedValue(
+      .mockReturnValue(
         '!notescalesscroll hk b " B " next;$ltgreyBack\n!istargetless copyit #play cdefgab+c;$greenC major',
       )
     handledefault(vm, {

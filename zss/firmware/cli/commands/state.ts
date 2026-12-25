@@ -35,6 +35,7 @@ export function registerstatecommands(fw: FIRMWARE): FIRMWARE {
         vmfork(SOFTWARE, READ_CONTEXT.elementfocus, address ?? '')
         return 0
       },
+      { lists: ['books'] },
     )
     .command('nuke', ['a countdown and reloads into an empty state'], () => {
       registernuke(SOFTWARE, READ_CONTEXT.elementfocus)

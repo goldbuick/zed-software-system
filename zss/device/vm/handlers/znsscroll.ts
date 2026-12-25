@@ -12,28 +12,12 @@ import {
   znsdelete,
   znsnormalizepathkey,
   znspersistlogout,
-  znsread,
 } from 'zss/feature/url'
 import type { ZNS_SCROLL_PAYLOAD } from 'zss/feature/znsscroll'
 import { isarray, ispresent, isstring } from 'zss/mapping/types'
-import {
-  memoryreadcodepage,
-  memorywritecodepage,
-} from 'zss/memory/bookoperations'
 import { memoryensuremainbook } from 'zss/memory/books'
+import { memoryreadmainbook } from 'zss/memory/session'
 import {
-  memorycreatecodepage,
-  memoryreadcodepagename,
-} from 'zss/memory/codepageoperations'
-import {
-  memoryreadbooklist,
-  memoryreadfirstcontentbook,
-  memoryreadmainbook,
-} from 'zss/memory/session'
-import {
-  memorycacheznspublishbook,
-  memoryclearznspublishbook,
-  memoryfindlocalcodepageforkey,
   memorymainbookmatchesznkey,
   memoryreadznsscrollpayload,
   memoryznsscroll,
@@ -83,85 +67,13 @@ export function handleznsscrollpanel(
     case 'znsrestart':
       doasync(vm, player, async () => {
         await znspersistlogout()
-        memoryclearznspublishbook(player)
         apitoast(vm, player, 'zns restarted')
         refreshznsscroll(vm, player)
       })
       break
     case 'znsrefresh':
-      memoryclearznspublishbook(player)
       refreshznsscroll(vm, player)
       break
-    case 'znsback':
-      memoryclearznspublishbook(player)
-      {
-        const cached = memoryreadznsscrollpayload(player)
-        if (cached) {
-          memoryznsscroll(player, cached)
-        } else {
-          refreshznsscroll(vm, player)
-        }
-      }
-      break
-    case 'znsimport': {
-      const key = readstringarg(message)
-      if (!key) {
-        return
-      }
-      doasync(vm, player, async () => {
-        const cached = memoryreadznsscrollpayload(player)
-        const session = cached?.session
-        if (!session?.token) {
-          apitoast(vm, player, 'zns: not logged in')
-          return
-        }
-        const row = await znsread(session.namespace, key)
-        const text = row.value ?? ''
-        if (!text.trim()) {
-          apitoast(vm, player, `zns code not found: ${key}`)
-          return
-        }
-        const contentbook = memoryreadfirstcontentbook()
-        if (!ispresent(contentbook)) {
-          apitoast(vm, player, 'no content book to import into')
-          return
-        }
-        const codepage = memorycreatecodepage(text, {})
-        memorywritecodepage(contentbook, codepage)
-        const name = memoryreadcodepagename(codepage)
-        apitoast(vm, player, `imported $green${name} from zns [code] ${key}`)
-      })
-      break
-    }
-    case 'znsrepublishcode': {
-      const key = readstringarg(message)
-      if (!key) {
-        return
-      }
-      const cached = memoryreadznsscrollpayload(player)
-      const session = cached?.session
-      if (!session?.token) {
-        apitoast(vm, player, 'zns: not logged in')
-        return
-      }
-      const page = memoryfindlocalcodepageforkey(key)
-      if (!ispresent(page)) {
-        apitoast(vm, player, `zns: no local page for ${key}`)
-        return
-      }
-      vmpublish(
-        SOFTWARE,
-        player,
-        'zns-code',
-        session.email,
-        session.token,
-        key,
-        page.code,
-      )
-      apitoast(vm, player, `republishing ${key}`)
-      refreshznsscroll(vm, player)
-      break
-    }
     case 'znsrepublishbytes': {
       const key = readstringarg(message)
       if (!key) {
@@ -218,53 +130,6 @@ export function handleznsscrollpanel(
       refreshznsscroll(vm, player)
       break
     }
-    case 'znspublishbook': {
-      const bookid = readstringarg(message)
-      if (!bookid) {
-        return
-      }
-      memorycacheznspublishbook(player, bookid)
-      const cached = memoryreadznsscrollpayload(player)
-      if (cached) {
-        memoryznsscroll(player, cached)
-      }
-      break
-    }
-    case 'znspublishcode': {
-      const pageid = readstringarg(message)
-      if (!pageid) {
-        return
-      }
-      const cached = memoryreadznsscrollpayload(player)
-      const session = cached?.session
-      if (!session?.token) {
-        apitoast(vm, player, 'zns: not logged in')
-        return
-      }
-      const page = memoryreadcodepage(memoryreadbooklist(), pageid)
-      if (!ispresent(page)) {
-        apitoast(vm, player, `zns: codepage not found`)
-        return
-      }
-      const znskey = znsnormalizepathkey(memoryreadcodepagename(page))
-      if (!znskey) {
-        apitoast(vm, player, 'zns: invalid key for codepage')
-        return
-      }
-      vmpublish(
-        SOFTWARE,
-        player,
-        'zns-code',
-        session.email,
-        session.token,
-        znskey,
-        page.code,
-      )
-      apitoast(vm, player, `publishing ${znskey}`)
-      memoryclearznspublishbook(player)
-      refreshznsscroll(vm, player)
-      break
-    }
     case 'znsdel': {
       const key = readstringarg(message)
       if (!key) {
@@ -291,7 +156,6 @@ export function handleznsscrollpanel(
         } else {
           apitoast(vm, player, `zns delete failed: ${key}`)
         }
-        memoryclearznspublishbook(player)
         refreshznsscroll(vm, player)
       })
       break

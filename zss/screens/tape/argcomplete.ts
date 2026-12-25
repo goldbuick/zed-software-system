@@ -86,6 +86,7 @@ export function itemsfromwordlistref(
       case 'permissionconfigs':
       case 'players':
       case 'labels':
+      case 'books':
         out.push(...tagwords(words[key], key))
         break
     }
@@ -146,10 +147,18 @@ export function listsforcommandargcomplete(
     meta?.lists,
     meta?.listswhenfirst,
   )
-  if (!ispresent(resolved)) {
-    return undefined
+  if (ispresent(resolved)) {
+    return resolved
   }
-  return resolved
+  if (
+    meta?.repeatlists &&
+    ispresent(meta.lists) &&
+    meta.lists.length > 0 &&
+    argindex >= meta.lists.length
+  ) {
+    return meta.lists[meta.lists.length - 1]
+  }
+  return undefined
 }
 
 export function editorforcommandargcomplete(

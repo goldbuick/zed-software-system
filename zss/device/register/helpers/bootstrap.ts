@@ -33,11 +33,11 @@ export async function syncterminalbookmarkpins(): Promise<void> {
   }))
 }
 
-export async function writeclilink(device: DEVICE): Promise<void> {
+export function writeclilink(device: DEVICE): void {
   const player = registerreadplayer()
   workstatus(device, player, 'cli help')
   try {
-    const markdowntext = await fetchrefscrolltext('cliscroll')
+    const markdowntext = fetchrefscrolltext('cliscroll')
     if (markdowntext.trim()) {
       terminalwritemarkdownlines(player, markdowntext)
     } else {
@@ -70,7 +70,7 @@ export async function loadmem(
   if (!books || books.length === 0) {
     const player = registerreadplayer()
     apierror(device, player, 'content', 'no content found')
-    await writeclilink(device)
+    writeclilink(device)
     vmzsswords(device, player)
     await writehelphint(device)
     return

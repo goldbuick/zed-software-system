@@ -16,17 +16,12 @@ import {
 import { write } from 'zss/feature/writeui'
 import { zsstextline, zsstexttape } from 'zss/feature/zsstextui'
 import { FIRMWARE } from 'zss/firmware'
-import {
-  ZNS_CODEPAGE_LISTS,
-  ZNS_IMPORT_MODES,
-  ZNS_SUBCOMMANDS,
-} from 'zss/firmware/autocompleteconstants'
+import { ZNS_SUBCOMMANDS } from 'zss/firmware/autocompleteconstants'
 import {
   showznsloginguide,
   showznsmenu,
   znsreadsession,
   znsrequiresession,
-  znsrunimportcode,
   znsrunpublish,
 } from 'zss/firmware/cli/commands/znsmenu'
 import { isemail } from 'zss/mapping/validate'
@@ -36,10 +31,7 @@ import { ARG_TYPE, NAME } from 'zss/words/types'
 export function registermisccommands(fw: FIRMWARE): FIRMWARE {
   return fw.command(
     'zns',
-    [
-      ARG_TYPE.ANY,
-      'zns manager — login, published list, publish bytes/code, import',
-    ],
+    [ARG_TYPE.ANY, 'zns manager - login, published list, publish bytes'],
     (_, words) => {
       // zero args case
       if (words.length === 0) {
@@ -161,8 +153,6 @@ export function registermisccommands(fw: FIRMWARE): FIRMWARE {
             )
           })
           break
-        case 'book':
-        case 'code':
         case 'bytes':
           doasync(SOFTWARE, READ_CONTEXT.elementfocus, async () => {
             const session = await znsrequiresession(READ_CONTEXT.elementfocus)
@@ -170,15 +160,6 @@ export function registermisccommands(fw: FIRMWARE): FIRMWARE {
               return
             }
             znsrunpublish(words, 0, session)
-          })
-          break
-        case 'import':
-          doasync(SOFTWARE, READ_CONTEXT.elementfocus, async () => {
-            const session = await znsrequiresession(READ_CONTEXT.elementfocus)
-            if (!session) {
-              return
-            }
-            await znsrunimportcode(words, ii, session)
           })
           break
         case 'del':
@@ -213,8 +194,6 @@ export function registermisccommands(fw: FIRMWARE): FIRMWARE {
     },
     {
       byposition: [[...ZNS_SUBCOMMANDS]],
-      whenfirst: { import: [[], [...ZNS_IMPORT_MODES]] },
-      listswhenfirst: { code: [undefined, [...ZNS_CODEPAGE_LISTS]] },
     },
   )
 }

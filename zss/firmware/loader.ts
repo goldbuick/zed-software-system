@@ -14,22 +14,26 @@ import { mediaqueuereadstate } from 'zss/feature/mediapipe/queue'
 import { zedlinkjointokens } from 'zss/feature/zedlinkparse'
 import { createfirmware } from 'zss/firmware'
 import { applytextscreenfx } from 'zss/firmware/applytextscreenfx'
-import { USERINPUT_ACTIONS } from 'zss/firmware/autocompleteconstants'
+import {
+  SEND_TARGET_LISTS,
+  USERINPUT_ACTIONS,
+} from 'zss/firmware/autocompleteconstants'
 import { INPUT } from 'zss/gadget/data/types'
-import { ispid } from 'zss/mapping/guid'
+import { createchipid, ispid } from 'zss/mapping/guid'
 import { randominteger } from 'zss/mapping/number'
 import { ispresent } from 'zss/mapping/types'
 import { maptostring } from 'zss/mapping/value'
 import { READ_LAYER, memoryreadelement } from 'zss/memory/boardaccess'
 import { memoryreadboardbyaddress } from 'zss/memory/boards'
 import { memorysettickerfromelement } from 'zss/memory/boardtickers'
+import { memoryreadflags } from 'zss/memory/bookoperations'
 import { memorysendtoelements } from 'zss/memory/gamesend'
 import { memoryloadercontent, memoryloaderformat } from 'zss/memory/loader'
 import {
   memorypicknextactiveplayerboard,
   memoryreadplayerboard,
 } from 'zss/memory/playermanagement'
-import { memoryreadoperator } from 'zss/memory/session'
+import { memoryreadmainbook, memoryreadoperator } from 'zss/memory/session'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { READ_CONTEXT, readargs } from 'zss/words/reader'
 import { parsesend } from 'zss/words/send'
@@ -48,8 +52,16 @@ import {
 } from './loader/mediaqueueflags'
 import { loadertext } from './loader/text'
 
+function loaderdidfailflags(chipid: string) {
+  return memoryreadflags(memoryreadmainbook(), createchipid(chipid))
+}
+
 const LOADER_BASE = createfirmware({
   get(chip, name) {
+    if (name === 'didfail') {
+      const flags = loaderdidfailflags(chip.id())
+      return [true, flags.didfail ?? 0]
+    }
     if (name === 'chatconnected') {
       return [true, twitchchatstatus().connected]
     }
@@ -117,6 +129,14 @@ const LOADER_BASE = createfirmware({
     // return as unhandled
     return [false, undefined]
   },
+  set(chip, name, value) {
+    if (name === 'didfail') {
+      const flags = loaderdidfailflags(chip.id())
+      flags.didfail = value ? 1 : 0
+      return [true, flags.didfail]
+    }
+    return [false, undefined]
+  },
 })
   .command('endgame', ['health to 0'], () => {
     // no-op when called in loaders
@@ -124,18 +144,27 @@ const LOADER_BASE = createfirmware({
   })
   .command(
     'shortsend',
-    ['message (short form, no target keyword needed)'],
+    [ARG_TYPE.NAME, 'message (short form, no target keyword needed)'],
     (chip, words) => {
       const send = parsesend(words)
       memorysendtoelements(chip, READ_CONTEXT.element, send)
       return 0
     },
+    { lists: ['labels'], editor: ['labels'] },
   )
-  .command('send', ['message to target elements'], (chip, words) => {
-    const send = parsesend(words, true)
-    memorysendtoelements(chip, READ_CONTEXT.element, send)
-    return 0
-  })
+  .command(
+    'send',
+    [ARG_TYPE.ANY, ARG_TYPE.NAME, 'message to target elements'],
+    (chip, words) => {
+      const send = parsesend(words, true)
+      memorysendtoelements(chip, READ_CONTEXT.element, send)
+      return 0
+    },
+    {
+      lists: [[...SEND_TARGET_LISTS], 'labels'],
+      editor: [undefined, 'labels'],
+    },
+  )
   .command('stat', ['text in a scroll window'], () => {
     // no-op
     return 0
@@ -206,7 +235,7 @@ const LOADER_BASE = createfirmware({
   .command(
     'withboard',
     [ARG_TYPE.NAME, 'to target board by id, name, or stat'],
-    (_, words) => {
+    (chip, words) => {
       const [stat] = readargs(words, 0, [ARG_TYPE.NAME])
       // this will update the READ_CONTEXT so element centric
       // commands will work
@@ -217,6 +246,9 @@ const LOADER_BASE = createfirmware({
           x: randominteger(0, BOARD_WIDTH - 1),
           y: randominteger(0, BOARD_HEIGHT - 1),
         }
+        chip.set('didfail', 0)
+      } else {
+        chip.set('didfail', 1)
       }
       return 0
     },
@@ -225,7 +257,7 @@ const LOADER_BASE = createfirmware({
   .command(
     'withplayerboard',
     ['cycle active player board (tracking shuffle)'],
-    () => {
+    (chip) => {
       const target = memorypicknextactiveplayerboard()
       if (ispresent(target)) {
         READ_CONTEXT.board = target
@@ -233,6 +265,9 @@ const LOADER_BASE = createfirmware({
           x: randominteger(0, BOARD_WIDTH - 1),
           y: randominteger(0, BOARD_HEIGHT - 1),
         }
+        chip.set('didfail', 0)
+      } else {
+        chip.set('didfail', 1)
       }
       return 0
     },
@@ -240,7 +275,7 @@ const LOADER_BASE = createfirmware({
   .command(
     'withobject',
     [ARG_TYPE.NAME, 'to target object id'],
-    (_, words) => {
+    (chip, words) => {
       // the idea here is we can give an object id
       // and it'll update the READ_CONTEXT to point to the given object
       // the intent here is afford !chat to drive behavior of a __specific__ object
@@ -261,6 +296,9 @@ const LOADER_BASE = createfirmware({
         READ_CONTEXT.elementfocus = READ_CONTEXT.elementisplayer
           ? READ_CONTEXT.elementid
           : (READ_CONTEXT.element?.player ?? memoryreadoperator())
+        chip.set('didfail', 0)
+      } else {
+        chip.set('didfail', 1)
       }
       return 0
     },
