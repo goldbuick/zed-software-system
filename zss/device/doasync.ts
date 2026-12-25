@@ -3,10 +3,16 @@ import type { DEVICELIKE } from 'zss/device/types'
 export function doasync(
   device: DEVICELIKE,
   player: string,
-  asyncfunc: () => Promise<void>,
+  asyncfunc: () => Promise<void> | void,
 ) {
-  asyncfunc().catch((error) => {
+  try {
+    Promise.resolve(asyncfunc()).catch((error) => {
+      console.error(error)
+      apierror(device, player, 'crash', error?.message)
+    })
+  } catch (error: unknown) {
     console.error(error)
-    apierror(device, player, 'crash', error?.message)
-  })
+    const message = error instanceof Error ? error.message : String(error)
+    apierror(device, player, 'crash', message)
+  }
 }

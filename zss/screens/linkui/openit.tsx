@@ -51,8 +51,8 @@ export function LinkOpenIt({ surface }: LinkWidgetProps) {
     setTimeout(() => {
       switch (openmethod) {
         case 'zns':
-          doasync(SOFTWARE, player, async () => {
-            const markdowntext = await fetchrefscrolltext(content)
+          doasync(SOFTWARE, player, () => {
+            const markdowntext = fetchrefscrolltext(content)
             if (markdowntext.trim()) {
               terminalwritemarkdownlines(player, markdowntext)
             }

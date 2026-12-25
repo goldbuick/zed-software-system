@@ -4,6 +4,7 @@ import { SOFTWARE } from 'zss/device/session'
 import { pttoindex } from 'zss/mapping/2d'
 import { createsid, ispid } from 'zss/mapping/guid'
 import { MAYBE, ispresent } from 'zss/mapping/types'
+import { maptostring } from 'zss/mapping/value'
 import { ispt } from 'zss/words/dir'
 import { READ_CONTEXT } from 'zss/words/reader'
 import { SEND_META } from 'zss/words/send'
@@ -142,7 +143,7 @@ function memorysendargdata(args: WORD[]): MAYBE<string> {
   if (args.length === 0) {
     return undefined
   }
-  return args.map((word) => `${word ?? ''}`).join(' ')
+  return args.map((word) => maptostring(word)).join(' ')
 }
 
 export function memorysendtoelement(

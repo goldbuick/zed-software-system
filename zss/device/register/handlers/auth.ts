@@ -92,7 +92,7 @@ export function handleacklogin(device: DEVICE, message: MESSAGE): void {
   } else {
     setloggedin(false)
     doasync(device, message.player, async () => {
-      await writeclilink(device)
+      writeclilink(device)
       writepages(device)
       vmloader(device, message.player, undefined, 'text', 'sim:load', '')
       await writehelphint(device)
