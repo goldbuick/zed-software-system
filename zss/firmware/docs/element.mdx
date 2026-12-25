@@ -30,7 +30,7 @@ Color, collision, category, and dir **keywords** also resolve through a const ma
 |------|--------|-------|
 | `char`, `color`, `bg` | Read/write | Instance look; `color`/`bg` accept color words or numbers |
 | `displaychar`, `displaycolor`, `displaybg` | Read/write | Display overrides (`:drawdisplay` must set these by name) |
-| `displayname` | Read/write | Prefix before `$ticker` text in the gadget ticker strip |
+| `displayname` | Read/write | Prefix before `$ticker` and `#tts` / `#ttsqueue` ticker text in the gadget ticker strip |
 | `item`, `group`, `party`, `player` | Read/write | Identity / grouping |
 | `pushable`, `collision`, `breakable` | Read/write | Physics flags |
 | `p1` … `p20` | Read/write | Generic numeric params |

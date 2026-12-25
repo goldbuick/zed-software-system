@@ -71,6 +71,46 @@ describe('AUDIO_FIRMWARE tts ticker payload', () => {
     )
   })
 
+  it('uses element displayname in the TTS ticker prefix', () => {
+    READ_CONTEXT.element = guard()
+    READ_CONTEXT.element.displayname = 'Captain'
+    const handler = AUDIO_FIRMWARE.getcommand('tts')
+    handler!(chip, ['default', 'Halt.'])
+    expect(synthtts).toHaveBeenCalledWith(
+      expect.anything(),
+      'player1',
+      'board1',
+      'default',
+      'Halt.',
+      'guard1',
+      expect.stringContaining('$CYAN captain:$WHITE Halt.'),
+    )
+  })
+
+  it('uses kind displayname when the element displayname is unset', () => {
+    const element = guard()
+    Object.assign(element, {
+      kinddata: {
+        id: 'guard',
+        name: 'guard',
+        char: 2,
+        displayname: 'Watchman',
+      },
+    })
+    READ_CONTEXT.element = element
+    const handler = AUDIO_FIRMWARE.getcommand('ttsqueue')
+    handler!(chip, ['default', 'Halt.'])
+    expect(synthttsqueue).toHaveBeenCalledWith(
+      expect.anything(),
+      'player1',
+      'board1',
+      'default',
+      'Halt.',
+      'guard1',
+      expect.stringContaining('$CYAN watchman:$WHITE Halt.'),
+    )
+  })
+
   it('fails loud when the speaker has no ticker key', () => {
     READ_CONTEXT.element = {
       kind: 'ghost',

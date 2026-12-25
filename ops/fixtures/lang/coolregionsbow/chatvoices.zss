@@ -2,7 +2,7 @@
 @event chat:message
 
 ' one loader line: name|voice:text  
-#readline "(.*?)\|(.*?):(.*)" chatuser chatvoice chatmessage
+#readline "(.*?)\|(.*?):(.{0,300})" chatuser chatvoice chatmessage
 
 ' parsed a value for voice 
 #if chatvoice do

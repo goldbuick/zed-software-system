@@ -9,6 +9,7 @@ jest.mock('zss/memory/loader', () => ({
 const mockcontent = memoryloadercontent as jest.Mock
 
 const CHAT_HEADER = '(.*?)\\|(.*?):(.*)'
+const CHAT_HEADER_MAX = '(.*?)\\|(.*?):(.{0,300})'
 const CHAT_URL = '(.*?)\\|(.*?):(https?://\\S+)$'
 
 function makechip(values: Record<string, unknown> = {}) {
@@ -90,6 +91,27 @@ describe('loadertext readline', () => {
     loadertext(chip as never, ['^https?://', 'url'])
     expect(values).toEqual({ url: 0 })
     expect(reader.cursor).toBe(0)
+  })
+
+  it('caps chatmessage at 300 characters', () => {
+    const long = 'x'.repeat(320)
+    const reader: TEXT_READER = {
+      filename: 'chat:message:x',
+      cursor: 0,
+      lines: [`alice|F1:${long}`],
+    }
+    mockcontent.mockReturnValue(reader)
+    const values: Record<string, unknown> = {}
+    const chip = makechip(values)
+    loadertext(chip as never, [
+      CHAT_HEADER_MAX,
+      'chatuser',
+      'chatvoice',
+      'chatmessage',
+    ])
+    expect(values.chatuser).toBe('alice')
+    expect(values.chatvoice).toBe('F1')
+    expect(values.chatmessage).toBe('x'.repeat(300))
   })
 
   it('allows rematch then next', () => {
