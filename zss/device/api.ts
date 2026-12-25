@@ -681,8 +681,10 @@ export function synthaudiobytes(
   player: string,
   board: MAYBE<string>,
   bytes: ArrayBuffer,
+  tickerkey: string,
+  tickertext: string,
 ) {
-  device.emit(player, 'synth:audiobytes', [board, bytes])
+  device.emit(player, 'synth:audiobytes', [board, bytes, tickerkey, tickertext])
 }
 
 export function synthaudioenabled(device: DEVICELIKE, player: string) {
@@ -752,8 +754,16 @@ export function synthtts(
   board: string,
   voice: string | number,
   phrase: string,
+  tickerkey: string,
+  tickertext: string,
 ) {
-  device.emit(player, 'synth:tts', [board, voice, phrase])
+  device.emit(player, 'synth:tts', [
+    board,
+    voice,
+    phrase,
+    tickerkey,
+    tickertext,
+  ])
 }
 
 export function synthttsclearqueue(
@@ -790,8 +800,16 @@ export function synthttsqueue(
   board: string,
   voice: string | number,
   phrase: string,
+  tickerkey: string,
+  tickertext: string,
 ) {
-  device.emit(player, 'synth:ttsqueue', [board, voice, phrase])
+  device.emit(player, 'synth:ttsqueue', [
+    board,
+    voice,
+    phrase,
+    tickerkey,
+    tickertext,
+  ])
 }
 
 export function synthttsvolume(

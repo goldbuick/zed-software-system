@@ -10,6 +10,7 @@ import {
 } from 'three'
 import { FRAMING_AABB_DEBUG, RUNTIME } from 'zss/config'
 import { BoardTvSink } from 'zss/gadget/boardtvsink'
+import { mergetickerttsoverlay } from 'zss/gadget/data/ttstickeroverlay'
 import { LAYER_TYPE, VIEWSCALE, readgadgetcontrol } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { boardinspectorzfromgadgetstacks } from 'zss/gadget/graphics/boardinspectorz'
@@ -247,7 +248,7 @@ export const Mode7Graphics = memo(function Mode7Graphics({
       tickers:
         isdisplay && liveboardref.current
           ? {
-              tickers: gadget.tickers ?? [],
+              tickers: mergetickerttsoverlay(gadget.tickers ?? []),
               layers: gadget.layers ?? [],
               boardgroup: liveboardref.current,
               camera: cameraref.current,

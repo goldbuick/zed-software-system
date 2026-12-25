@@ -43,7 +43,7 @@ describe('tts worker waiter', () => {
     jest.mocked(ttsrequest).mockImplementation(() => {
       workerhandler?.({ target: 'tts:request', data: undefined })
     })
-    ttsqueue('player1', '', '0', 'hello')
+    ttsqueue('player1', '', '0', 'hello', 'player1', '$WHITE player:$WHITE hello')
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(ttsrequest).toHaveBeenCalled()
     expect(synthaudiobytes).not.toHaveBeenCalled()

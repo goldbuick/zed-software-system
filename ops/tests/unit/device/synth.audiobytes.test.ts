@@ -40,12 +40,21 @@ jest.mock('zss/feature/writeui', () => ({
 import { createmessage } from 'zss/device'
 import { setsynthdeviceteststate, synthdevice } from 'zss/device/synth'
 import type { SynthBackend } from 'zss/feature/synth/frontend/synthbackend'
+import {
+  mergetickerttsoverlay,
+  ttstickeresetfortest,
+} from 'zss/gadget/data/ttstickeroverlay'
+import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 
 describe('synth device audiobytes', () => {
   const SESSION = 'synth-audiobytes-test'
 
   beforeEach(() => {
     jest.clearAllMocks()
+    ttstickeresetfortest()
+    useGadgetClient.setState({
+      gadget: { ...useGadgetClient.getState().gadget, board: 'board-a' },
+    })
     synthdevice.handle(createmessage('', '', 'vm', 'sessionreset'))
     synthdevice.handle(createmessage(SESSION, '', 'vm', 'ready'))
   })
@@ -53,6 +62,7 @@ describe('synth device audiobytes', () => {
   afterEach(() => {
     synthdevice.disconnect()
     setsynthdeviceteststate({ enabled: false, backend: undefined })
+    ttstickeresetfortest()
   })
 
   it('decodes a copy then plays; original ArrayBuffer stays intact', async () => {
@@ -72,8 +82,10 @@ describe('synth device audiobytes', () => {
 
     synthdevice.handle(
       createmessage(SESSION, 'player1', 'vm', 'synth:audiobytes', [
-        '',
+        'board-a',
         bytes,
+        'guard1',
+        '$CYAN guard:$WHITE Halt.',
       ]),
     )
 
@@ -82,5 +94,60 @@ describe('synth device audiobytes', () => {
     expect(decodeAudioData).toHaveBeenCalledTimes(1)
     expect(bytes.byteLength).toBe(8)
     expect(playaudiobuffer).toHaveBeenCalledWith(decoded)
+    expect(mergetickerttsoverlay([])).toEqual([
+      expect.objectContaining({
+        id: 'guard1',
+        text: '$CYAN guard:$WHITE Halt.',
+      }),
+    ])
+  })
+
+  it('skips audio and overlay when the tab is on another board', async () => {
+    const playaudiobuffer = jest.fn()
+    const backend = { playaudiobuffer } as unknown as SynthBackend
+    setsynthdeviceteststate({ enabled: true, backend })
+
+    const bytes = new ArrayBuffer(8)
+    decodeAudioData.mockResolvedValue({ duration: 0.5 })
+
+    synthdevice.handle(
+      createmessage(SESSION, 'player1', 'vm', 'synth:audiobytes', [
+        'board-b',
+        bytes,
+        'guard1',
+        '$CYAN guard:$WHITE Halt.',
+      ]),
+    )
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(decodeAudioData).not.toHaveBeenCalled()
+    expect(playaudiobuffer).not.toHaveBeenCalled()
+    expect(mergetickerttsoverlay([])).toEqual([])
+  })
+
+  it('clears live TTS overlays on ttsclearqueue', async () => {
+    const playaudiobuffer = jest.fn()
+    const backend = { playaudiobuffer } as unknown as SynthBackend
+    setsynthdeviceteststate({ enabled: true, backend })
+    decodeAudioData.mockResolvedValue({ duration: 2 })
+
+    synthdevice.handle(
+      createmessage(SESSION, 'player1', 'vm', 'synth:audiobytes', [
+        'board-a',
+        new ArrayBuffer(8),
+        'guard1',
+        '$CYAN guard:$WHITE Halt.',
+      ]),
+    )
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(mergetickerttsoverlay([])).toHaveLength(1)
+
+    synthdevice.handle(
+      createmessage(SESSION, 'player1', 'vm', 'synth:ttsclearqueue', [
+        'board-a',
+      ]),
+    )
+    expect(mergetickerttsoverlay([])).toEqual([])
   })
 })

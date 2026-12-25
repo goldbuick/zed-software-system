@@ -10,6 +10,7 @@ import {
 } from 'three'
 import { RUNTIME } from 'zss/config'
 import { BoardTvSink } from 'zss/gadget/boardtvsink'
+import { mergetickerttsoverlay } from 'zss/gadget/data/ttstickeroverlay'
 import { LAYER_TYPE, VIEWSCALE, readgadgetcontrol } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { useDeviceData } from 'zss/gadget/device'
@@ -318,7 +319,7 @@ export const FPVGraphics = memo(function FPVGraphics({
       tickers:
         isdisplay && liveboardref.current
           ? {
-              tickers: gadget.tickers ?? [],
+              tickers: mergetickerttsoverlay(gadget.tickers ?? []),
               layers,
               boardgroup: liveboardref.current,
               camera: cameraref.current,

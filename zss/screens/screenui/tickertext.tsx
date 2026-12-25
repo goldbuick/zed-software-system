@@ -1,5 +1,9 @@
 import { useLayoutEffect } from 'react'
 import { useTickerLayout } from 'zss/gadget/data/tickerlayoutstore'
+import {
+  mergetickerttsoverlay,
+  useTtsTickerOverlay,
+} from 'zss/gadget/data/ttstickeroverlay'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { resettiles, useTiles } from 'zss/gadget/tiles'
 import { TilesData, TilesRender } from 'zss/gadget/usetiles'
@@ -17,11 +21,12 @@ type ScreenUITickerTextProps = {
 
 export function ScreenUITickerText({ width, height }: ScreenUITickerTextProps) {
   const store = useTiles(width, height, 0, COLOR.WHITE, COLOR.ONCLEAR)
-  const tickers = useGadgetClient((state) => state.gadget.tickers)
+  const gadgettickers = useGadgetClient((state) => state.gadget.tickers)
+  const overlayrev = useTtsTickerOverlay((state) => state.rev)
   const strip = useTickerLayout((state) => state.strip)
 
   useLayoutEffect(() => {
-    const withtickers = tickers ?? []
+    const withtickers = mergetickerttsoverlay(gadgettickers ?? [])
     const { setlayout, clear } = useTickerLayout.getState()
     if (withtickers.length === 0) {
       clear()
@@ -29,7 +34,7 @@ export function ScreenUITickerText({ width, height }: ScreenUITickerTextProps) {
     }
     const layout = layouttickers({ tickers: withtickers })
     setlayout(layout.bubbles, layout.strip, layout.slots)
-  }, [tickers])
+  }, [gadgettickers, overlayrev])
 
   useLayoutEffect(() => {
     const state = store.getState()

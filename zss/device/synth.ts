@@ -21,6 +21,10 @@ import {
   ttsqueue,
 } from 'zss/feature/tts/client'
 import { write } from 'zss/feature/writeui'
+import {
+  ttstickerclearall,
+  ttstickersetoverlay,
+} from 'zss/gadget/data/ttstickeroverlay'
 import { SYNTH_STATE } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
 import { waitfor } from 'zss/mapping/tick'
@@ -203,8 +207,34 @@ const synthdevice = createdevice('synth', [], (message) => {
       break
     case 'audiobytes':
       if (isarray(message.data) && backend) {
-        const [, bytes] = message.data as [string, ArrayBuffer]
+        const [board, bytes, tickerkey, tickertext] = message.data as [
+          string,
+          ArrayBuffer,
+          string,
+          string,
+        ]
         if (!ispresent(bytes) || !(bytes instanceof ArrayBuffer)) {
+          break
+        }
+        if (!(board === '' || board === currentboard)) {
+          break
+        }
+        if (!isstring(tickerkey) || !tickerkey.length) {
+          apierror(
+            synthdevice,
+            message.player,
+            'synth audiobytes',
+            'missing ticker key',
+          )
+          break
+        }
+        if (!isstring(tickertext) || !tickertext.length) {
+          apierror(
+            synthdevice,
+            message.player,
+            'synth audiobytes',
+            'missing ticker text',
+          )
           break
         }
         doasync(synthdevice, message.player, async () => {
@@ -215,6 +245,7 @@ const synthdevice = createdevice('synth', [], (message) => {
             const ctx = getliveaudiocontext() ?? unlockaudiocontext()
             const audiobuffer = await ctx.decodeAudioData(copy)
             backend?.playaudiobuffer(audiobuffer)
+            ttstickersetoverlay(tickerkey, tickertext, audiobuffer.duration)
           } catch (err) {
             apierror(
               synthdevice,
@@ -268,12 +299,20 @@ const synthdevice = createdevice('synth', [], (message) => {
     case 'tts':
       doasync(synthdevice, message.player, async () => {
         if (isarray(message.data)) {
-          const [board, voice, phrase] = message.data as [string, any, string]
+          const [board, voice, phrase, tickerkey, tickertext] =
+            message.data as [string, any, string, string, string]
           if (
             phrase.trim() !== '' &&
             (board === '' || board === currentboard)
           ) {
-            await ttsplay(message.player, board, voice, phrase)
+            await ttsplay(
+              message.player,
+              board,
+              voice,
+              phrase,
+              tickerkey,
+              tickertext,
+            )
           }
         }
       })
@@ -314,12 +353,19 @@ const synthdevice = createdevice('synth', [], (message) => {
       break
     case 'ttsclearqueue':
       ttsclearqueue()
+      ttstickerclearall()
       break
     case 'ttsqueue':
       if (isarray(message.data)) {
-        const [board, voice, phrase] = message.data as [string, any, string]
+        const [board, voice, phrase, tickerkey, tickertext] = message.data as [
+          string,
+          any,
+          string,
+          string,
+          string,
+        ]
         if (phrase.trim() !== '' && (board === '' || board === currentboard)) {
-          ttsqueue(message.player, board, voice, phrase)
+          ttsqueue(message.player, board, voice, phrase, tickerkey, tickertext)
         }
       }
       break

@@ -2,6 +2,7 @@ import { damp, damp3 } from 'maath/easing'
 import type { Dispatch, SetStateAction } from 'react'
 import { Group, OrthographicCamera, Vector3 } from 'three'
 import { FLAT_CAMERA_ORTHO_ASSERT } from 'zss/config'
+import { mergetickerttsoverlay } from 'zss/gadget/data/ttstickeroverlay'
 import { type GADGET_STATE, readgadgetcontrol } from 'zss/gadget/data/types'
 import {
   FOCUS_ANIM_RATE,
@@ -195,7 +196,7 @@ export function stepflatcamera(frame: FlatCameraFrameInput) {
 
   if (liveboard) {
     tickerpublishfromtickers({
-      tickers: gadget.tickers ?? [],
+      tickers: mergetickerttsoverlay(gadget.tickers ?? []),
       layers: gadget.layers ?? [],
       boardgroup: liveboard,
       camera,
