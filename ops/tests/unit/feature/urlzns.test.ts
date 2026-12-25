@@ -62,17 +62,17 @@ describe('znsread', () => {
         json: () =>
           Promise.resolve({
             success: true,
-            key: 'cliscroll',
-            value: '# doc',
-            metadata: { kind: 'text' },
+            key: 'home',
+            value: 'abcd1234',
+            metadata: { kind: 'bytes' },
           }),
       } as Response),
     ) as typeof fetch
-    await expect(znsread('docs', 'cliscroll')).resolves.toEqual({
+    await expect(znsread('wil', 'home')).resolves.toEqual({
       success: true,
-      key: 'cliscroll',
-      value: '# doc',
-      metadata: { kind: 'text' },
+      key: 'home',
+      value: 'abcd1234',
+      metadata: { kind: 'bytes' },
     })
   })
 })

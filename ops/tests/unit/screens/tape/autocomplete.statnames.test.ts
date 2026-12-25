@@ -53,6 +53,7 @@ const words = {
   roles: [],
   permissionconfigs: [],
   players: [],
+  books: [],
   labels: [],
   commandargmeta: {},
 } satisfies GADGET_ZSS_WORDS

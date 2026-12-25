@@ -43,7 +43,7 @@ Feature modules are **stateless utilities** and **domain logic** that:
 | [charset.md](charset.md) | Default character set |
 | [keyboard.md](keyboard.md) | Clipboard, keyboard utilities |
 | [speechtotext.md](speechtotext.md) | Speech recognition |
-| [fetchrefscrolltext](../fetchrefscrolltext.ts) | `docs.at.zed.cafe` then ROM refscroll text |
+| [fetchrefscrolltext](../fetchrefscrolltext.ts) | ROM refscroll text |
 | [itchiopublish.md](itchiopublish.md) | itch.io publishing |
 | [synth/docs](../synth/docs/index.mdx) | Audio synthesis (full docs) |
 

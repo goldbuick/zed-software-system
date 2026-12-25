@@ -9,7 +9,15 @@ export type EDITOR_COMPLETE_CONTEXT = {
   variables: string[]
 }
 
-const VARIABLE_COMMANDS = new Set(['set', 'give', 'take', 'array', 'clear'])
+const VARIABLE_COMMANDS = new Set([
+  'set',
+  'give',
+  'take',
+  'array',
+  'clear',
+  'foreach',
+  'for',
+])
 
 function labelnamefromtoken(image: string): string {
   const trimmed = image.startsWith(':') ? image.slice(1) : image

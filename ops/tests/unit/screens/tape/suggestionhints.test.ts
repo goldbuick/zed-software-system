@@ -41,6 +41,7 @@ const emptywords = {
   roles: [],
   permissionconfigs: [],
   players: [],
+  books: [],
   labels: [],
   commandargmeta: {},
 }
@@ -119,6 +120,68 @@ hint: "Bell resonator voice"
     expect(
       resolvesuggestionhint({ word: 'slime', category: 'objects' }, emptywords),
     ).toBe('object codepage')
+  })
+
+  it('returns book for books category', () => {
+    expect(
+      resolvesuggestionhint({ word: 'cafe', category: 'books' }, emptywords),
+    ).toBe('book')
+  })
+
+  it('returns exprs ROM hint for intsign', () => {
+    romreadmock.mockReturnValue(`---
+hint: "Sign of a number: -1, 0, or 1"
+---
+`)
+    expect(
+      resolvesuggestionhint(
+        { word: 'intsign', category: 'exprs' },
+        emptywords,
+      ),
+    ).toBe('Sign of a number: -1, 0, or 1')
+    expect(romreadmock).toHaveBeenCalledWith('editor:exprs:intsign')
+  })
+
+  it('uses stats ROM for pset remote attrs', () => {
+    romreadmock.mockImplementation((path) => {
+      if (path === 'editor:stats:cycle') {
+        return `---
+hint: "cycle counter"
+---
+`
+      }
+      return undefined
+    })
+    expect(
+      resolvesuggestionhint(
+        { word: 'cycle', category: 'commandargmeta' },
+        emptywords,
+      ),
+    ).toBe('cycle counter')
+  })
+
+  it('falls back to attr for remote pset names without ROM', () => {
+    romreadmock.mockReturnValue(undefined)
+    expect(
+      resolvesuggestionhint(
+        { word: 'thisx', category: 'commandargmeta' },
+        emptywords,
+      ),
+    ).toBe('attr thisx')
+  })
+
+  it('returns waitfor signature for commands category', () => {
+    expect(
+      resolvesuggestionhint(
+        { word: 'waitfor', category: 'commands' },
+        {
+          ...emptywords,
+          langcommands: {
+            waitfor: [ARG_TYPE.ANY, 'wait until the condition is true'],
+          },
+        },
+      ),
+    ).toBe('<any> wait until the condition is true')
   })
 
   it('returns empty when commandargmeta ROM missing', () => {

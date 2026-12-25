@@ -44,7 +44,7 @@ $whitewrite user text input into a flagorstat
 $whitecopies given content into the clipboard
 
 - !openit url; Label
-- !openit zns slug; ZNS docs scroll (docs.at.zed.cafe, ROM fallback)
+- !openit zns slug; ROM help scroll
 $whiteopens the given url in a new browser tab
 
 - !runit content goes here; Label

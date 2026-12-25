@@ -28,7 +28,7 @@ Do once per release or before a scroll-affecting merge:
 
 1. **Help / refscroll:** Open #help or meta menu; confirm refscroll menu renders.
 2. **Sub-scrolls:** From refscroll, open the char, color, and bg sub-scrolls; confirm each opens without errors.
-3. **ROM + ZNS docs:** Open one ROM-backed refscroll page; publish optional overrides to `docs.at.zed.cafe` via `POST /api/set` after `#zns` login.
+3. **ROM docs:** Open one ROM-backed refscroll page and confirm help text renders.
 4. **Bookmarks:** Open terminal and editor bookmark scrolls; exercise a hotkey link and a delete link.
 5. **Zip import:** Upload a small zip with ASCII names, one entry with a **space in the filename**, and (if possible) **`;` in the name**. Toggle YES on at least one file, use **import selected**, and note that import triggers delayed logout (see `parsezipfilelist` in `zss/feature/parse/file.ts`).
 

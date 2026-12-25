@@ -34,6 +34,7 @@ export type AUTOCOMPLETE_WORDLIST =
   | 'permissionconfigs'
   | 'players'
   | 'labels'
+  | 'books'
 
 export type AUTOCOMPLETE_EDITOR_SOURCE = 'labels' | 'variables'
 
@@ -55,6 +56,8 @@ export type COMMAND_ARG_AUTOCOMPLETE = {
   /** Per-arg editor-local pools (editor only; ignored in terminal). */
   editor?: (AUTOCOMPLETE_EDITOR_SOURCE | undefined)[]
   editorwhenfirst?: Record<string, (AUTOCOMPLETE_EDITOR_SOURCE | undefined)[]>
+  /** After the last declared lists slot, keep offering that last lists entry. */
+  repeatlists?: boolean
 }
 
 export type FIRMWARE_EVENTS = {

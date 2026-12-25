@@ -9,6 +9,7 @@ import {
   STATS_INTERACTION,
   STATS_SENDER,
 } from 'zss/device/vm/state'
+import { EXPR_COMPLETE_LISTS } from 'zss/firmware/autocompleteconstants'
 import {
   DRIVER_TYPE,
   firmwaregetcommandargmeta,
@@ -48,12 +49,13 @@ const dirmods = [
 export function handlezsswords(vm: DEVICE, message: MESSAGE): void {
   const langcommands: GADGET_ZSS_WORDS['langcommands'] = {
     if: [ARG_TYPE.ANY, 'conditional logic'],
-    try: [ARG_TYPE.ANY, 'try moving with a fallback command'],
+    try: [ARG_TYPE.DIR, ARG_TYPE.NAME, 'try moving with a fallback command'],
     give: [ARG_TYPE.NAME, ARG_TYPE.ANY, 'give the value'],
     take: [ARG_TYPE.NAME, ARG_TYPE.ANY, 'take the value'],
     else: ['else/else if branch of a conditional logic'],
     repeat: [ARG_TYPE.NUMBER, 'repeat the loop this many times'],
     while: [ARG_TYPE.ANY, 'loop until the condition is false'],
+    waitfor: [ARG_TYPE.ANY, 'wait until the condition is true'],
     foreach: [
       ARG_TYPE.NAME,
       ARG_TYPE.ANY,
@@ -101,8 +103,37 @@ export function handlezsswords(vm: DEVICE, message: MESSAGE): void {
   }
   // Langcommands are not firmware-registered; attach autocomplete meta here.
   // Terminal uses lists; editor uses editorctx variables when present.
-  commandargmeta.give = { lists: ['flags'], editor: ['variables'] }
-  commandargmeta.take = { lists: ['flags'], editor: ['variables'] }
+  commandargmeta.give = {
+    lists: ['flags', [...EXPR_COMPLETE_LISTS]],
+    editor: ['variables'],
+    repeatlists: true,
+  }
+  commandargmeta.take = {
+    lists: ['flags', [...EXPR_COMPLETE_LISTS]],
+    editor: ['variables'],
+    repeatlists: true,
+  }
+  commandargmeta.if = {
+    lists: [[...EXPR_COMPLETE_LISTS]],
+    repeatlists: true,
+  }
+  commandargmeta.while = {
+    lists: [[...EXPR_COMPLETE_LISTS]],
+    repeatlists: true,
+  }
+  commandargmeta.waitfor = {
+    lists: [[...EXPR_COMPLETE_LISTS]],
+    repeatlists: true,
+  }
+  commandargmeta.try = {
+    lists: [['dirs', 'dirmods'], 'commands'],
+    repeatlists: true,
+  }
+  commandargmeta.foreach = {
+    lists: ['flags', [...EXPR_COMPLETE_LISTS]],
+    editor: ['variables'],
+    repeatlists: true,
+  }
   const zsswords: GADGET_ZSS_WORDS = {
     langcommands,
     clicommands,
@@ -155,11 +186,17 @@ export function handlezsswords(vm: DEVICE, message: MESSAGE): void {
     roles: [...PERMISSION_ROLES],
     permissionconfigs: [...PERMISSION_CONFIG_NAMES],
     players: objectKeys(memoryreadplayertotoken()),
+    books: [
+      ...new Set(
+        memoryreadbooklist().flatMap((book) =>
+          [book.name, book.id].filter((value) => value.length > 0),
+        ),
+      ),
+    ],
     labels: memorycollectcodelabels(),
     commandargmeta,
     exprs: [
       'aligned',
-      'alligned',
       'contact',
       'blocked',
       'pget',

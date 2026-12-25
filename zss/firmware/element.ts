@@ -9,6 +9,7 @@ import {
 import { SOFTWARE } from 'zss/device/session'
 import { chattextcontainsslur } from 'zss/feature/slurfilter'
 import { createfirmware } from 'zss/firmware'
+import { EXPR_COMPLETE_LISTS } from 'zss/firmware/autocompleteconstants'
 import {
   INPUT_FLAG_NAMES,
   type PLAYER_INPUT_FLAGS,
@@ -95,6 +96,7 @@ import {
   mapremotestatname,
   resolveremotedir,
 } from 'zss/words/remoteattr'
+import { REMOTE_STAT_WORDS } from 'zss/words/remotestatwords'
 import { parsesend } from 'zss/words/send'
 import { ARG_TYPE, COLLISION, COLOR, NAME, PT, WORD } from 'zss/words/types'
 
@@ -972,7 +974,11 @@ export const ELEMENT_FIRMWARE = createfirmware({
       chip.set(name, value)
       return 0
     },
-    { editor: ['variables'], lists: ['flags'] },
+    {
+      editor: ['variables'],
+      lists: ['flags', [...EXPR_COMPLETE_LISTS]],
+      repeatlists: true,
+    },
   )
   .command(
     'readstring',
@@ -989,6 +995,7 @@ export const ELEMENT_FIRMWARE = createfirmware({
       regexcaptures(chip, haystack, pattern, words, ii)
       return 0
     },
+    { lists: [undefined, ['stats', 'flags']] },
   )
   .command(
     'pset',
@@ -1002,6 +1009,7 @@ export const ELEMENT_FIRMWARE = createfirmware({
       }
       return writeremoteattr(chip, target, attr, words, valueii)
     },
+    { byposition: [[], [...REMOTE_STAT_WORDS]] },
   )
   .command(
     'become',
@@ -1147,6 +1155,7 @@ export const ELEMENT_FIRMWARE = createfirmware({
       }
       return 0
     },
+    { lists: [['dirs', 'dirmods']] },
   )
   .command(
     'color',
@@ -1287,6 +1296,7 @@ export const ELEMENT_FIRMWARE = createfirmware({
       chip.endofprogram()
       return 0
     },
+    { lists: [[...EXPR_COMPLETE_LISTS]], repeatlists: true },
   )
   .command('lock', ['against external messages'], (chip) => {
     chip.lock(chip.id())
@@ -1350,11 +1360,12 @@ export const ELEMENT_FIRMWARE = createfirmware({
   )
   .command(
     'runwith',
-    [ARG_TYPE.ANY, 'function with argument'],
+    [ARG_TYPE.ANY, ARG_TYPE.NAME, 'function with argument'],
     (chip, words) => {
       const [arg, ii] = readargs(words, 0, [ARG_TYPE.ANY])
       return commandrun(chip, words.slice(ii), arg)
     },
+    { lists: [undefined, 'objects'] },
   )
   .command(
     'array',

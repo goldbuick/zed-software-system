@@ -16,21 +16,9 @@ import {
 } from 'zss/feature/zsstextui'
 import { scrollwritelines } from 'zss/gadget/data/scrollwritelines'
 import { ispresent } from 'zss/mapping/types'
-import { memorylistcodepage } from 'zss/memory/bookoperations'
-import {
-  memoryreadcodepagename,
-  memoryreadcodepagetypeasstring,
-} from 'zss/memory/codepageoperations'
-import { memorycodepagetoprefix } from 'zss/memory/rendering'
-import {
-  memoryreadbookbyaddress,
-  memoryreadbooklist,
-  memoryreadmainbook,
-} from 'zss/memory/session'
-import type { BOOK, CODE_PAGE } from 'zss/memory/types'
+import { memoryreadmainbook } from 'zss/memory/session'
 
 const listcache = new Map<string, ZNS_SCROLL_PAYLOAD>()
-const publishbookcache = new Map<string, string>()
 
 export function memorycacheznsscrollpayload(
   player: string,
@@ -45,38 +33,6 @@ export function memoryreadznsscrollpayload(
   return listcache.get(player)
 }
 
-export function memorycacheznspublishbook(
-  player: string,
-  bookid: string,
-): void {
-  publishbookcache.set(player, bookid)
-}
-
-export function memoryreadznspublishbook(player: string): string | undefined {
-  return publishbookcache.get(player)
-}
-
-export function memoryclearznspublishbook(player: string): void {
-  publishbookcache.delete(player)
-}
-
-export function memoryfindlocalcodepageforkey(
-  key: string,
-): CODE_PAGE | undefined {
-  const books = memoryreadbooklist()
-  for (let b = 0; b < books.length; ++b) {
-    const pages = memorylistcodepage(books[b], { sort: true })
-    for (let i = 0; i < pages.length; ++i) {
-      const page = pages[i]
-      const slug = znsnormalizepathkey(memoryreadcodepagename(page))
-      if (slug === key) {
-        return page
-      }
-    }
-  }
-  return undefined
-}
-
 export function memorymainbookmatchesznkey(key: string): boolean {
   const mainbook = memoryreadmainbook()
   if (!ispresent(mainbook)) {
@@ -86,16 +42,24 @@ export function memorymainbookmatchesznkey(key: string): boolean {
   return slug === key
 }
 
+function publishedkind(row: ZNS_SCROLL_LIST_ROW): string {
+  const kind = row.metadata?.kind ?? ''
+  if (kind === 'peer' || kind === 'bytes') {
+    return kind
+  }
+  if (row.key === 'peer') {
+    return 'peer'
+  }
+  return ''
+}
+
 function publishedrows(list: ZNS_SCROLL_LIST_ROW[]): string[] {
   const rows: string[] = []
   const filtered = list
-    .filter((row) => {
-      const kind = row.metadata?.kind ?? ''
-      return kind === 'text' || kind === 'bytes'
-    })
+    .filter((row) => publishedkind(row) !== '')
     .sort((a, b) => {
-      const kinda = a.metadata?.kind ?? ''
-      const kindb = b.metadata?.kind ?? ''
+      const kinda = publishedkind(a)
+      const kindb = publishedkind(b)
       if (kinda === kindb) {
         return a.key.localeCompare(b.key)
       }
@@ -108,30 +72,13 @@ function publishedrows(list: ZNS_SCROLL_LIST_ROW[]): string[] {
   }
   for (let i = 0; i < filtered.length; ++i) {
     const row = filtered[i]
-    const kind = row.metadata?.kind ?? ''
+    const kind = publishedkind(row)
     rows.push(zsstextline(`$cyan${kind} $white${row.key}`))
-    if (kind === 'text') {
+    const value = row.value ?? ''
+    if (kind === 'bytes' && value) {
       rows.push(
-        zsszedlinkline(`znsimport hyperlink ${row.key}`, '$greenImport'),
+        zsszedlinkline(`openit https://bytes.zed.cafe/${value}`, `$greenOpen`),
       )
-      if (ispresent(memoryfindlocalcodepageforkey(row.key))) {
-        rows.push(
-          zsszedlinkline(
-            `znsrepublishcode hyperlink ${row.key}`,
-            '$192$196 Republish',
-          ),
-        )
-      }
-    } else if (kind === 'bytes') {
-      const value = row.value ?? ''
-      if (value) {
-        rows.push(
-          zsszedlinkline(
-            `openit https://bytes.zed.cafe/${value}`,
-            `$greenOpen`,
-          ),
-        )
-      }
       if (memorymainbookmatchesznkey(row.key)) {
         rows.push(
           zsszedlinkline(
@@ -140,6 +87,10 @@ function publishedrows(list: ZNS_SCROLL_LIST_ROW[]): string[] {
           ),
         )
       }
+    } else if (kind === 'peer' && value) {
+      rows.push(
+        zsszedlinkline(`openit https://zed.cafe/join/#${value}`, `$greenOpen`),
+      )
     }
     rows.push(
       zsszedlinkline(`znsdel hyperlink next ${row.key}`, '$RED$192$196 DELETE'),
@@ -159,43 +110,8 @@ function publishfromlocalsection(): string[] {
         `$greenPublish $white${mainbook.name} bytes`,
       ),
     )
-  }
-  const list = memoryreadbooklist()
-  if (list.length === 0) {
-    lines.push(zsstextline('$GRAY(no books)'))
-    return lines
-  }
-  lines.push(zsstextline('$GRAYlist codepages to publish'))
-  for (let i = 0; i < list.length; ++i) {
-    const book = list[i]
-    lines.push(zsszedlinkline(`znspublishbook hyperlink ${book.id}`, book.name))
-  }
-  return lines
-}
-
-function publishbookpagessection(book: BOOK): string[] {
-  const lines: string[] = [
-    ...zssheaderlines(book.name),
-    ...zsssectionlines('Pages'),
-    zsszedlinkline('znsback hyperlink', '$29 back'),
-    '$32',
-  ]
-  const sorted = memorylistcodepage(book, { sort: true })
-  if (sorted.length === 0) {
-    lines.push(zsstextline('$GRAY(none)'))
-    return lines
-  }
-  for (let i = 0; i < sorted.length; ++i) {
-    const page = sorted[i]
-    const name = memoryreadcodepagename(page)
-    const type = memoryreadcodepagetypeasstring(page)
-    const prefix = memorycodepagetoprefix(page)
-    lines.push(
-      zsszedlinkline(
-        `znspublishcode hyperlink ${page.id}`,
-        `$greenPublish $blue[${type}] ${prefix}$white${name}`,
-      ),
-    )
+  } else {
+    lines.push(zsstextline('$GRAY(no main book)'))
   }
   return lines
 }
@@ -218,20 +134,6 @@ export function memoryznsscroll(
   payload: ZNS_SCROLL_PAYLOAD,
 ): void {
   memorycacheznsscrollpayload(player, payload)
-  const publishbookid = memoryreadznspublishbook(player)
-  if (publishbookid && payload.session?.token) {
-    const book = memoryreadbookbyaddress(publishbookid)
-    if (ispresent(book)) {
-      scrollwritelines(
-        player,
-        ZNS_SCROLL_SCROLLNAME,
-        zsstexttape(...publishbookpagessection(book)),
-        ZNS_SCROLL_CHIP,
-      )
-      return
-    }
-    memoryclearznspublishbook(player)
-  }
 
   if (payload.session?.token) {
     const { email, namespace } = payload.session

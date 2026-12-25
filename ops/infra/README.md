@@ -38,7 +38,7 @@ Public `GET` / `HEAD` on `/` only. Returns a **VGA-styled HTML page** (EGA color
 |---------|---------|
 | What it is | Namespace publishing under `{namespace}.at.zed.cafe` |
 | Login | Copy hint `#zns <email> <namespace>`; link to `{JOIN_ORIGIN}` |
-| Example | `https://docs.at.zed.cafe/notesscroll` |
+| Example | `https://wil.at.zed.cafe/peer` |
 
 **200** `text/html; charset=utf-8`, `Cache-Control: public, max-age=3600`, `X-Robots-Tag: noindex`.
 
@@ -97,7 +97,8 @@ Value kinds (auto-detected unless key is `peer`):
 |------|------|--------------|
 | `peer` | `key` is `peer` | PeerJS id (`[a-zA-Z0-9_-]{4,256}`) |
 | `bytes` | Value is a bytes hash or `https://bytes.zed.cafe/{hash}` | 8–96 char `[A-Za-z0-9]` hash |
-| `text` | Anything else | Markdown/plain text, max 512 KiB |
+
+Anything else is **400** `invalid bytes hash`. Text writes are rejected. List, index, read, and set purge leftover text keys in that namespace.
 
 **200** `{ "success": true }`
 
@@ -121,7 +122,7 @@ Public read of one key in any namespace. No authentication.
 | `namespace` | yes |
 | `key` | yes |
 
-**200** `{ "success": true, "key", "value", "metadata" }` — raw stored value for all kinds (`text`, `peer`, `bytes`).
+**200** `{ "success": true, "key", "value", "metadata" }` — raw stored value for `peer` and `bytes`.
 
 **400** invalid namespace or key.
 
@@ -149,11 +150,11 @@ Public `GET` / `HEAD` only. Mixed-case hosts (e.g. `WiL.at.zed.cafe`) redirect *
 
 On every `{namespace}.at.zed.cafe`, `GET /` returns a **VGA HTML key index** (same styling as scroll pages).
 
-1. Lists keys from KV (`pair:{namespace}:*`), grouped by kind: `bytes` → `peer` → `text`, alphabetical within each group.
+1. Lists keys from KV (`pair:{namespace}:*`), grouped by kind: `peer` then `bytes`, alphabetical within each group.
 2. Each key links to `/{key}` on the same host.
 3. Empty namespace: **200** with “no keys published”.
 
-Tenant content is **KV-published only** — the worker does not bundle refscroll or other built-in markdown.
+Tenant content is **KV-published only** — the worker does not bundle refscroll or other built-in markdown. Leftover text keys are deleted on index/read.
 
 #### Tenant key read (`GET /{key}`)
 
@@ -161,20 +162,17 @@ Tenant content is **KV-published only** — the worker does not bundle refscroll
 
 | Kind | Response |
 |------|----------|
-| `text` | **200** VGA HTML scroll (`text/html`); `Cache-Control: public, max-age=60` |
 | `peer` | **302** to `{JOIN_ORIGIN}/join/#{peerId}` |
 | `bytes` | **302** to `{BYTES_ORIGIN}/{hash}` |
 
-**404** if key missing or invalid. The `docs` namespace returns an HTML scroll with `doc not found`; other namespaces return plain `not found`.
+**404** plain `not found` if the key is missing, leftover text, or invalid.
 
-Raw stored markdown is available via `POST /api/read` only (unchanged).
+In-app help loads from client ROM (`zss/rom/refscroll/`). ZNS stores memory URL hashes (`#zns bytes`) and the join `peer` key.
 
-Publish docs via `POST /api/set` after login (`#zns <email> <namespace>`). In-app help still loads from client ROM (`zss/rom/refscroll/`); ZNS serves only what is published to KV.
-
-Bulk (re)publish all ROM refscroll pages to the `docs` namespace:
+To delete leftover `docs` text keys after login to the `docs` namespace:
 
 1. In cafe: `#zns <email> docs` then `#zns <code>`. DevTools console prints `export ZNS_EMAIL=... ZNS_TOKEN=...` (from `znspersistlogin`).
-2. Put `ZNS_EMAIL` / `ZNS_TOKEN` in `cafe/.env.local` (preferred) or export them in the shell. The publish task loads `cafe/.env` then `cafe/.env.local`; shell env still wins.
+2. Put `ZNS_EMAIL` / `ZNS_TOKEN` in `cafe/.env.local` (preferred) or export them in the shell. The task loads `cafe/.env` then `cafe/.env.local`; shell env still wins.
 3. Run:
 
 ```bash
@@ -182,7 +180,7 @@ yarn task run ops:zns:docs:publish --dry-run
 yarn task run ops:zns:docs:publish
 ```
 
-Keys are the `.md` basenames under `zss/rom/refscroll/` (`[a-z0-9-]`, e.g. `notesscroll`). Re-running overwrites every ROM-backed key. Optional `ZNS_APEX` overrides the default `https://at.zed.cafe`.
+The task does not write refscroll markdown. Optional `ZNS_APEX` overrides the default `https://at.zed.cafe`. First list/index/read on the new worker also purges leftover text.
 
 VGA font asset is generated via `yarn task run ops:zns:vga:sync` (runs automatically before `ops:deploy:cloudflare:zns`).
 
@@ -302,12 +300,12 @@ Cross-peer messages (OFFER, ANSWER, CANDIDATE, etc.) relay DO-to-DO. Same peer i
 
 - **ZNS worker preview:** `yarn task run ops:zns:landing:dev` (syncs VGA font, then starts wrangler on port 8787).
   - Apex landing: [http://127.0.0.1:8787/](http://127.0.0.1:8787/) or [http://at.zed.cafe:8787/](http://at.zed.cafe:8787/) with hosts below.
-  - Tenant index: [http://docs.at.zed.cafe:8787/](http://docs.at.zed.cafe:8787/) — KV-published keys only.
-  - Tenant scrolls: add to `/etc/hosts`:
+  - Tenant index: [http://docs.at.zed.cafe:8787/](http://docs.at.zed.cafe:8787/) — KV-published `peer` and `bytes` keys only.
+  - Tenant key reads: add to `/etc/hosts`:
     ```
     127.0.0.1 at.zed.cafe docs.at.zed.cafe
     ```
-    then open paths under `http://docs.at.zed.cafe:8787/{key}` after publishing via `POST /api/set`.
+    then open paths under `http://docs.at.zed.cafe:8787/{key}` after publishing bytes or peer via `POST /api/set`.
   - Edits to [`net-zns-worker.js`](net-zns-worker.js) hot-reload; refresh the browser.
 - **VGA font sync only:** `yarn task run ops:zns:vga:sync`
 
@@ -345,8 +343,8 @@ This runs `ops:deploy:cloudflare:zns` then `ops:zns:tenant:verify` (DNS + HTTPS)
 | Task | Purpose |
 |------|---------|
 | `ops:zns:tenant:dns:check` | Fast DNS-only check (`dig` on `docs.at` and `wil.at`) |
-| `ops:zns:tenant:smoke` | HTTPS-only check on `/` and `/cliscroll` |
-| `ops:zns:tenant:verify` | Full production suite (DNS + apex + tenant index + scroll) |
+| `ops:zns:tenant:smoke` | HTTPS-only check on tenant index `/` |
+| `ops:zns:tenant:verify` | Full production suite (DNS + apex + tenant index + leftover docs slug 404) |
 
 Verifier task: `yarn task run ops:zns:tenant:verify` ([`tasks/groups/ops/deploy.ts`](../../tasks/groups/ops/deploy.ts)).
 
@@ -356,7 +354,7 @@ Checks performed by `ops:zns:tenant:verify`:
 2. `docs.zed.cafe` does **not** resolve (wrong hostname pattern)
 3. `https://at.zed.cafe/` → HTTP 200
 4. `https://docs.at.zed.cafe/` → HTTP 200 `text/html`
-5. `https://docs.at.zed.cafe/cliscroll` → HTTP 200 `text/html`
+5. `https://docs.at.zed.cafe/cliscroll` → HTTP 404 (leftover docs text purged)
 
 If DNS check fails: add proxied `AAAA` `*.at` → `100::` in the `zed.cafe` zone.
 

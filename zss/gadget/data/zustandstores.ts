@@ -121,6 +121,7 @@ export const useGadgetClient = create<{
     roles: [],
     permissionconfigs: [],
     players: [],
+    books: [],
     labels: [],
     commandargmeta: {},
   },

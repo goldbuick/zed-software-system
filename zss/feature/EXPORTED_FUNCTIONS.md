@@ -292,8 +292,8 @@ Various utility functions for browser APIs and external services.
   - `startListening()` - Start speech recognition
   - `stopListening()` - Stop speech recognition
 
-### Refscroll / ZNS docs
-- `fetchrefscrolltext(pagepath)` - ZNS `/api/read` then ROM `refscroll:*` fallback
+### Refscroll
+- `fetchrefscrolltext(pagepath)` - ROM `refscroll:*` text
 - `znsread(namespace, key)` - Public ZNS JSON read via `POST /api/read`
 
 ### Storage

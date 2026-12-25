@@ -108,6 +108,7 @@ export function registerbookscommands(fw: FIRMWARE): FIRMWARE {
         }
         return 0
       },
+      { lists: ['books'] },
     )
     .command(
       'bookopen',
@@ -134,6 +135,7 @@ export function registerbookscommands(fw: FIRMWARE): FIRMWARE {
         }
         return 0
       },
+      { lists: ['books'] },
     )
     .command(
       'bookcreate',
@@ -208,7 +210,7 @@ export function registerbookscommands(fw: FIRMWARE): FIRMWARE {
         }
         return 0
       },
-      { lists: [CODEPAGE_NAME_LISTS] },
+      { lists: [CODEPAGE_NAME_LISTS, 'objects'] },
     )
     .command(
       'pagetrash',

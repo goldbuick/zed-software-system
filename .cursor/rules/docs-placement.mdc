@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Docs placement
 
-Product/developer docs ship at **https://zed.cafe/docs/** (Blume project under [`docs-site/`](../../docs-site/)). In-game / ZNS help stays on **https://docs.at.zed.cafe** via ROM. Do not mix those surfaces.
+Product/developer docs ship at **https://zed.cafe/docs/** (Blume project under [`docs-site/`](../../docs-site/)). In-game help is ROM under `zss/rom/{refscroll,editor,help}/`. Do not mix those surfaces.
 
 ## Where content goes
 
@@ -14,7 +14,7 @@ Product/developer docs ship at **https://zed.cafe/docs/** (Blume project under [
 | Module narrative | `zss/<area>/docs/<topic>.md` (use `.mdx` if the page needs Mermaid / `:::note` / math) | Required area `README.md` index; optional YAML frontmatter (`title`, `description`); prefer repo-root links like ``[`joinvm.ts`](zss/device/joinvm.ts)`` over deep `../` chains when linking across areas; Blume Mermaid is MDX-only |
 | Architecture spine | `docs-site/content/` + [`zss/ARCHITECTURE.md`](../../zss/ARCHITECTURE.md) | System map / glossary / feature overview live in `docs-site/content/` |
 | Ops / design | `ops/docs/` | Evergreen runbooks + labeled design notes; **never hand-edit** `tasks.md` (regenerate via `yarn task docs`) |
-| Player help | `zss/rom/{refscroll,editor,help}/` | In-game + ZNS only — **not** Blume sources |
+| Player help | `zss/rom/{refscroll,editor,help}/` | In-game ROM only — **not** Blume sources |
 | Export catalogs | `zss/**/EXPORTED_FUNCTIONS.md` | Audit only — not Blume |
 | Agent policy | `.cursor/rules`, skills | Not product docs |
 

@@ -97,26 +97,6 @@ export function handlepublishmem(device: DEVICE, message: MESSAGE): void {
           }
           break
         }
-        case 'zns': {
-          const [, znsemail, znstoken, key, content] = message.data
-          if (
-            isstring(znsemail) &&
-            isstring(znstoken) &&
-            isstring(key) &&
-            isstring(content)
-          ) {
-            workstatus(device, message.player, `publishing ${key}`)
-            const result = await znsset(znsemail, znstoken, key, content)
-            if (result.success) {
-              write(
-                device,
-                message.player,
-                zsstextline(`$green${key} has been published to zns`),
-              )
-            }
-          }
-          break
-        }
         case 'zns-bytes': {
           const [, znsemail, znstoken, key, content] = message.data
           if (

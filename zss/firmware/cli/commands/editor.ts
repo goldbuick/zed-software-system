@@ -6,6 +6,7 @@ import {
 } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { FIRMWARE } from 'zss/firmware'
+import { EDITBOARD_LAYER_KEYWORDS } from 'zss/firmware/autocompleteconstants'
 import { isarray, isstring } from 'zss/mapping/types'
 import {
   memorycycleditboard,
@@ -39,19 +40,25 @@ export function registereditorcommands(fw: FIRMWARE): FIRMWARE {
         apilog(SOFTWARE, player, 'editboard is mid, over, or under')
         return 0
       },
+      { byposition: [[...EDITBOARD_LAYER_KEYWORDS]] },
     )
     .command('perf', ['performance monitor overlay'], () => {
       registerperfmonitor(SOFTWARE, READ_CONTEXT.elementfocus, undefined)
       return 0
     })
-    .command('findany', [ARG_TYPE.ANY, 'matched elements'], (_, words) => {
-      const [maybeselection] = readargs(words, 0, [ARG_TYPE.ANY])
-      if (isarray(maybeselection)) {
-        const pts = maybeselection.filter(ispt)
-        registerfindany(SOFTWARE, READ_CONTEXT.elementfocus, pts)
-      } else {
-        registerfindany(SOFTWARE, READ_CONTEXT.elementfocus, [])
-      }
-      return 0
-    })
+    .command(
+      'findany',
+      [ARG_TYPE.ANY, 'matched elements'],
+      (_, words) => {
+        const [maybeselection] = readargs(words, 0, [ARG_TYPE.ANY])
+        if (isarray(maybeselection)) {
+          const pts = maybeselection.filter(ispt)
+          registerfindany(SOFTWARE, READ_CONTEXT.elementfocus, pts)
+        } else {
+          registerfindany(SOFTWARE, READ_CONTEXT.elementfocus, [])
+        }
+        return 0
+      },
+      { lists: ['kinds'] },
+    )
 }

@@ -46,5 +46,6 @@ export function registerwatchcommands(fw: FIRMWARE): FIRMWARE {
       mediasubmiturl(player, { url })
       return 0
     },
+    { byposition: [['playlist']] },
   )
 }

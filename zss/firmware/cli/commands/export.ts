@@ -89,6 +89,7 @@ export function registerexportcommands(fw: FIRMWARE): FIRMWARE {
         }
         return 0
       },
+      { lists: ['books'] },
     )
     .command(
       'bookallexport',
@@ -106,6 +107,7 @@ export function registerexportcommands(fw: FIRMWARE): FIRMWARE {
         }
         return 0
       },
+      { lists: ['books'] },
     )
     .command(
       'bookzztexport',
@@ -135,6 +137,7 @@ export function registerexportcommands(fw: FIRMWARE): FIRMWARE {
         }
         return 0
       },
+      { lists: ['books'] },
     )
     .command(
       'pageexport',

@@ -1,5 +1,15 @@
 /** Shared autocomplete keyword lists for firmware command argmeta. */
 
+/** Stats, flags, and expr words for `#if` / `#set` value slots. */
+export const EXPR_COMPLETE_LISTS = ['stats', 'flags', 'exprs'] as const
+
+/** `#send` first-arg pool: dirs, kinds, and labels. */
+export const SEND_TARGET_LISTS = ['dirs', 'dirmods', 'kinds', 'labels'] as const
+
+export const EDITBOARD_LAYER_KEYWORDS = ['mid', 'over', 'under'] as const
+
+export const DIR_COMPLETE_LISTS = ['dirs', 'dirmods'] as const
+
 export const USERINPUT_ACTIONS = [
   'up',
   'down',
@@ -30,15 +40,10 @@ export const CHAT_PROFILE_KEYWORDS = ['list', 'show', 'delete', 'save'] as const
 export const ZNS_SUBCOMMANDS = [
   'login',
   'restart',
-  'book',
   'bytes',
-  'code',
-  'import',
   'del',
   'delete',
 ] as const
-
-export const ZNS_IMPORT_MODES = ['code'] as const
 
 export const ZNS_CODEPAGE_LISTS = [
   'objects',

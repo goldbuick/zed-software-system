@@ -49,6 +49,7 @@ const WORD_LIST_KEYS: ZSS_WORD_LIST_KEY[] = [
   'permissionconfigs',
   'players',
   'labels',
+  'books',
 ]
 
 /**
@@ -384,9 +385,11 @@ function getautocompletefromtokens(
         }
         break
       default:
-        // Operators (/, ?, etc.): leave category empty so #command arg
-        // hints win; line-start shortgo/shorttry is handled below.
-        if (cmdidx < 0) {
+        // Dir/color/expr tokens inside a #command still complete as args.
+        if (cmdidx >= 0 && activetokenidx >= cmdidx + 2) {
+          prefix = NAME(token.image).toLowerCase()
+          activecategory = ''
+        } else if (cmdidx < 0) {
           prefix = NAME(token.image).toLowerCase()
           activecategory = wordcategorymap.get(prefix) ?? ''
         }
