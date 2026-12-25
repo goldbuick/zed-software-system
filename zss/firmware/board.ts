@@ -912,13 +912,13 @@ export const BOARD_FIRMWARE = createfirmware()
   .command(
     'oneof',
     [
-      ARG_TYPE.ANY,
+      ARG_TYPE.NAME,
       ARG_TYPE.DIR,
       ARG_TYPE.KIND,
       'given id to ensure only one element of given kind is made',
     ],
     (chip, words) => {
-      const [mark, ii] = readargs(words, 0, [ARG_TYPE.ANY])
+      const [mark, ii] = readargs(words, 0, [ARG_TYPE.NAME])
 
       // if there is already an object with mark id, bail
       if (
@@ -937,13 +937,13 @@ export const BOARD_FIRMWARE = createfirmware()
     'oneofwith',
     [
       ARG_TYPE.ANY,
-      ARG_TYPE.ANY,
+      ARG_TYPE.NAME,
       ARG_TYPE.DIR,
       ARG_TYPE.KIND,
       'element with argument and oneof logic',
     ],
     (chip, words) => {
-      const [arg, mark, ii] = readargs(words, 0, [ARG_TYPE.ANY, ARG_TYPE.ANY])
+      const [arg, mark, ii] = readargs(words, 0, [ARG_TYPE.ANY, ARG_TYPE.NAME])
 
       // if there is already an object with mark id, bail
       if (
