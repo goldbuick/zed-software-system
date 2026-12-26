@@ -228,7 +228,7 @@ See **`editor/syntax-highlighting.md`** for how colored syntax highlighting is i
 - **`ZSS_TYPE_COMMENT`** - Comment color (CYAN)
 - **`ZSS_TYPE_COMMAND`** - Command color (DKGREEN)
 - **`ZSS_TYPE_BLOCK`** - Block color (DKCYAN)
-- **`ZSS_TYPE_MUSIC`** - Music color (GREEN)
+- **`ZSS_TYPE_MUSIC`** - Play/bgplay token; painted per character with the music table
 - **`ZSS_TYPE_STATNAME`** - Stat name color (DKPURPLE)
 - **`ZSS_TYPE_NUMBER`** - Number color (WHITE)
 - **`ZSS_TYPE_LINE`** - Line color (LTGRAY)
@@ -236,36 +236,33 @@ See **`editor/syntax-highlighting.md`** for how colored syntax highlighting is i
 - **`ZSS_TYPE_ERROR_LINE`** - Error line color (DKRED)
 - **`ZSS_TYPE_LABEL`** - Label color (DKRED)
 - **`ZSS_TYPE_FLAGMOD`** - Flag modifier color (DKYELLOW)
+- **`ZSS_TYPE_COLOR`** - Color-word token color (RED)
+- **`ZSS_TYPE_DIR`** - Direction token color (WHITE)
+- **`ZSS_TYPE_DIR_MOD`** - Direction modifier token color (LTGRAY)
+- **`ZSS_TYPE_DIRECTIVE`** - `$SHAKE` / fade / wipe overlay color (DKGREEN)
 
 - **`ZSS_COLOR_MAP`** (const)
   - Map of token types to colors for syntax highlighting
 
-#### Word Color Constants
+#### Word list colors
 
-- **`ZSS_WORD_MESSAGE`** - Message word color (DKPURPLE)
-- **`ZSS_WORD_FLAG`** - Flag word color (DKYELLOW)
-- **`ZSS_WORD_STAT`** - Stat word color (DKPURPLE)
-- **`ZSS_WORD_KIND`** - Kind word color (CYAN)
-- **`ZSS_WORD_KIND_ALT`** - Kind alt color (DKCYAN)
-- **`ZSS_WORD_COLOR`** - Color word color (RED)
-- **`ZSS_WORD_DIR`** - Direction word color (WHITE)
-- **`ZSS_WORD_DIRMOD`** - Direction modifier color (LTGRAY)
-- **`ZSS_WORD_EXPRS`** - Expression word color (YELLOW)
+- **`ZSS_WORD_LIST_COLOR_MAP`**
+  - Maps each `GADGET_ZSS_WORDS` word-list category to a highlight color (flags DKYELLOW, stats DKPURPLE, exprs/kinds YELLOW, roles DKGREEN)
 
 #### Word Color Functions
 
-- **`zsswordcolorconfig(word: string, color: COLOR)`**
-  - Configures custom color for a specific word
-
 - **`zsswordcolor(word: string, listcolors?: Map<string, COLOR>): COLOR | COLOR[]`**
   - Gets color(s) for a word, including special handling for 'play' and 'bgplay' commands
-  - Returns array of colors for play commands; optional `listcolors` overrides the global word-list map
+  - Lookup is case-insensitive; returns an array of colors for play commands; optional `listcolors` overrides the global word-list map
 
 - **`createzsswordcolormap(words)`**
-  - Returns a new word-list `Map<string, COLOR>` without mutating globals (use with autocomplete)
+  - Returns a new word-list `Map<string, COLOR>` without mutating globals
 
 - **`buildzsswordcolors(words)`**
   - Fills the global word-list map used by `zsswordcolor()` / `applycodetokencolors` and returns that map (call when `zsswords` changes)
+
+- **`applycodetokencolors(...)`**
+  - Paints one editor or CLI row from lexer tokens
 
 #### Music Color Constants
 
@@ -278,9 +275,6 @@ See **`editor/syntax-highlighting.md`** for how colored syntax highlighting is i
 - **`ZSS_MUSIC_PITCH`** - Music pitch color (DKYELLOW)
 
 #### Music Color Functions
-
-- **`zssmusiccolorconfig(music: string, color: COLOR)`**
-  - Configures custom color for music token
 
 - **`zssmusiccolor(music: string): COLOR`**
   - Gets color for music token

@@ -19,6 +19,7 @@ const TAPE_COLOR = {
 
 const PLAY_COMMAND_RE = /^(play|bgplay)(?=$|\s)/i
 
+// Keep in lockstep with ZSS_MUSIC_MAP / zssplaywordcolor in zss/screens/tape/colors.ts.
 const MUSIC_COLOR = new Map([
   ['a', TAPE_COLOR.GREEN],
   ['b', TAPE_COLOR.GREEN],
