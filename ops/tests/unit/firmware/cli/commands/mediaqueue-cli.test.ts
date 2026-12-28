@@ -126,12 +126,35 @@ describe('mediamenu.ts TV links', () => {
     expect(src).toContain("'media stop'")
     expect(src).toContain('Turn tv $redoff')
     expect(src).toContain("'media clearcache'")
+    expect(src).toContain('Clear unused downloads')
     expect(src).toContain('media approve ${i}')
     expect(src).toContain('media reject ${i}')
     expect(src).toContain('mediaqueuereadperplayerlimit')
     expect(src).toContain('zsstexttablelines')
     expect(src).toContain("['peer', peerid]")
+    expect(src).toContain("['tv', helper ? 'on' : 'off']")
+    expect(src).toContain("['queue', String(queuelength)]")
+    expect(src).toContain("['dest', dest]")
+    expect(src).toContain("['live', live]")
     expect(src).not.toContain("'queue skip'")
     expect(src).not.toContain("'Turn off media'")
+    expect(src).not.toContain('Clear downloads')
+  })
+})
+
+describe('broadcast Dual Format hide', () => {
+  it('rejects dualformat and crop until mux exists', () => {
+    const cli = readFileSync(
+      join(process.cwd(), 'zss/firmware/cli/commands/multiplayer.ts'),
+      'utf8',
+    )
+    const menu = readFileSync(
+      join(process.cwd(), 'zss/feature/mediapipe/broadcastmenu.ts'),
+      'utf8',
+    )
+    expect(cli).toContain('Dual Format mux is not available')
+    expect(cli).toContain("head === 'dualformat' || head === 'crop'")
+    expect(menu).not.toContain('dualformat')
+    expect(menu).not.toContain('#broadcast crop')
   })
 })

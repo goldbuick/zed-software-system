@@ -3,7 +3,6 @@ import { readbroadcastactive } from 'zss/feature/broadcast/broadcastactive'
 import {
   broadcastconfighasmediapipedest,
   broadcastconfighastransport,
-  broadcastconfigreaddualformat,
   broadcastconfigreadenhanced,
   broadcastconfigtablerows,
 } from 'zss/feature/broadcast/broadcastconfig'
@@ -40,17 +39,7 @@ export function showbroadcastmenu(player: string) {
 
     if (mediabound && !intablive) {
       const hasenhanced = broadcastconfigreadenhanced()
-      const hasdualformat = broadcastconfigreaddualformat()
       const nextenhanced = hasenhanced ? 'off' : 'on'
-      const nextdual = hasdualformat ? 'off' : 'on'
-      if (hasenhanced && hasdualformat) {
-        rows.push('$YELLOW dualformat+enhanced unsupported -- turn one off')
-      }
-      if (hasdualformat) {
-        rows.push(
-          'use $green#broadcast crop <ratio> to position vertical slice',
-        )
-      }
       if (!mediapipelive) {
         rows.push(
           'use $green#broadcast bitrate <kbps> / $green#broadcast fps <n>',
@@ -69,12 +58,6 @@ export function showbroadcastmenu(player: string) {
         zsszedlinkline(
           `broadcast enhanced ${nextenhanced}`,
           `Turn enhanced $${nextenhanced === 'on' ? 'green' : 'red'}${nextenhanced}`,
-        ),
-      )
-      rows.push(
-        zsszedlinkline(
-          `broadcast dualformat ${nextdual}`,
-          `Turn dual format $${nextdual === 'on' ? 'green' : 'red'}${nextdual}`,
         ),
       )
     }

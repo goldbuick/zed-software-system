@@ -184,6 +184,7 @@ add_executable(mediapipetests
   tests/testmain.cpp
   tests/test_binarypack.cpp
   tests/test_callpurpose.cpp
+  tests/test_capturegolive.cpp
   tests/test_download.cpp
   tests/test_peerid.cpp
   tests/test_egress.cpp

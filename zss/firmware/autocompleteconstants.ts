@@ -114,8 +114,6 @@ export const BROADCAST_HEAD_KEYWORDS = [
   'tiktok',
   'custom',
   'enhanced',
-  'dualformat',
-  'crop',
   'bitrate',
   'fps',
   'whip',

@@ -205,6 +205,28 @@ TEST_CASE("DownloadManager download, cache hit, failure, probes") {
   CHECK(cleared["freedBytes"] == 4);
 }
 
+TEST_CASE("DownloadManager clearunuseddownloads keeps the playing file") {
+  Fixture fx;
+  Events events;
+  mediapipe::DownloadManager dm(fx.resources, fx.cache, events.emitter());
+  fs::create_directories(fx.cache);
+  const fs::path keep = fs::path(fx.cache) / "mq-keep.m4a";
+  const fs::path drop = fs::path(fx.cache) / "mq-drop.m4a";
+  std::ofstream(keep) << "keep";
+  std::ofstream(drop) << "drop";
+  dm.seedregistryready("https://example.com/keep",
+                       mediapipe::RegistryEntry{keep.string(), "Keep"});
+  dm.seedregistryready("https://example.com/drop",
+                       mediapipe::RegistryEntry{drop.string(), "Drop"});
+  const json taken = dm.takeprepready("https://example.com/keep");
+  REQUIRE(taken.is_object());
+  const json cleared = dm.clearunuseddownloads({"https://example.com/keep"},
+                                               "https://example.com/keep");
+  CHECK(fs::exists(keep));
+  CHECK_FALSE(fs::exists(drop));
+  CHECK(cleared["deletedCount"].get<int>() >= 1);
+}
+
 TEST_CASE("DownloadManager cancel stops the child without an error event") {
   Fixture fx;
   Events events;

@@ -63,8 +63,15 @@ let capturenextvisible = 0
 let listenplayer = ''
 let menuboardid = ''
 let broadcastmenupending = false
+let mediamenupending = false
 let mediapipereconnecttimer: ReturnType<typeof setTimeout> | undefined
 const MEDIAPIPE_RECONNECT_MS = 1000
+let startpending = false
+let stoppending = false
+let startacktimer: ReturnType<typeof setTimeout> | undefined
+let stopacktimer: ReturnType<typeof setTimeout> | undefined
+const MEDIAPIPE_START_ACK_MS = 20000
+const MEDIAPIPE_STOP_ACK_MS = 8000
 
 /** PeerJS capture size. Full game-canvas frames (retina) congest the call until audio dies. */
 const CAPTURE_WIDTH = 1280
@@ -310,6 +317,27 @@ function sendtoapp(message: MEDIAPIPE_MESSAGE): boolean {
   return true
 }
 
+function clearstartacktimer(): void {
+  if (startacktimer) {
+    clearTimeout(startacktimer)
+    startacktimer = undefined
+  }
+}
+
+function clearstopacktimer(): void {
+  if (stopacktimer) {
+    clearTimeout(stopacktimer)
+    stopacktimer = undefined
+  }
+}
+
+function clearacktimers(): void {
+  clearstartacktimer()
+  clearstopacktimer()
+  startpending = false
+  stoppending = false
+}
+
 function clearmediapipereconnecttimer(): void {
   if (mediapipereconnecttimer) {
     clearTimeout(mediapipereconnecttimer)
@@ -408,7 +436,10 @@ function buildcapturestream(): MAYBE<{
 
 function recaptureiflive() {
   teardowncapture()
-  if (mediapipereadstreaming()) {
+  if (stoppending) {
+    return
+  }
+  if (mediapipereadstreaming() || startpending) {
     pushcapture()
   }
 }
@@ -539,12 +570,28 @@ function handlemessage(raw: unknown) {
     if (statusline) {
       apilog(SOFTWARE, listenplayer, `mediapipe ${statusline}`)
     }
-    if (!raw.streaming) {
-      teardowncapture()
+    if (raw.streaming) {
+      clearstartacktimer()
+      startpending = false
+    } else {
+      const destlistrefresh =
+        statusline === 'idle' || statusline === 'streaming'
+      if (destlistrefresh && (startpending || stoppending)) {
+        // destlist during start/stop wait must not tear capture or clear acks
+      } else {
+        clearstopacktimer()
+        stoppending = false
+        startpending = false
+        teardowncapture()
+      }
     }
     if (broadcastmenupending) {
       broadcastmenupending = false
       showbroadcastmenu(listenplayer)
+    }
+    if (mediamenupending) {
+      mediamenupending = false
+      sendtoapp({ type: 'mediapipe:settings:get' })
     }
   }
   if (raw.type === 'mediapipe:stream:stop') {
@@ -633,6 +680,7 @@ function wireconnection(conn: DataConnection) {
   conn.on('close', () => {
     if (appconn === conn) {
       appconn = undefined
+      clearacktimers()
       mediapipewritestreaming(false)
       teardowncapture()
       const closed = oncloseboundlistener
@@ -673,6 +721,7 @@ export function mediapipebind(player: string, peerid: string): void {
 
 export function mediapipeunbindsession(): void {
   clearmediapipereconnecttimer()
+  clearacktimers()
   sendtoapp({ type: 'mediapipe:stream:stop' })
   mediapipewritestreaming(false)
   teardowncapture()
@@ -706,17 +755,50 @@ export function mediapipegolive(player: string): void {
     return
   }
   listenplayer = player
-  // streaming flag flips when helper sends mediapipe:stream:status
-  sendtoapp({ type: 'mediapipe:stream:golive' })
-  void pushcapture()
-  apilog(SOFTWARE, player, 'mediapipe golive')
+  startpending = true
+  stoppending = false
+  clearstopacktimer()
+  pushcapture()
+  if (!ispresent(capturecall)) {
+    startpending = false
+    return
+  }
+  if (!sendtoapp({ type: 'mediapipe:stream:golive' })) {
+    startpending = false
+    teardowncapture()
+    apierror(
+      SOFTWARE,
+      player,
+      'broadcast',
+      'mediapipe disconnected; start did not reach helper',
+    )
+    return
+  }
+  apilog(SOFTWARE, player, 'mediapipe starting')
+  clearstartacktimer()
+  startacktimer = setTimeout(() => {
+    startacktimer = undefined
+    if (!startpending) {
+      return
+    }
+    startpending = false
+    sendtoapp({ type: 'mediapipe:stream:stop' })
+    teardowncapture()
+    apierror(SOFTWARE, listenplayer, 'broadcast', 'mediapipe start timed out')
+  }, MEDIAPIPE_START_ACK_MS)
 }
 
 export function mediapipestopstream(player: string): boolean {
-  if (!mediapipereadstreaming() && !mediapipeisbound()) {
+  if (
+    !mediapipereadstreaming() &&
+    !mediapipeisbound() &&
+    !startpending &&
+    !stoppending
+  ) {
     return false
   }
   if (!sendtoapp({ type: 'mediapipe:stream:stop' })) {
+    clearacktimers()
     mediapipewritestreaming(false)
     teardowncapture()
     apierror(
@@ -727,9 +809,19 @@ export function mediapipestopstream(player: string): boolean {
     )
     return true
   }
-  mediapipewritestreaming(false)
-  teardowncapture()
-  apilog(SOFTWARE, player, 'mediapipe stream stopped')
+  startpending = false
+  clearstartacktimer()
+  stoppending = true
+  apilog(SOFTWARE, player, 'mediapipe stopping')
+  clearstopacktimer()
+  stopacktimer = setTimeout(() => {
+    stopacktimer = undefined
+    if (!stoppending) {
+      return
+    }
+    stoppending = false
+    apierror(SOFTWARE, listenplayer, 'broadcast', 'mediapipe stop timed out')
+  }, MEDIAPIPE_STOP_ACK_MS)
   return true
 }
 
@@ -741,7 +833,11 @@ export function mediapipemenu(player: string, boardid = ''): void {
   listenplayer = player
   menuboardid = boardid.trim()
   if (mediapipeisbound() && mediapipeconnopen()) {
-    sendtoapp({ type: 'mediapipe:settings:get' })
+    mediamenupending = true
+    if (!sendtoapp({ type: 'mediapipe:stream:destlist' })) {
+      mediamenupending = false
+      showmediamenu(player, menuboardid)
+    }
     return
   }
   showmediamenu(player, menuboardid)
@@ -846,17 +942,25 @@ export function mediapipesetencode(
     return
   }
   listenplayer = player
-  broadcastconfigapplyencode(encode)
-  sendtoapp({ type: 'mediapipe:stream:encode', ...encode })
+  const payload: {
+    enhanced?: boolean
+    fps?: number
+    bitratek?: number
+  } = {}
+  if (encode.enhanced !== undefined) {
+    payload.enhanced = encode.enhanced
+  }
+  if (encode.fps !== undefined) {
+    payload.fps = encode.fps
+  }
+  if (encode.bitratek !== undefined) {
+    payload.bitratek = encode.bitratek
+  }
+  broadcastconfigapplyencode(payload)
+  sendtoapp({ type: 'mediapipe:stream:encode', ...payload })
   const parts: string[] = []
   if (encode.enhanced !== undefined) {
     parts.push(`enhanced ${encode.enhanced ? 'on' : 'off'}`)
-  }
-  if (encode.dualformat !== undefined) {
-    parts.push(`dualformat ${encode.dualformat ? 'on' : 'off'}`)
-  }
-  if (encode.cropoffsetx !== undefined) {
-    parts.push(`crop ${encode.cropoffsetx}`)
   }
   if (encode.fps !== undefined) {
     parts.push(`fps ${encode.fps}`)

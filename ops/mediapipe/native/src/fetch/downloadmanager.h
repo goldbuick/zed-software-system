@@ -73,6 +73,8 @@ public:
   nlohmann::json takeprepready(const std::string& url);
   nlohmann::json prunequeuecache(const std::vector<std::string>& keepurls,
                                  const std::string& playingurl);
+  nlohmann::json clearunuseddownloads(const std::vector<std::string>& keepurls,
+                                      const std::string& playingurl);
   nlohmann::json cleardownloads();
   void canceldownload();
   void cancelprep();

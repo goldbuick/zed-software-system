@@ -46,6 +46,9 @@ public:
   void onbroadcastaudio(const std::string& connectionid, int index,
                         const uint8_t* data, size_t size) override;
 
+  // True after the attached call has decoded a frame.
+  bool hasframe() const;
+
   // Egress pump threads. YUV420 BROADCAST_WIDTH x BROADCAST_HEIGHT; limited
   // black until the call decodes a frame.
   std::shared_ptr<const MediaBytes> composeframe();

@@ -297,34 +297,29 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
           bridgebroadcastmenu(SOFTWARE, player)
           return 0
         }
-        if (head === 'enhanced' || head === 'dualformat') {
+        if (head === 'dualformat' || head === 'crop') {
+          apierror(
+            SOFTWARE,
+            player,
+            'broadcast',
+            'Dual Format mux is not available',
+          )
+          return 0
+        }
+        if (head === 'enhanced') {
           const flag = NAME(String(endpoint ?? ''))
           if (flag !== 'on' && flag !== 'off') {
             apierror(
               SOFTWARE,
               player,
               'broadcast',
-              `usage: #broadcast ${head} on|off`,
+              'usage: #broadcast enhanced on|off',
             )
             return 0
           }
           bridgemediapipe(SOFTWARE, player, 'encode', {
-            [head]: flag === 'on',
+            enhanced: flag === 'on',
           })
-          return 0
-        }
-        if (head === 'crop') {
-          const crop = Number(endpoint)
-          if (!Number.isFinite(crop) || crop < 0 || crop > 1) {
-            apierror(
-              SOFTWARE,
-              player,
-              'broadcast',
-              'usage: #broadcast crop <0..1>',
-            )
-            return 0
-          }
-          bridgemediapipe(SOFTWARE, player, 'encode', { cropoffsetx: crop })
           return 0
         }
         if (head === 'bitrate') {
@@ -486,7 +481,6 @@ export function registermultiplayercommands(fw: FIRMWARE): FIRMWARE {
         whenfirst: {
           whip: [[], [...BROADCAST_WHIP_ALIASES]],
           enhanced: [[...BROADCAST_ONOFF_KEYWORDS]],
-          dualformat: [[...BROADCAST_ONOFF_KEYWORDS]],
         },
       },
     )

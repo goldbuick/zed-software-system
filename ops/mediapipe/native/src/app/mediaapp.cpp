@@ -1,3 +1,4 @@
+#include "app/capturegolive.h"
 #include "app/mediaapp.h"
 
 #include <algorithm>
@@ -1265,6 +1266,10 @@ void MediaApp::attachbroadcastcapture(const PeerCallInfo& info, int audiotracks,
     broadcastconn_.clear();
     host_->closesession(previous, "replaced");
   }
+  if (capturelosstimer_) {
+    loop_.cancel(capturelosstimer_);
+    capturelosstimer_ = 0;
+  }
   broadcastconn_ = info.connectionid;
   // app.ts wirecafecaptureaudio: on a mismatch video still captures.
   const json* tracks = jsget(info.metadata, "audiotracks");
@@ -1316,6 +1321,7 @@ void MediaApp::oncallclosed(const PeerCallInfo& info, const std::string&) {
     if (info.connectionid == broadcastconn_) {
       capture_.detach(broadcastconn_);
       broadcastconn_.clear();
+      armcapturelosstimer();
     }
     return;
   }
@@ -1831,10 +1837,12 @@ void MediaApp::writestreamdisk() {
 }
 
 void MediaApp::streamstatusmessage(bool streaming, const std::string& status) {
-  if (!streamdisk_) {
-    return;
-  }
+  ensurestreamdisk();
   const json& disk = *streamdisk_;
+  const std::string trimmed = trim(status);
+  if (!trimmed.empty()) {
+    statusline("mediapipe: " + trimmed);
+  }
   const json encode = disk.value("encode", json::object());
   json destinations = json::array();
   for (const json& d : disk.value("destinations", json::array())) {
@@ -1863,8 +1871,90 @@ void MediaApp::streamstatusmessage(bool streaming, const std::string& status) {
   send(msg);
 }
 
+void MediaApp::cancelcapturetimers() {
+  if (capturewaittimer_) {
+    loop_.cancel(capturewaittimer_);
+    capturewaittimer_ = 0;
+  }
+  if (capturelosstimer_) {
+    loop_.cancel(capturelosstimer_);
+    capturelosstimer_ = 0;
+  }
+}
+
+void MediaApp::armcapturelosstimer() {
+  if (capturelosstimer_) {
+    loop_.cancel(capturelosstimer_);
+    capturelosstimer_ = 0;
+  }
+  if (!broadcastcapturelossshouldstop(false, golivewaiting_, rtmpstreaming_)) {
+    return;
+  }
+  capturelosstimer_ = loop_.after(BROADCAST_CAPTURE_LOSS_MS, [this]() {
+    capturelosstimer_ = 0;
+    if (!broadcastconn_.empty()) {
+      return;
+    }
+    if (broadcastcapturelossshouldstop(!broadcastconn_.empty(), golivewaiting_,
+                                       rtmpstreaming_)) {
+      stopgolivewithstatus("capture lost");
+    }
+  });
+}
+
 void MediaApp::startgolive() {
   const uint64_t gen = ++golivegen_;
+  cancelcapturetimers();
+  golivewaiting_ = true;
+  try {
+    ensurestreamdisk();
+    streamjobwidth_ = BROADCAST_WIDTH;
+    streamjobheight_ = BROADCAST_HEIGHT;
+    rtmpstreaming_ = false;
+    stopegress();
+    capturewaitstarted_ = std::chrono::steady_clock::now();
+    pollcaptureforgolive(gen);
+  } catch (const std::exception& err) {
+    golivewaiting_ = false;
+    streamjobwidth_ = 0;
+    streamjobheight_ = 0;
+    rtmpstreaming_ = false;
+    streamstatusmessage(
+        false,
+        std::string("golive read destinations failed: Error: ") + err.what());
+  }
+}
+
+void MediaApp::pollcaptureforgolive(uint64_t gen) {
+  capturewaittimer_ = 0;
+  if (gen != golivegen_ || !golivewaiting_ || stopping_) {
+    return;
+  }
+  const bool attached = !broadcastconn_.empty();
+  if (broadcastcapturereadytogolive(attached, capture_.hasframe())) {
+    golivewaiting_ = false;
+    startgoliveegress(gen);
+    return;
+  }
+  const int elapsed =
+      int(std::chrono::duration_cast<std::chrono::milliseconds>(
+              std::chrono::steady_clock::now() - capturewaitstarted_)
+              .count());
+  if (broadcastcapturewaittimedout(elapsed)) {
+    golivewaiting_ = false;
+    streamjobwidth_ = 0;
+    streamjobheight_ = 0;
+    streamstatusmessage(false, "capture frame timed out");
+    return;
+  }
+  if (attached && host_) {
+    host_->requestbroadcastkeyframe(broadcastconn_);
+  }
+  capturewaittimer_ = loop_.after(BROADCAST_CAPTURE_POLL_MS,
+                                  [this, gen]() { pollcaptureforgolive(gen); });
+}
+
+void MediaApp::startgoliveegress(uint64_t gen) {
   std::string stage = "read destinations";
   try {
     ensurestreamdisk();
@@ -1947,13 +2037,17 @@ void MediaApp::startgolive() {
   }
 }
 
-void MediaApp::stopgolive() {
+void MediaApp::stopgolive() { stopgolivewithstatus("stopped"); }
+
+void MediaApp::stopgolivewithstatus(const std::string& status) {
+  cancelcapturetimers();
+  golivewaiting_ = false;
   ++golivegen_;
   rtmpstreaming_ = false;
   stopegress();
   streamjobwidth_ = 0;
   streamjobheight_ = 0;
-  streamstatusmessage(false, "stopped");
+  streamstatusmessage(false, status);
 }
 
 void MediaApp::stopegress() {
@@ -2025,17 +2119,14 @@ void MediaApp::sendsettingsstatus(const std::string& detail) {
 
 void MediaApp::cleardownloadcache() {
   try {
-    endcall(false, false);
-    prepreadurls_.clear();
-    prepdownloading_.clear();
-    clearpreppoll();
-    const json result = dm_.cleardownloads();
+    const json result =
+        dm_.clearunuseddownloads(queue_.urls(), currentplaybackurl_);
     const double count = jsnum(result, "deletedCount");
     const double freed = jsnum(result, "freedBytes");
-    cachebytes_ = 0;
+    refreshcachebytes();
     setlink("ready", "cleared " +
                          jsnumbertostring(std::isfinite(count) ? count : 0) +
-                         " file(s), freed " +
+                         " unused file(s), freed " +
                          formatbytes(std::isfinite(freed) ? freed : 0));
   } catch (const std::exception& err) {
     setlink("error", err.what());
