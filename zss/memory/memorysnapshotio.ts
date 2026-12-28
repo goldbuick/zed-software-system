@@ -3,7 +3,7 @@
  * Called by compressspace, and directly by headless/climode and Jest.
  */
 import { decompress } from '@bokuweb/zstd-wasm'
-import JSZip, { JSZipObject } from 'jszip'
+import { strFromU8, unzipSync } from 'fflate'
 import { unpack } from 'msgpackr'
 import { FORMAT_OBJECT, unpackformat } from 'zss/feature/format'
 import { ensurezstdwasm } from 'zss/feature/zstdwasm'
@@ -146,17 +146,14 @@ export async function memoryserializesnapshot(
   return packed
 }
 
-async function memorydecompressbookszip(content: string): Promise<BOOK[]> {
+function memorydecompressbookszip(content: Uint8Array): BOOK[] {
   const books: BOOK[] = []
-  const zip = await JSZip.loadAsync(content, { base64: true })
-
-  const files: JSZipObject[] = []
-  zip.forEach((_path, file) => files.push(file))
+  const files = Object.values(unzipSync(content))
 
   for (let i = 0; i < files.length; ++i) {
-    const file = files[i]
+    const bin = files[i]
 
-    const str = await file.async('string')
+    const str = strFromU8(bin)
     const maybebookfromstr = unpackformat(str)
     if (ispresent(maybebookfromstr)) {
       const book = memoryimportbook(maybebookfromstr)
@@ -166,7 +163,6 @@ async function memorydecompressbookszip(content: string): Promise<BOOK[]> {
       }
     }
 
-    const bin = await file.async('uint8array')
     const maybebookfrombin = unpackformat(bin)
     if (ispresent(maybebookfrombin)) {
       const book = memoryimportbook(maybebookfrombin)
@@ -216,7 +212,7 @@ export async function memorydeserializesnapshot(
 
   // Legacy: JSZip envelope (PK..) with per-book zstd|msgpack|json entries.
   if (iszipbytes(raw)) {
-    return { books: await memorydecompressbookszip(content) }
+    return { books: memorydecompressbookszip(raw) }
   }
 
   // Current: zstd(msgpack({ main?, books })) — legacy: zstd(msgpack(FORMAT_OBJECT[]))

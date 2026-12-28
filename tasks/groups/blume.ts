@@ -2,7 +2,7 @@ import { def, handler } from '../helpers'
 import type { TaskDef } from '../types'
 
 export const BLUME_TASKS: TaskDef[] = [
-  def('blume:dev', {
+  def('docs:dev', {
     description:
       'Start Blume docs site (docs-site/) — http://localhost:4321/docs/',
     tags: ['dev'],

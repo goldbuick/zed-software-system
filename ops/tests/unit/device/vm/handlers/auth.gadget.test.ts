@@ -1,3 +1,7 @@
+jest.mock('zss/memory/playerboard', () => ({
+  memoryreadplayerboard: jest.fn(),
+}))
+
 jest.mock('zss/device/api', () => ({
   apilog: jest.fn(),
   gadgetclientgotofade: jest.fn(),
@@ -18,7 +22,6 @@ jest.mock('zss/device/vm/gadgetsynctick', () => ({
 jest.mock('zss/memory/playermanagement', () => ({
   memorylogoutplayer: jest.fn(),
   memoryloginplayer: jest.fn(),
-  memoryreadplayerboard: jest.fn(),
 }))
 
 jest.mock('zss/memory/session', () => ({
@@ -41,6 +44,7 @@ jest.mock('zss/memory/utilities', () => ({
 import type { DEVICE } from 'zss/device'
 import { handlegadgetdesync } from 'zss/device/vm/gadgetsynctick'
 import { handlelocal, handlelogin } from 'zss/device/vm/handlers/auth'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import { memoryloginplayer } from 'zss/memory/playermanagement'
 
 describe('handlelogin gadget desync', () => {

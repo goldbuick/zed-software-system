@@ -32,10 +32,7 @@ import {
   memoryreadelement,
 } from 'zss/memory/boardaccess'
 import { memoryevaldir } from 'zss/memory/boarddirection'
-import {
-  memorycodehaslabel,
-  memoryelementdrawreadid,
-} from 'zss/memory/boarddrawtickqueue'
+import { memoryelementdrawreadid } from 'zss/memory/boarddrawtickqueue'
 import {
   memoryapplyboardelementcolor,
   memoryboardelementisobject,
@@ -61,6 +58,7 @@ import {
   memoryreadelementdisplay,
   memoryreadflags,
 } from 'zss/memory/bookoperations'
+import { memorycodehaslabel } from 'zss/memory/codehaslabel'
 import {
   memoryapplyelementstats,
   memoryreadcodepagestatsfromtext,

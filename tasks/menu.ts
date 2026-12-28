@@ -11,12 +11,13 @@ import {
 
 import { getalltasks } from './registry'
 import { isinternaltask, listtasks, runtask } from './runner'
-import { TASK_GROUPS } from './types'
+import { NESTED_TASK_GROUPS, TASK_GROUPS } from './types'
 import type { TaskDef } from './types'
 
 const BACK = '__back__'
 const QUIT = '__quit__'
 const SEARCH = '__search__'
+const AREA = '__area__'
 
 function publictasks(): TaskDef[] {
   return listtasks()
@@ -32,18 +33,15 @@ function taskoption(task: TaskDef): {
   }
 }
 
-function opsareas(): string[] {
-  const areas = new Set<string>()
-  for (const task of publictasks()) {
-    if (task.group !== 'ops') {
-      continue
-    }
-    const area = task.id.split(':')[1]
-    if (area) {
-      areas.add(area)
-    }
+function groupareas(tasks: TaskDef[]): Map<string, TaskDef[]> {
+  const areas = new Map<string, TaskDef[]>()
+  for (const task of tasks) {
+    const area = task.id.split(':')[1] ?? task.id
+    const list = areas.get(area) ?? []
+    list.push(task)
+    areas.set(area, list)
   }
-  return [...areas].sort()
+  return areas
 }
 
 function taskneedsflags(task: TaskDef): boolean {
@@ -121,29 +119,36 @@ async function runchosen(task: TaskDef): Promise<'menu' | 'quit'> {
 }
 
 async function pickfromgroup(group: string): Promise<string> {
-  if (group === 'ops') {
-    const area = await select({
-      message: 'ops area',
-      options: [
-        ...opsareas().map((name) => ({ value: name, label: name })),
-        { value: BACK, label: 'Back' },
-        { value: QUIT, label: 'Quit' },
-      ],
-    })
-    if (isCancel(area) || area === QUIT) {
-      return isCancel(area) ? BACK : QUIT
-    }
-    if (area === BACK) {
-      return BACK
-    }
-    const tasks = publictasks().filter(
-      (task) => task.id === `ops:${area}` || task.id.startsWith(`ops:${area}:`),
-    )
-    return picktask(tasks, `ops:${String(area)}`)
+  const tasks = publictasks().filter((task) => task.group === group)
+  if (!(NESTED_TASK_GROUPS as readonly string[]).includes(group)) {
+    return picktask(tasks, `${group} tasks`)
   }
 
-  const tasks = publictasks().filter((task) => task.group === group)
-  return picktask(tasks, `${group} tasks`)
+  const areas = groupareas(tasks)
+  const options = [...areas].map(([name, list]) => {
+    const [only] = list
+    if (list.length === 1 && only) {
+      return taskoption(only)
+    }
+    return { value: `${AREA}${name}`, label: `${group}:${name}` }
+  })
+  const choice = await select({
+    message: `${group} area`,
+    options: [
+      ...options,
+      { value: BACK, label: 'Back' },
+      { value: QUIT, label: 'Quit' },
+    ],
+  })
+  if (isCancel(choice)) {
+    return BACK
+  }
+  const picked = String(choice)
+  if (!picked.startsWith(AREA)) {
+    return picked
+  }
+  const area = picked.slice(AREA.length)
+  return picktask(areas.get(area) ?? [], `${group}:${area}`)
 }
 
 export async function runtaskmenu(): Promise<number> {

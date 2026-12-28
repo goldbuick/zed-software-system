@@ -17,7 +17,6 @@ let desturl = ''
 let destkeyset = false
 let enhanced = true
 let dualformat = false
-let cropoffsetx = 0.5
 let fps = DEFAULT_STREAM_CONFIG.maxFramerate
 let bitratek = DEFAULT_STREAM_CONFIG.maxBitrate
 let observedwidth = 0
@@ -91,9 +90,6 @@ export function broadcastconfigapplyencode(encode: {
   }
   if (encode.dualformat !== undefined) {
     dualformat = !!encode.dualformat
-  }
-  if (encode.cropoffsetx !== undefined && Number.isFinite(encode.cropoffsetx)) {
-    cropoffsetx = Math.min(1, Math.max(0, Number(encode.cropoffsetx)))
   }
   if (encode.fps !== undefined && Number.isFinite(encode.fps)) {
     fps = clampfps(Number(encode.fps))
@@ -212,8 +208,6 @@ export function broadcastconfigtablerows(opts: {
   ]
   if (!usingintab) {
     rows.push(['enhanced', onoff(enhanced)])
-    rows.push(['dualformat', onoff(dualformat)])
-    rows.push(['crop', String(cropoffsetx)])
     rows.push(['bitrate', `${bitratek}k`])
     rows.push(['fps', String(fps)])
     if (observedwidth > 0 && observedheight > 0) {

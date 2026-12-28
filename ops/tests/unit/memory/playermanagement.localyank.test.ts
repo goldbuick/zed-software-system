@@ -1,18 +1,15 @@
 import { READ_LAYER, memoryreadelement } from 'zss/memory/boardaccess'
 import { memorycreateboardobjectfromkind } from 'zss/memory/boardlifecycle'
 import { memoryensureboardready } from 'zss/memory/boardlookup'
-import {
-  memorycreatebook,
-  memorywriteflag,
-} from 'zss/memory/bookoperations'
+import { memorycreatebook, memorywriteflag } from 'zss/memory/bookoperations'
 import {
   memorycreatecodepage,
   memoryreadcodepagedata,
 } from 'zss/memory/codepageoperations'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import {
   memoryloginplayer,
   memorymoveplayertoboard,
-  memoryreadplayerboard,
 } from 'zss/memory/playermanagement'
 import { memoryresetbooks, memorywritemainbook } from 'zss/memory/session'
 import { CODE_PAGE_TYPE, MEMORY_LABEL } from 'zss/memory/types'

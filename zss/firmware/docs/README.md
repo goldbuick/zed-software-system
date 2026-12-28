@@ -2,7 +2,7 @@
 title: Firmware Documentation
 ---
 
-Blume landing page: [Overview](index.mdx) (`/docs/firmware`) — generated A–Z `#command` table with where-badges (`yarn task docs`). Each module `.mdx` page keeps hand-authored category sections, plus a generated All-commands table (commands registered on that firmware) between `firmware-catalog` markers.
+Blume landing page: [Overview](index.mdx) (`/docs/firmware`) — generated A–Z `#command` table with where-badges (`yarn task index`). Each module `.mdx` page keeps hand-authored category sections, plus a generated All-commands table (commands registered on that firmware) between `firmware-catalog` markers.
 
 The firmware system provides the `#command` vocabulary for ZSS. Modules register handlers via `createfirmware()`; [`runner.ts`](../runner.ts) composes them into CLI, LOADER, and RUNTIME drivers.
 

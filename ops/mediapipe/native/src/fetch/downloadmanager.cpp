@@ -581,6 +581,18 @@ void DownloadManager::cancelprep() {
   removepartialfiles(cachedir_, protectedpaths());
 }
 
+json DownloadManager::clearunuseddownloads(
+    const std::vector<std::string>& keepurls, const std::string& playingurl) {
+  Lock lock(mu_);
+  const uint64_t before = mediafilebytes(cachedir_);
+  const json pruned = prunequeuecache(keepurls, playingurl);
+  const int deleted = pruned.value("deletedCount", 0) +
+                      removepartialfiles(cachedir_, protectedpaths());
+  const uint64_t after = mediafilebytes(cachedir_);
+  return {{"deletedCount", deleted},
+          {"freedBytes", before > after ? before - after : 0}};
+}
+
 json DownloadManager::cleardownloads() {
   Lock lock(mu_);
   canceldownload();

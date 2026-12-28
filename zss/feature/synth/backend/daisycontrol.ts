@@ -90,7 +90,7 @@ export const DAISY_SAB_CHANNEL_LEN: Record<string, number> = {
   zss_play: DAISY_PLAY_LEN,
 }
 
-/** Worklet SAB maps — injected by `ops:daisy:bundle:processor` in tasks/groups/ops/daisy.ts (do not hand-edit). */
+/** Worklet SAB maps — injected by `daisy:bundle:processor` in tasks/groups/ops/daisy.ts (do not hand-edit). */
 export function formatdaisyworkletsablayout(): string {
   return `const DAISY_SAB_CHANNEL_OFFSET = ${JSON.stringify(DAISY_SAB_CHANNEL_OFFSET, null, 2)}
 const DAISY_SAB_CHANNEL_LEN = ${JSON.stringify(DAISY_SAB_CHANNEL_LEN, null, 2)}

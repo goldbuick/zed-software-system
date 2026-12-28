@@ -7,7 +7,7 @@ import { scrollwritelines } from 'zss/gadget/data/scrollwritelines'
 import { ispresent, isstring } from 'zss/mapping/types'
 import { memoryensuremainbook } from 'zss/memory/books'
 import { memorymakeitscroll } from 'zss/memory/inspectionmakeit'
-import { memoryreadplayerboard } from 'zss/memory/playermanagement'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import { memoryunlockscroll } from 'zss/memory/runtime'
 import { romread } from 'zss/rom'
 

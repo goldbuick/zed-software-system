@@ -1,4 +1,4 @@
-import JSZip, { JSZipObject } from 'jszip'
+import { unzipSync } from 'fflate'
 import mime from 'mime/lite'
 import {
   apierror,
@@ -159,18 +159,13 @@ export async function parsezipfile(player: string, file: File) {
   try {
     workstatus(SOFTWARE, player, 'parse zip')
     const arraybuffer = await file.arrayBuffer()
-    const ziplib = new JSZip()
-    const zip = await ziplib.loadAsync(arraybuffer)
+    const zip = unzipSync(new Uint8Array(arraybuffer))
     zipfilelist = []
     zipfilemarks = {}
-    const templist: [string, JSZipObject][] = []
-    zip.forEach((filename, fileitem) => templist.push([filename, fileitem]))
     let skippedzips = 0
-    for (let i = 0; i < templist.length; ++i) {
-      const [filename, fileitem] = templist[i]
-      const bytes = await fileitem.async('uint8array')
+    for (const [filename, bytes] of Object.entries(zip)) {
       const mimetype = mimetypeofbytesread(filename, bytes)
-      const zipfile = new File([bytes as BlobPart], fileitem.name, {
+      const zipfile = new File([bytes as BlobPart], filename, {
         type: mimetype,
       })
       if (mapmimetype(mimetype, zipfile) === 'zip') {

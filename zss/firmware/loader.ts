@@ -29,10 +29,8 @@ import { memorysettickerfromelement } from 'zss/memory/boardtickers'
 import { memoryreadflags } from 'zss/memory/bookoperations'
 import { memorysendtoelements } from 'zss/memory/gamesend'
 import { memoryloadercontent, memoryloaderformat } from 'zss/memory/loader'
-import {
-  memorypicknextactiveplayerboard,
-  memoryreadplayerboard,
-} from 'zss/memory/playermanagement'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
+import { memorypicknextactiveplayerboard } from 'zss/memory/playermanagement'
 import { memoryreadmainbook, memoryreadoperator } from 'zss/memory/session'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 import { READ_CONTEXT, readargs } from 'zss/words/reader'

@@ -1,5 +1,5 @@
 /**
-     * GENERATED — do not edit. Run `yarn task run ops:daisy:bundle:processor`.
+     * GENERATED — do not edit. Run `yarn task run daisy:bundle:processor`.
      * Classic AudioWorklet bundle (Emscripten glue + DaisyProcessor).
      */
     

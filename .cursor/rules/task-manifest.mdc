@@ -16,10 +16,10 @@ yarn task list
 yarn task find <words>
 yarn task run <task-id>
 yarn task explain <task-id>
-yarn task docs              # regenerate ops/docs/tasks.md
-yarn task docs --check      # CI: fail if docs drift
-yarn task cafe dev           # nested shorthand for run cafe:dev
-yarn task blume dev          # nested shorthand for run blume:dev
+yarn task index             # regenerate ops/docs/tasks.md
+yarn task index --check     # CI: fail if docs drift
+yarn task cafe dev          # nested shorthand for run cafe:dev
+yarn task docs dev          # nested shorthand for run docs:dev
 ```
 
 `package.json` scripts: `postinstall` and `task` only.
@@ -31,9 +31,15 @@ yarn task blume dev          # nested shorthand for run blume:dev
 | Subject | Example |
 |---------|---------|
 | `cafe` | `cafe:dev`, `cafe:build`, `cafe:vite:dev` |
-| `blume` | `blume:dev` |
+| `ci` | `ci:lint`, `ci:test`, `ci:lang:regression:test` |
+| `docs` | `docs:dev` |
 | `headless` | `headless:build`, `headless:server:dev` |
-| `ops` | `ops:lint`, `ops:daisy:build`, `ops:fixtures:lang:regression:test`, `ops:deploy:docker:build` |
+| `daisy` | `daisy:build`, `daisy:fixtures:regen:all` |
+| `mediapipe` | `mediapipe:build`, `mediapipe:dev` |
+| `zns` | `zns:deploy`, `zns:landing:dev` |
+| `workers` | `workers:deploy:brick` |
+| `deploy` | `deploy:docker:build` |
+| `content` | `content:book:build`, `content:zzt:corpus:build` |
 
 ## Layout (canonical)
 
@@ -74,7 +80,7 @@ After editing any group file, run **`yarn task list`** — cheapest integration 
 2. Implement leaf tasks as `handler()` functions in the same file — do not add `scripts/` entrypoints.
 3. Extract repeated glue to `tasks/lib/` (infrastructure) or `ops/lib/` (domain shared with tests).
 4. Composite pipelines: `tasks/pipelines.ts` (`parityfull`, etc.).
-5. Run `yarn task docs` and commit `ops/docs/tasks.md`.
+5. Run `yarn task index` and commit `ops/docs/tasks.md`.
 6. Document in the task `description` field; link narrative context in domain READMEs.
 
 ## Shared helpers (prefer over local copies)

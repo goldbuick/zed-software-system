@@ -15,7 +15,7 @@ import { COLOR } from 'zss/words/types'
 import { READ_LAYER, memoryreadelement } from './boardaccess'
 import { memoryreadelementdisplay, memoryreadflags } from './bookoperations'
 import type { MEMORY_BOOKS_BUNDLE } from './memorysnapshotio'
-import { memoryreadplayerboard } from './playermanagement'
+import { memoryreadplayerboard } from './playerboard'
 import {
   memoryisoperator,
   memoryreadmainbook,

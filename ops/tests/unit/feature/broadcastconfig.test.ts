@@ -61,7 +61,9 @@ describe('broadcastconfig helper sync', () => {
       mediapipelive: true,
       intablive: false,
     })
-    expect(rows.find((r) => r[0] === 'dualformat')?.[1]).toBe('on')
+    expect(rows.find((r) => r[0] === 'enhanced')?.[1]).toBe('off')
+    expect(rows.find((r) => r[0] === 'dualformat')).toBeUndefined()
+    expect(rows.find((r) => r[0] === 'crop')).toBeUndefined()
   })
 
   it('applies and clamps bitrate and fps', () => {

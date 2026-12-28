@@ -9,7 +9,7 @@ A ZZT-inspired, web-based fantasy terminal — a creative-coding and game enviro
 | **System reference (this repo)** | [https://zed.cafe/docs/](https://zed.cafe/docs/) | Developers and creators — architecture, glossary, colocated `zss/**/docs` |
 | **In-game help** | `zss/rom/{refscroll,editor,help}/` | Players via ROM refscrolls |
 
-Blume project root: [`docs-site/`](docs-site/). Module manuals stay colocated under `zss/**/docs/` (see [`.cursor/rules/docs-placement.mdc`](.cursor/rules/docs-placement.mdc)). Local preview: `yarn task blume dev`. Production merge is part of `yarn task run cafe:build` → `cafe/dist/docs/`.
+Blume project root: [`docs-site/`](docs-site/). Module manuals stay colocated under `zss/**/docs/` (see [`.cursor/rules/docs-placement.mdc`](.cursor/rules/docs-placement.mdc)). Local preview: `yarn task docs dev`. Production merge is part of `yarn task run cafe:build` → `cafe/dist/docs/`.
 
 ## Development
 
@@ -20,10 +20,10 @@ All workflows run through the task CLI. Full index: [ops/docs/tasks.md](ops/docs
 | Command | What it does |
 |--------|----------------|
 | `yarn task run cafe:dev` | Install deps, then start the Vite dev server at **https://localhost:7777** (binds `0.0.0.0`). |
-| `yarn task run ops:test` | Run the Jest suite (120s per-test timeout). |
-| `yarn task run ops:lint` | Import guards, then parallel depcruise, ESLint, and `tsc --noEmit`. Pass `--fix` (also `yarn task ops lint --fix`) for eslint autofix only. |
-| `yarn task run ops:native:lint` | clang-format check on synth native C++ (requires LLVM clang-format 18+). Mediapipe sources use `mediapipe:lint`. |
-| `yarn task run ops:docs:check-links` | Check relative links in tracked `*.md` files. |
+| `yarn task run ci:test` | Run the Jest suite (120s per-test timeout). |
+| `yarn task run ci:lint` | Import guards, then parallel depcruise, ESLint, and `tsc --noEmit`. Pass `--fix` (also `yarn task ci lint --fix`) for eslint autofix only. |
+| `yarn task run ci:native:lint` | clang-format check on synth native C++ (requires LLVM clang-format 18+). Mediapipe sources use `ci:mediapipe:lint`. |
+| `yarn task run ci:docs:check-links` | Check relative links in tracked `*.md` files. |
 | `yarn task list` | List all tasks by group. |
 
 Shorthand: `./task cafe dev` (or `yarn task cafe dev`) is equivalent to `yarn task run cafe:dev`.

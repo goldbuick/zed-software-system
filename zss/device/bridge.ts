@@ -435,10 +435,8 @@ const bridge = createdevice('bridge', [], (message) => {
         }
       })
       break
-    case 'streamstop':
-      if (mediapipestopstream(message.player)) {
-        break
-      }
+    case 'streamstop': {
+      const mediapipehandled = mediapipestopstream(message.player)
       if (ispresent(broadcastclient)) {
         broadcastclient.stop()
         broadcastclient.delete()
@@ -446,10 +444,13 @@ const bridge = createdevice('bridge', [], (message) => {
         broadcastconfigclearintab()
         clearIvsBroadcastClient()
         apilog(bridge, message.player, `stream stopped`)
-      } else {
+        break
+      }
+      if (!mediapipehandled) {
         apierror(bridge, message.player, 'bridge', 'stream already stopped')
       }
       break
+    }
     case 'broadcastmenu':
       mediapipebroadcastmenu(message.player)
       break

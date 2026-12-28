@@ -20,10 +20,10 @@ import { creategadgetid, ispid } from 'zss/mapping/guid'
 import { MAYBE, deepcopy, ispresent } from 'zss/mapping/types'
 import { memoryreadflag, memorywriteflag } from 'zss/memory/bookoperations'
 import { memoryreadbookgadgetlayersforboard } from 'zss/memory/gadgetlayersflags'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import {
   memoryreadeditboard,
   memoryreadplayeractive,
-  memoryreadplayerboard,
 } from 'zss/memory/playermanagement'
 import {
   MEMORY_GADGET_LAYERS,

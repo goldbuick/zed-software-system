@@ -1,4 +1,4 @@
-import { InferenceSession, Tensor, env } from 'onnxruntime-web'
+import { InferenceSession, Tensor, env } from 'onnxruntime-web/wasm'
 
 import { cachedfetch } from './modelcache'
 import { RawAudio, normalizepeak, trimsilence } from './utils'
@@ -328,7 +328,7 @@ export class SupertonicTTS {
   }
 
   static async from_pretrained() {
-    env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/'
+    env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${env.versions.web}/dist/`
 
     const [cfgsres, indexerres, dport, textencort, vectorestort, vocoderort] =
       await Promise.all([

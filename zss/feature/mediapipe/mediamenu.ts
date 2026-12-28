@@ -1,4 +1,6 @@
 import { SOFTWARE } from 'zss/device/session'
+import { readbroadcastactive } from 'zss/feature/broadcast/broadcastactive'
+import { broadcastconfigtablerows } from 'zss/feature/broadcast/broadcastconfig'
 import { mediaqueuereadhelperforboard } from 'zss/feature/mediapipe/listenstate'
 import {
   mediaqueuereadperplayerlimit,
@@ -9,6 +11,7 @@ import {
   mediapipereadboundpeerid,
   mediapipereadcachebytes,
   mediapipereadcookiesbrowser,
+  mediapipereadstreaming,
 } from 'zss/feature/mediapipe/session'
 import { terminalwritelines } from 'zss/feature/terminalwritelines'
 import {
@@ -55,12 +58,23 @@ export function showmediamenu(player: string, boardid = '') {
   const peerid = mediapipereadboundpeerid()
   const cookies = mediapipereadcookiesbrowser() || 'off'
   const cache = formatcachebytes(mediapipereadcachebytes())
+  const destrows = broadcastconfigtablerows({
+    mediapipelive: mediapipereadstreaming(),
+    intablive: readbroadcastactive(),
+  })
+  const dest = destrows.find((row) => row[0] === 'dest')?.[1] ?? 'unset'
+  const live = destrows.find((row) => row[0] === 'live')?.[1] ?? 'off'
+  const queuelength = helper ? mediaqueuereadstate(helper).titles.length : 0
 
   // current state of things
   const statusrows: string[][] = [
     ['peer', peerid],
     ['cookies', cookies],
     ['cache', cache],
+    ['tv', helper ? 'on' : 'off'],
+    ['queue', String(queuelength)],
+    ['dest', dest],
+    ['live', live],
   ]
   if (helper) {
     const limit = mediaqueuereadperplayerlimit(helper)
@@ -76,7 +90,7 @@ export function showmediamenu(player: string, boardid = '') {
   rows.push(zsszedlinkline('media cookies firefox', 'Use firefox cookies'))
   rows.push(zsszedlinkline('media cookies safari', 'Use safari cookies'))
   rows.push(zsszedlinkline('media cookies off', 'Turn off cookies'))
-  rows.push(zsszedlinkline('media clearcache', 'Clear downloads'))
+  rows.push(zsszedlinkline('media clearcache', 'Clear unused downloads'))
   if (!helper) {
     rows.push(zsszedlinkline('media attach', 'Turn tv $greenon'))
   } else {

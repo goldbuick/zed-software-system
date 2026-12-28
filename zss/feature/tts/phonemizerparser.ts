@@ -7,7 +7,6 @@
  * internally; phonemizer provides a ready-made phonemize/list_voices API on top of
  * that stack.
  */
-import { phonemize as phonemizeNpm } from 'phonemizer'
 
 /** Normalize Piper voice codes (e.g. "en-us") to phonemizer identifiers; pass through if already valid. */
 const VOICE_ALIASES: Record<string, string> = {
@@ -31,7 +30,9 @@ export async function phonemize(
   language = 'en-us',
 ): Promise<string[]> {
   const voice = toPhonemizerVoice(language)
-  const result = await phonemizeNpm(text, voice)
+  // Piper-only dependency; keep it out of the TTS worker entry chunk.
+  const { phonemize: phonemizenpm } = await import('phonemizer')
+  const result = await phonemizenpm(text, voice)
   if (Array.isArray(result)) {
     return result
   }

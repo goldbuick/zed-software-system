@@ -10,8 +10,8 @@ title: Local native mediapipe helper
 
 | Surface | Job |
 |---------|-----|
-| **Mediapipe** (native) | yt-dlp + queue playback; board TV `MediaConnection`; Twitch eRTMP v3 + YouTube/TikTok/custom RTMP; live/VOD audio buses; Dual Format crop prefs (mux deferred) |
-| **Cafe `#media`** | Bind / companion menu; cookies / clearcache; Turn tv on / TV admin |
+| **Mediapipe** (native) | yt-dlp + queue playback; board TV `MediaConnection`; Twitch eRTMP v3 + YouTube/TikTok/custom RTMP; live/VOD audio buses |
+| **Cafe `#media`** | Bind / companion menu; cookies / unused cache clear; TV / queue / dest / live status |
 | **Cafe `#watch`** | Queue list / URL submit (needs `#media` + board TV on) |
 | **Cafe `#broadcast`** | Single-path dest/encode/start (needs `#media` for RTMP); WHIP/IVS in-tab alternate |
 
@@ -44,7 +44,7 @@ flowchart TB
 
 1. Launch mediapipe (`yarn task run mediapipe:dev`) -- helper is always headless; it echoes and clipboard-copies `#media <mp_id>`.
 2. Paste/run that in cafe `#cli`.
-3. Optional: `#media cookies firefox` (or chrome/safari/off) if YouTube needs browser cookies; `#media clearcache` to wipe the download cache.
+3. Optional: `#media cookies firefox` (or chrome/safari/off) if YouTube needs browser cookies; `#media clearcache` to delete unused downloads while the current item keeps playing.
 4. `#media` -- **Turn tv on** (or `#media attach`) for the current board.
 5. `#watch` / `#watch <url>` -- list / submit.
 6. `#media skip|…` -- admin; `#media stop` -- turn TV off (session `#media` stays).
@@ -63,18 +63,17 @@ Altstream is RTMP-only (no WHIP). Use mediapipe **custom** destination.
 1. Start mediapipe — clipboard `#media <mp_id>`; run in cafe.
 2. From Altstream Stream Settings: RTMP server URL + stream key.
 3. `#broadcast custom <rtmp-url> <streamkey>` (key never printed to tape). While capture is live, CLI and scrolls mask the key.
-4. `#broadcast start` → golive → ffmpeg classic RTMP to Altstream.
-5. `#broadcast stop` when done.
+4. `#broadcast start` → cafe pushes capture; helper waits for the first decoded frame, then classic RTMP to Altstream.
+5. `#broadcast stop` when done; tape reports stopped only after helper status.
 
 ## Walkthrough: Twitch eRTMP (Enhanced)
 
 1. Start mediapipe — `#media <mp_id>` in cafe.
 2. `#broadcast twitch <streamkey>`
 3. `#broadcast enhanced on` (negotiates Twitch `api/v3/GetClientConfiguration` for eRTMP + VOD audio).
-4. Optional Dual Format prefs (crop UI only today; V mux not in ffmpeg yet): `#broadcast dualformat on` then `#broadcast crop 0.35` (0=left ... 1=right).
-5. Optional encode prefs (defaults **3500 kbps** / **60 fps**): `#broadcast bitrate 3500`, `#broadcast fps 60`. RTMP encode is fixed **1280x720** (cafe capture letterboxed into that box). Stop the stream before changing bitrate/fps.
-6. `#broadcast start` → ffmpeg gets cafe canvas video + real PCM (not silence). Twitch with `enhanced on` and a dual-FLV-capable ffmpeg muxes **live** (synth+board-TV) and **VOD** (synth only). If enhanced cannot run (probe or eRTMP fail), start errors and asks to turn enhanced off for classic single-mix. Frame loop matches encode fps. Only one enabled dest is started.
-7. `#broadcast stop`.
+4. Optional encode prefs (defaults **3500 kbps** / **60 fps**): `#broadcast bitrate 3500`, `#broadcast fps 60`. RTMP encode is fixed **1280x720** (cafe capture letterboxed into that box). Stop the stream before changing bitrate/fps.
+5. `#broadcast start` → cafe pushes capture, helper waits for the first decoded frame, then ffmpeg gets cafe canvas video + real PCM (not silence). Twitch with `enhanced on` and a dual-FLV-capable ffmpeg muxes **live** (synth+board-TV) and **VOD** (synth only). If enhanced cannot run (probe or eRTMP fail), start errors and asks to turn enhanced off for classic single-mix. Frame loop matches encode fps. Only one enabled dest is started. Tape and helper stdout report `starting` until helper status is live.
+6. `#broadcast stop` waits for helper `stopped` before teardown. If capture stays down for 3000 ms while live, helper stops egress with `capture lost`.
 
 Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Setting a new mediapipe dest disables any previously enabled dest (single path).
 
@@ -83,13 +82,13 @@ Do not confuse with `#broadcast whip twitch` (in-tab WHIP, no mediapipe). Settin
 | Feature combo | mediapipe v1 |
 |---------------|--------------|
 | Twitch + Enhanced (eRTMP) | Supported — `#broadcast twitch` + `enhanced on` |
-| Dual Format (H + 9:16 V) | **Deferred** — crop prefs + compositor only; not in ffmpeg argv yet |
+| Dual Format (H + 9:16 V) | **Deferred** — not in ffmpeg argv; `#broadcast dualformat` / `#broadcast crop` error until mux exists |
 | Multi-destination RTMP | **Not supported** — one enabled dest only |
 | Twitch Enhanced + Dual Format together | **Phase 2** — unsupported |
 | Board-TV out of VOD | Twitch **enhanced** dual AAC only (live=synth+TV, VOD=synth). Classic single-track includes board-TV |
 | Enhanced + board-TV demux (no Dual Format) | Supported — real PCM live/VOD buses (no `anullsrc` on go-live) |
 
-`#broadcast` menu shows these as state-aware notes (not a tape blurb on golive): enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD.
+`#broadcast` menu shows enhanced H-only and board-TV live vs VOD notes. Dual Format controls stay hidden until mux ships.
 
 While `#broadcast` capture is live (in-tab WHIP/IVS or mediapipe canvas capture), cafe masks credentials on the CLI and scrolls: dest/WHIP/IVS secrets, `#chat` tokens and app passwords, and `mp_` ids. Public config such as channel names, RTMP URLs, fps, and bitrate stays visible. CLI history keeps `#broadcast` lines; recalled secrets paint through the same live mask.
 

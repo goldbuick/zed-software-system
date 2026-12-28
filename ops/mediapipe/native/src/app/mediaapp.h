@@ -163,7 +163,12 @@ private:
   void attachbroadcastcapture(const PeerCallInfo& info, int audiotracks,
                               std::string& error);
   void startgolive();
+  void startgoliveegress(uint64_t gen);
+  void pollcaptureforgolive(uint64_t gen);
+  void cancelcapturetimers();
+  void armcapturelosstimer();
   void stopgolive();
+  void stopgolivewithstatus(const std::string& status);
   // index.ts stopegressinternal.
   void stopegress();
   void mergestreamdest(const nlohmann::json& dest);
@@ -231,10 +236,14 @@ private:
   bool replacingdataconn_ = false;
   // app.ts rtmpstreaming / streamjobwidth / streamjobheight.
   bool rtmpstreaming_ = false;
+  bool golivewaiting_ = false;
   double streamjobwidth_ = 0;
   double streamjobheight_ = 0;
   // Bumped by every golive/stop; stale egress starts are discarded.
   uint64_t golivegen_ = 0;
+  uint64_t capturewaittimer_ = 0;
+  uint64_t capturelosstimer_ = 0;
+  std::chrono::steady_clock::time_point capturewaitstarted_{};
 };
 
 } // namespace mediapipe

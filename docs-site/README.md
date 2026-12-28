@@ -34,7 +34,7 @@ Mermaid diagrams keep their intrinsic width (horizontal scroll in the article) a
 ## Commands
 
 ```bash
-yarn task blume dev   # Blume at http://localhost:4321/docs/
+yarn task docs dev   # Blume at http://localhost:4321/docs/
 
 # or from docs-site/ (repo-root yarn blume uses the wrong root):
 ../node_modules/.bin/blume dev

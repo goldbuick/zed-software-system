@@ -15,8 +15,8 @@ Cafe-side companion bind, board TV queue UX, and stream RPCs for the native medi
 
 | Command | Role |
 |---------|------|
-| `#media` / `#media <mp_id>` | Companion + TV menu / bind |
-| `#media cookies […]` / `#media clearcache` | Helper yt-dlp cookies + download cache |
+| `#media` / `#media <mp_id>` | Companion + TV/queue/dest/live status / bind |
+| `#media cookies […]` / `#media clearcache` | Helper yt-dlp cookies + unused download cache |
 | `#media attach` | Turn board TV on (bound mediapipe peer) |
 | `#media stop` | Turn board TV off (session `#media` stays) |
 | `#media skip\|clear\|limit\|approve\|reject` | Admin against board queue |

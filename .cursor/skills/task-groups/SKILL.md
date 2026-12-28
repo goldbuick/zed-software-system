@@ -117,5 +117,5 @@ in `ops/jest.config.ts`.
 yarn task list
 yarn task explain <task-id>
 yarn jest <path> --config ops/jest.config.ts --no-coverage
-yarn task docs          # if descriptions changed
+yarn task index          # if descriptions changed
 ```

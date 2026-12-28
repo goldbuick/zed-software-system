@@ -15,7 +15,7 @@ This skill adds detail, examples, and checklists. Hanging commands waste time. *
 
 1. **Classify the command**
    - **Fast** (<30s): lint, single test file, small script → run foreground, default timeout OK
-   - **Medium** (30s–3m): full `ops:test`, `ops:fixtures:lang:regression:test`, builds → set `block_until_ms` with buffer
+   - **Medium** (30s–3m): full `ci:test`, `ci:lang:regression:test`, builds → set `block_until_ms` with buffer
    - **Risky**: sync CPU-bound loops, dev servers, e2e → extra guards below
 
 2. **Never assume Jest will save you**
@@ -74,8 +74,8 @@ kill <pid>
 | Command | Suggested `block_until_ms` |
 |---------|---------------------------|
 | Single jest file | 60_000 |
-| `yarn ops:test` | 120_000 |
-| `yarn task run ops:fixtures:lang:regression:test` | 180_000 |
+| `yarn ci:test` | 120_000 |
+| `yarn task run ci:lang:regression:test` | 180_000 |
 | `yarn task run cafe:build:strict` | 600_000 |
 
 Set `block_until_ms` **above** expected runtime. If sent to background, poll terminal file — do not assume completion.

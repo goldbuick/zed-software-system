@@ -1,4 +1,3 @@
-import { CodeWithSourceMap, SourceNode } from 'source-map'
 import { zedlinksplittokens } from 'zss/feature/zedlinkparse'
 import { escapesinglequoted } from 'zss/mapping/string'
 import { MAYBE, ispresent } from 'zss/mapping/types'
@@ -29,16 +28,33 @@ export const context: GenContext = {
 
 export const GENERATED_FILENAME = 'zss.js'
 
-export function write(
-  ast: CodeNode,
-  chunks: (string | SourceNode)[] | SourceNode | string,
-) {
-  return new SourceNode(
-    ast.startLine ?? 1,
-    ast.startColumn ?? 1,
-    GENERATED_FILENAME,
-    chunks,
-  )
+type CODE_CHUNK = string | CodeChunks
+
+/** Mutable list of generated JS fragments. */
+export class CodeChunks {
+  private chunks: CODE_CHUNK[] = []
+
+  constructor(chunks: CODE_CHUNK | CODE_CHUNK[]) {
+    this.add(chunks)
+  }
+
+  add(chunks: CODE_CHUNK | CODE_CHUNK[]) {
+    this.chunks.push(...(Array.isArray(chunks) ? chunks : [chunks]))
+    return this
+  }
+
+  prepend(chunks: CODE_CHUNK | CODE_CHUNK[]) {
+    this.chunks.unshift(...(Array.isArray(chunks) ? chunks : [chunks]))
+    return this
+  }
+
+  toString(): string {
+    return this.chunks.join('')
+  }
+}
+
+export function write(chunks: CODE_CHUNK | CODE_CHUNK[]) {
+  return new CodeChunks(chunks)
 }
 
 function writestring(value: string): string {
@@ -70,12 +86,12 @@ function transformnodes(nodes: CodeNode[]) {
   return nodes.filter((item) => item !== undefined).map(transformnode)
 }
 
-function blank(ast: CodeNode) {
-  return write(ast, '')
+function blank() {
+  return write('')
 }
 
-function joinchunks(chunks: (string | SourceNode)[], separator: string) {
-  const items: (string | SourceNode)[] = []
+function joinchunks(chunks: CODE_CHUNK[], separator: string) {
+  const items: CODE_CHUNK[] = []
 
   chunks.forEach((item) => {
     items.push(item, separator)
@@ -87,12 +103,8 @@ function joinchunks(chunks: (string | SourceNode)[], separator: string) {
   return items
 }
 
-function writeApi(
-  ast: CodeNode,
-  method: string,
-  params: (string | SourceNode)[],
-) {
-  return write(ast, [`api.${method}(`, ...joinchunks(params, ', '), `)`])
+function writeApi(method: string, params: CODE_CHUNK[]) {
+  return write([`api.${method}(`, ...joinchunks(params, ', '), `)`])
 }
 
 function transformcompare(ast: CodeNode) {
@@ -107,60 +119,60 @@ function transformcompare(ast: CodeNode) {
       isnumericliteralnode(ast.rhs) &&
       !Number.isNaN(folded)
     ) {
-      return write(ast, `${folded}`)
+      return write(`${folded}`)
     }
     switch (ast.compare.method) {
       case COMPARE.IS_EQ:
-        return writeApi(ast, 'iseq', [
+        return writeApi('iseq', [
           transformnode(ast.lhs),
           transformnode(ast.rhs),
         ])
       case COMPARE.IS_HAS:
-        return writeApi(ast, 'ishas', [
+        return writeApi('ishas', [
           transformnode(ast.lhs),
           transformnode(ast.rhs),
         ])
       case COMPARE.IS_NOT_EQ:
-        return writeApi(ast, 'isnoteq', [
+        return writeApi('isnoteq', [
           transformnode(ast.lhs),
           transformnode(ast.rhs),
         ])
       case COMPARE.IS_LESS_THAN:
-        return writeApi(ast, 'islessthan', [
+        return writeApi('islessthan', [
           transformnode(ast.lhs),
           transformnode(ast.rhs),
         ])
       case COMPARE.IS_GREATER_THAN:
-        return writeApi(ast, 'isgreaterthan', [
+        return writeApi('isgreaterthan', [
           transformnode(ast.lhs),
           transformnode(ast.rhs),
         ])
       case COMPARE.IS_LESS_THAN_OR_EQ:
-        return writeApi(ast, 'islessthanoreq', [
+        return writeApi('islessthanoreq', [
           transformnode(ast.lhs),
           transformnode(ast.rhs),
         ])
       case COMPARE.IS_GREATER_THAN_OR_EQ:
-        return writeApi(ast, 'isgreaterthanoreq', [
+        return writeApi('isgreaterthanoreq', [
           transformnode(ast.lhs),
           transformnode(ast.rhs),
         ])
     }
   }
-  return write(ast, '')
+  return write('')
 }
 
-function prefixapi(operation: SourceNode, method: string, rhs: CodeNode) {
+function prefixapi(operation: CodeChunks, method: string, rhs: CodeNode) {
   operation.prepend(`api.${method}(`)
   return operation.add([', ', transformnode(rhs), ')'])
 }
 
-function prefixuniapi(operation: SourceNode, method: string, rhs: CodeNode) {
+function prefixuniapi(operation: CodeChunks, method: string, rhs: CodeNode) {
   operation.prepend(`api.${method}(`)
   return operation.add([transformnode(rhs), ')'])
 }
 
-function transformoperatoritem(ast: CodeNode, operation: SourceNode) {
+function transformoperatoritem(ast: CodeNode, operation: CodeChunks) {
   if (ast.type === NODE.OPERATOR_ITEM) {
     switch (ast.operator) {
       case OPERATOR.PLUS:
@@ -183,24 +195,24 @@ function transformoperatoritem(ast: CodeNode, operation: SourceNode) {
         return prefixuniapi(operation, 'opuniminus', ast.rhs)
     }
   }
-  return write(ast, '')
+  return write('')
 }
 
 function transformoperator(ast: CodeNode) {
   if (ast.type === NODE.OPERATOR) {
     const folded = foldoperator(ast)
     if (ispresent(folded)) {
-      return write(ast, `${folded}`)
+      return write(`${folded}`)
     }
-    const operation = ast.lhs ? transformnode(ast.lhs) : write(ast, '')
+    const operation = ast.lhs ? transformnode(ast.lhs) : write('')
     ast.items.forEach((item) => transformoperatoritem(item, operation))
     return operation
   }
-  return write(ast, '')
+  return write('')
 }
 
-function writegoto(ast: CodeNode, line: number): SourceNode {
-  return write(ast, [writeApi(ast, `jump`, [`${line}`]), `; continue;`])
+function writegoto(line: number): CodeChunks {
+  return write([writeApi(`jump`, [`${line}`]), `; continue;`])
 }
 
 function readlookup(id: MAYBE<string>) {
@@ -263,16 +275,16 @@ function writelookupline(lines: CodeNode[], type: NODE, line: number) {
 
 function writeliteral(
   ast: Extract<CodeNode, { type: NODE.LITERAL }>,
-): SourceNode {
+): CodeChunks {
   switch (ast.literal) {
     case LITERAL.NUMBER:
-      return write(ast, `${ast.value}`)
+      return write(`${ast.value}`)
     case LITERAL.STRING:
-      return write(ast, writestring(ast.value))
+      return write(writestring(ast.value))
     case LITERAL.TEMPLATE:
-      return write(ast, writetemplatestring(ast.value))
+      return write(writetemplatestring(ast.value))
     default:
-      return blank(ast)
+      return blank()
   }
 }
 
@@ -323,7 +335,7 @@ function applyloopbreakcontinue(
   lines: CodeNode[],
   done: number,
   loop: number,
-  source: SourceNode,
+  source: CodeChunks,
 ) {
   // #break / #continue inside #if still belong to this loop.
   // Nested loops patch again when they transform and overwrite these targets.
@@ -331,7 +343,7 @@ function applyloopbreakcontinue(
   appendprogramlines(lines, source)
 }
 
-function appendprogramlines(lines: CodeNode[], source: SourceNode) {
+function appendprogramlines(lines: CodeNode[], source: CodeChunks) {
   transformprogramlines(lines).forEach((chunk) => source.add(chunk))
 }
 
@@ -465,7 +477,7 @@ function caninlineif(node: Extract<CodeNode, { type: NODE.IF }>): boolean {
 
 function appendinlineblocklines(
   lines: CodeNode[],
-  source: SourceNode,
+  source: CodeChunks,
   done: number,
 ) {
   lines.forEach((item) => {
@@ -475,7 +487,7 @@ function appendinlineblocklines(
         break
       case NODE.BREAK:
         // A loop patches goto onto the break. Prefer that over the #if end.
-        source.add(writegoto(item, item.goto > 0 ? item.goto : done))
+        source.add(writegoto(item.goto > 0 ? item.goto : done))
         source.add(`\n`)
         break
       case NODE.ELSE_IF: {
@@ -496,27 +508,27 @@ function appendinlineblocklines(
   })
 }
 
-function transformifcheckcondition(node: CodeNode): SourceNode {
+function transformifcheckcondition(node: CodeNode): CodeChunks {
   if (node.type === NODE.LINE) {
     const check = node.stmts.find((stmt) => stmt.type === NODE.IF_CHECK)
     if (check?.type === NODE.IF_CHECK) {
-      return writeApi(check, check.method, transformnodes(check.words))
+      return writeApi(check.method, transformnodes(check.words))
     }
   }
   if (node.type === NODE.IF_CHECK) {
-    return writeApi(node, node.method, transformnodes(node.words))
+    return writeApi(node.method, transformnodes(node.words))
   }
   return transformnode(node)
 }
 
 function transforminlineif(
   node: Extract<CodeNode, { type: NODE.IF }>,
-): SourceNode {
+): CodeChunks {
   const block = node.block as Extract<CodeNode, { type: NODE.IF_BLOCK }>
   writelookup([node.check], NODE.IF_CHECK, block.skip)
   writelookupline(block.altlines, NODE.ELSE_IF, readlookup(block.done))
   const done = readlookup(block.done)
-  const source = write(node, [`  if (`])
+  const source = write([`  if (`])
   source.add(transformifcheckcondition(node.check))
   source.add(`) {\n`)
   appendinlineblocklines(block.lines, source, done)
@@ -588,10 +600,9 @@ function lineneedssy(line: CodeNode): boolean {
   return line.stmts.some(stmtneedssy)
 }
 
-function transformfusedlines(lines: CodeNode[]): SourceNode {
-  const first = lines[0]
+function transformfusedlines(lines: CodeNode[]): CodeChunks {
   const last = lines[lines.length - 1]
-  const chunks: (string | SourceNode)[] = []
+  const chunks: CODE_CHUNK[] = []
 
   context.infusedcase = true
   lines.forEach((line) => {
@@ -608,7 +619,7 @@ function transformfusedlines(lines: CodeNode[]): SourceNode {
       // Advance past this source line before yielding so the next tick
       // resumes at the following fallthrough case (matches break + nextcase).
       chunks.push(`  if (api.sy()) { `)
-      chunks.push(writeApi(line, `jump`, [`${line.lineindex + 1}`]))
+      chunks.push(writeApi(`jump`, [`${line.lineindex + 1}`]))
       chunks.push(`; return 1; }\n`)
     }
   })
@@ -616,15 +627,15 @@ function transformfusedlines(lines: CodeNode[]): SourceNode {
 
   chunks.push(
     `  `,
-    writeApi(first, `jump`, [`${last.lineindex + 1}`]),
+    writeApi(`jump`, [`${last.lineindex + 1}`]),
     `; continue;\n`,
   )
 
-  return write(first, chunks)
+  return write(chunks)
 }
 
-function transformprogramlines(lines: CodeNode[]): SourceNode[] {
-  const result: SourceNode[] = []
+function transformprogramlines(lines: CodeNode[]): CodeChunks[] {
+  const result: CodeChunks[] = []
   let current: CodeNode[] = []
 
   function flush() {
@@ -669,10 +680,10 @@ function transformprogramlines(lines: CodeNode[]): SourceNode[] {
   return result
 }
 
-function transformnode(ast: CodeNode): SourceNode {
+function transformnode(ast: CodeNode): CodeChunks {
   switch (ast.type) {
     case NODE.PROGRAM:
-      return write(ast, [
+      return write([
         `try { // first-line\n`,
         `while (true) {\n`,
         `if (api.sy()) { return 1; }\n`,
@@ -694,40 +705,40 @@ function transformnode(ast: CodeNode): SourceNode {
         `//# sourceURL=${GENERATED_FILENAME}`,
       ])
     case NODE.API:
-      return write(ast, [
+      return write([
         `  `,
-        writeApi(ast, ast.method, transformnodes(ast.words)),
+        writeApi(ast.method, transformnodes(ast.words)),
         `;\n`,
       ])
     case NODE.LINE:
-      return write(ast, [
+      return write([
         `case ${ast.lineindex}:\n`,
         ...ast.stmts.map(transformnode).flat(),
         context.holdlinebreak ? '' : `  break;\n`,
       ])
     case NODE.MARK:
-      return write(ast, `  // ${ast.comment}\n`)
+      return write(`  // ${ast.comment}\n`)
     case NODE.GOTO: {
       const line = readlookup(ast.id)
-      return write(ast, [`  `, writegoto(ast, line), `\n`])
+      return write([`  `, writegoto(line), `\n`])
     }
     case NODE.COUNT:
-      return write(ast, `${ast.index}`)
+      return write(`${ast.index}`)
     case NODE.LITERAL:
       return writeliteral(ast)
     case NODE.TEXT:
-      return write(ast, [
+      return write([
         `  `,
-        writeApi(ast, `text`, [writetemplatestring(ast.value)]),
+        writeApi(`text`, [writetemplatestring(ast.value)]),
         `;\n`,
       ])
     case NODE.STAT:
       if (context.isfirststat) {
         context.isfirststat = false
         const words = ast.value.trim().split(' ').map(writestring)
-        return write(ast, [`  `, writeApi(ast, `stat`, words), `;\n`])
+        return write([`  `, writeApi(`stat`, words), `;\n`])
       }
-      return write(ast, `  // skipped ${ast.value}\n`)
+      return write(`  // skipped ${ast.value}\n`)
     case NODE.LABEL: {
       const llabel = NAME(ast.name)
       const ltype = ast.active ? 'label' : 'comment'
@@ -736,12 +747,12 @@ function transformnode(ast: CodeNode): SourceNode {
       }
       const lindex = (ast.active ? 1 : -1) * ast.lineindex
       context.labels[llabel].push(lindex)
-      return write(ast, `  // ${lindex} '${llabel}' ${ltype}\n`)
+      return write(`  // ${lindex} '${llabel}' ${ltype}\n`)
     }
     case NODE.HYPERLINK:
-      return write(ast, [
+      return write([
         `  `,
-        writeApi(ast, `hyperlink`, [
+        writeApi(`hyperlink`, [
           writetemplatestring(ast.text),
           ...zedlinksplittokens(ast.link).map(writestring),
         ]),
@@ -749,19 +760,18 @@ function transformnode(ast: CodeNode): SourceNode {
       ])
     case NODE.MOVE: {
       const movecmd = writeApi(
-        ast,
         `command`,
         [writestring(`go`), transformnodes(ast.words)].flat(),
       )
       if (ast.wait) {
-        return write(ast, [`  if (`, movecmd, `) { continue; };\n`])
+        return write([`  if (`, movecmd, `) { continue; };\n`])
       }
-      return write(ast, [`  `, movecmd, `;\n`])
+      return write([`  `, movecmd, `;\n`])
     }
     case NODE.COMMAND:
-      return write(ast, [
+      return write([
         `  if (`,
-        writeApi(ast, `command`, transformnodes(ast.words)),
+        writeApi(`command`, transformnodes(ast.words)),
         `) { continue; };\n`,
       ])
     case NODE.IF: {
@@ -786,7 +796,7 @@ function transformnode(ast: CodeNode): SourceNode {
           }
           break
         }
-        const source = write(ast, ``)
+        const source = write(``)
         if (leading.length > 0) {
           context.holdlinebreak = true
         }
@@ -801,35 +811,35 @@ function transformnode(ast: CodeNode): SourceNode {
         block.altlines.forEach((item) => source.add(transformnode(item)))
         return source
       }
-      return write(ast, transformnode(ast.check))
+      return write(transformnode(ast.check))
     }
     case NODE.IF_CHECK: {
       const skip = readlookup(ast.skip)
       if (skip === -1) {
-        return write(ast, [
+        return write([
           `  `,
-          writeApi(ast, ast.method, transformnodes(ast.words)),
+          writeApi(ast.method, transformnodes(ast.words)),
           `;\n`,
         ])
       }
-      return write(ast, [
+      return write([
         `  if (!`,
-        writeApi(ast, ast.method, transformnodes(ast.words)),
+        writeApi(ast.method, transformnodes(ast.words)),
         `) { `,
-        writegoto(ast, skip),
+        writegoto(skip),
         ` }\n`,
       ])
     }
     case NODE.ELSE_IF:
     case NODE.ELSE: {
-      const source = write(ast, ``)
+      const source = write(``)
       appendprogramlines(ast.lines, source)
       return source
     }
     case NODE.WHILE: {
       const loop = readlookup(ast.loop)
       const done = readlookup(ast.done)
-      const source = write(ast, ``)
+      const source = write(``)
       writelookup(ast.lines, NODE.IF_CHECK, ast.done)
       applyloopbreakcontinue(ast.lines, done, loop, source)
       return source
@@ -837,13 +847,13 @@ function transformnode(ast: CodeNode): SourceNode {
     case NODE.REPEAT: {
       const loop = readlookup(ast.loop)
       const done = readlookup(ast.done)
-      const source = write(ast, ``)
+      const source = write(``)
       writelookup(ast.lines, NODE.IF_CHECK, ast.done)
       applyloopbreakcontinue(ast.lines, done, loop, source)
       return source
     }
     case NODE.WAITFOR: {
-      const source = write(ast, ``)
+      const source = write(``)
       writelookup(ast.lines, NODE.IF_CHECK, ast.loop)
       appendprogramlines(ast.lines, source)
       return source
@@ -851,30 +861,30 @@ function transformnode(ast: CodeNode): SourceNode {
     case NODE.FOREACH: {
       const loop = readlookup(ast.loop)
       const done = readlookup(ast.done)
-      const source = write(ast, ``)
+      const source = write(``)
       writelookup(ast.lines, NODE.IF_CHECK, ast.done)
       applyloopbreakcontinue(ast.lines, done, loop, source)
       return source
     }
     case NODE.BREAK:
-      return write(ast, [`  `, writegoto(ast, ast.goto), `\n`])
+      return write([`  `, writegoto(ast.goto), `\n`])
     case NODE.CONTINUE:
-      return write(ast, [`  `, writegoto(ast, ast.goto), `\n`])
+      return write([`  `, writegoto(ast.goto), `\n`])
     case NODE.OR:
-      return writeApi(ast, 'or', ast.items.map(transformnode))
+      return writeApi('or', ast.items.map(transformnode))
     case NODE.AND:
-      return writeApi(ast, 'and', ast.items.map(transformnode))
+      return writeApi('and', ast.items.map(transformnode))
     case NODE.NOT:
-      return writeApi(ast, 'not', ast.items.map(transformnode))
+      return writeApi('not', ast.items.map(transformnode))
     case NODE.COMPARE:
       return transformcompare(ast)
     case NODE.OPERATOR:
       return transformoperator(ast)
     case NODE.EXPR:
-      return writeApi(ast, 'expr', ast.words.map(transformnode))
+      return writeApi('expr', ast.words.map(transformnode))
     default:
       console.error(`<unsupported node>`, ast.type, ast)
-      return blank(ast)
+      return blank()
   }
 }
 
@@ -946,19 +956,15 @@ export function createlineindexes(ast: CodeNode) {
 
 export type GenContextAndCode = {
   ast?: CodeNode
-} & GenContext &
-  CodeWithSourceMap
+  code: string
+} & GenContext
 
 export function transformast(ast: CodeNode): GenContextAndCode {
   createlineindexes(ast)
   // translate into js
   const source = transformnode(ast)
-  // get source js and source map
-  const output = source.toStringWithSourceMap({
-    file: `${GENERATED_FILENAME}.map`,
-  })
   return {
-    ...output,
+    code: source.toString(),
     ...context,
   }
 }

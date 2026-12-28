@@ -7,25 +7,25 @@
 Drum metrics live in `ops/fixtures/synth/wasm/parity-metrics-daisy.json`. SOS voice fixtures live under `ops/fixtures/synth/daisy/`. Regenerate after a drum or SOS preset change:
 
 ```bash
-yarn task run ops:daisy:build
-yarn task run ops:fixtures:synth:regen:drums
-yarn task run ops:fixtures:synth:regen:sos-voice
+yarn task run daisy:build
+yarn task run daisy:fixtures:regen:drums
+yarn task run daisy:fixtures:regen:sos-voice
 ```
 
-`yarn task run ops:fixtures:synth:regen:all` runs both after a Daisy build.
+`yarn task run daisy:fixtures:regen:all` runs both after a Daisy build.
 
 ## Checks
 
 ```bash
-yarn task run ops:daisy:regression:test
-yarn task run ops:daisy:adsr-parity:test
-yarn task run ops:daisy:bench:synth
+yarn task run daisy:regression:test
+yarn task run daisy:adsr-parity:test
+yarn task run daisy:bench:synth
 ```
 
 Manual drum render check (not CI):
 
 ```bash
-ZSS_PARITY_RENDER=1 ZSS_DAISY_PARITY=1 yarn ops:test wasmparity
+ZSS_PARITY_RENDER=1 ZSS_DAISY_PARITY=1 yarn ci:test wasmparity
 ```
 
 That compares drum patches to `parity-metrics-daisy.json`. Metrics are RMS, peak, spectral centroid, and 3-band energy ratios (`paritymetrics.ts`).
@@ -33,12 +33,12 @@ That compares drum patches to `parity-metrics-daisy.json`. Metrics are RMS, peak
 ## Build
 
 ```bash
-yarn task run ops:daisy:build   # requires Emscripten (source emsdk_env.sh)
+yarn task run daisy:build   # requires Emscripten (source emsdk_env.sh)
 ```
 
-Rebuild and commit `cafe/public/daisy/*` after any C++ change. `ops:daisy:build` is manual only — it is not a step of `cafe:build`.
+Rebuild and commit `cafe/public/daisy/*` after any C++ change. `daisy:build` is manual only — it is not a step of `cafe:build`.
 
-`yarn task run ops:daisy:bundle:processor` injects SAB offsets from `daisycontrol.ts` into the worklet (must match `kVoiceCfgStride` in `zss_daisy_synth.cpp`).
+`yarn task run daisy:bundle:processor` injects SAB offsets from `daisycontrol.ts` into the worklet (must match `kVoiceCfgStride` in `zss_daisy_synth.cpp`).
 
 ## Architecture
 

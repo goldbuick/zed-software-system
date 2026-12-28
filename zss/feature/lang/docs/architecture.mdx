@@ -2,7 +2,7 @@
 title: Lang architecture
 ---
 
-This page ties together the ZSS **lexer**, **parser** (CST), **visitor** (AST), **transformer** (JavaScript + source maps), and **generator** (executable function), plus how **OS** / **CHIP** run the result. For module-level detail, see the [module index](README.md#module-index).
+This page ties together the ZSS **lexer**, **parser** (CST), **visitor** (AST), **transformer** (JavaScript), and **generator** (executable function), plus how **OS** / **CHIP** run the result. For module-level detail, see the [module index](README.md#module-index).
 
 ## End-to-end pipeline
 
@@ -37,7 +37,7 @@ flowchart LR
 2. **`parser.program()`** ([parser.ts](../parser.ts)) — Concrete syntax tree (`CstNode`). Parser errors map to [`LANG_ERROR`](../lexer.ts) in [ast.ts](../ast.ts) via [`formatlangerror`](../formatlangerror.ts).
 3. **`visitor.go(cst)`** ([visitor.ts](../visitor.ts)) — Abstract tree of [`CodeNode`](../visitor.ts) with [`NODE`](../visitor.ts) discriminants.
 4. **`addRange(ast)`** ([ast.ts](../ast.ts)) — Fills `range` on nodes for editor / completion (full AST walk; runs on every [`compileast`](../ast.ts), including editor tooling).
-5. **`transformast(ast)`** ([transformer.ts](../transformer.ts)) — JS source + `source-map` output; mutates shared [`context`](../transformer.ts) (labels, line indexes). The shared `context` is fine for today’s single-threaded compile path; parallel compilation would need isolation or a per-run context.
+5. **`transformast(ast)`** ([transformer.ts](../transformer.ts)) — JS source output; mutates shared [`context`](../transformer.ts) (labels, line indexes). The shared `context` is fine for today’s single-threaded compile path; parallel compilation would need isolation or a per-run context.
 6. **`new Function('api', code)`** ([generator.ts](../generator.ts)) — Produces `GeneratorFunc`: `(api: CHIP) => 0 | 1`.
 
 [`compile`](../generator.ts) runs the full pipeline (steps 1–6): it calls [`compileast`](../ast.ts) for steps 1–4, then runs **`transformast`** and **`new Function`** (steps 5–6). [`compileast`](../ast.ts) alone stops after the AST (no JS). For debugging, `compile` wraps the `compileast` call in `console.time` / `console.timeEnd` using the `name` argument ([generator.ts](../generator.ts)).
@@ -50,8 +50,8 @@ flowchart LR
 | Parser | `CstNode` (Chevrotain) | Grammar-shaped tree; rule names match parser methods |
 | Types | [`visitortypes.ts`](../visitortypes.ts) | `*CstNode` / `*CstChildren` for CST |
 | Visitor | `CodeNode`, `NODE` | Stable AST for codegen and tooling |
-| Transformer | `SourceNode`, `CodeWithSourceMap` | Emitted JS mapped to [`GENERATED_FILENAME`](../transformer.ts) (`zss.js`) |
-| Generator | `GeneratorBuild` | Optional `errors`, `tokens`, `cst`, `ast`, `labels`, `map`, `code`, `source` |
+| Transformer | `CodeChunks` | Emitted JS tagged with [`GENERATED_FILENAME`](../transformer.ts) (`zss.js`) |
+| Generator | `GeneratorBuild` | Optional `errors`, `tokens`, `cst`, `ast`, `labels`, `code`, `source` |
 
 The **parser does not produce the AST**. The **visitor** is the CST → AST bridge.
 
@@ -106,7 +106,7 @@ See [visitor.md](visitor.md) for `NODE` variants and [visitortypes.md](visitorty
 
 ## Transformer structure
 
-[`transformast`](../transformer.ts) runs [`createlineindexes`](../transformer.ts) first (label maps and line context), then recursive [`transformnode`](../transformer.ts) on `ast.type`. Emission uses [`write`](../transformer.ts) to attach locations to `SourceNode` chunks, then `toStringWithSourceMap`. Generated code calls **CHIP** helpers as `api.*` (for example `api.isEq`, `api.opPlus`).
+[`transformast`](../transformer.ts) runs [`createlineindexes`](../transformer.ts) first (label maps and line context), then recursive [`transformnode`](../transformer.ts) on `ast.type`. Emission uses [`write`](../transformer.ts) to collect `CodeChunks`, then `toString`. Generated code calls **CHIP** helpers as `api.*` (for example `api.isEq`, `api.opPlus`).
 
 ```mermaid
 flowchart TB
@@ -114,8 +114,8 @@ flowchart TB
   idx[createlineindexes]
   ctxMut[context labels linelookup]
   gen[transformnode recursive]
-  emit[write SourceNode chunks]
-  out[toStringWithSourceMap]
+  emit[write CodeChunks]
+  out[toString]
   jsOut[code string]
   astRoot --> idx --> ctxMut
   astRoot --> gen --> emit --> out --> jsOut
@@ -194,7 +194,7 @@ sequenceDiagram
   participant Chip as CHIP
   App->>OS: boot or tick with code
   OS->>Compile: compile name text on cache miss
-  Compile-->>OS: GeneratorBuild code map labels
+  Compile-->>OS: GeneratorBuild code labels
   OS->>Chip: attach GeneratorFunc
   Chip->>Chip: once or tick calls fn api
 ```

@@ -21,7 +21,7 @@ description: >-
 5. For am/fm/fat carriers: is `familywavetobasic(osctype - N)` applied before `oscbasicwave`?
 6. For fat: phase-accumulator unison, not N× `Process()` on one `Oscillator`
 7. For algo `oscN`: value ≤ `PWM` (basic/pulse/pwm)? am/fm/fat must be rejected at parse
-8. After native edits: `CLANG_FORMAT=… yarn task run ops:native:lint:fix` then `yarn task run ops:daisy:build`
+8. After native edits: `CLANG_FORMAT=… yarn task run ci:native:lint:fix` then `yarn task run daisy:build`
 
 ## Wave enum trap
 
@@ -67,8 +67,8 @@ CI uses clang-format 18. The lint tasks reject any other major version. Unversio
 
 ```bash
 brew install llvm@18
-CLANG_FORMAT="$(brew --prefix llvm@18)/bin/clang-format" yarn task run ops:native:lint:fix
-CLANG_FORMAT="$(brew --prefix llvm@18)/bin/clang-format" yarn task run ops:native:lint
+CLANG_FORMAT="$(brew --prefix llvm@18)/bin/clang-format" yarn task run ci:native:lint:fix
+CLANG_FORMAT="$(brew --prefix llvm@18)/bin/clang-format" yarn task run ci:native:lint
 ```
 
 Or set `CLANG_FORMAT` in the environment permanently.

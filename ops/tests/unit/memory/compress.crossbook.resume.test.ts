@@ -1,15 +1,12 @@
 import { memorycreateboard } from 'zss/memory/boardlifecycle'
-import {
-  memorycreatebook,
-  memoryreadflag,
-} from 'zss/memory/bookoperations'
+import { memorycreatebook, memoryreadflag } from 'zss/memory/bookoperations'
 import {
   memorycreatecodepage,
   memoryreadcodepagedata,
 } from 'zss/memory/codepageoperations'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import {
   memoryloginplayer,
-  memoryreadplayerboard,
   memorywritebookplayerboard,
 } from 'zss/memory/playermanagement'
 import {

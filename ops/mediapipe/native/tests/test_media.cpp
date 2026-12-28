@@ -309,6 +309,7 @@ TEST_CASE("compositor HUD draws unicode fallback glyphs") {
 
 TEST_CASE("BroadcastCapture idle output is black video and silence") {
   BroadcastCapture capture([](const std::string&) {});
+  CHECK_FALSE(capture.hasframe());
   const auto frame = capture.composeframe();
   REQUIRE(frame);
   CHECK(frame->size() == size_t(BROADCAST_WIDTH) * BROADCAST_HEIGHT * 3 / 2);

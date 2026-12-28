@@ -371,6 +371,11 @@ void BroadcastCapture::tracelevels(const std::vector<float>& livemix,
   busmixed_ = 0;
 }
 
+bool BroadcastCapture::hasframe() const {
+  std::lock_guard<std::mutex> lock(video_->mu);
+  return video_->latest != nullptr;
+}
+
 std::shared_ptr<const MediaBytes> BroadcastCapture::composeframe() {
   Video& v = *video_;
   AVFrame* frame = nullptr;

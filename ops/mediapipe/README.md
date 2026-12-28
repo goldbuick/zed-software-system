@@ -16,7 +16,7 @@ Design context: [`ops/docs/local-media-helpers.mdx`](../docs/local-media-helpers
 Cafe CLI:
 
 1. `#media <mp_peerid>` -- bind session; bare `#media` opens companion + TV menu
-2. `#media cookies [off|chrome|safari|firefox]` / `#media clearcache` -- yt-dlp cookies + download cache
+2. `#media cookies [off|chrome|safari|firefox]` / `#media clearcache` -- yt-dlp cookies + unused download cache (current item keeps playing)
 3. `#media attach` -- turn board TV on; `#media stop` turns it off
 4. `#media viz` -- randomize audio-only visualizer preset (while audio-only is playing)
 5. `#watch` / `#watch <url>` -- list / submit
@@ -29,9 +29,9 @@ Needs CMake 3.21+, Ninja (macOS / Linux) or Visual Studio 2022 (Windows), and `V
 ```bash
 yarn task run mediapipe:build   # fetch vendor/ sidecars (yt-dlp, ffmpeg, ffprobe, deno) + build
 yarn task run mediapipe:dev     # build + run against ops/mediapipe/vendor
-yarn task run mediapipe:test    # core build + ctest goldens
+yarn task run ci:mediapipe:test    # core build + ctest goldens
 yarn task run mediapipe:build:desktop   # ZIP (macOS) / NSIS (Windows) under ops/mediapipe/dist/
-yarn task run ops:deploy:docker:mediapipe:build   # Linux image mediapipe:local (Mesa llvmpipe)
+yarn task run mediapipe:build:docker   # Linux image mediapipe:local (Mesa llvmpipe)
 ```
 
 Remote always-on peer (Linux Docker host, host networking for STUN/WebRTC):
@@ -76,10 +76,11 @@ Status lines print to stdout. On peer open it prints and copies `#media <peerid>
 
 ## Compatibility
 
-`#broadcast` menu shows state-aware notes (enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD). Signaling reconnect keeps live data and media calls; PeerServer `LEAVE` / `EXPIRE` does not hang them up.
+`#broadcast` menu shows state-aware notes (enhanced H-only, board-TV live vs VOD). Dual Format mux is deferred; cafe hides those controls until it ships. Go-live waits for the first decoded capture frame. Capture loss for 3000 ms stops egress. Stream status prints to helper stdout. Signaling reconnect keeps live data and media calls; PeerServer `LEAVE` / `EXPIRE` does not hang them up.
 
 - RTMP audio: live bus (synth+board-TV) PCM into ffmpeg; Twitch enhanced adds VOD AAC (synth only) when dual-FLV probe + v3 eRTMP succeed
 - Enhanced negotiates `ingest.twitch.tv/api/v3/GetClientConfiguration` (minted auth + `clientConfigId`); unavailable (probe or ingest fail): start errors loud -- turn enhanced off for classic single-mix
+- Dual Format mux: deferred; `#broadcast dualformat` / `#broadcast crop` are unavailable
 - Enhanced + Dual Format on Twitch: unsupported
 
 Egress ffmpeg is static **8+** (gate on `ffmpeg -version` major; dual-AAC FLV). Darwin arm64 from [Martin Riedl](https://ffmpeg.martin-riedl.de/) release zips; darwin x64 from evermeet; Windows from BtbN. Extract-only into `vendor/` -- no Homebrew.

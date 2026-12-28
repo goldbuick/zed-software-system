@@ -143,7 +143,7 @@ ops/mediapipe/native/
   tests/              # doctest + golden fixtures from TS (generator in /tmp)
 ```
 
-No `ui/` directory. Naming: lowercaseoneword functions/variables, `UPPER_SNAKE_CASE` constants, PascalCase types, namespace `mediapipe` (see [naming-conventions](../../.cursor/rules/naming-conventions.mdc) and [`zss_voice.cpp`](../../zss/feature/synth/backend/native/zss/zss_voice.cpp)). clang-format for these sources is `mediapipe:lint` and `mediapipe:lint:fix`. `ops:native:lint` stays on the synth native tree.
+No `ui/` directory. Naming: lowercaseoneword functions/variables, `UPPER_SNAKE_CASE` constants, PascalCase types, namespace `mediapipe` (see [naming-conventions](../../.cursor/rules/naming-conventions.mdc) and [`zss_voice.cpp`](../../zss/feature/synth/backend/native/zss/zss_voice.cpp)). clang-format for these sources is `ci:mediapipe:lint` and `ci:mediapipe:lint:fix`. `ci:native:lint` stays on the synth native tree.
 
 ## Packaging and CI continuity
 
@@ -151,8 +151,8 @@ Aligned with [`desktop-signing.md`](desktop-signing.md):
 
 - **Windows:** CPack NSIS console installer under `ops/mediapipe/dist`, product name `Zed Cafe Mediapipe` (asset `Zed Cafe Mediapipe_*_x64-setup.exe`). Release job id **`mediaqueue-windows`**, env `MEDIAQUEUE_NSIS_DIR`, SignPath slug **`media-queue-nsis`** ([`.signpath/artifact-configuration-media-queue-nsis.xml`](../../.signpath/artifact-configuration-media-queue-nsis.xml)) stay as-is. Do not rename without an explicit ask.
 - **macOS:** local ZIP (binary + `bin/` sidecars), no app bundle / no dmg. No public macOS release until Apple Developer ID exists; tag CI remains Windows SignPath only. Do not claim CI notarizes macOS today.
-- **Linux:** EGL surfaceless + Mesa llvmpipe in `ops/deploy/Dockerfile.mediapipe`; local `ops:deploy:docker:mediapipe:build` (`mediapipe:local`) and tag job `publish-mediapipe-docker` (`zed-cafe-mediapipe`). Desktop ZIP/NSIS remain macOS/Windows only.
-- Sidecar pins today (``fetch-binaries.ts``): yt-dlp `2026.12.06`, deno `v2.9.8`, static ffmpeg **8+** (dual-AAC FLV). Tasks: [`tasks/groups/mediapipe.ts`](../../tasks/groups/mediapipe.ts) (`mediapipe:build`, `mediapipe:build:desktop[:mac|:win]`, `mediapipe:dev`, `mediapipe:lint`, `mediapipe:lint:fix`, `mediapipe:test`).
+- **Linux:** EGL surfaceless + Mesa llvmpipe in `ops/deploy/Dockerfile.mediapipe`; local `mediapipe:build:docker` (`mediapipe:local`) and tag job `publish-mediapipe-docker` (`zed-cafe-mediapipe`). Desktop ZIP/NSIS remain macOS/Windows only.
+- Sidecar pins today (``fetch-binaries.ts``): yt-dlp `2026.12.06`, deno `v2.9.8`, static ffmpeg **8+** (dual-AAC FLV). Tasks: [`tasks/groups/mediapipe.ts`](../../tasks/groups/mediapipe.ts) (`mediapipe:build`, `mediapipe:build:desktop[:mac|:win]`, `mediapipe:dev`, `ci:mediapipe:lint`, `ci:mediapipe:lint:fix`, `ci:mediapipe:test`).
 
 ## Phases
 
@@ -163,7 +163,7 @@ Electron main spawns `mediapipe --rpc --userdata ... --resources ...` and talks 
 - Renderer reads cookies via RPC instead of `localStorage`, so persistence matches the native target from phase 1 onward.
 - Ship **D2** against Electron; **D1** needs no wire change (BinaryPack codec + chunker ported with goldens).
 - Golden / `ctest` coverage for: urlnormalize predicates + queue dedupe keys + yt-dlp stdout parsers; yt-dlp download / probe / batch / playlist argv and `probeerrormessage`; bit-exact peer id; v3 publish URL (`authentication` into `url_template` + `clientConfigId`); fail-loud pick when enhanced lacks dual or negotiate; `buildrtmpegressargs` PCM-before-video ordering.
-- Task handlers in place: `mediapipe:test` gains `ctest`; `mediapipe:lint` gains native clang-format; `mediapipe:build:desktop*` gains `cmake --build`. No new tasks, jobs, or workflow steps.
+- Task handlers in place: `ci:mediapipe:test` gains `ctest`; `ci:mediapipe:lint` gains native clang-format; `mediapipe:build:desktop*` gains `cmake --build`. No new tasks, jobs, or workflow steps.
 - Stop and ask if CI needs vcpkg caching steps.
 
 **Exit:** Electron + C++ RPC passes the manual queue flow; same `mp_` id / queue.json / destinations.json; golden vectors pass `ctest`.

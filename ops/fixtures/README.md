@@ -15,18 +15,17 @@ add co-located `__fixtures__` trees beside implementation code.
 | `synth/daisy/` | Daisy voice fixtures JSON |
 | `parse/` | Parse test assets (e.g. `twomeasures.mid`) |
 | `books/` | Shipped book JSON (npm `"files"`) |
-| `content/templates/` | Importable book templates (`manifest.json` + `pages/*.json`); built books in `ops/public/books/` (gitignored; regen via `ops:fixtures:content:book:build`) |
+| `content/templates/` | Importable book templates (`manifest.json` + `pages/*.json`); built books in `ops/public/books/` (gitignored; regen via `content:book:build`) |
 | `zzt/corpus/` | Museum manifest + committed `zss/`; gitignored `archives/`, `extracted/`, `screenshots/` |
 
 ## Regen tasks
 
 | Domain | Task / script |
 |--------|----------------|
-| **All build + fixture regen** | `yarn task run ops:build` |
-| Lang regression | `yarn task run ops:fixtures:lang:regression:test` |
-| ZZT OOP corpus | `yarn task run ops:fixtures:zzt:corpus:build` |
-| ZZT board screenshots | `yarn task run ops:fixtures:zzt:corpus:screenshots` |
-| Content books | `yarn task run ops:fixtures:content:book:build` / `ops:fixtures:content:book:validate` |
+| Lang regression | `yarn task run ci:lang:regression:test` |
+| ZZT OOP corpus | `yarn task run content:zzt:corpus:build` |
+| ZZT board screenshots | `yarn task run content:zzt:corpus:screenshots` |
+| Content books | `yarn task run content:book:build` / `content:book:validate` |
 
 ## Parity / Playwright (not here)
 

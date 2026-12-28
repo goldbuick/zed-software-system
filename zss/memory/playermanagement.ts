@@ -14,6 +14,7 @@ import { maptonumber } from 'zss/mapping/value'
 import { COLLISION, PT } from 'zss/words/types'
 
 import { READ_LAYER, memoryreadelement } from './boardaccess'
+import { memorycheckblockedboardobject } from './boardblocked'
 import { memoryboardelementisobject } from './boardelement'
 import {
   memorycreateboardobjectfromkind,
@@ -25,10 +26,7 @@ import {
   memoryensureboardready,
   memorywriteboardnamed,
 } from './boardlookup'
-import {
-  memorycheckblockedboardobject,
-  memorymoveobject,
-} from './boardmovement'
+import { memorymoveobject } from './boardmovement'
 import {
   memorycheckelementpushable,
   memoryreadboardbyaddress,
@@ -47,6 +45,7 @@ import {
 } from './bookoperations'
 import { memoryreadcodepagedata } from './codepageoperations'
 import { memorysendtoelement } from './gamesend'
+import { memoryreadplayerboard } from './playerboard'
 import { memoryhaltchip } from './runtime'
 import {
   memoryisoperator,
@@ -636,17 +635,6 @@ export function memoryreadplayeractive(player: string) {
   const board = memoryreadplayerboard(player)
   const playerelement = memoryreadelement(board, player, READ_LAYER.OBJECT)
   return isactive && ispresent(playerelement)
-}
-
-export function memoryreadplayerboard(player: string) {
-  const mainbook = memoryreadmainbook()
-  const address = memoryreadflag(mainbook, player, 'board') as string
-  const codepage = memoryreadcodepage(
-    memoryreadbooklist(),
-    address,
-    CODE_PAGE_TYPE.BOARD,
-  )
-  return memoryreadcodepagedata<CODE_PAGE_TYPE.BOARD>(codepage)
 }
 
 export type GADGET_EDIT_BOARD = 'mid' | 'over' | 'under'

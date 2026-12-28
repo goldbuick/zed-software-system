@@ -17,6 +17,7 @@ import {
   memorylistelement,
   memoryreadelement,
 } from 'zss/memory/boardaccess'
+import { memorycheckblockedboardobject } from 'zss/memory/boardblocked'
 import { memoryevaldir } from 'zss/memory/boarddirection'
 import {
   memoryapplyboardelementcolor,
@@ -26,10 +27,7 @@ import {
   memorysafedeleteelement,
   memorywriteterrain,
 } from 'zss/memory/boardlifecycle'
-import {
-  memorycheckblockedboardobject,
-  memorymoveobject,
-} from 'zss/memory/boardmovement'
+import { memorymoveobject } from 'zss/memory/boardmovement'
 import {
   memoryreadboardbyevaldir,
   memoryreadelementkind,
@@ -38,10 +36,8 @@ import {
   memorywriteelementfromkind,
 } from 'zss/memory/boards'
 import { memoryreadelementdisplay } from 'zss/memory/bookoperations'
-import {
-  memorymoveplayertoboard,
-  memoryreadplayerboard,
-} from 'zss/memory/playermanagement'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
+import { memorymoveplayertoboard } from 'zss/memory/playermanagement'
 import { memoryreadmainbook } from 'zss/memory/session'
 import { memorylistboardptsbyempty } from 'zss/memory/spatialqueries'
 import {

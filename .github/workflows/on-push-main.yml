@@ -24,8 +24,8 @@ jobs:
         run: |
           yarn
           yarn task run cafe:build
-          yarn task run ops:ci:pages:copy-404
-          yarn task run ops:ci:pages:copy-cname
+          yarn task run ci:pages:copy-404
+          yarn task run ci:pages:copy-cname
 
       - name: Push
         uses: peaceiris/actions-gh-pages@v4

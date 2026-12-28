@@ -35,4 +35,4 @@ Spec: [parallel-fx-bus.md](../../../docs/(path)/parallel-fx-bus.md) (serial inse
 
 ## Build
 
-From repo root: `yarn task run ops:daisy:build` (runs `native/build-daisy.sh`, compiles all `zss/*.cpp` + `zss_daisy_synth.cpp`).
+From repo root: `yarn task run daisy:build` (runs `native/build-daisy.sh`, compiles all `zss/*.cpp` + `zss_daisy_synth.cpp`).
