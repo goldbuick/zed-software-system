@@ -1,5 +1,5 @@
 # Headless native mediapipe peer (Mesa llvmpipe). Build:
-#   yarn task run ops:deploy:docker:mediapipe:build
+#   yarn task run mediapipe:build:docker
 # Runtime needs --network host for STUN / WebRTC on a Linux Docker host.
 
 FROM debian:bookworm AS builder

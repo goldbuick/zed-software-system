@@ -99,7 +99,7 @@ function rundigitaloceandocker(ctx: TaskContext): number {
 
 function rundockerrunhelp(): number {
   console.log(
-    'ops:deploy:docker:run — published image (ellium12/zed-software-system)',
+    'deploy:docker:run — published image (ellium12/zed-software-system)',
   )
   console.log('')
   console.log('This runs the equivalent of:')
@@ -524,7 +524,7 @@ async function runznsdocspublish(ctx: TaskContext): Promise<number> {
     e.ZNS_DRY_RUN === '1'
   const apex = (e.ZNS_APEX ?? 'https://at.zed.cafe').replace(/\/+$/, '')
   console.log(
-    'ops:zns:docs:publish: in-game help is ROM (zss/rom/refscroll); leftover docs text keys are deleted',
+    'zns:docs:publish: in-game help is ROM (zss/rom/refscroll); leftover docs text keys are deleted',
   )
   const email = e.ZNS_EMAIL?.trim() ?? ''
   const token = e.ZNS_TOKEN?.trim() ?? ''
@@ -967,7 +967,7 @@ function rungcppush(ctx: TaskContext): number {
   })
   if (inspect.status !== 0) {
     console.error(
-      `Local image ${imagelocal} not found. Run: yarn deploy:docker:build`,
+      `Local image ${imagelocal} not found. Run: yarn task run deploy:docker:build`,
     )
     return 1
   }
@@ -1045,106 +1045,98 @@ function rungcpvmdocker(ctx: TaskContext): number {
 }
 
 export const OPS_DEPLOY_TASKS: TaskDef[] = [
-  def('ops:deploy:aws-ec2:docker-run', {
+  def('deploy:aws-ec2:docker-run', {
     description: 'Run zss on AWS EC2 via Docker',
     tags: ['deploy'],
     run: handler(runawsec2docker),
   }),
-  def('ops:deploy:cloudflare:brick', {
+  def('workers:deploy:brick', {
     description: 'Deploy brick worker to Cloudflare',
     tags: ['deploy'],
     run: exec(['wrangler', 'deploy', '-c', 'ops/infra/wrangler-brick.toml']),
   }),
-  def('ops:deploy:cloudflare:bytes', {
+  def('workers:deploy:bytes', {
     description: 'Deploy bytes worker to Cloudflare',
     tags: ['deploy'],
     run: exec(['wrangler', 'deploy', '-c', 'ops/infra/wrangler-bytes.toml']),
   }),
-  def('ops:deploy:cloudflare:terminal', {
+  def('workers:deploy:terminal', {
     description: 'Deploy terminal worker to Cloudflare',
     tags: ['deploy'],
     run: exec(['wrangler', 'deploy', '-c', 'ops/infra/wrangler-terminal.toml']),
   }),
-  def('ops:zns:vga:sync', {
+  def('zns:vga:sync', {
     description:
       'Generate embedded VGA font module for ZNS worker (ops/infra/generated/zns-vga-font.js)',
     tags: ['deploy'],
-    group: 'deploy',
     run: handler(runznsvgasync),
   }),
-  def('ops:deploy:cloudflare:zns', {
+  def('zns:deploy', {
     description: 'Deploy zns worker to Cloudflare',
     tags: ['deploy'],
-    deps: ['ops:zns:vga:sync'],
+    deps: ['zns:vga:sync'],
     run: exec(['wrangler', 'deploy', '-c', 'ops/infra/wrangler-zns.toml']),
   }),
-  def('ops:deploy:cloudflare:zns:verify', {
+  def('zns:deploy:verify', {
     description:
       'Deploy zns worker then verify production tenant DNS and HTTPS',
     tags: ['deploy'],
-    deps: ['ops:deploy:cloudflare:zns'],
+    deps: ['zns:deploy'],
     run: handler(runznstenantverify),
   }),
-  def('ops:zns:tenant:dns:check', {
+  def('ci:zns:tenant:dns:check', {
     description:
       'DNS check for *.at.zed.cafe tenant wildcards in production (dig only)',
     tags: ['deploy', 'ci'],
-    group: 'deploy',
     run: handler((ctx) =>
       runznstenantverify({ ...ctx, args: ['--dns-only', ...ctx.args] }),
     ),
   }),
-  def('ops:zns:tenant:verify', {
+  def('ci:zns:tenant:verify', {
     description:
       'Full production verify: tenant DNS + HTTPS apex, index, and leftover docs slug 404',
     tags: ['deploy', 'ci'],
-    group: 'deploy',
     run: handler(runznstenantverify),
   }),
-  def('ops:zns:tenant:smoke', {
+  def('zns:tenant:smoke', {
     description:
-      'HTTPS smoke test docs.at.zed.cafe/ tenant index (subset of zns:tenant:verify)',
+      'HTTPS smoke test docs.at.zed.cafe/ tenant index (subset of ci:zns:tenant:verify)',
     tags: ['deploy'],
-    group: 'deploy',
     run: shell(
       'code=$(curl -fsS -o /dev/null -w "%{http_code}" https://docs.at.zed.cafe/) && test "$code" = "200"',
     ),
   }),
-  def('ops:zns:email:preview', {
+  def('ci:zns:email:preview', {
     description:
       'Write ZNS login email preview PNG + HTML + assert tenant VGA palette parity (ops/infra/generated/zns-email-preview.{png,html})',
     tags: ['dev', 'ci'],
-    group: 'deploy',
-    deps: ['ops:zns:vga:sync'],
+    deps: ['zns:vga:sync'],
     run: handler(runznsemailpreview),
   }),
-  def('ops:zns:grid:preview', {
+  def('ci:zns:grid:preview', {
     description:
       'Write CP437 0–255 VGA calibration HTML + assert web-safe glyph mapping (ops/infra/generated/zns-grid-preview.html)',
     tags: ['dev', 'ci'],
-    group: 'deploy',
-    deps: ['ops:zns:vga:sync'],
+    deps: ['zns:vga:sync'],
     run: handler(runznsgridpreview),
   }),
-  def('ops:zns:scroll:preview', {
+  def('ci:zns:scroll:preview', {
     description:
       'Write scroll tape HTML preview + assert cliscroll/helptext rendering (ops/infra/generated/zns-scroll-preview.html)',
     tags: ['dev', 'ci'],
-    group: 'deploy',
     run: handler(runznsscrollpreview),
   }),
-  def('ops:zns:docs:publish', {
+  def('zns:docs:publish', {
     description:
       'Docs help is ROM; delete leftover docs ZNS text keys (ZNS_EMAIL + ZNS_TOKEN from shell or cafe/.env.local; --dry-run)',
     tags: ['deploy'],
     run: handler(runznsdocspublish),
   }),
-  def('ops:zns:landing:dev', {
+  def('zns:landing:dev', {
     description:
       'Local ZNS worker dev server — apex landing at http://127.0.0.1:8787/',
     tags: ['dev'],
-    group: 'deploy',
-    deps: ['ops:zns:vga:sync'],
+    deps: ['zns:vga:sync'],
     run: exec([
       'wrangler',
       'dev',
@@ -1157,21 +1149,21 @@ export const OPS_DEPLOY_TASKS: TaskDef[] = [
       '8787',
     ]),
   }),
-  def('ops:deploy:docker:build:image', {
+  def('deploy:docker:build:image', {
     description: 'Docker build zss:local (internal)',
     run: shell(
       'docker build --no-cache -f ops/deploy/Dockerfile -t zss:local .',
     ),
   }),
   tasksonly(
-    'ops:deploy:docker:build',
+    'deploy:docker:build',
     'Build linux CLI and local Docker image',
-    ['headless:build:linux', 'ops:deploy:docker:build:image'],
+    ['headless:build:linux', 'deploy:docker:build:image'],
     {
       tags: ['deploy'],
     },
   ),
-  def('ops:deploy:docker:mediapipe:build', {
+  def('mediapipe:build:docker', {
     description:
       'Docker build headless mediapipe:local (Linux peer + Mesa llvmpipe)',
     tags: ['deploy'],
@@ -1179,64 +1171,64 @@ export const OPS_DEPLOY_TASKS: TaskDef[] = [
       'docker build -f ops/deploy/Dockerfile.mediapipe -t mediapipe:local .',
     ),
   }),
-  def('ops:deploy:docker:run', {
+  def('deploy:docker:run', {
     description: 'Run local Docker container',
     tags: ['deploy'],
     run: handler(rundockerrunhelp),
   }),
-  def('ops:deploy:docker:shell:exec', {
+  def('deploy:docker:shell:exec', {
     description: 'Docker run interactive shell (internal)',
     run: shell('docker run --rm -it --init zss:local ./start.sh'),
   }),
   tasksonly(
-    'ops:deploy:docker:shell',
+    'deploy:docker:shell',
     'Build and open shell in local Docker image',
-    ['ops:deploy:docker:build', 'ops:deploy:docker:shell:exec'],
+    ['deploy:docker:build', 'deploy:docker:shell:exec'],
     {
       tags: ['deploy'],
     },
   ),
-  def('ops:deploy:droplet:docker-run', {
+  def('deploy:droplet:docker-run', {
     description: 'Run zss on DigitalOcean droplet via Docker',
     tags: ['deploy'],
     run: handler(rundigitaloceandocker),
   }),
-  def('ops:deploy:gcp-cloudrun:run', {
+  def('deploy:gcp-cloudrun:run', {
     description: 'Deploy zss to GCP Cloud Run',
     tags: ['deploy'],
     run: handler(rungcpdeploycloudrun),
   }),
-  def('ops:deploy:gcp-vm:create', {
+  def('deploy:gcp-vm:create', {
     description: 'Create GCP VM for zss',
     tags: ['deploy'],
     run: handler(rungcpvmcreate),
   }),
-  def('ops:deploy:gcp-vm:docker-run', {
+  def('deploy:gcp-vm:docker-run', {
     description: 'Run zss Docker on GCP VM',
     tags: ['deploy'],
     run: handler(rungcpvmdocker),
   }),
-  def('ops:deploy:gcp-vm:firewall', {
+  def('deploy:gcp-vm:firewall', {
     description: 'Configure GCP VM firewall rules',
     tags: ['deploy'],
     run: handler(rungcpvmfirewall),
   }),
-  def('ops:deploy:gcp:artifact-repo', {
+  def('deploy:gcp:artifact-repo', {
     description: 'Create GCP artifact registry repo',
     tags: ['deploy'],
     run: handler(rungcpartifactrepo),
   }),
-  def('ops:deploy:gcp:enable-apis', {
+  def('deploy:gcp:enable-apis', {
     description: 'Enable required GCP APIs',
     tags: ['deploy'],
     run: handler(rungcpenableapis),
   }),
-  def('ops:deploy:gcp:push', {
+  def('deploy:gcp:push', {
     description: 'Push zss image to GCP artifact registry',
     tags: ['deploy'],
     run: handler(rungcppush),
   }),
-  def('ops:deploy:vm:docker-run', {
+  def('deploy:vm:docker-run', {
     description: 'Run zss Docker on generic VM',
     tags: ['deploy'],
     run: handler(runvmzssdocker),

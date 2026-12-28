@@ -68,11 +68,8 @@ import {
 } from './deltadirstat'
 import { memoryhassecretheap } from './inspectionbatch'
 import { memoryloadermatches } from './loader'
-import {
-  memoryreadeditboard,
-  memoryreadgadgetboard,
-  memoryreadplayerboard,
-} from './playermanagement'
+import { memoryreadplayerboard } from './playerboard'
+import { memoryreadeditboard, memoryreadgadgetboard } from './playermanagement'
 import {
   memorycodepagetoprefix,
   memoryelementtodisplayprefix,

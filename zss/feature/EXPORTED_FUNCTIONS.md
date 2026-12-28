@@ -206,7 +206,6 @@ Functions for interacting with external services (Bytes, Bridge, ZNS).
 - `museumofzztsearch(field, text, offset)` - Search Museum of ZZT files
 - `museumofzztrandom()` - Get random file from Museum of ZZT
 - `museumofzztscreenshoturl(content)` - Get screenshot URL for content
-- `museumofzztdownload(player, content)` - Download ZZT file from Museum of ZZT
 
 ### Types
 - `MOSTLY_ZZT_META` - Type for ZZT file metadata
@@ -357,7 +356,6 @@ Complete ANSI art parsing library with support for multiple formats.
 
 ### Internal Modules
 - `ParserModule` - Core parsing functionality
-- `FontModule` - Font rendering
 - `PaletteModule` - Palette handling
 - `File` - File object representation
 - `ScreenData` - Screen data class

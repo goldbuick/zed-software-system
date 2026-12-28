@@ -6,7 +6,7 @@ import {
 } from 'zss/feature/mediapipe/mediaguards'
 import { FIRMWARE } from 'zss/firmware'
 import { MEDIA_TV_ACTION_KEYWORDS } from 'zss/firmware/autocompleteconstants'
-import { memoryreadplayerboard } from 'zss/memory/playermanagement'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import { READ_CONTEXT, readargs } from 'zss/words/reader'
 import { ARG_TYPE, NAME } from 'zss/words/types'
 

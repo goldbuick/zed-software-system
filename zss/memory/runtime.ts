@@ -25,7 +25,6 @@ import { READ_LAYER, memoryreadelement } from './boardaccess'
 import { memoryupdatedrawdirty } from './boarddrawdirty'
 import {
   DRAW_LABEL,
-  memorycodehasdrawdisplay,
   memoryelementdrawreadid,
   memorynextobjecttick,
   memoryqueueobjecttick,
@@ -40,6 +39,7 @@ import {
   memoryreadflags,
 } from './bookoperations'
 import { memoryensuremainbook } from './books'
+import { memorycodehasdrawdisplay } from './codehaslabel'
 import { memoryreadcodepagestats } from './codepageoperations'
 import {
   memoryloaderarg,
@@ -47,7 +47,7 @@ import {
   memoryloaderreadcontextsave,
   memoryloaderrelease,
 } from './loader'
-import { memoryreadplayerboard } from './playermanagement'
+import { memoryreadplayerboard } from './playerboard'
 import {
   memoryreadbooklist,
   memoryreadloaders,

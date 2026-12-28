@@ -44,7 +44,7 @@ function runcontentbookbuildall(ctx: TaskContext): number {
     const templatepath = `ops/fixtures/content/templates/${name}`
     const code = spawntask(
       'yarn',
-      ['task', 'run', 'ops:fixtures:content:book:build', templatepath],
+      ['task', 'run', 'content:book:build', templatepath],
       ctx,
       { inherit: true },
     )
@@ -56,32 +56,32 @@ function runcontentbookbuildall(ctx: TaskContext): number {
 }
 
 export const OPS_FIXTURES_CONTENT_TASKS: TaskDef[] = [
-  def('ops:fixtures:content:book:build:all', {
+  def('content:book:build:all', {
     description:
       'Build importable book JSON for every template under ops/fixtures/content/templates/',
     run: handler(runcontentbookbuildall),
   }),
-  def('ops:fixtures:content:book:build', {
+  def('content:book:build', {
     description:
       'Build importable book JSON from template path (pass path as extra args)',
     run: handler((ctx) =>
       runcontentcli({ ...ctx, args: ['build', ...ctx.args] }),
     ),
   }),
-  def('ops:fixtures:content:book:validate', {
+  def('content:book:validate', {
     description: 'Validate book JSON (pass path as extra args)',
     run: handler((ctx) =>
       runcontentcli({ ...ctx, args: ['validate', ...ctx.args] }),
     ),
   }),
-  def('ops:fixtures:content:book:test', {
+  def('ci:content:book:test', {
     description: 'Jest content book tests',
     tags: ['ci'],
     run: jestexec('ops/tests/unit/feature/content/contentbook.test.ts', [
       '--no-coverage',
     ]),
   }),
-  def('ops:fixtures:content:codepage:validate', {
+  def('content:codepage:validate', {
     description: 'Validate codepage JSON (pass path as extra args)',
     run: handler((ctx) =>
       runcontentcli({ ...ctx, args: ['codepage-validate', ...ctx.args] }),

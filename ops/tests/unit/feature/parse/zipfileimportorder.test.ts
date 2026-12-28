@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import JSZip from 'jszip'
+import { strToU8, zipSync } from 'fflate'
 import * as apimod from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import {
@@ -80,16 +80,14 @@ describe('zipfile import order', () => {
       .mockImplementation(() => {
         order.push('txt')
       })
-    const inner = new JSZip()
-    inner.file('nope.txt', 'x')
-    const innerbytes = await inner.generateAsync({ type: 'uint8array' })
-    const outer = new JSZip()
-    outer.file('notes.txt', 'hello')
-    outer.file('POKEMON1.ZZT', new Uint8Array([0xff, 0xff]))
-    outer.file('extra.chr', new Uint8Array([1]))
-    outer.file('inner.zip', innerbytes)
-    const outerbytes = await outer.generateAsync({ type: 'uint8array' })
-    const file = new File([outerbytes], 'pack.zip', {
+    const innerbytes = zipSync({ 'nope.txt': strToU8('x') })
+    const outerbytes = zipSync({
+      'notes.txt': strToU8('hello'),
+      'POKEMON1.ZZT': new Uint8Array([0xff, 0xff]),
+      'extra.chr': new Uint8Array([1]),
+      'inner.zip': innerbytes,
+    })
+    const file = new File([outerbytes as BlobPart], 'pack.zip', {
       type: 'application/zip',
     })
     await parsezipfile('player', file)

@@ -30,7 +30,7 @@ yarn jest ops/tests/unit/feature/lang/ --no-coverage
 yarn jest ops/tests/unit/feature/lang/ --no-coverage
 
 # 3. Full suite last
-yarn task run ops:test
+yarn task run ci:test
 ```
 
 ## Hung background Jest from a prior turn
@@ -60,7 +60,7 @@ Use `withscripttimeout` from `tasks/lib/parity/parity-timeouts.ts`.
 ```typescript
 import { withscripttimeout } from 'tasks/lib/parity/parity-timeouts'
 
-await withscripttimeout('ops:daisy:parity:render', SCRIPT_TOTAL_MS, async () => {
+await withscripttimeout('daisy:parity:render', SCRIPT_TOTAL_MS, async () => {
   // … headed Playwright work …
 })
 ```

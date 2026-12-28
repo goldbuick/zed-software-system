@@ -224,7 +224,7 @@ function waitfordaisyready(
             SOFTWARE,
             '',
             'daisy',
-            'stale wasm - run yarn task run ops:daisy:build then hard refresh',
+            'stale wasm - run yarn task run daisy:build then hard refresh',
           )
         }
         cleanup()

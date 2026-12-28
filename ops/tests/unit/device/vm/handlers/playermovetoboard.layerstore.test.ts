@@ -1,15 +1,19 @@
 import type { DEVICE } from 'zss/device'
 import { handleplayermovetoboard } from 'zss/device/vm/handlers/playermovetoboard'
 
+jest.mock('zss/memory/playerboard', () => ({
+  memoryreadplayerboard: jest.fn(),
+}))
+
 jest.mock('zss/memory/playermanagement', () => ({
   memorymoveplayertoboard: jest.fn(() => true),
-  memoryreadplayerboard: jest.fn(),
 }))
 
 jest.mock('zss/memory/session', () => ({
   memoryreadmainbook: jest.fn(() => ({ id: 'main' })),
 }))
 
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import { memorymoveplayertoboard } from 'zss/memory/playermanagement'
 
 describe('playermovetoboard handler', () => {

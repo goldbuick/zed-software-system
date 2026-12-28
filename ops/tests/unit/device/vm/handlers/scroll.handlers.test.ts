@@ -1,3 +1,7 @@
+jest.mock('zss/memory/playerboard', () => ({
+  memoryreadplayerboard: jest.fn(),
+}))
+
 jest.mock('zss/config', () => ({
   RUNTIME: {
     YIELD_AT_COUNT: 512,
@@ -28,10 +32,6 @@ jest.mock('zss/memory/inspectionmakeit', () => ({
   memorymakeitscroll: jest.fn(),
 }))
 
-jest.mock('zss/memory/playermanagement', () => ({
-  memoryreadplayerboard: jest.fn(),
-}))
-
 jest.mock('zss/memory/runtime', () => ({
   memoryunlockscroll: jest.fn(),
 }))
@@ -47,7 +47,7 @@ import {
 import { gadgetclearscroll } from 'zss/gadget/data/api'
 import { scrollwritelines } from 'zss/gadget/data/scrollwritelines'
 import { memorymakeitscroll } from 'zss/memory/inspectionmakeit'
-import { memoryreadplayerboard } from 'zss/memory/playermanagement'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import { memoryunlockscroll } from 'zss/memory/runtime'
 import type { BOARD } from 'zss/memory/types'
 

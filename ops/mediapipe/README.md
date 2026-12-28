@@ -29,9 +29,9 @@ Needs CMake 3.21+, Ninja (macOS / Linux) or Visual Studio 2022 (Windows), and `V
 ```bash
 yarn task run mediapipe:build   # fetch vendor/ sidecars (yt-dlp, ffmpeg, ffprobe, deno) + build
 yarn task run mediapipe:dev     # build + run against ops/mediapipe/vendor
-yarn task run mediapipe:test    # core build + ctest goldens
+yarn task run ci:mediapipe:test    # core build + ctest goldens
 yarn task run mediapipe:build:desktop   # ZIP (macOS) / NSIS (Windows) under ops/mediapipe/dist/
-yarn task run ops:deploy:docker:mediapipe:build   # Linux image mediapipe:local (Mesa llvmpipe)
+yarn task run mediapipe:build:docker   # Linux image mediapipe:local (Mesa llvmpipe)
 ```
 
 Remote always-on peer (Linux Docker host, host networking for STUN/WebRTC):

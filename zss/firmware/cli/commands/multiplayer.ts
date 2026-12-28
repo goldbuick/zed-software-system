@@ -40,7 +40,7 @@ import {
   CHAT_PROFILE_KEYWORDS,
 } from 'zss/firmware/autocompleteconstants'
 import { ispresent } from 'zss/mapping/types'
-import { memoryreadplayerboard } from 'zss/memory/playermanagement'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import { memoryopensessionlistscroll } from 'zss/memory/sessionlist'
 import { READ_CONTEXT, readargs } from 'zss/words/reader'
 import { ARG_TYPE, NAME } from 'zss/words/types'

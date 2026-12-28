@@ -28,7 +28,7 @@ title: parse/
 | `index.ts` | `renderBytes`, `splitRenderBytes`, `sauceBytes` |
 | `parser.ts` | Core parsing |
 | `display.ts` | Display data |
-| `font.ts`, `palette.ts` | Font and palette handling |
+| `palette.ts` | Palette handling |
 
 ## Markdown
 

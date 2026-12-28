@@ -13,11 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         task:
-          - ops:lint
-          - ops:test
-          - ops:native:lint
-          - mediapipe:lint
-          - mediapipe:test
+          - ci:lint
+          - ci:test
+          - ci:native:lint
+          - ci:mediapipe:lint
+          - ci:mediapipe:test
     steps:
       - name: checkout
         uses: actions/checkout@v5
@@ -34,7 +34,7 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: install clang-format
-        if: matrix.task == 'ops:native:lint' || matrix.task == 'mediapipe:lint'
+        if: matrix.task == 'ci:native:lint' || matrix.task == 'ci:mediapipe:lint'
         run: sudo apt-get update && sudo apt-get install -y clang-format-18
 
       - name: run ${{ matrix.task }}
@@ -61,17 +61,17 @@ jobs:
       - name: install dependencies
         run: yarn install --frozen-lockfile
 
-      - name: check task docs
-        run: yarn task docs --check
+      - name: check task index
+        run: yarn task index --check
 
       - name: check doc links
-        run: yarn task run ops:docs:check-links
+        run: yarn task run ci:docs:check-links
 
       - name: lang regression
-        run: yarn task run ops:fixtures:lang:regression:test
+        run: yarn task run ci:lang:regression:test
 
       - name: content book build and validate
         run: |
-          yarn task run ops:fixtures:content:book:build ops/fixtures/content/templates/minimal
-          yarn task run ops:fixtures:content:book:validate ops/public/books/minimal.book.json
-          yarn task run ops:fixtures:content:book:test
+          yarn task run content:book:build ops/fixtures/content/templates/minimal
+          yarn task run content:book:validate ops/public/books/minimal.book.json
+          yarn task run ci:content:book:test

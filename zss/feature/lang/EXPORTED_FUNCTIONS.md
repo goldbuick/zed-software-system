@@ -11,7 +11,7 @@ This document categorizes and summarizes all exported functions, types, enums, a
 - **`compile(name: string, text: string): GeneratorBuild`**
   - Main compilation entry point
   - Compiles source text into executable generator function
-  - Returns errors, tokens, AST, labels, source map, and compiled code
+  - Returns errors, tokens, AST, labels, and compiled code
   - Handles full compilation pipeline: tokenization → parsing → AST → transformation → code generation
 
 - **`GeneratorFunc`** (type)
@@ -19,7 +19,7 @@ This document categorizes and summarizes all exported functions, types, enums, a
 
 - **`GeneratorBuild`** (type)
   - Return type for compilation results
-  - Includes: errors, tokens, CST, AST, labels, source map, code, source
+  - Includes: errors, tokens, CST, AST, labels, code, source
 
 ### `ast.ts`
 
@@ -185,7 +185,7 @@ This document categorizes and summarizes all exported functions, types, enums, a
 
 - **`transformast(ast: CodeNode): GenContextAndCode`**
   - Transforms AST into JavaScript code
-  - Returns generated code with source map
+  - Returns generated code
   - Main code generation function
 
 - **`createlineindexes(ast: CodeNode)`**
@@ -193,9 +193,11 @@ This document categorizes and summarizes all exported functions, types, enums, a
   - Sets up generation context with label mappings
   - Prepares AST for code generation
 
-- **`write(ast: CodeNode, chunks): SourceNode`**
-  - Helper function to create source map nodes
-  - Writes code chunks with source location tracking
+- **`write(chunks): CodeChunks`**
+  - Helper function to create a code chunk builder
+
+- **`CodeChunks`** (class)
+  - Mutable list of generated JS fragments
 
 - **`context`** (const)
   - Generation context object

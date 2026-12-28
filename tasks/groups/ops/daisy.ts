@@ -64,7 +64,7 @@ async function rundaisybundledaisyprocessor(ctx: TaskContext): Promise<number> {
     }
 
     const bundled = `/**
-     * GENERATED — do not edit. Run \`yarn task run ops:daisy:bundle:processor\`.
+     * GENERATED — do not edit. Run \`yarn task run daisy:bundle:processor\`.
      * Classic AudioWorklet bundle (Emscripten glue + DaisyProcessor).
      */
     ${glue}
@@ -81,7 +81,7 @@ async function rundaisybundledaisyprocessor(ctx: TaskContext): Promise<number> {
     const buildid = String(Math.floor(Date.now() / 1000))
     fs.writeFileSync(
       buildidpath,
-      `/** Bumped by \`yarn task run ops:daisy:build\` — busts browser cache when wasm changes on same commit. */
+      `/** Bumped by \`yarn task run daisy:build\` — busts browser cache when wasm changes on same commit. */
     export const DAISY_BUILD_ID = '${buildid}'
     `,
     )
@@ -160,14 +160,14 @@ async function rundaisycalibrateplaydrumbalance(
     }
 
     function builddaisy() {
-      execSync('yarn task run ops:daisy:build', {
+      execSync('yarn task run daisy:build', {
         cwd: PROJECT,
         stdio: 'inherit',
       })
     }
 
     function renderandmeasure(): PLAY_DRUM_BALANCE_METRICS {
-      execSync('yarn task run ops:daisy:play-drum-balance:render', {
+      execSync('yarn task run daisy:play-drum-balance:render', {
         cwd: PROJECT,
         stdio: 'inherit',
       })
@@ -261,7 +261,7 @@ async function rundaisycalibrateplaydrumbalance(
         writegains(best.gains)
         builddaisy()
         console.log('Wrote best gains to zss_config.h and rebuilt.')
-        execSync('yarn task run ops:daisy:play-drum-balance:test', {
+        execSync('yarn task run daisy:play-drum-balance:test', {
           cwd: PROJECT,
           stdio: 'inherit',
         })
@@ -494,8 +494,8 @@ async function rundaisyrundaisyregression(ctx: TaskContext): Promise<number> {
      * Not run in CI (see on-pr-check.yml). Use before merging native DSP changes.
      *
      * Usage:
-     *   yarn task run ops:daisy:regression:test
-     *   yarn task run ops:daisy:regression:test --skip-playwright
+     *   yarn task run daisy:regression:test
+     *   yarn task run daisy:regression:test --skip-playwright
      */
 
     const ROOT = ctx.root
@@ -505,18 +505,18 @@ async function rundaisyrundaisyregression(ctx: TaskContext): Promise<number> {
 
     const JEST_PATHS = ['ops/tests/unit/feature/synth/backend']
 
-    const SOS_VOICE_GATE = 'yarn task run ops:daisy:sos-voices:test'
+    const SOS_VOICE_GATE = 'yarn task run daisy:sos-voices:test'
 
     const PLAYWRIGHT_FULL: { name: string; cmd: string }[] = [
       {
         name: 'pitch-stability',
-        cmd: 'yarn task run ops:daisy:pitch-stability:test:full',
+        cmd: 'yarn task run daisy:pitch-stability:test:full',
       },
       {
         name: 'play-drum-balance',
-        cmd: 'yarn task run ops:daisy:play-drum-balance:test:full',
+        cmd: 'yarn task run daisy:play-drum-balance:test:full',
       },
-      { name: 'notepop', cmd: 'yarn task run ops:daisy:notepop:test:full' },
+      { name: 'notepop', cmd: 'yarn task run daisy:notepop:test:full' },
     ]
 
     type STEPREPORT = { name: string; pass: boolean; detail?: string }
@@ -578,7 +578,7 @@ async function rundaisyrundaisyregression(ctx: TaskContext): Promise<number> {
       reports.push(
         runstep(
           'adsr-parity',
-          'yarn task run ops:daisy:adsr-parity:test',
+          'yarn task run daisy:adsr-parity:test',
           PARITY_RENDER_SCRIPT_TIMEOUT_MS,
         ),
       )
@@ -2090,9 +2090,9 @@ async function rundaisyrunsongofflinerender(ctx: TaskContext): Promise<number> {
      * Offline song render → WAV + metrics.
      *
      * Usage:
-     *   yarn task run ops:daisy:level-issue:song:render
-     *   yarn task run ops:daisy:level-issue:song:render --song=dynamics-vet
-     *   yarn task run ops:daisy:level-issue:song:render --song=dynamics-vet --ab
+     *   yarn task run daisy:level-issue:song:render
+     *   yarn task run daisy:level-issue:song:render --song=dynamics-vet
+     *   yarn task run daisy:level-issue:song:render --song=dynamics-vet --ab
      */
 
     const PROJECT = ctx.root
@@ -2585,59 +2585,59 @@ async function rundaisyrunvoiceisolationrender(
 }
 
 export const OPS_DAISY_TASKS: TaskDef[] = [
-  def('ops:daisy:build', {
+  def('daisy:build', {
     description: 'Build Daisy WASM native synth',
     run: shell('sh zss/feature/synth/backend/native/build-daisy.sh'),
   }),
-  def('ops:daisy:bundle:processor', {
+  def('daisy:bundle:processor', {
     description: 'Bundle daisy audio worklet processor',
     run: handler(rundaisybundledaisyprocessor),
   }),
-  def('ops:daisy:lint', {
+  def('daisy:lint', {
     description: 'clang-format check on daisy C++',
     run: handler((ctx) => runclangformat(ctx, 'check', 'daisy')),
   }),
-  def('ops:daisy:lint:fix', {
+  def('daisy:lint:fix', {
     description: 'Apply clang-format to daisy C++',
     run: handler((ctx) => runclangformat(ctx, 'fix', 'daisy')),
   }),
-  def('ops:daisy:bench:synth', {
+  def('daisy:bench:synth', {
     description: 'Daisy synth micro-benchmark',
     env: { ZSS_DAISY_BENCH: '1' },
     run: exec(['npx', 'tsx', 'ops/lib/daisy-parity/daisyperfbench.ts']),
   }),
-  def('ops:daisy:regression:test', {
+  def('daisy:regression:test', {
     description: 'Jest + critical Playwright parity gates',
     tags: ['slow'],
     run: handler(rundaisyrundaisyregression),
   }),
-  def('ops:daisy:adsr-parity:test', {
+  def('daisy:adsr-parity:test', {
     description: 'Jest adsrenvcurve linear envelope checks',
-    deps: ['ops:daisy:adsr-parity:jest'],
+    deps: ['daisy:adsr-parity:jest'],
     run: { kind: 'tasks' },
   }),
-  def('ops:daisy:adsr-parity:jest', {
+  def('daisy:adsr-parity:jest', {
     description: 'Jest adsrenvcurve tests (internal)',
     run: jestexec('ops/tests/unit/feature/synth/backend/adsrenvcurve.test.ts'),
   }),
-  def('ops:daisy:fx-bus-metrics:test', {
+  def('daisy:fx-bus-metrics:test', {
     description: 'FX bus metrics offline test',
     run: handler(rundaisyrunfxbusmetrics),
   }),
-  def('ops:daisy:level-issue:song:render', {
+  def('daisy:level-issue:song:render', {
     description:
       'Offline song render (default level-issue; --song dynamics-vet [--ab])',
     run: handler(rundaisyrunsongofflinerender),
   }),
-  def('ops:daisy:level-issue:voices:render', {
+  def('daisy:level-issue:voices:render', {
     description: 'Voice isolation offline render',
     run: handler(rundaisyrunvoiceisolationrender),
   }),
-  def('ops:daisy:level-stability:test', {
+  def('daisy:level-stability:test', {
     description: 'Level stability offline matrix',
     run: handler(rundaisyrunlevelstability),
   }),
-  def('ops:daisy:level-stability:test:fxmatrix', {
+  def('daisy:level-stability:test:fxmatrix', {
     description: 'Level stability FX matrix filter',
     run: handler((ctx) =>
       rundaisyrunlevelstability({
@@ -2646,30 +2646,30 @@ export const OPS_DAISY_TASKS: TaskDef[] = [
       }),
     ),
   }),
-  def('ops:daisy:pitch-stability:render', {
+  def('daisy:pitch-stability:render', {
     description: 'Pitch stability offline render',
     run: handler(rundaisyrunpitchstability),
   }),
-  def('ops:daisy:pitch-stability:test', {
+  def('daisy:pitch-stability:test', {
     description: 'Pitch stability gates',
     run: handler(rundaisyrunpitchstabilitygates),
   }),
   parityfull('pitch-stability'),
-  def('ops:daisy:play-drum-balance:calibrate', {
+  def('daisy:play-drum-balance:calibrate', {
     description: 'Calibrate play vs drum balance (slow, dev-only)',
     tags: ['calibrate', 'slow'],
     run: handler(rundaisycalibrateplaydrumbalance),
   }),
-  def('ops:daisy:play-drum-balance:render', {
+  def('daisy:play-drum-balance:render', {
     description: 'Play vs drum balance offline render',
     run: handler(rundaisyrunplaydrumbalancerender),
   }),
-  def('ops:daisy:play-drum-balance:test', {
+  def('daisy:play-drum-balance:test', {
     description: 'Play vs drum balance gates',
     run: handler(rundaisyrunplaydrumbalancegates),
   }),
   parityfull('play-drum-balance'),
-  def('ops:daisy:play-drum:loop', {
+  def('daisy:play-drum:loop', {
     description: 'Watch native + play-drum parity loop',
     run: exec([
       'npx',
@@ -2679,31 +2679,27 @@ export const OPS_DAISY_TASKS: TaskDef[] = [
       'play-drum',
     ]),
   }),
-  def('ops:daisy:sidechain:render', {
+  def('daisy:sidechain:render', {
     description: 'Sidechain demo offline render',
     run: handler(rundaisyrunsidechainrender),
   }),
-  def('ops:daisy:sidechain:render:ab', {
+  def('daisy:sidechain:render:ab', {
     description: 'Sidechain demo A/B offline render',
     run: handler((ctx) =>
       rundaisyrunsidechainrender({ ...ctx, args: ['--ab', ...ctx.args] }),
     ),
   }),
-  def('ops:daisy:sos-voices:test', {
+  def('daisy:sos-voices:test', {
     description: 'SOS voice parity gates',
     run: handler(rundaisyrunsosvoicegates),
   }),
   tasksonly(
-    'ops:daisy:sos-voices:test:full',
+    'daisy:sos-voices:test:full',
     'Regenerate SOS voice fixtures and run gates',
-    [
-      'ops:daisy:build',
-      'ops:fixtures:synth:regen:sos-voice',
-      'ops:daisy:sos-voices:test',
-    ],
+    ['daisy:build', 'daisy:fixtures:regen:sos-voice', 'daisy:sos-voices:test'],
     { tags: ['slow'] },
   ),
-  def('ops:daisy:notepop:loop', {
+  def('daisy:notepop:loop', {
     description: 'Watch native + notepop parity loop',
     run: exec([
       'npx',
@@ -2713,19 +2709,19 @@ export const OPS_DAISY_TASKS: TaskDef[] = [
       'notepop',
     ]),
   }),
-  def('ops:daisy:notepop:render', {
+  def('daisy:notepop:render', {
     description: 'Notepop offline render',
     run: handler(rundaisyrunnotepoprender),
   }),
-  def('ops:daisy:notepop:render:ab', {
+  def('daisy:notepop:render:ab', {
     description: 'Notepop A/B offline render',
     run: handler((ctx) =>
       rundaisyrunnotepoprender({ ...ctx, args: ['--ab', ...ctx.args] }),
     ),
   }),
-  def('ops:daisy:notepop:test', {
+  def('daisy:notepop:test', {
     description: 'Notepop parity gates',
     run: handler(rundaisyrunnotepopgates),
   }),
-  parityfull('notepop', { render: 'ops:daisy:notepop:render:ab' }),
+  parityfull('notepop', { render: 'daisy:notepop:render:ab' }),
 ]

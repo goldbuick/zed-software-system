@@ -3,7 +3,12 @@ import { readFile } from 'node:fs/promises'
 import path from 'path'
 
 import react from '@vitejs/plugin-react-swc'
-import { type Plugin, defineConfig, loadEnv } from 'vite'
+import {
+  type Plugin,
+  defaultClientConditions,
+  defineConfig,
+  loadEnv,
+} from 'vite'
 import { analyzer } from 'vite-bundle-analyzer'
 import fullreload from 'vite-plugin-full-reload'
 import mkcert from 'vite-plugin-mkcert'
@@ -195,6 +200,7 @@ export default defineConfig(({ mode }) => {
       nodePolyfills({
         include: ['buffer'],
         globals: {
+          Buffer: false,
           global: true,
         },
       }),
@@ -224,6 +230,11 @@ export default defineConfig(({ mode }) => {
       ),
     },
     resolve: {
+      // ONNX Runtime loads its WASM from the CDN set in env.wasm.wasmPaths.
+      conditions: [
+        'onnxruntime-web-use-extern-wasm',
+        ...defaultClientConditions,
+      ],
       alias: {
         zss: path.resolve(__dirname, './zss'),
         cafe: path.resolve(__dirname, './cafe'),

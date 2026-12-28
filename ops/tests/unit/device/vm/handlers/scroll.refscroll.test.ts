@@ -1,3 +1,7 @@
+jest.mock('zss/memory/playerboard', () => ({
+  memoryreadplayerboard: jest.fn(),
+}))
+
 jest.mock('zss/config', () => ({
   RUNTIME: {
     YIELD_AT_COUNT: 512,
@@ -28,10 +32,6 @@ jest.mock('zss/gadget/data/scrollwritelines', () => ({
 
 jest.mock('zss/memory/inspectionmakeit', () => ({
   memorymakeitscroll: jest.fn(),
-}))
-
-jest.mock('zss/memory/playermanagement', () => ({
-  memoryreadplayerboard: jest.fn(),
 }))
 
 jest.mock('zss/memory/runtime', () => ({

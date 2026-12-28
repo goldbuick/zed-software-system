@@ -5,25 +5,21 @@ import {
 } from 'zss/device/vm/handlers/playergotoboard'
 import { memorycreatebook } from 'zss/memory/bookoperations'
 import { memorycreatecodepage } from 'zss/memory/codepageoperations'
-import { memoryreadplayerboard } from 'zss/memory/playermanagement'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import { memoryresetbooks } from 'zss/memory/session'
 import type { BOARD } from 'zss/memory/types'
 import { BOARD_HEIGHT, BOARD_WIDTH } from 'zss/memory/types'
 
 const applyplayermovetoboard = jest.fn(() => true)
 
+jest.mock('zss/memory/playerboard', () => ({
+  memoryreadplayerboard: jest.fn(() => undefined),
+}))
+
 jest.mock('zss/device/vm/handlers/playermovetoboard', () => ({
   applyplayermovetoboard: (...args: unknown[]) =>
     applyplayermovetoboard(...args),
 }))
-
-jest.mock('zss/memory/playermanagement', () => {
-  const actual = jest.requireActual('zss/memory/playermanagement')
-  return {
-    ...actual,
-    memoryreadplayerboard: jest.fn(() => undefined),
-  }
-})
 
 describe('resolveplayergotodestpt', () => {
   afterEach(() => {

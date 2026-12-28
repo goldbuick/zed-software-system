@@ -15,7 +15,7 @@ title: inspectionstyle.ts
 - `./boardaccess` — memoryreadelement, memoryreadterrain
 - `./bookoperations` — memoryreadelementdisplay
 - `./inspectionbatch` — memoryreadsecretheap
-- `./playermanagement` — memoryreadplayerboard
+- `./playerboard` — memoryreadplayerboard
 
 ## Exports
 

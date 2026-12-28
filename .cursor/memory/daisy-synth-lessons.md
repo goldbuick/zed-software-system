@@ -9,7 +9,7 @@ From 2026 config/DSP audits (FM harmonicity, fat/am wave maps, shared keys, env)
 3. Shared `#synth` keys: on type mismatch **fall through** (never early `return false` before other owners).
 4. FM ratio is **`harmonicity`**, never `modfreq` (PWM LFO only).
 5. Fat unison: phase-accumulator (`oscwavefromphase`), not N× `Oscillator::Process()`.
-6. After native C++: `ops:daisy:build` + hard-refresh (`DAISY_BUILD_ID`).
+6. After native C++: `daisy:build` + hard-refresh (`DAISY_BUILD_ID`).
 7. Run: `yarn jest ops/tests/unit/feature/synth/backend/wasmvoiceconfig.test.ts ops/tests/unit/feature/synth/backend/fmsquarecarrier.test.ts --config ops/jest.config.ts --no-coverage`
 8. Ear / offline: `#synth fmsquare` vs `#synth fmsine` must differ; with `ZSS_PARITY_RENDER=1` the fmsquarecarrier offline lock asserts spectral delta.
 
@@ -56,8 +56,8 @@ Selecting `#synth bells` must install Tone-parity `0.01/3/0.3/6` once `voiceenv`
 
 ## Tooling
 
-- After native C++: `ops:daisy:build` + hard-refresh (`daisybuildid`)
-- Native lint: CI uses clang-format 18. `CLANG_FORMAT="$(brew --prefix llvm@18)/bin/clang-format" yarn task run ops:native:lint[:fix]`. Unversioned Homebrew llvm is rejected.
+- After native C++: `daisy:build` + hard-refresh (`daisybuildid`)
+- Native lint: CI uses clang-format 18. `CLANG_FORMAT="$(brew --prefix llvm@18)/bin/clang-format" yarn task run ci:native:lint[:fix]`. Unversioned Homebrew llvm is rejected.
 - Synth Blume docs: hardlinked to `zss/feature/synth/docs/` — edit once
 
 ## Verification habit

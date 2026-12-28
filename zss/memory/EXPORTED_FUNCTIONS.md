@@ -25,7 +25,11 @@ Generated from `export function` / `export const` under `zss/memory/`.
 
 ## boarddrawtickqueue.ts
 
-- **DRAW_LABEL**, **memorycodehaslabel**, **memorycodehasdrawdisplay**, **memoryelementdrawreadid**, **memoryqueuedrawdisplay**, **memoryqueueobjecttick**, **memorynextobjecttick**, **memorycleartickqueue**
+- **DRAW_LABEL**, **memoryelementdrawreadid**, **memoryqueuedrawdisplay**, **memoryqueueobjecttick**, **memorynextobjecttick**, **memorycleartickqueue**
+
+## codehaslabel.ts
+
+- **memorycodehaslabel**, **memorycodehasdrawdisplay**
 
 ## boardelement.ts
 
@@ -47,9 +51,13 @@ Generated from `export function` / `export const` under `zss/memory/`.
 
 - **memorywriteboardnamed**, **memorydeleteboardobjectnamedlookup**, **memoryensureterraincoords**, **memoryensureboardready**, **memoryrebuildboardnamed**, **memoryinitboardnamed**, **memorydeleteboardterrainnamed**
 
+## boardblocked.ts
+
+- **memorycheckblockedboardobject**, **memorycheckmoveboardobject**
+
 ## boardmovement.ts
 
-- **memorycheckblockedboardobject**, **memorycheckmoveboardobject**, **memorycleanupboard**, **memorymoveboardobject**, **memorymoveobject**
+- **memorycleanupboard**, **memorymoveboardobject**, **memorymoveobject**
 
 ## boards.ts
 
@@ -175,9 +183,13 @@ Generated from `export function` / `export const` under `zss/memory/`.
 
 - **memorycheckpermissioncommand**, **memorymapcommandtofamily**, **memoryplayerallowedcommand**, **memorycanruncommand**, **memorywriteplayertotoken**, **memorywritecommandpermissions**, **memoryistokenbanned**, **memorybantoken**, **memoryunbantoken**, **memoryreadbannedtokens**, **memoryreadplayertotoken**, **memoryreadallowlistbyrole**, **memoryreadallowlistbreakdownbyrole**, **memoryreadrolebytoken**, **memoryallowcommand**, **memoryrevokecommand**, **memorywriterolefortoken**, **memoryreadpermissionconfig**, **memoryapplypermissionconfig**, **memoryserializepermissions**, **PERMISSION_CONTROLLED_GROUPS**, **PERMISSION_CONFIG_NAMES**
 
+## playerboard.ts
+
+- **memoryreadplayerboard**
+
 ## playermanagement.ts
 
-- **memorydebugcountplayerboards**, **memorypurgeplayerboardcopies**, **memorymoveplayertoboard**, **memoryreadbookplayeractive**, **memoryreadbookplayerboards**, **memorywritebookplayerboard**, **memoryloginplayer**, **memoryswitchopenedbook**, **memoryreopenaftertrash**, **memorylogoutplayer**, **memoryscanplayers**, **memoryreadplayeractive**, **memoryreadplayerboard**, **memorypicknextactiveplayerboard**
+- **memorydebugcountplayerboards**, **memorypurgeplayerboardcopies**, **memorymoveplayertoboard**, **memoryreadbookplayeractive**, **memoryreadbookplayerboards**, **memorywritebookplayerboard**, **memoryloginplayer**, **memoryswitchopenedbook**, **memoryreopenaftertrash**, **memorylogoutplayer**, **memoryscanplayers**, **memoryreadplayeractive**, **memorypicknextactiveplayerboard**
 
 ## rendering.ts
 

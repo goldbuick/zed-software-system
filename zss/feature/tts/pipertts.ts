@@ -1,4 +1,4 @@
-import { InferenceSession, Tensor, env } from 'onnxruntime-web'
+import { InferenceSession, Tensor, env } from 'onnxruntime-web/wasm'
 import { apierror } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 
@@ -38,8 +38,7 @@ export class PiperTTS {
       modelPath ??= this.modelPath
       configPath ??= this.configPath
 
-      // Use local files in public directory with threading enabled
-      env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/`
+      env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${env.versions.web}/dist/`
 
       // Load model and config
       const modelResponse = await cachedfetch(modelPath)

@@ -11,7 +11,7 @@ import {
 import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
-import JSZip from 'jszip'
+import { unzipSync } from 'fflate'
 import {
   type ZZT_BOARD_LAYOUT,
   boardcodedelements,
@@ -672,14 +672,10 @@ async function extractarchives(opts: ExtractOptions): Promise<number> {
       zipstem(entry.filename),
     )
     try {
-      const arraybuffer = readFileSync(archivepath).buffer
-      const zip = await JSZip.loadAsync(arraybuffer)
-      const names: string[] = []
-      zip.forEach((filename) => {
-        if (iszztorbrd(filename)) {
-          names.push(filename)
-        }
+      const zip = unzipSync(readFileSync(archivepath), {
+        filter: (file) => iszztorbrd(file.name),
       })
+      const names = Object.keys(zip)
 
       for (let n = 0; n < names.length; ++n) {
         const membername = names[n]
@@ -689,11 +685,7 @@ async function extractarchives(opts: ExtractOptions): Promise<number> {
           skipped += 1
           continue
         }
-        const fileitem = zip.file(membername)
-        if (!fileitem) {
-          continue
-        }
-        const bytes = await fileitem.async('uint8array')
+        const bytes = zip[membername]
         mkdirSync(path.dirname(destpath), { recursive: true })
         writeFileSync(destpath, bytes)
         extracted += 1
@@ -1065,9 +1057,7 @@ export function scanzztcorpusprofanity(argv: string[]): number {
   )
 
   if (opts.verify && report.stats.line_hits > 0) {
-    console.error(
-      'profanity verify failed — run ops:fixtures:zzt:corpus:sanitize',
-    )
+    console.error('profanity verify failed — run content:zzt:corpus:sanitize')
     return 1
   }
   return 0
@@ -1511,20 +1501,20 @@ export async function renderscreenshots(
 }
 
 export const OPS_FIXTURES_ZZT_TASKS: TaskDef[] = [
-  def('ops:fixtures:zzt:corpus:sync', {
+  def('content:zzt:corpus:sync', {
     description:
       'Crawl Museum of ZZT and download vanilla ZZT world ZIPs into ops/fixtures/zzt/corpus/archives (gitignored)',
     tags: ['slow'],
     run: handler(runmuseumzztcorpussync),
   }),
-  def('ops:fixtures:zzt:corpus:manifest', {
+  def('content:zzt:corpus:manifest', {
     description:
       'Crawl Museum of ZZT and write vanilla ZZT manifest only (no downloads)',
     run: handler((ctx) =>
       runmuseumzztcorpussync({ ...ctx, args: ['manifest', ...ctx.args] }),
     ),
   }),
-  def('ops:fixtures:zzt:corpus:extract', {
+  def('content:zzt:corpus:extract', {
     description:
       'Unzip vanilla ZZT archives into ops/fixtures/zzt/corpus/extracted (.zzt/.brd only)',
     tags: ['slow'],
@@ -1532,7 +1522,7 @@ export const OPS_FIXTURES_ZZT_TASKS: TaskDef[] = [
       runmuseumzztcorpusextract({ ...ctx, args: ['extract', ...ctx.args] }),
     ),
   }),
-  def('ops:fixtures:zzt:corpus:zss', {
+  def('content:zzt:corpus:zss', {
     description:
       'Convert extracted ZZT/BRD OOP into ops/fixtures/zzt/corpus/zss/*.zss + manifest',
     tags: ['slow'],
@@ -1540,18 +1530,18 @@ export const OPS_FIXTURES_ZZT_TASKS: TaskDef[] = [
       runmuseumzztcorpusextract({ ...ctx, args: ['zss', ...ctx.args] }),
     ),
   }),
-  def('ops:fixtures:zzt:corpus:build', {
+  def('content:zzt:corpus:build', {
     description:
       'Extract Museum archives, build ZZT OOP → .zss corpus, and sanitize slurs',
     tags: ['slow'],
     deps: [
-      'ops:fixtures:zzt:corpus:extract',
-      'ops:fixtures:zzt:corpus:zss',
-      'ops:fixtures:zzt:corpus:sanitize',
+      'content:zzt:corpus:extract',
+      'content:zzt:corpus:zss',
+      'content:zzt:corpus:sanitize',
     ],
     run: { kind: 'tasks' },
   }),
-  def('ops:fixtures:zzt:corpus:profanity:scan', {
+  def('content:zzt:corpus:profanity:scan', {
     description:
       'Scan ops/fixtures/zzt/corpus/zss for slurs; write profanity-report.json',
     tags: ['slow'],
@@ -1559,22 +1549,22 @@ export const OPS_FIXTURES_ZZT_TASKS: TaskDef[] = [
       runzztcorpusprofanity({ ...ctx, args: ['scan', ...ctx.args] }),
     ),
   }),
-  def('ops:fixtures:zzt:corpus:profanity:verify', {
+  def('ci:zzt:profanity:verify', {
     description: 'Fail if corpus zss still contains slurs (CI gate)',
     tags: ['ci', 'slow'],
     run: handler((ctx) =>
       runzztcorpusprofanity({ ...ctx, args: ['scan', 'verify', ...ctx.args] }),
     ),
   }),
-  def('ops:fixtures:zzt:corpus:sanitize', {
+  def('content:zzt:corpus:sanitize', {
     description:
-      'Redact slurs in ops/fixtures/zzt/corpus/zss/*.zss (hashed table from ops:slurfilter:build)',
+      'Redact slurs in ops/fixtures/zzt/corpus/zss/*.zss (hashed table from content:slurfilter:build)',
     tags: ['slow'],
     run: handler((ctx) =>
       runzztcorpusprofanity({ ...ctx, args: ['sanitize', ...ctx.args] }),
     ),
   }),
-  def('ops:fixtures:zzt:corpus:screenshots', {
+  def('content:zzt:corpus:screenshots', {
     description:
       'Render board PNGs from extracted ZZT/BRD into ops/fixtures/zzt/corpus/screenshots (gitignored)',
     tags: ['slow'],

@@ -4,7 +4,6 @@ import { clamp } from 'zss/mapping/number'
 
 import { display, validateoptions } from './display'
 import { File } from './file'
-import { FontModule } from './font'
 import { PaletteModule } from './palette'
 import { ScreenData } from './screendata'
 import type {
@@ -15,14 +14,21 @@ import type {
   Sauce,
 } from './types'
 
+// Embedded fonts are unused; step over their 256 glyphs.
+function skipfont(file: FileObj, height: number) {
+  // Read the last glyph byte so a truncated font still throws.
+  file.seek(file.getPos() + 256 * height - 1)
+  file.get()
+}
+
 // ADF parser
-function adf(bytes: Uint8Array, options: RenderOptions): ParsedData {
+function adf(bytes: Uint8Array): ParsedData {
   const file = new File(bytes)
   file.getC() // Read version number
 
   const imageData = new ScreenData(80)
   imageData.palette = PaletteModule.adf(file)
-  imageData.font = FontModule.font8x16x256(file, options)
+  skipfont(file, 16)
   imageData.raw(file.read())
 
   return {
@@ -108,39 +114,6 @@ function ans(bytes: Uint8Array, options: RenderOptions): ParsedData {
         options.bits = '9'
         break
     }
-
-    switch (file.sauce.tInfoS) {
-      case 'IBM VGA':
-        options.font = '80x25'
-        break
-      case 'IBM VGA50':
-        options.font = '80x50'
-        break
-      case 'Amiga Topaz 1':
-        options.font = 'topaz500'
-        break
-      case 'Amiga Topaz 1+':
-        options.font = 'topaz500+'
-        break
-      case 'Amiga Topaz 2':
-        options.font = 'topaz'
-        break
-      case 'Amiga Topaz 2+':
-        options.font = 'topaz+'
-        break
-      case 'Amiga P0T-NOoDLE':
-        options.font = 'pot-noodle'
-        break
-      case 'Amiga MicroKnight':
-        options.font = 'microknight'
-        break
-      case 'Amiga MicroKnight+':
-        options.font = 'microknight+'
-        break
-      case 'Amiga mOsOul':
-        options.font = 'mosoul'
-        break
-    }
   } else {
     if (options.mode === 'ced') {
       columns = 78
@@ -151,7 +124,6 @@ function ans(bytes: Uint8Array, options: RenderOptions): ParsedData {
   }
 
   imageData.columns = columns
-  imageData.font = FontModule.preset(options.font ?? '80x25', options)
 
   switch (options.bits) {
     case 'ced':
@@ -352,10 +324,9 @@ function ans(bytes: Uint8Array, options: RenderOptions): ParsedData {
 }
 
 // ASCII parser
-function asc(bytes: Uint8Array, options: RenderOptions): ParsedData {
+function asc(bytes: Uint8Array): ParsedData {
   const file = new File(bytes)
   const imageData = new ScreenData(80)
-  imageData.font = FontModule.preset(options.font ?? '80x25', options)
   imageData.palette = PaletteModule.ASC_PC
 
   let x = 0
@@ -389,7 +360,6 @@ function asc(bytes: Uint8Array, options: RenderOptions): ParsedData {
 function bin(bytes: Uint8Array, options: RenderOptions): ParsedData {
   const file = new File(bytes)
   const imageData = new ScreenData(options.columns ?? 160)
-  imageData.font = FontModule.preset(options.font ?? '80x25', options)
   imageData.palette = PaletteModule.BIN
   imageData.raw(file.read())
 
@@ -403,39 +373,6 @@ function bin(bytes: Uint8Array, options: RenderOptions): ParsedData {
         break
       case 2:
         options.bits = '9'
-        break
-    }
-
-    switch (file.sauce.tInfoS) {
-      case 'IBM VGA':
-        options.font = '80x25'
-        break
-      case 'IBM VGA50':
-        options.font = '80x50'
-        break
-      case 'Amiga Topaz 1':
-        options.font = 'topaz500'
-        break
-      case 'Amiga Topaz 1+':
-        options.font = 'topaz500+'
-        break
-      case 'Amiga Topaz 2':
-        options.font = 'topaz'
-        break
-      case 'Amiga Topaz 2+':
-        options.font = 'topaz+'
-        break
-      case 'Amiga P0T-NOoDLE':
-        options.font = 'pot-noodle'
-        break
-      case 'Amiga MicroKnight':
-        options.font = 'microknight'
-        break
-      case 'Amiga MicroKnight+':
-        options.font = 'microknight+'
-        break
-      case 'Amiga mOsOul':
-        options.font = 'mosoul'
         break
     }
   } else {
@@ -456,7 +393,7 @@ function bin(bytes: Uint8Array, options: RenderOptions): ParsedData {
 }
 
 // IDF parser
-function idf(bytes: Uint8Array, options: RenderOptions): ParsedData {
+function idf(bytes: Uint8Array): ParsedData {
   const file = new File(bytes)
 
   file.seek(8)
@@ -491,7 +428,7 @@ function idf(bytes: Uint8Array, options: RenderOptions): ParsedData {
     }
   }
 
-  imageData.font = FontModule.font8x16x256(file, options)
+  skipfont(file, 16)
   imageData.palette = PaletteModule.triplets16(file)
 
   return {
@@ -504,7 +441,6 @@ function idf(bytes: Uint8Array, options: RenderOptions): ParsedData {
 function pcb(bytes: Uint8Array, options: RenderOptions): ParsedData {
   const file = new File(bytes)
   const imageData = new ScreenData(80)
-  imageData.font = FontModule.preset(options.font ?? '80x25', options)
   imageData.palette = PaletteModule.BIN
 
   let bg = 0
@@ -588,7 +524,7 @@ function pcb(bytes: Uint8Array, options: RenderOptions): ParsedData {
 }
 
 // TND parser
-function tnd(bytes: Uint8Array, options: RenderOptions): ParsedData {
+function tnd(bytes: Uint8Array): ParsedData {
   const file = new File(bytes)
 
   function get32(file: FileObj): number {
@@ -611,7 +547,6 @@ function tnd(bytes: Uint8Array, options: RenderOptions): ParsedData {
   let y = 0
 
   const imageData = new ScreenData(80)
-  imageData.font = FontModule.preset(options.font ?? '80x25', options)
   imageData.palette = PaletteModule.ANSI
 
   while (!file.eof()) {
@@ -656,7 +591,7 @@ function tnd(bytes: Uint8Array, options: RenderOptions): ParsedData {
 }
 
 // XB parser
-function xb(bytes: Uint8Array, options: RenderOptions): ParsedData {
+function xb(bytes: Uint8Array): ParsedData {
   const file = new File(bytes)
 
   type XBinHeader = {
@@ -760,9 +695,9 @@ function xb(bytes: Uint8Array, options: RenderOptions): ParsedData {
   imageData.palette = header.palette
     ? PaletteModule.triplets16(file)
     : PaletteModule.BIN
-  imageData.font = header.font
-    ? FontModule.xbin(file, header.fontHeight, options)
-    : FontModule.preset('80x25', options)
+  if (header.font) {
+    skipfont(file, header.fontHeight)
+  }
 
   if (header.compressed) {
     imageData.raw(uncompress(file, header.width, header.height))
@@ -787,29 +722,29 @@ export function readbytes(
   let data: ParsedData
   switch (options.filetype) {
     case 'txt':
-      data = asc(bytes, options)
+      data = asc(bytes)
       break
     case 'ion':
-      data = asc(bytes, options)
+      data = asc(bytes)
       data.imageData.trimColumns()
       break
     case 'adf':
-      data = adf(bytes, options)
+      data = adf(bytes)
       break
     case 'bin':
       data = bin(bytes, options)
       break
     case 'idf':
-      data = idf(bytes, options)
+      data = idf(bytes)
       break
     case 'pcb':
       data = pcb(bytes, options)
       break
     case 'tnd':
-      data = tnd(bytes, options)
+      data = tnd(bytes)
       break
     case 'xb':
-      data = xb(bytes, options)
+      data = xb(bytes)
       break
     case 'diz':
       data = ans(bytes, options)

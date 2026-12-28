@@ -1,4 +1,3 @@
-import { Mp3Encoder } from '@breezystack/lamejs'
 import { workstatus } from 'zss/device/api'
 import { registerreadplayer } from 'zss/device/registerplayer'
 import { SOFTWARE } from 'zss/device/session'
@@ -29,6 +28,8 @@ export async function converttomp3(buffer: AudioBuffer): Promise<Uint8Array> {
   const samplerate = buffer.sampleRate
   const numsamples = leftchannel.length
 
+  // Only needed when exporting a recording; keep it out of the main chunk.
+  const { Mp3Encoder } = await import('@breezystack/lamejs')
   const mp3encoder = new Mp3Encoder(2, samplerate, 128)
   const sampleblocksize = 1152
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { gettaskmap, taskidfromsegments } from './registry'
+import { gettaskmap } from './registry'
 import {
   explaintask,
   findtasks,
@@ -11,7 +11,11 @@ import {
 } from './runner'
 import { TASK_GROUPS } from './types'
 
-const RESERVED = new Set(['list', 'run', 'explain', 'docs', 'find', 'help'])
+const RESERVED = new Set(['list', 'run', 'explain', 'index', 'find', 'help'])
+
+function isgroup(name: string): boolean {
+  return (TASK_GROUPS as readonly string[]).includes(name)
+}
 
 function printhelp() {
   console.log(`ZSS task runner
@@ -24,13 +28,18 @@ Scripted:
   yarn task find <words>
   yarn task run <task-id> [args...]
   yarn task explain <task-id>
-  yarn task docs [--check]
+  yarn task index [--check]
+  yarn task <group>
   yarn task <group> <segment> ... [args...]
+
+Groups:
+  ${TASK_GROUPS.join(', ')}
 
 Examples:
   yarn task cafe dev
-  yarn task ops test
-  yarn task run ops:daisy:build
+  yarn task ci test
+  yarn task docs dev
+  yarn task daisy build
 `)
 }
 
@@ -65,23 +74,32 @@ function hasflag(argv: string[], name: string): boolean {
   return argv.includes(`--${name}`)
 }
 
-function printlist(argv: string[]) {
+function printlist(argv: string[]): number {
+  const group = readflag(argv, 'group')
+  if (group !== undefined && !isgroup(group)) {
+    console.error(`unknown group: ${group}`)
+    console.error(`groups: ${TASK_GROUPS.join(', ')}`)
+    return 1
+  }
   const tasks = listtasks({
-    group: readflag(argv, 'group'),
+    group,
     tag: readflag(argv, 'tag'),
     all: hasflag(argv, 'all'),
   })
-  let currentgroup = ''
-  for (const task of tasks) {
-    if (task.group !== currentgroup) {
-      currentgroup = task.group
-      console.log(`\n[${currentgroup}]`)
+  for (const name of TASK_GROUPS) {
+    const members = tasks.filter((task) => task.group === name)
+    if (members.length === 0) {
+      continue
     }
-    const tags = task.tags?.length ? ` (${task.tags.join(', ')})` : ''
-    console.log(`  ${task.id}${tags}`)
-    console.log(`    ${task.description}`)
+    console.log(`\n[${name}]`)
+    for (const task of members) {
+      const tags = task.tags?.length ? ` (${task.tags.join(', ')})` : ''
+      console.log(`  ${task.id}${tags}`)
+      console.log(`    ${task.description}`)
+    }
   }
   console.log('')
+  return 0
 }
 
 function printexplain(id: string) {
@@ -114,7 +132,7 @@ function printexplain(id: string) {
   return 0
 }
 
-async function rundocs(argv: string[]): Promise<number> {
+async function runindex(argv: string[]): Promise<number> {
   const {
     checkfirmwarecatalogdocs,
     checktasksdoc,
@@ -123,13 +141,13 @@ async function rundocs(argv: string[]): Promise<number> {
   } = await import('./docs')
   if (hasflag(argv, 'check')) {
     if (!checktasksdoc()) {
-      console.error('ops/docs/tasks.md is out of date — run: yarn task docs')
+      console.error('ops/docs/tasks.md is out of date — run: yarn task index')
       return 1
     }
     console.log('ops/docs/tasks.md is up to date')
     if (!checkfirmwarecatalogdocs()) {
       console.error(
-        'firmware command catalog is out of date — run: yarn task docs',
+        'firmware command catalog is out of date — run: yarn task index',
       )
       return 1
     }
@@ -215,8 +233,7 @@ async function main(): Promise<number> {
   }
 
   if (cmd === 'list') {
-    printlist(argv.slice(1))
-    return 0
+    return printlist(argv.slice(1))
   }
 
   if (cmd === 'find') {
@@ -246,12 +263,15 @@ async function main(): Promise<number> {
     return printexplain(id)
   }
 
-  if (cmd === 'docs') {
-    return rundocs(argv.slice(1))
+  if (cmd === 'index') {
+    return runindex(argv.slice(1))
   }
 
-  if ((TASK_GROUPS as readonly string[]).includes(cmd) && !RESERVED.has(cmd)) {
+  if (isgroup(cmd) && !RESERVED.has(cmd)) {
     const rest = argv.slice(1)
+    if (rest.length === 0) {
+      return printlist(['--group', cmd])
+    }
     if (rest.includes('--help') || rest.includes('-h')) {
       printhelp()
       return 0

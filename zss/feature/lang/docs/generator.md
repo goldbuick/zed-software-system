@@ -7,7 +7,6 @@ title: generator.ts
 ## Dependencies
 
 - `chevrotain` — CstNode, IToken
-- `source-map` — SourceMapGenerator
 - `zss/chip` — CHIP type
 - `zss/config` — DEBUG_SHOW_CODE
 - `./ast` — compileast
@@ -21,15 +20,15 @@ title: generator.ts
 |--------|--------------|
 | `compile(name, text)` | Full compilation; returns GeneratorBuild |
 | `GeneratorFunc` | Type: `(api: CHIP) => 0 | 1` |
-| `GeneratorBuild` | Return type: errors, tokens, cst, ast, labels, map, code, source |
+| `GeneratorBuild` | Return type: errors, tokens, cst, ast, labels, code, source |
 
 ## Pipeline
 
 1. **compileast(text)** — Tokenize, parse, build AST
 2. **Error check** — Return early if lexer/parser/AST errors
-3. **transformast(ast)** — AST → JavaScript with source map
+3. **transformast(ast)** — AST → JavaScript
 4. **new Function('api', code)** — Create executable generator
-5. Return build with code, source, labels, map, etc.
+5. Return build with code, source, labels, etc.
 
 ## Error Handling
 

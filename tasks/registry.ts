@@ -72,10 +72,3 @@ export function resolvetaskorder(rootid: string): string[] {
   visit(rootid)
   return order
 }
-
-export function taskidfromsegments(group: string, segments: string[]): string {
-  if (segments.length === 0) {
-    throw new Error(`missing task path under group ${group}`)
-  }
-  return [group, ...segments].join(':')
-}

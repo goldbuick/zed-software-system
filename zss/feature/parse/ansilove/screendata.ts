@@ -1,6 +1,6 @@
 // ScreenData class for AnsiLove
 
-import type { Font, ScreenData as ScreenDataType } from './types'
+import type { ScreenData as ScreenDataType } from './types'
 
 export class ScreenData implements ScreenDataType {
   private imageData: Uint8Array
@@ -8,7 +8,6 @@ export class ScreenData implements ScreenDataType {
   public columns: number
   public rows: number
   public palette?: Uint8Array[]
-  public font?: Font
 
   constructor(columns: number) {
     this.columns = columns

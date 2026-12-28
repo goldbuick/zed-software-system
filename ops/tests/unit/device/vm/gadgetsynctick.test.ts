@@ -1,3 +1,7 @@
+jest.mock('zss/memory/playerboard', () => ({
+  memoryreadplayerboard: jest.fn(),
+}))
+
 jest.mock('zss/device/api', () => ({
   gadgetclientpaint: jest.fn(),
 }))
@@ -13,7 +17,6 @@ jest.mock('zss/memory/session', () => ({
 
 jest.mock('zss/memory/playermanagement', () => ({
   memoryreadplayeractive: jest.fn(() => true),
-  memoryreadplayerboard: jest.fn(),
   memoryreadeditboard: jest.fn(() => 'mid'),
 }))
 
@@ -82,20 +85,17 @@ import { createjsonpipe } from 'zss/feature/jsonpipe/observe'
 import { gadgetstate } from 'zss/gadget/data/api'
 import type { GADGET_STATE, LAYER } from 'zss/gadget/data/types'
 import { memoryreadbookgadgetlayersforboard } from 'zss/memory/gadgetlayersflags'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import {
   memoryreadeditboard,
   memoryreadplayeractive,
-  memoryreadplayerboard,
 } from 'zss/memory/playermanagement'
 import {
   memoryconverttogadgetcontrollayer,
   memoryreadgadgetviewgraphics,
 } from 'zss/memory/rendering'
 import type { MEMORY_GADGET_LAYERS } from 'zss/memory/rendering'
-import {
-  memoryreadmainbook,
-  memoryreadoperator,
-} from 'zss/memory/session'
+import { memoryreadmainbook, memoryreadoperator } from 'zss/memory/session'
 import type { BOOK } from 'zss/memory/types'
 
 const stubgadgetlayers = {
@@ -362,7 +362,8 @@ describe('gadgetsynctick', () => {
       player,
       expect.objectContaining({ id: 'snap-empty', layers: [] }),
     )
-    const painted = jest.mocked(gadgetclientpaint).mock.calls[0][2] as GADGET_STATE
+    const painted = jest.mocked(gadgetclientpaint).mock
+      .calls[0][2] as GADGET_STATE
 
     jest.mocked(memoryreadplayerboard).mockReturnValue({
       id: 'board-2',
