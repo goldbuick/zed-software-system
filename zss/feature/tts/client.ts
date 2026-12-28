@@ -240,14 +240,22 @@ export async function ttsplay(
   voice: string,
   input: string,
   tickerkey: string,
-  tickertext: string,
+  tickerprefix: string,
 ): Promise<void> {
   if (input.trim() === '') {
     return
   }
   const bytes = await requestaudiobytes(player, voice, input)
   if (ispresent(bytes)) {
-    synthaudiobytes(SOFTWARE, player, board, bytes, tickerkey, tickertext)
+    synthaudiobytes(
+      SOFTWARE,
+      player,
+      board,
+      bytes,
+      tickerkey,
+      tickerprefix,
+      input,
+    )
   }
 }
 
@@ -259,9 +267,18 @@ async function audioplaytask(
   board: string,
   bytes: ArrayBuffer,
   tickerkey: string,
-  tickertext: string,
+  tickerprefix: string,
+  phrase: string,
 ): Promise<void> {
-  synthaudiobytes(SOFTWARE, player, board, bytes, tickerkey, tickertext)
+  synthaudiobytes(
+    SOFTWARE,
+    player,
+    board,
+    bytes,
+    tickerkey,
+    tickerprefix,
+    phrase,
+  )
   // Local decode for queue spacing only; synth decodes again for playback.
   let waittime = 1000
   try {
@@ -288,13 +305,20 @@ async function audiobuffertask(
   voice: string,
   input: string,
   tickerkey: string,
-  tickertext: string,
+  tickerprefix: string,
 ): Promise<void> {
   const bytes = await requestaudiobytes(player, voice, input)
   audioplayqueue
     .add(async () => {
       if (ispresent(bytes)) {
-        await audioplaytask(player, board, bytes, tickerkey, tickertext)
+        await audioplaytask(
+          player,
+          board,
+          bytes,
+          tickerkey,
+          tickerprefix,
+          input,
+        )
       }
     })
     .catch(console.error)
@@ -306,11 +330,18 @@ export function ttsqueue(
   voice: string,
   input: string,
   tickerkey: string,
-  tickertext: string,
+  tickerprefix: string,
 ) {
   audiobufferqueue
     .add(async () => {
-      await audiobuffertask(player, board, voice, input, tickerkey, tickertext)
+      await audiobuffertask(
+        player,
+        board,
+        voice,
+        input,
+        tickerkey,
+        tickerprefix,
+      )
     })
     .catch(console.error)
 }

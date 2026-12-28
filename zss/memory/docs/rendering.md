@@ -36,6 +36,12 @@ Board / element derived fields (`named`, `kinddata`, `drawdirtycells`, …) are 
 | `memoryelementtotickerprefix(element)` | Element → ticker strip prefix (`@displayname` on element or kind when set) |
 | `MEMORY_GADGET_LAYERS` (type) | The shape consumed by [`gadgetsynctick`](../../device/vm/gadgetsynctick.ts) — board id, name, exits, over/under, layers, tickers |
 
+## Ticker strip
+
+`memoryappendboardtickers` sends the speaker `prefix` and the message `text` separately. When a line is wider than the board frame, [`tickerrows.ts`](zss/screens/screenui/tickerrows.ts) pins the prefix on the left and scrolls the message. If that would leave fewer than 12 message columns, the whole line scrolls together.
+
+[`tickermarquee.ts`](zss/gadget/data/tickermarquee.ts) holds the shared timing. A board ticker pauses for 1s, scrolls at 12 columns per second, and holds the end for 1.5s. `memoryexpireboardtickers` keeps it at least 5s and longer when the message needs time to scroll through a 30-column reference area. Narrower frames scroll faster so the end is shown before expiry. Re-sending the same message while it is visible continues the scroll.
+
 ## Perf: layer store cache and dirty tile cells
 
 Aug 2026 optimizations touching this module:

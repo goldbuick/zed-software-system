@@ -112,7 +112,7 @@ const stubgadgetlayers = {
   over: ['over-a'],
   under: ['under-a'],
   layers: ['layer-a'],
-  tickers: [{ id: 'ticker-a', text: 'hello', tickertime: 1 }],
+  tickers: [{ id: 'ticker-a', prefix: '', text: 'hello', tickertime: 1 }],
 } as unknown as MEMORY_GADGET_LAYERS
 
 function createstubgadget(): GADGET_STATE {
@@ -242,7 +242,7 @@ describe('gadgetsynctick', () => {
     expect(stubgadget.under).toEqual(['under-a'])
     expect(stubgadget.layers).toEqual(['layer-a', 'control'])
     expect(stubgadget.tickers).toEqual([
-      { id: 'ticker-a', text: 'hello', tickertime: 1 },
+      { id: 'ticker-a', prefix: '', text: 'hello', tickertime: 1 },
     ])
     expect(stubgadget.sidebar).toEqual(['sidebar-a'])
     expect(stubgadget.id).toBe('board-1')

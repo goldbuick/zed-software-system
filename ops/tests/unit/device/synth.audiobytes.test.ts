@@ -85,7 +85,8 @@ describe('synth device audiobytes', () => {
         'board-a',
         bytes,
         'guard1',
-        '$CYAN guard:$WHITE Halt.',
+        '$CYAN guard:$WHITE ',
+        'Halt.',
       ]),
     )
 
@@ -97,7 +98,8 @@ describe('synth device audiobytes', () => {
     expect(mergetickerttsoverlay([])).toEqual([
       expect.objectContaining({
         id: 'guard1',
-        text: '$CYAN guard:$WHITE Halt.',
+        prefix: '$CYAN guard:$WHITE ',
+        text: 'Halt.',
       }),
     ])
   })
@@ -115,7 +117,8 @@ describe('synth device audiobytes', () => {
         'board-b',
         bytes,
         'guard1',
-        '$CYAN guard:$WHITE Halt.',
+        '$CYAN guard:$WHITE ',
+        'Halt.',
       ]),
     )
 
@@ -137,7 +140,8 @@ describe('synth device audiobytes', () => {
         'board-a',
         new ArrayBuffer(8),
         'guard1',
-        '$CYAN guard:$WHITE Halt.',
+        '$CYAN guard:$WHITE ',
+        'Halt.',
       ]),
     )
     await new Promise((resolve) => setTimeout(resolve, 20))

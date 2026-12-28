@@ -207,12 +207,8 @@ const synthdevice = createdevice('synth', [], (message) => {
       break
     case 'audiobytes':
       if (isarray(message.data) && backend) {
-        const [board, bytes, tickerkey, tickertext] = message.data as [
-          string,
-          ArrayBuffer,
-          string,
-          string,
-        ]
+        const [board, bytes, tickerkey, tickerprefix, phrase] =
+          message.data as [string, ArrayBuffer, string, string, string]
         if (!ispresent(bytes) || !(bytes instanceof ArrayBuffer)) {
           break
         }
@@ -228,7 +224,16 @@ const synthdevice = createdevice('synth', [], (message) => {
           )
           break
         }
-        if (!isstring(tickertext) || !tickertext.length) {
+        if (!isstring(tickerprefix)) {
+          apierror(
+            synthdevice,
+            message.player,
+            'synth audiobytes',
+            'missing ticker prefix',
+          )
+          break
+        }
+        if (!isstring(phrase) || !phrase.length) {
           apierror(
             synthdevice,
             message.player,
@@ -245,7 +250,12 @@ const synthdevice = createdevice('synth', [], (message) => {
             const ctx = getliveaudiocontext() ?? unlockaudiocontext()
             const audiobuffer = await ctx.decodeAudioData(copy)
             backend?.playaudiobuffer(audiobuffer)
-            ttstickersetoverlay(tickerkey, tickertext, audiobuffer.duration)
+            ttstickersetoverlay(
+              tickerkey,
+              tickerprefix,
+              phrase,
+              audiobuffer.duration,
+            )
           } catch (err) {
             apierror(
               synthdevice,
@@ -299,7 +309,7 @@ const synthdevice = createdevice('synth', [], (message) => {
     case 'tts':
       doasync(synthdevice, message.player, async () => {
         if (isarray(message.data)) {
-          const [board, voice, phrase, tickerkey, tickertext] =
+          const [board, voice, phrase, tickerkey, tickerprefix] =
             message.data as [string, any, string, string, string]
           if (
             phrase.trim() !== '' &&
@@ -311,7 +321,7 @@ const synthdevice = createdevice('synth', [], (message) => {
               voice,
               phrase,
               tickerkey,
-              tickertext,
+              tickerprefix,
             )
           }
         }
@@ -357,15 +367,17 @@ const synthdevice = createdevice('synth', [], (message) => {
       break
     case 'ttsqueue':
       if (isarray(message.data)) {
-        const [board, voice, phrase, tickerkey, tickertext] = message.data as [
-          string,
-          any,
-          string,
-          string,
-          string,
-        ]
+        const [board, voice, phrase, tickerkey, tickerprefix] =
+          message.data as [string, any, string, string, string]
         if (phrase.trim() !== '' && (board === '' || board === currentboard)) {
-          ttsqueue(message.player, board, voice, phrase, tickerkey, tickertext)
+          ttsqueue(
+            message.player,
+            board,
+            voice,
+            phrase,
+            tickerkey,
+            tickerprefix,
+          )
         }
       }
       break
