@@ -254,6 +254,7 @@ export const ZSS_COLOR_MAP: Record<number, COLOR> = {
   [lexer.expr_aligned.tokenTypeIdx ?? 0]: ZSS_TYPE_SYMBOL,
   [lexer.expr_contact.tokenTypeIdx ?? 0]: ZSS_TYPE_SYMBOL,
   [lexer.expr_blocked.tokenTypeIdx ?? 0]: ZSS_TYPE_SYMBOL,
+  [lexer.expr_pget.tokenTypeIdx ?? 0]: ZSS_TYPE_SYMBOL,
   [lexer.expr_any.tokenTypeIdx ?? 0]: ZSS_TYPE_SYMBOL,
   [lexer.expr_count.tokenTypeIdx ?? 0]: ZSS_TYPE_SYMBOL,
   [lexer.expr_abs.tokenTypeIdx ?? 0]: ZSS_TYPE_SYMBOL,
@@ -426,7 +427,6 @@ function zssplaywordcolor(word: string) {
         break
     }
   }
-  colors.push(COLOR.BLUE)
   return colors
 }
 
@@ -444,7 +444,7 @@ export function zsswordcolor(
     return colors
   }
   const map = listcolors ?? ZSS_WORD_MAP
-  return map.get(word) ?? COLOR.GREEN
+  return map.get(word.toLowerCase()) ?? COLOR.GREEN
 }
 
 // have to parse command_play string for these
@@ -510,8 +510,9 @@ const DIRECTIVE_MARKER_RE =
 
 /**
  * Overlay ZSS_TYPE_DIRECTIVE color on $CENTER / $BONK / $TICKER / $TOAST / $ZAP /
- * $FADEOUT / $FADEIN substrings inside a stringliteral token so they stand out
- * from other inline `$` markers (color names, flag refs, etc.) in the editor view.
+ * $FADEOUT / $FADEIN / $WIPEOUT / $WIPEIN / $IRISOUT / $IRISIN / $SHAKE / $FLASH /
+ * $RUMBLE substrings so they stand out from other inline `$` markers (color
+ * names, flag refs, etc.) in the editor view.
  */
 function applydirectiveoverlay(
   paint: (p1: number, p2: number, color: number) => void,
@@ -598,6 +599,8 @@ export function applycodetokencolors(
           case STAT_TYPE.HOTKEY:
           case STAT_TYPE.COPYIT:
           case STAT_TYPE.OPENIT:
+          case STAT_TYPE.VIEWIT:
+          case STAT_TYPE.RUNIT:
           case STAT_TYPE.ZSSEDIT:
           case STAT_TYPE.CHAREDIT:
           case STAT_TYPE.COLOREDIT: {
@@ -621,11 +624,13 @@ export function applycodetokencolors(
       case ZSS_TYPE_SYMBOL:
         paint(left, right, maybecolor)
         break
+      case ZSS_TYPE_MUSIC:
       case ZSS_TYPE_TEXT: {
         const wordcolor = zsswordcolor(token.image ?? '')
         if (isarray(wordcolor)) {
-          for (let c = 0; c < wordcolor.length; ++c) {
-            paint(left + c, right + c, wordcolor[c])
+          const last = right - left
+          for (let c = 0; c < wordcolor.length && c <= last; ++c) {
+            paint(left + c, left + c, wordcolor[c])
           }
         } else {
           paint(left, right, wordcolor)
