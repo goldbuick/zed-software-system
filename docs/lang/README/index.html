@@ -6,7 +6,7 @@
 <li><strong>Lexer</strong> — Tokenizes source text (labels, commands, text, literals, operators, etc.)</li>
 <li><strong>Parser</strong> — Builds a Concrete Syntax Tree (CST) from tokens via Chevrotain</li>
 <li><strong>Visitor</strong> — Transforms CST into an Abstract Syntax Tree (AST) of <code>CodeNode</code>s</li>
-<li><strong>Transformer</strong> — Converts AST into JavaScript with source maps</li>
+<li><strong>Transformer</strong> — Converts AST into JavaScript</li>
 </ol>
 <p>The main entry point is <code>compile()</code> in <code>generator.ts</code>, which orchestrates the full pipeline and returns executable code or errors.</p>
 <h2 id="module-index"><a class="blume-heading-anchor" href="#module-index">Module Index</a></h2>
@@ -71,7 +71,6 @@
 <h2 id="dependencies"><a class="blume-heading-anchor" href="#dependencies">Dependencies</a></h2>
 <ul>
 <li><strong>chevrotain</strong> — Lexer and parser framework</li>
-<li><strong>source-map</strong> — Source map generation for stack traces</li>
 <li><strong>zss/chip</strong> — CHIP type for execution context</li>
 <li><strong>zss/words/textformat</strong> — Template string tokenization (<code>$name</code> interpolation)</li>
 </ul>

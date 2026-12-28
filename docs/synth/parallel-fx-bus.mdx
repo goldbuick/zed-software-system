@@ -57,7 +57,7 @@ Sidechain duck → master compressor → Part A razzle → lim → `#vol` → Pa
 
 ## Regression
 
-`yarn task run ops:daisy:level-stability:test:fxmatrix`:
+`yarn task run daisy:level-stability:test:fxmatrix`:
 
 - Peak vs `fxmatrix-dry` (≤6 dB), peak ≤ −0.5 dBFS
 - Solo inserts: RMS must move vs dry; peak may drop (filters/crush). Diagnostic mix report in [`fxbusmetrics.ts`](../../backend/fxbusmetrics.ts)

@@ -14,7 +14,7 @@ title: inspectionremix.ts
 - `zss/gadget/data/api` — gadget*
 - `zss/mapping/*` — 2d, tick, types
 - `zss/words/types` — PT, WORD
-- `./playermanagement` — memoryreadplayerboard
+- `./playerboard` — memoryreadplayerboard
 - `./boards` — memoryreadboardbyaddress
 
 ## Exports

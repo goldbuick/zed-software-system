@@ -67,7 +67,7 @@ CLI: [`zss/firmware/audio.ts`](../../../../firmware/audio.ts) (`#vol`, `#playvol
 
 ## Master / bus constants (`zss_config.h`)
 
-Parity-tuned values -- change only with `yarn task run ops:daisy:*:calibrate` or intentional re-tune.
+Parity-tuned values -- change only with `yarn task run daisy:*:calibrate` or intentional re-tune.
 
 | Constant | Value | Controls |
 |----------|-------|----------|
@@ -173,8 +173,8 @@ Live graph: `worklet → Gain(2) → destination`, with MediaStream capture bran
 | Symptom | First knobs | Calibrate task |
 |---------|-------------|----------------|
 | Too loud at boot | `WASM_DEFAULT_PLAY_VOLUME`, `#vol` | -- |
-| Multi-FX pile-up | `#fx on` wet, `#fx 0-100` | `ops:daisy:level-stability:test:fxmatrix` |
-| Play vs drums balance | `kDrumBusGain`, `#playvol` | `ops:daisy:play-drum-balance:calibrate` |
+| Multi-FX pile-up | `#fx on` wet, `#fx 0-100` | `daisy:level-stability:test:fxmatrix` |
+| Play vs drums balance | `kDrumBusGain`, `#playvol` | `daisy:play-drum-balance:calibrate` |
 | Idle play too hot / drums buried | `kScMakeupDb`, `kScMix` | `zss_config.h` |
 | Kick duck too deep / clap duck too weak / slow duck onset | `kScDrumBassKeyDb`, `kScDrumClapKeyDb`, `kScAttackSec`, `kScDrumOnsetGain` | `zss_config.h` |
 | Rapid clap-bass holds duck | drum onset envelopes, `kScDrumOnsetGain` | `zss_config.h` |

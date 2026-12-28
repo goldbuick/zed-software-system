@@ -7,7 +7,7 @@ title: itchiopublish.ts
 ## Dependencies
 
 - `file-saver` — saveAs
-- `jszip` — JSZip
+- `fflate` — strToU8, zipSync
 
 ## Exports
 

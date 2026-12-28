@@ -9,7 +9,7 @@ Static assets served at site root by Vite (`public/`). Do not add ad-hoc trees h
 | `benchmarks-min/` | GPU benchmark JSON used by the cafe renderer |
 | `models/` | Optional on-disk speech models (large downloads) |
 | `coep/` | COOP/COEP helper scripts for threaded WASM |
-| `daisy/` | Built Daisy synth WASM + worklet (`yarn task run ops:daisy:build`) |
+| `daisy/` | Built Daisy synth WASM + worklet (`yarn task run daisy:build`) |
 
 ## Not here
 

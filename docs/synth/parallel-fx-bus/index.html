@@ -51,7 +51,7 @@
 <h2 id="main-bus-out-of-scope"><a class="blume-heading-anchor" href="#main-bus-out-of-scope">Main bus (out of scope)</a></h2>
 <p>Sidechain duck → master compressor → Part A razzle → lim → <code>#vol</code> → Part B hiss — unchanged downstream of <code>applyfxgroup</code>.</p>
 <h2 id="regression"><a class="blume-heading-anchor" href="#regression">Regression</a></h2>
-<p><code>yarn task run ops:daisy:level-stability:test:fxmatrix</code>:</p>
+<p><code>yarn task run daisy:level-stability:test:fxmatrix</code>:</p>
 <ul>
 <li>Peak vs <code>fxmatrix-dry</code> (≤6 dB), peak ≤ −0.5 dBFS</li>
 <li>Solo inserts: RMS must move vs dry; peak may drop (filters/crush). Diagnostic mix report in <a href="../../backend/fxbusmetrics.ts"><code>fxbusmetrics.ts</code></a></li>

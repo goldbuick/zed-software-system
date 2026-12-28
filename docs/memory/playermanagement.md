@@ -15,7 +15,9 @@ title: playermanagement.ts
 - `./boardelement` — memoryboardelementisobject
 - `./boardlifecycle` — memorycreateboardobjectfromkind, memorydeleteboardobject
 - `./boardlookup` — memorydeleteboardobjectnamedlookup, memorywriteboardnamed, memoryensureboardready
-- `./boardmovement` — memorycheckblockedboardobject, memorymoveobject
+- `./boardblocked` — memorycheckblockedboardobject
+- `./boardmovement` — memorymoveobject
+- `./playerboard` — memoryreadplayerboard (resolves the player's current board via `flags.board`)
 - `./boards` — memoryinitboard, memoryreadboardbyaddress, memoryreadelementstat, memorycheckelementpushable
 - `./boardvisuals` — memoryupdateboardvisuals
 - `./bookoperations` — memoryclearflags, memoryreadflag, memoryreadflags, memorywriteflag
@@ -32,7 +34,6 @@ title: playermanagement.ts
 | `memorymoveplayertoboard(book, player, board, dest, pushdir?)` | Authoritative move; called from firmware `#goto`, edge exits, and [`vm:playermovetoboard`](../../device/vm/handlers/playermovetoboard.ts) for main-thread callers. See entry rules below. |
 | `memoryloginplayer(player, stickyflags)` | Spawn / re-attach the player element on the title board (or current board if already present). Honors `getclimode()` to keep the headless operator off-screen. |
 | `memorylogoutplayer(player, isendgame)` | Remove the player element, clear flags, halt the chip; on endgame preserves `deaths` / `highscore`. |
-| `memoryreadplayerboard(player)` | Resolve the board the player is currently on (via `flags.board`). |
 | `memoryreadplayeractive(player)` | True iff the player is in the mainbook activelist **and** has an element on its board. |
 | `memorypicknextactiveplayerboard()` | Next board for an active player; cycles each pid once via shuffled `withplayerboard_tracking.ids` (same pattern as `@pick shuffle`). |
 | `memoryreadbookplayeractive(book, player)` | Activelist membership for the given book. |

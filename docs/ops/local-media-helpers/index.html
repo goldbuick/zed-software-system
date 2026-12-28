@@ -11,11 +11,11 @@
 <tbody>
 <tr>
 <td><strong>Mediapipe</strong> (native)</td>
-<td>yt-dlp + queue playback; board TV <code>MediaConnection</code>; Twitch eRTMP v3 + YouTube/TikTok/custom RTMP; live/VOD audio buses; Dual Format crop prefs (mux deferred)</td>
+<td>yt-dlp + queue playback; board TV <code>MediaConnection</code>; Twitch eRTMP v3 + YouTube/TikTok/custom RTMP; live/VOD audio buses</td>
 </tr>
 <tr>
 <td><strong>Cafe <code>#media</code></strong></td>
-<td>Bind / companion menu; cookies / clearcache; Turn tv on / TV admin</td>
+<td>Bind / companion menu; cookies / unused cache clear; TV / queue / dest / live status</td>
 </tr>
 <tr>
 <td><strong>Cafe <code>#watch</code></strong></td>
@@ -53,7 +53,7 @@
 <ol>
 <li>Launch mediapipe (<code>yarn task run mediapipe:dev</code>) – helper is always headless; it echoes and clipboard-copies <code>#media &lt;mp_id&gt;</code>.</li>
 <li>Paste/run that in cafe <code>#cli</code>.</li>
-<li>Optional: <code>#media cookies firefox</code> (or chrome/safari/off) if YouTube needs browser cookies; <code>#media clearcache</code> to wipe the download cache.</li>
+<li>Optional: <code>#media cookies firefox</code> (or chrome/safari/off) if YouTube needs browser cookies; <code>#media clearcache</code> to delete unused downloads while the current item keeps playing.</li>
 <li><code>#media</code> – <strong>Turn tv on</strong> (or <code>#media attach</code>) for the current board.</li>
 <li><code>#watch</code> / <code>#watch &lt;url&gt;</code> – list / submit.</li>
 <li><code>#media skip|…</code> – admin; <code>#media stop</code> – turn TV off (session <code>#media</code> stays).</li>
@@ -71,18 +71,17 @@
 <li>Start mediapipe — clipboard <code>#media &lt;mp_id&gt;</code>; run in cafe.</li>
 <li>From Altstream Stream Settings: RTMP server URL + stream key.</li>
 <li><code>#broadcast custom &lt;rtmp-url&gt; &lt;streamkey&gt;</code> (key never printed to tape). While capture is live, CLI and scrolls mask the key.</li>
-<li><code>#broadcast start</code> → golive → ffmpeg classic RTMP to Altstream.</li>
-<li><code>#broadcast stop</code> when done.</li>
+<li><code>#broadcast start</code> → cafe pushes capture; helper waits for the first decoded frame, then classic RTMP to Altstream.</li>
+<li><code>#broadcast stop</code> when done; tape reports stopped only after helper status.</li>
 </ol>
 <h2 id="walkthrough-twitch-ertmp-enhanced"><a class="blume-heading-anchor" href="#walkthrough-twitch-ertmp-enhanced">Walkthrough: Twitch eRTMP (Enhanced)</a></h2>
 <ol>
 <li>Start mediapipe — <code>#media &lt;mp_id&gt;</code> in cafe.</li>
 <li><code>#broadcast twitch &lt;streamkey&gt;</code></li>
 <li><code>#broadcast enhanced on</code> (negotiates Twitch <code>api/v3/GetClientConfiguration</code> for eRTMP + VOD audio).</li>
-<li>Optional Dual Format prefs (crop UI only today; V mux not in ffmpeg yet): <code>#broadcast dualformat on</code> then <code>#broadcast crop 0.35</code> (0=left … 1=right).</li>
 <li>Optional encode prefs (defaults <strong>3500 kbps</strong> / <strong>60 fps</strong>): <code>#broadcast bitrate 3500</code>, <code>#broadcast fps 60</code>. RTMP encode is fixed <strong>1280x720</strong> (cafe capture letterboxed into that box). Stop the stream before changing bitrate/fps.</li>
-<li><code>#broadcast start</code> → ffmpeg gets cafe canvas video + real PCM (not silence). Twitch with <code>enhanced on</code> and a dual-FLV-capable ffmpeg muxes <strong>live</strong> (synth+board-TV) and <strong>VOD</strong> (synth only). If enhanced cannot run (probe or eRTMP fail), start errors and asks to turn enhanced off for classic single-mix. Frame loop matches encode fps. Only one enabled dest is started.</li>
-<li><code>#broadcast stop</code>.</li>
+<li><code>#broadcast start</code> → cafe pushes capture, helper waits for the first decoded frame, then ffmpeg gets cafe canvas video + real PCM (not silence). Twitch with <code>enhanced on</code> and a dual-FLV-capable ffmpeg muxes <strong>live</strong> (synth+board-TV) and <strong>VOD</strong> (synth only). If enhanced cannot run (probe or eRTMP fail), start errors and asks to turn enhanced off for classic single-mix. Frame loop matches encode fps. Only one enabled dest is started. Tape and helper stdout report <code>starting</code> until helper status is live.</li>
+<li><code>#broadcast stop</code> waits for helper <code>stopped</code> before teardown. If capture stays down for 3000 ms while live, helper stops egress with <code>capture lost</code>.</li>
 </ol>
 <p>Do not confuse with <code>#broadcast whip twitch</code> (in-tab WHIP, no mediapipe). Setting a new mediapipe dest disables any previously enabled dest (single path).</p>
 <h2 id="compatibility-matrix"><a class="blume-heading-anchor" href="#compatibility-matrix">Compatibility matrix</a></h2>
@@ -100,7 +99,7 @@
 </tr>
 <tr>
 <td>Dual Format (H + 9 V)</td>
-<td><strong>Deferred</strong> — crop prefs + compositor only; not in ffmpeg argv yet</td>
+<td><strong>Deferred</strong> — not in ffmpeg argv; <code>#broadcast dualformat</code> / <code>#broadcast crop</code> error until mux exists</td>
 </tr>
 <tr>
 <td>Multi-destination RTMP</td>
@@ -120,7 +119,7 @@
 </tr>
 </tbody>
 </table></div>
-<p><code>#broadcast</code> menu shows these as state-aware notes (not a tape blurb on golive): enhanced H-only, dualformat+enhanced unsupported, board-TV live vs VOD.</p>
+<p><code>#broadcast</code> menu shows enhanced H-only and board-TV live vs VOD notes. Dual Format controls stay hidden until mux ships.</p>
 <p>While <code>#broadcast</code> capture is live (in-tab WHIP/IVS or mediapipe canvas capture), cafe masks credentials on the CLI and scrolls: dest/WHIP/IVS secrets, <code>#chat</code> tokens and app passwords, and <code>mp_</code> ids. Public config such as channel names, RTMP URLs, fps, and bitrate stays visible. CLI history keeps <code>#broadcast</code> lines; recalled secrets paint through the same live mask.</p>
 <p>If cafe or mediapipe loses the PeerServer signaling socket, each side reconnects the same Peer id. Live <code>#media</code>, board-TV, and <code>#broadcast</code> DataConnections and MediaConnections stay up; helper egress keeps publishing. PeerServer <code>LEAVE</code> / <code>EXPIRE</code> does not hang up those sessions on either side. Cafe skips PeerJS <code>LEAVE</code> cleanup for <code>mp_</code> peers.</p>
 <h2 id="build--dev"><a class="blume-heading-anchor" href="#build--dev">Build / dev</a></h2>

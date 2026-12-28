@@ -36,7 +36,7 @@
 </tr>
 <tr>
 <td>Board run list (tick)</td>
-<td><a href="../runtime.ts"><code>runtime.ts</code></a> — <code>memorytickmain</code> queues objects then ticks them via <code>memorytickobject</code> with a walk <code>statindex</code> (RoZZT <code>Stats[]</code>: create appends, delete shifts; bullets are not forced first). Object cycle phase is <code>currenttick % cycle === statindex % cycle</code>. <code>currenttick</code> is saved with the board; a board with no saved counter still starts at a random value from 0 to 99. Draw queue helpers live in <a href="../boarddrawtickqueue.ts"><code>boarddrawtickqueue.ts</code></a>.</td>
+<td><a href="../runtime.ts"><code>runtime.ts</code></a> — <code>memorytickmain</code> queues objects then ticks them via <code>memorytickobject</code> with a walk <code>statindex</code> (RoZZT <code>Stats[]</code>: create appends, delete shifts; bullets are not forced first). Object cycle phase is <code>currenttick % cycle === statindex % cycle</code>. <code>currenttick</code> is saved with the board; a board with no saved counter still starts at a random value from 0 to 99. Draw queue helpers live in <a href="../boarddrawtickqueue.ts"><code>boarddrawtickqueue.ts</code></a>; <code>:drawdisplay</code> label checks live in <a href="../codehaslabel.ts"><code>codehaslabel.ts</code></a>.</td>
 </tr>
 <tr>
 <td>Visuals (over/under/charset/palette caches)</td>
@@ -52,7 +52,7 @@
 </tr>
 <tr>
 <td>Movement (push, collision)</td>
-<td><a href="../boardmovement.ts"><code>boardmovement.ts</code></a> — <code>memorycheckblockedboardobject</code>, <code>memorycheckmoveboardobject</code>, <code>memorymoveboardobject</code>, <code>memorymoveobject</code>, <code>memorycleanupboard</code></td>
+<td><a href="../boardblocked.ts"><code>boardblocked.ts</code></a> — <code>memorycheckblockedboardobject</code>, <code>memorycheckmoveboardobject</code>; <a href="../boardmovement.ts"><code>boardmovement.ts</code></a> — <code>memorymoveboardobject</code>, <code>memorymoveobject</code>, <code>memorycleanupboard</code></td>
 </tr>
 <tr>
 <td>Edge / corner-exit detection</td>

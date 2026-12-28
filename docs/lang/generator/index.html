@@ -2,7 +2,6 @@
 <h2 id="dependencies"><a class="blume-heading-anchor" href="#dependencies">Dependencies</a></h2>
 <ul>
 <li><code>chevrotain</code> — CstNode, IToken</li>
-<li><code>source-map</code> — SourceMapGenerator</li>
 <li><code>zss/chip</code> — CHIP type</li>
 <li><code>zss/config</code> — DEBUG_SHOW_CODE</li>
 <li><code>./ast</code> — compileast</li>
@@ -29,7 +28,7 @@
 </tr>
 <tr>
 <td><code>GeneratorBuild</code></td>
-<td>Return type: errors, tokens, cst, ast, labels, map, code, source</td>
+<td>Return type: errors, tokens, cst, ast, labels, code, source</td>
 </tr>
 </tbody>
 </table></div>
@@ -37,9 +36,9 @@
 <ol>
 <li><strong>compileast(text)</strong> — Tokenize, parse, build AST</li>
 <li><strong>Error check</strong> — Return early if lexer/parser/AST errors</li>
-<li><strong>transformast(ast)</strong> — AST → JavaScript with source map</li>
+<li><strong>transformast(ast)</strong> — AST → JavaScript</li>
 <li><strong>new Function(‘api’, code)</strong> — Create executable generator</li>
-<li>Return build with code, source, labels, map, etc.</li>
+<li>Return build with code, source, labels, etc.</li>
 </ol>
 <h2 id="error-handling"><a class="blume-heading-anchor" href="#error-handling">Error Handling</a></h2>
 <ul>

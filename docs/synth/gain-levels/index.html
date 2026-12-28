@@ -97,7 +97,7 @@
 </table></div>
 <p>CLI: <a href="../../../../firmware/audio.ts"><code>zss/firmware/audio.ts</code></a> (<code>#vol</code>, <code>#playvol</code>, <code>#bgvol</code>, <code>#ttsvol</code>, <code>#mediavol</code>).</p>
 <h2 id="master--bus-constants-zss_configh"><a class="blume-heading-anchor" href="#master--bus-constants-zss_configh">Master / bus constants (<code>zss_config.h</code>)</a></h2>
-<p>Parity-tuned values – change only with <code>yarn task run ops:daisy:*:calibrate</code> or intentional re-tune.</p>
+<p>Parity-tuned values – change only with <code>yarn task run daisy:*:calibrate</code> or intentional re-tune.</p>
 <div class="blume-table-scroll" tabIndex="0"><table>
 <thead>
 <tr>
@@ -504,12 +504,12 @@
 <tr>
 <td>Multi-FX pile-up</td>
 <td><code>#fx on</code> wet, <code>#fx 0-100</code></td>
-<td><code>ops:daisy:level-stability:test:fxmatrix</code></td>
+<td><code>daisy:level-stability:test:fxmatrix</code></td>
 </tr>
 <tr>
 <td>Play vs drums balance</td>
 <td><code>kDrumBusGain</code>, <code>#playvol</code></td>
-<td><code>ops:daisy:play-drum-balance:calibrate</code></td>
+<td><code>daisy:play-drum-balance:calibrate</code></td>
 </tr>
 <tr>
 <td>Idle play too hot / drums buried</td>

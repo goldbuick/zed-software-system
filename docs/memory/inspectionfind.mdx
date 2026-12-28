@@ -13,7 +13,7 @@ title: inspectionfind.ts
 - `zss/gadget/data/api` — gadget*
 - `zss/mapping/types` — isnumber, ispresent, isstring
 - `zss/words/types` — WORD
-- `./playermanagement` — memoryreadplayerboard
+- `./playerboard` — memoryreadplayerboard
 
 ## Exports
 

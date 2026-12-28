@@ -10,7 +10,9 @@
 <li><code>./boardelement</code> — memoryboardelementisobject</li>
 <li><code>./boardlifecycle</code> — memorycreateboardobjectfromkind, memorydeleteboardobject</li>
 <li><code>./boardlookup</code> — memorydeleteboardobjectnamedlookup, memorywriteboardnamed, memoryensureboardready</li>
-<li><code>./boardmovement</code> — memorycheckblockedboardobject, memorymoveobject</li>
+<li><code>./boardblocked</code> — memorycheckblockedboardobject</li>
+<li><code>./boardmovement</code> — memorymoveobject</li>
+<li><code>./playerboard</code> — memoryreadplayerboard (resolves the player’s current board via <code>flags.board</code>)</li>
 <li><code>./boards</code> — memoryinitboard, memoryreadboardbyaddress, memoryreadelementstat, memorycheckelementpushable</li>
 <li><code>./boardvisuals</code> — memoryupdateboardvisuals</li>
 <li><code>./bookoperations</code> — memoryclearflags, memoryreadflag, memoryreadflags, memorywriteflag</li>
@@ -40,10 +42,6 @@
 <tr>
 <td><code>memorylogoutplayer(player, isendgame)</code></td>
 <td>Remove the player element, clear flags, halt the chip; on endgame preserves <code>deaths</code> / <code>highscore</code>.</td>
-</tr>
-<tr>
-<td><code>memoryreadplayerboard(player)</code></td>
-<td>Resolve the board the player is currently on (via <code>flags.board</code>).</td>
 </tr>
 <tr>
 <td><code>memoryreadplayeractive(player)</code></td>

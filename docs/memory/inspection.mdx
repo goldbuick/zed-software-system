@@ -15,7 +15,7 @@ title: inspection.ts
 - `./bookoperations` — memoryreadelementcodepage
 - `./codepageoperations` — memoryreadcodepagestatdefaults
 - `./loader` — memoryloadermatches
-- `./playermanagement` — memoryreadplayerboard
+- `./playerboard` — memoryreadplayerboard
 - `./rendering` — memoryelementtodisplayprefix
 
 ## Key Exports
