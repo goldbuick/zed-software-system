@@ -1,4 +1,5 @@
 import Peer, { DataConnection, MediaConnection } from 'peerjs'
+import { debugingest } from 'zss/debugingest'
 import { createdevice, createmessage, parsetarget } from 'zss/device'
 import {
   apierror,
@@ -22,6 +23,7 @@ import type { MESSAGE } from 'zss/device/types'
 import {
   netterminalhandshaketimeoutaction,
   netterminalinstallmediapipeleavekeepalive,
+  netterminalopenlog,
   netterminalreconnectverifyaction,
   netterminalshoulddialjoinhost,
   netterminalsignalerroraction,
@@ -194,12 +196,14 @@ const SIGNAL_RETRY_BASE_MS = 1_000
 const SIGNAL_RETRY_MAX_MS = 60_000
 const DISCONNECTED_RECONNECT_DELAY_MS = 5_000
 const RECONNECT_VERIFY_TIMEOUT_MS = 15_000
+const SIGNAL_OUTAGE_REPORT_MS = 30_000
 
 let netterminalsessionserial = 0
 let signalhandshaketimer: ReturnType<typeof setTimeout> | undefined
 let signalreconnecttimer: ReturnType<typeof setTimeout> | undefined
 let signalreconnectverifytimer: ReturnType<typeof setTimeout> | undefined
 let signalretrytimer: ReturnType<typeof setTimeout> | undefined
+let signaloutagetimer: ReturnType<typeof setTimeout> | undefined
 let netterminalpagehideregistered = false
 
 const NETTERMINAL_MAX_JOINS = 10
@@ -265,10 +269,22 @@ function netterminalclearsignalretrytimer() {
   }
 }
 
+function netterminalclearsignaloutagetimer() {
+  if (signaloutagetimer !== undefined) {
+    clearTimeout(signaloutagetimer)
+    signaloutagetimer = undefined
+  }
+}
+
 function netterminalclearallschedule() {
   netterminalclearhandshaketimer()
   netterminalclearreconnecttimers()
   netterminalclearsignalretrytimer()
+  netterminalclearsignaloutagetimer()
+}
+
+function netterminaltrace(message: string) {
+  debugingest('netterminal.ts', message, {}, 'netterminal')
 }
 
 function registernetterminalpagehide() {
@@ -696,6 +712,9 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
   let restartscheduled = false
   let joinoutsignalconnectdone = false
   let everopened = false
+  let outagereported = false
+  let outagereason = ''
+  netterminalclearsignaloutagetimer()
 
   subscribetopic = topicpeerid
   selfpeerid = peerid
@@ -712,6 +731,30 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
     }
     networkpeer.destroy()
     networkpeer = undefined
+  }
+
+  function notesignaloutage(reason: string) {
+    netterminaltrace(reason)
+    outagereason = reason
+    if (outagereported || signaloutagetimer !== undefined) {
+      return
+    }
+    signaloutagetimer = setTimeout(() => {
+      signaloutagetimer = undefined
+      if (!sessionstillactive() || netterminalpeerisopen()) {
+        return
+      }
+      if (!ispresent(networkpeer) && !restartscheduled) {
+        return
+      }
+      outagereported = true
+      apierror(
+        SOFTWARE,
+        player,
+        'netterminal',
+        `netterminal unreachable; still retrying (${outagereason})`,
+      )
+    }, SIGNAL_OUTAGE_REPORT_MS)
   }
 
   function requestfullsignalingrestart(reason: string) {
@@ -732,11 +775,10 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
       SIGNAL_RETRY_BASE_MS * 2 ** signalretryattempt,
     )
     signalretryattempt += 1
-    apilog(
-      SOFTWARE,
-      player,
-      `netterminal signaling restart in ${delay}ms (${reason})`,
-    )
+    netterminaltrace(`netterminal signaling restart in ${delay}ms (${reason})`)
+    if (!outagereported && signaloutagetimer === undefined) {
+      notesignaloutage(reason)
+    }
     signalretrytimer = setTimeout(() => {
       signalretrytimer = undefined
       restartscheduled = false
@@ -800,12 +842,7 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
         if (!sessionstillactive() || !ispresent(networkpeer)) {
           return
         }
-        apierror(
-          SOFTWARE,
-          player,
-          `netterminal`,
-          `retrying the connection to netterminal`,
-        )
+        netterminaltrace('retrying the connection to netterminal')
         trykeepalivereconnect()
         signalreconnectverifytimer = setTimeout(() => {
           signalreconnectverifytimer = undefined
@@ -821,21 +858,11 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
             return
           }
           if (action === 'recreate') {
-            apierror(
-              SOFTWARE,
-              player,
-              `netterminal`,
-              `signaling reconnect failed; recreating peer`,
-            )
+            notesignaloutage('signaling reconnect failed; recreating peer')
             requestfullsignalingrestart('reconnect verify failed')
             return
           }
-          apierror(
-            SOFTWARE,
-            player,
-            `netterminal`,
-            `signaling reconnect failed; retrying`,
-          )
+          notesignaloutage('signaling reconnect failed; retrying')
           const delay = Math.min(
             SIGNAL_RETRY_MAX_MS,
             SIGNAL_RETRY_BASE_MS * 2 ** signalretryattempt,
@@ -859,7 +886,7 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
       if (action === 'ok') {
         return
       }
-      apierror(SOFTWARE, player, `netterminal`, `signaling handshake timed out`)
+      notesignaloutage('signaling handshake timed out')
       if (action === 'recreate') {
         requestfullsignalingrestart('handshake timeout')
         return
@@ -871,12 +898,22 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
       if (!sessionstillactive()) {
         return
       }
+      const openlog = netterminalopenlog({ everopened, outagereported })
       everopened = true
+      outagereported = false
+      outagereason = ''
+      netterminalclearsignaloutagetimer()
       netterminalclearhandshaketimer()
       netterminalclearreconnecttimers()
       signalretryattempt = 0
-      apilog(SOFTWARE, player, `connected to netterminal`)
-      apilog(SOFTWARE, player, 'peer connected')
+      if (openlog === 'first') {
+        apilog(SOFTWARE, player, `connected to netterminal`)
+        apilog(SOFTWARE, player, 'peer connected')
+      } else if (openlog === 'reconnected') {
+        apilog(SOFTWARE, player, 'netterminal reconnected')
+      } else {
+        netterminaltrace('netterminal reconnected')
+      }
       runpeeropenhandlers()
       if (topicpeerid !== peerid) {
         const hostconnopen = !!peerconnections.get(topicpeerid)?.open
@@ -902,7 +939,9 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
           joinoutsignalconnectdone = true
         }
       } else {
-        apilog(SOFTWARE, player, `hosting topic ${subscribetopic}`)
+        if (openlog === 'first') {
+          apilog(SOFTWARE, player, `hosting topic ${subscribetopic}`)
+        }
         ensurehostselfonroster()
       }
       const openpeerid = networkpeer?.id
@@ -921,12 +960,7 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
       }
       netterminalclearreconnecttimers()
       netterminalclearhandshaketimer()
-      apierror(
-        SOFTWARE,
-        player,
-        `netterminal`,
-        `lost connection to netterminal`,
-      )
+      notesignaloutage('lost connection to netterminal')
       schedulekeepalivereconnect(DISCONNECTED_RECONNECT_DELAY_MS)
     })
 
@@ -954,10 +988,7 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
         return
       }
       if (action === 'keepalive') {
-        apierror(
-          SOFTWARE,
-          player,
-          `netterminal`,
+        notesignaloutage(
           `${networkpeer?.id ?? selfpeerid} - ${peererrortext(err)}; reconnecting`,
         )
         if (networkpeer?.disconnected) {
@@ -966,10 +997,7 @@ function netterminalcreate(topicpeerid: string, selfpeeridarg?: string) {
         return
       }
       if (action === 'recreate') {
-        apierror(
-          SOFTWARE,
-          player,
-          `netterminal`,
+        notesignaloutage(
           `${networkpeer?.id ?? selfpeerid} - ${peererrortext(err)}; reconnecting`,
         )
         requestfullsignalingrestart(String(err.type ?? 'error'))
