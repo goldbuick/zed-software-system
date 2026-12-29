@@ -2137,7 +2137,7 @@ List engines (no args) or set TTS engine and optional config.
 
 **Args:** [voice] [, phrase]
 
-Speak phrase with voice; no args = clear queue and hide live TTS tickers; voice only = info. The speaking object's ticker (player ticker for CLI) appears when this tab starts playing the buffer, then clears after the buffer duration. The strip prefix uses `@displayname` the same way silent `$ticker` does.
+Speak phrase with voice; no args = clear queue and hide live TTS tickers; voice only = info. The speaking object's ticker (player ticker for CLI) appears when this tab starts playing the buffer, then clears after the buffer duration. The strip prefix uses `@displayname` the same way silent `$ticker` does. When the line is too wide for the screen, the prefix stays pinned and the message scrolls across the length of the audio.
 
 #### #ttsqueue
 
@@ -7550,6 +7550,12 @@ Board / element derived fields (`named`, `kinddata`, `drawdirtycells`, …) are 
 | `memoryelementtologprefix(element)` | Element → log/chat prefix (logical name; not affected by `@displayname`) |
 | `memoryelementtotickerprefix(element)` | Element → ticker strip prefix (`@displayname` on element or kind when set) |
 | `MEMORY_GADGET_LAYERS` (type) | The shape consumed by [`gadgetsynctick`](../../device/vm/gadgetsynctick.ts) — board id, name, exits, over/under, layers, tickers |
+
+## Ticker strip
+
+`memoryappendboardtickers` sends the speaker `prefix` and the message `text` separately. When a line is wider than the board frame, [`tickerrows.ts`](zss/screens/screenui/tickerrows.ts) pins the prefix on the left and scrolls the message. If that would leave fewer than 12 message columns, the whole line scrolls together.
+
+[`tickermarquee.ts`](zss/gadget/data/tickermarquee.ts) holds the shared timing. A board ticker pauses for 1s, scrolls at 12 columns per second, and holds the end for 1.5s. `memoryexpireboardtickers` keeps it at least 5s and longer when the message needs time to scroll through a 30-column reference area. Narrower frames scroll faster so the end is shown before expiry. Re-sending the same message while it is visible continues the scroll.
 
 ## Perf: layer store cache and dirty tile cells
 

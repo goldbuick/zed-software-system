@@ -313,7 +313,7 @@
 <p>List engines (no args) or set TTS engine and optional config.</p>
 <h4 id="tts"><a class="blume-heading-anchor" href="#tts">#tts</a></h4>
 <p><strong>Args:</strong> [voice] [, phrase]</p>
-<p>Speak phrase with voice; no args = clear queue and hide live TTS tickers; voice only = info. The speaking object’s ticker (player ticker for CLI) appears when this tab starts playing the buffer, then clears after the buffer duration. The strip prefix uses <code>@displayname</code> the same way silent <code>$ticker</code> does.</p>
+<p>Speak phrase with voice; no args = clear queue and hide live TTS tickers; voice only = info. The speaking object’s ticker (player ticker for CLI) appears when this tab starts playing the buffer, then clears after the buffer duration. The strip prefix uses <code>@displayname</code> the same way silent <code>$ticker</code> does. When the line is too wide for the screen, the prefix stays pinned and the message scrolls across the length of the audio.</p>
 <h4 id="ttsqueue"><a class="blume-heading-anchor" href="#ttsqueue">#ttsqueue</a></h4>
 <p><strong>Args:</strong> <code>voice</code>, <code>phrase</code></p>
 <p>Queue TTS text. The speaking object’s ticker appears at play start for the buffer duration. The strip prefix uses <code>@displayname</code> the same way silent <code>$ticker</code> does. Silent <code>$ticker</code> stays immediate; use <code>#tts</code> / <code>#ttsqueue</code> for voiced lines.</p>

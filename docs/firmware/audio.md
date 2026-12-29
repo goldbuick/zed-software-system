@@ -89,7 +89,7 @@ List engines (no args) or set TTS engine and optional config.
 
 **Args:** [voice] [, phrase]
 
-Speak phrase with voice; no args = clear queue and hide live TTS tickers; voice only = info. The speaking object's ticker (player ticker for CLI) appears when this tab starts playing the buffer, then clears after the buffer duration. The strip prefix uses `@displayname` the same way silent `$ticker` does.
+Speak phrase with voice; no args = clear queue and hide live TTS tickers; voice only = info. The speaking object's ticker (player ticker for CLI) appears when this tab starts playing the buffer, then clears after the buffer duration. The strip prefix uses `@displayname` the same way silent `$ticker` does. When the line is too wide for the screen, the prefix stays pinned and the message scrolls across the length of the audio.
 
 #### #ttsqueue
 
