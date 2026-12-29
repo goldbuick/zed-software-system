@@ -512,7 +512,8 @@ export function memoryappendboardtickers(
     }
     tickers.push({
       id,
-      text: `${memoryelementtotickerprefix(prefixelement)}${entry.text}`,
+      prefix: memoryelementtotickerprefix(prefixelement),
+      text: entry.text,
       tickertime: entry.tickertime,
     })
   }

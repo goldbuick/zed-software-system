@@ -39,7 +39,7 @@ describe('AUDIO_FIRMWARE tts ticker payload', () => {
     READ_CONTEXT.element = guard()
   })
 
-  it('passes tickerkey and prefix+phrase on #tts', () => {
+  it('passes tickerkey and prefix on #tts', () => {
     const handler = AUDIO_FIRMWARE.getcommand('tts')
     expect(handler).toBeDefined()
     handler!(chip, ['default', 'Halt.'])
@@ -51,11 +51,11 @@ describe('AUDIO_FIRMWARE tts ticker payload', () => {
       'default',
       'Halt.',
       'guard1',
-      `${prefix}Halt.`,
+      prefix,
     )
   })
 
-  it('passes tickerkey and prefix+phrase on #ttsqueue', () => {
+  it('passes tickerkey and prefix on #ttsqueue', () => {
     const handler = AUDIO_FIRMWARE.getcommand('ttsqueue')
     expect(handler).toBeDefined()
     handler!(chip, ['default', 'Halt.'])
@@ -67,7 +67,7 @@ describe('AUDIO_FIRMWARE tts ticker payload', () => {
       'default',
       'Halt.',
       'guard1',
-      `${prefix}Halt.`,
+      prefix,
     )
   })
 
@@ -83,7 +83,7 @@ describe('AUDIO_FIRMWARE tts ticker payload', () => {
       'default',
       'Halt.',
       'guard1',
-      expect.stringContaining('$CYAN captain:$WHITE Halt.'),
+      expect.stringContaining('$CYAN captain:$WHITE '),
     )
   })
 
@@ -107,7 +107,7 @@ describe('AUDIO_FIRMWARE tts ticker payload', () => {
       'default',
       'Halt.',
       'guard1',
-      expect.stringContaining('$CYAN watchman:$WHITE Halt.'),
+      expect.stringContaining('$CYAN watchman:$WHITE '),
     )
   })
 

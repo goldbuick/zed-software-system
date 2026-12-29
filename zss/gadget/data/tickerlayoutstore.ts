@@ -133,6 +133,7 @@ function stripshallowequal(a: TICKER[], b: TICKER[]): boolean {
   for (let i = 0; i < a.length; ++i) {
     if (
       a[i].id !== b[i].id ||
+      a[i].prefix !== b[i].prefix ||
       a[i].text !== b[i].text ||
       a[i].tickertime !== b[i].tickertime
     ) {

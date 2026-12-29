@@ -7,6 +7,7 @@ enum GADGET_TICKER_KEYS {
   id,
   text,
   tickertime,
+  prefix,
 }
 
 function exportticker(ticker: MAYBE<TICKER>): MAYBE<FORMAT_OBJECT> {

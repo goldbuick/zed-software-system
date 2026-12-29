@@ -21,14 +21,18 @@ describe('tts ticker overlay', () => {
   })
 
   it('replaces the same MEMORY ticker id while the overlay is live', () => {
-    ttstickersetoverlay('guard1', 'overlay line', 2)
+    ttstickersetoverlay('guard1', '$CYAN guard:$WHITE ', 'overlay line', 2)
     const merged = mergetickerttsoverlay([
-      { id: 'guard1', text: 'memory line', tickertime: 10 },
-      { id: 'other', text: 'keep', tickertime: 11 },
+      { id: 'guard1', prefix: '', text: 'memory line', tickertime: 10 },
+      { id: 'other', prefix: '', text: 'keep', tickertime: 11 },
     ])
     expect(merged).toEqual([
-      { id: 'other', text: 'keep', tickertime: 11 },
-      expect.objectContaining({ id: 'guard1', text: 'overlay line' }),
+      { id: 'other', prefix: '', text: 'keep', tickertime: 11 },
+      expect.objectContaining({
+        id: 'guard1',
+        prefix: '$CYAN guard:$WHITE ',
+        text: 'overlay line',
+      }),
     ])
   })
 
@@ -36,14 +40,16 @@ describe('tts ticker overlay', () => {
     useGadgetClient.setState({
       gadget: {
         ...useGadgetClient.getState().gadget,
-        tickers: [{ id: 'guard1', text: 'memory line', tickertime: 10 }],
+        tickers: [
+          { id: 'guard1', prefix: '', text: 'memory line', tickertime: 10 },
+        ],
       },
     })
-    ttstickersetoverlay('guard1', 'overlay line', 1.5)
+    ttstickersetoverlay('guard1', '$CYAN guard:$WHITE ', 'overlay line', 1.5)
     jest.advanceTimersByTime(1500)
     expect(
       mergetickerttsoverlay([
-        { id: 'guard1', text: 'memory line', tickertime: 10 },
+        { id: 'guard1', prefix: '', text: 'memory line', tickertime: 10 },
       ]),
     ).toEqual([])
   })
@@ -52,20 +58,24 @@ describe('tts ticker overlay', () => {
     useGadgetClient.setState({
       gadget: {
         ...useGadgetClient.getState().gadget,
-        tickers: [{ id: 'guard1', text: 'memory line', tickertime: 10 }],
+        tickers: [
+          { id: 'guard1', prefix: '', text: 'memory line', tickertime: 10 },
+        ],
       },
     })
-    ttstickersetoverlay('guard1', 'overlay line', 1)
+    ttstickersetoverlay('guard1', '$CYAN guard:$WHITE ', 'overlay line', 1)
     jest.advanceTimersByTime(1000)
     expect(
       mergetickerttsoverlay([
-        { id: 'guard1', text: 'new memory', tickertime: 20 },
+        { id: 'guard1', prefix: '', text: 'new memory', tickertime: 20 },
       ]),
-    ).toEqual([{ id: 'guard1', text: 'new memory', tickertime: 20 }])
+    ).toEqual([
+      { id: 'guard1', prefix: '', text: 'new memory', tickertime: 20 },
+    ])
   })
 
   it('clearall hides live overlays', () => {
-    ttstickersetoverlay('guard1', 'overlay line', 4)
+    ttstickersetoverlay('guard1', '$CYAN guard:$WHITE ', 'overlay line', 4)
     ttstickerclearall()
     expect(mergetickerttsoverlay([])).toEqual([])
   })

@@ -1,22 +1,53 @@
-import { useLayoutEffect } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useLayoutEffect, useRef } from 'react'
 import { useTickerLayout } from 'zss/gadget/data/tickerlayoutstore'
 import {
   mergetickerttsoverlay,
   useTtsTickerOverlay,
 } from 'zss/gadget/data/ttstickeroverlay'
+import type { TICKER } from 'zss/gadget/data/types'
 import { useGadgetClient } from 'zss/gadget/data/zustandstores'
-import { resettiles, useTiles } from 'zss/gadget/tiles'
+import { TILE_DATA, resettiles, useTiles } from 'zss/gadget/tiles'
 import { TilesData, TilesRender } from 'zss/gadget/usetiles'
+import { MAYBE } from 'zss/mapping/types'
 import { layouttickers } from 'zss/screens/screenui/tickerlayout'
 import {
-  createwritetextcontext,
-  tokenizeandwritetextformat,
-} from 'zss/words/textformat'
+  TICKER_ROW,
+  steptickerrows,
+  updatetickerrows,
+  writetickerrows,
+} from 'zss/screens/screenui/tickerrows'
+import { createwritetextcontext } from 'zss/words/textformat'
 import { COLOR } from 'zss/words/types'
+import type { StoreApi } from 'zustand'
 
 type ScreenUITickerTextProps = {
   width: number
   height: number
+}
+
+function readttsuntil(ticker: TICKER): MAYBE<number> {
+  const overlay = useTtsTickerOverlay.getState().overlays[ticker.id]
+  return overlay?.ticker.tickertime === ticker.tickertime
+    ? overlay.until
+    : undefined
+}
+
+function painttickerrows(
+  store: StoreApi<TILE_DATA>,
+  rows: TICKER_ROW[],
+  width: number,
+  height: number,
+) {
+  const state = store.getState()
+  const context = {
+    ...createwritetextcontext(width, height, COLOR.WHITE, COLOR.BLACK),
+    ...state,
+  }
+  resettiles(state, 0, COLOR.WHITE, COLOR.ONCLEAR)
+  // Bottom-left, newest first, grow upward -- no camera/board projection.
+  writetickerrows(context, rows)
+  state.changed()
 }
 
 export function ScreenUITickerText({ width, height }: ScreenUITickerTextProps) {
@@ -24,6 +55,7 @@ export function ScreenUITickerText({ width, height }: ScreenUITickerTextProps) {
   const gadgettickers = useGadgetClient((state) => state.gadget.tickers)
   const overlayrev = useTtsTickerOverlay((state) => state.rev)
   const strip = useTickerLayout((state) => state.strip)
+  const rows = useRef<TICKER_ROW[]>([])
 
   useLayoutEffect(() => {
     const withtickers = mergetickerttsoverlay(gadgettickers ?? [])
@@ -37,40 +69,22 @@ export function ScreenUITickerText({ width, height }: ScreenUITickerTextProps) {
   }, [gadgettickers, overlayrev])
 
   useLayoutEffect(() => {
-    const state = store.getState()
-    const context = {
-      ...createwritetextcontext(width, height, COLOR.WHITE, COLOR.ONCLEAR),
-      ...state,
-      x: 0,
-      y: height - 1,
-      disablewrap: true,
-    }
-    resettiles(state, 0, COLOR.WHITE, COLOR.ONCLEAR)
-
-    context.active.color = COLOR.WHITE
-    context.active.bg = COLOR.BLACK
-    context.active.leftedge = undefined
-    context.active.rightedge = undefined
-    context.active.topedge = undefined
-    context.active.bottomedge = undefined
-    context.reset.color = COLOR.WHITE
-    context.reset.bg = COLOR.BLACK
-    context.disablewrap = true
-
-    // Bottom-left, newest first, grow upward -- no camera/board projection.
-    context.x = 0
-    context.y = height - 1
-    for (let i = 0; i < strip.length; ++i) {
-      if (context.y < 0) {
-        break
-      }
-      tokenizeandwritetextformat(strip[i].text, context, false)
-      context.x = 0
-      context.y--
-    }
-
-    state.changed()
+    rows.current = updatetickerrows(
+      rows.current,
+      strip,
+      width,
+      height,
+      Date.now(),
+      readttsuntil,
+    )
+    painttickerrows(store, rows.current, width, height)
   }, [strip, width, height, store])
+
+  useFrame(() => {
+    if (rows.current.length > 0 && steptickerrows(rows.current, Date.now())) {
+      painttickerrows(store, rows.current, width, height)
+    }
+  })
 
   return (
     <TilesData store={store}>

@@ -234,9 +234,9 @@ function handleplaystr(chip: CHIP, words: WORD[]) {
   return withbuffer
 }
 
-function readttsticker(
-  phrase: string,
-): { tickerkey: string; tickertext: string } | undefined {
+function readttsticker():
+  | { tickerkey: string; tickerprefix: string }
+  | undefined {
   const element = READ_CONTEXT.element
   if (!ispresent(element)) {
     apierror(
@@ -259,7 +259,7 @@ function readttsticker(
   }
   return {
     tickerkey,
-    tickertext: `${memoryelementtotickerprefix(element)}${phrase}`,
+    tickerprefix: memoryelementtotickerprefix(element),
   }
 }
 
@@ -330,7 +330,7 @@ export const AUDIO_FIRMWARE = createfirmware()
         ARG_TYPE.MAYBE_STRING,
       ])
       if (ispresent(voice) && ispresent(phrase)) {
-        const ticker = readttsticker(phrase)
+        const ticker = readttsticker()
         if (!ispresent(ticker)) {
           return 0
         }
@@ -341,7 +341,7 @@ export const AUDIO_FIRMWARE = createfirmware()
           voice,
           phrase,
           ticker.tickerkey,
-          ticker.tickertext,
+          ticker.tickerprefix,
         )
       } else if (isstring(voice)) {
         synthttsinfo(
@@ -368,7 +368,7 @@ export const AUDIO_FIRMWARE = createfirmware()
         ARG_TYPE.NUMBER_OR_STRING,
         ARG_TYPE.STRING,
       ])
-      const ticker = readttsticker(phrase)
+      const ticker = readttsticker()
       if (!ispresent(ticker)) {
         return 0
       }
@@ -379,7 +379,7 @@ export const AUDIO_FIRMWARE = createfirmware()
         voice,
         phrase,
         ticker.tickerkey,
-        ticker.tickertext,
+        ticker.tickerprefix,
       )
       return 0
     },

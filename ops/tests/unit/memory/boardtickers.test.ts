@@ -94,6 +94,15 @@ describe('boardtickers', () => {
     expect(board.tickers?.stale).toBeUndefined()
   })
 
+  it('memoryexpireboardtickers keeps long entries long enough to scroll', () => {
+    const board = emptyboard()
+    memorysetticker(board, 'long', 'x'.repeat(300), 0)
+    memoryexpireboardtickers(board, TICK_FPS * 20)
+    expect(board.tickers?.long).toBeDefined()
+    memoryexpireboardtickers(board, TICK_FPS * 25 + 1)
+    expect(board.tickers?.long).toBeUndefined()
+  })
+
   it('memoryappendboardtickers keys by id and index; uses snapshot when gone', () => {
     const board = emptyboard()
     const idx = 3 + 2 * BOARD_WIDTH
@@ -127,6 +136,7 @@ describe('boardtickers', () => {
     expect(byid.obj1?.text).toContain('hello')
     expect(byid[String(idx)]?.text).toContain('splash')
     expect(byid['999']?.text).toContain('gone')
-    expect(byid['999']?.text).toContain('$CYAN')
+    expect(byid['999']?.text).toBe('gone')
+    expect(byid['999']?.prefix).toContain('$CYAN')
   })
 })
