@@ -10,7 +10,7 @@ title: expr.ts
 - `zss/mapping/number` — clamp, randominteger, randomintegerwith
 - `zss/mapping/types` — MAYBE, isarray, isnumber, ispresent, isstring
 - `zss/memory` — memoryreadboardbyevaldir
-- `zss/memory/boardmovement` — memorycheckmoveboardobject
+- `zss/memory/boardblocked` — memorycheckmoveboardobject
 - `zss/memory/boardaccess` — memoryreadelement, memoryreadterrain, memorylistelement (color / group / kind)
 - `zss/words/kind` — readkind (any/countof prefer registered kind names before group)
 - `zss/memory/bookoperations` — memoryreadelementdisplay

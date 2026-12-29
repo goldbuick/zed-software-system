@@ -1,3 +1,8 @@
+import {
+  TICKER_MIN_LIFETIME_MS,
+  tickerlifetime,
+  tickermeasure,
+} from 'zss/gadget/data/tickermarquee'
 import { indextopt } from 'zss/mapping/2d'
 import { TICK_FPS } from 'zss/mapping/tick'
 import { MAYBE, isnumber, ispresent, isstring } from 'zss/mapping/types'
@@ -86,6 +91,19 @@ export function memoryclearticker(board: MAYBE<BOARD>, key: string): void {
   delete board.tickers[key]
 }
 
+const TICKER_MIN_TICKS = (TICKER_MIN_LIFETIME_MS / 1000) * TICK_FPS
+const tickerlifetimes = new WeakMap<BOARD_TICKER, number>()
+
+function readtickerlifetimeticks(entry: BOARD_TICKER): number {
+  const cached = tickerlifetimes.get(entry)
+  if (isnumber(cached)) {
+    return cached
+  }
+  const ticks = (tickerlifetime(tickermeasure(entry.text)) / 1000) * TICK_FPS
+  tickerlifetimes.set(entry, ticks)
+  return ticks
+}
+
 export function memoryexpireboardtickers(
   board: MAYBE<BOARD>,
   now: number,
@@ -102,7 +120,8 @@ export function memoryexpireboardtickers(
       !isstring(entry.text) ||
       !entry.text.length ||
       !isnumber(entry.tickertime) ||
-      now - entry.tickertime > TICK_FPS * 5
+      (now - entry.tickertime > TICKER_MIN_TICKS &&
+        now - entry.tickertime > readtickerlifetimeticks(entry))
     ) {
       delete board.tickers[key]
     }

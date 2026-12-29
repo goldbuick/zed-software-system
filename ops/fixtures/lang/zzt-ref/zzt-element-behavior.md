@@ -336,7 +336,7 @@ Large custom script (sidebar rendering, hotkeys, input, torch/energizer upkeep).
 
 Fix the element codepages in the coolregionsbow book, then check behavior against ZZT sources and the existing fixtures:
 
-- **ZZT corpus (real worlds):** `ops/fixtures/zzt/corpus/` -- import/parse/OOP-compile coverage over real ZZT games. Rebuild/refresh via `yarn task run ops:fixtures:zzt:corpus:build` (deps: `:extract`, `:zss`, `:sanitize`); see [`tasks/groups/ops/fixtures/zzt.ts`](../../../../tasks/groups/ops/fixtures/zzt.ts). Use this to confirm imports still map every kind (and that `pusher` now resolves).
-- **Lang regression:** Run `yarn task run ops:fixtures:lang:regression:test` ([`tasks/groups/ops/fixtures/lang.ts`](../../../../tasks/groups/ops/fixtures/lang.ts)) after changing any codepage that uses `:drawdisplay` or new commands.
+- **ZZT corpus (real worlds):** `ops/fixtures/zzt/corpus/` -- import/parse/OOP-compile coverage over real ZZT games. Rebuild/refresh via `yarn task run content:zzt:corpus:build` (deps: `:extract`, `:zss`, `:sanitize`); see [`tasks/groups/ops/fixtures/zzt.ts`](../../../../tasks/groups/ops/fixtures/zzt.ts). Use this to confirm imports still map every kind (and that `pusher` now resolves).
+- **Lang regression:** Run `yarn task run ci:lang:regression:test` ([`tasks/groups/ops/fixtures/lang.ts`](../../../../tasks/groups/ops/fixtures/lang.ts)) after changing any codepage that uses `:drawdisplay` or new commands.
 - **Draw-pass unit tests:** `ops/tests/unit/memory/boardoperations.drawpass.test.ts` covers `:drawdisplay` collection/allow-ids -- run the relevant file with `yarn jest <file> --config ops/jest.config.ts --no-coverage` when touching draw logic.
 - **Manual in-sim:** load the coolregionsbow library (`loadcoolregionsbowelementlibrary`) and exercise each fixed kind (creature melee/AI, item pickup counts, conveyor/transporter/blink-wall visuals) against ZZT behavior from `ELEMENTS.PAS`.

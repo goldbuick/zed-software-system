@@ -65,6 +65,7 @@ function suppressmemoryticker(
 
 export function ttstickersetoverlay(
   id: string,
+  prefix: string,
   text: string,
   durationsec: number,
 ) {
@@ -80,7 +81,7 @@ export function ttstickersetoverlay(
   const overlays = {
     ...state.overlays,
     [id]: {
-      ticker: { id, text, tickertime: now },
+      ticker: { id, prefix, text, tickertime: now },
       until: now + durationms,
     },
   }

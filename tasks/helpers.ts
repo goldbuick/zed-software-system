@@ -15,14 +15,13 @@ type TaskInput = {
   env?: Record<string, string>
   deps?: string[]
   run?: TaskRun
-  group?: TaskGroup
 }
 
 export function def(id: string, input: TaskInput): TaskDef {
   const run = input.run ?? { kind: 'tasks' as const }
   return {
     id,
-    group: input.group ?? infergroup(id),
+    group: infergroup(id),
     description: input.description,
     tags: input.tags,
     env: input.env,

@@ -32,20 +32,20 @@ const SUITE_CONFIG: Record<
 > = {
   'play-drum': {
     label: 'play/drum balance',
-    render: 'yarn task run ops:daisy:play-drum-balance:render',
-    test: 'yarn task run ops:daisy:play-drum-balance:test',
-    calibrate: 'yarn task run ops:daisy:play-drum-balance:calibrate',
+    render: 'yarn task run daisy:play-drum-balance:render',
+    test: 'yarn task run daisy:play-drum-balance:test',
+    calibrate: 'yarn task run daisy:play-drum-balance:calibrate',
   },
   notepop: {
     label: 'notepop',
-    render: 'yarn task run ops:daisy:notepop:render:ab',
-    test: 'yarn task run ops:daisy:notepop:test',
+    render: 'yarn task run daisy:notepop:render:ab',
+    test: 'yarn task run daisy:notepop:test',
     calibrate: '',
   },
   pitch: {
     label: 'pitch stability',
-    render: 'yarn task run ops:daisy:pitch-stability:render',
-    test: 'yarn task run ops:daisy:pitch-stability:test',
+    render: 'yarn task run daisy:pitch-stability:render',
+    test: 'yarn task run daisy:pitch-stability:test',
     calibrate: '',
   },
 }
@@ -85,7 +85,7 @@ function runpipeline(
       return true
     }
     if (!opts.skipbuild) {
-      execSync('yarn task run ops:daisy:build', {
+      execSync('yarn task run daisy:build', {
         cwd: PROJECT,
         stdio: 'inherit',
         timeout: EXEC_BUILD_DAISY_TIMEOUT_MS,

@@ -1,3 +1,7 @@
+jest.mock('zss/memory/playerboard', () => ({
+  memoryreadplayerboard: jest.fn(),
+}))
+
 jest.mock('zss/device/api', () => ({
   apilog: jest.fn(),
   gadgetclientgotofade: jest.fn(),
@@ -19,7 +23,6 @@ jest.mock('zss/device/vm/gadgetsynctick', () => ({
 jest.mock('zss/memory/playermanagement', () => ({
   memorylogoutplayer: jest.fn(),
   memoryloginplayer: jest.fn(),
-  memoryreadplayerboard: jest.fn(),
   memoryislocalplayerid: jest.fn((player: string) => player.includes('local')),
   memorylistlocalplayersfor: jest.fn(() => []),
 }))
@@ -46,10 +49,10 @@ import { gadgetclientgotofade, registerloginready } from 'zss/device/api'
 import type { MESSAGE } from 'zss/device/types'
 import { handlelogout } from 'zss/device/vm/handlers/auth'
 import { handlegadgetlogout } from 'zss/device/vm/gadgetsynctick'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
 import {
   memorylistlocalplayersfor,
   memorylogoutplayer,
-  memoryreadplayerboard,
 } from 'zss/memory/playermanagement'
 
 describe('handlelogout gotofade', () => {
@@ -67,11 +70,7 @@ describe('handlelogout gotofade', () => {
       data: undefined,
     } as MESSAGE)
 
-    expect(gadgetclientgotofade).toHaveBeenCalledWith(
-      vm,
-      'pid_endgame',
-      true,
-    )
+    expect(gadgetclientgotofade).toHaveBeenCalledWith(vm, 'pid_endgame', true)
     expect(memorylogoutplayer).toHaveBeenCalledWith('pid_endgame')
     expect(registerloginready).toHaveBeenCalledWith(vm, 'pid_endgame')
     expect(gadgetclientgotofade.mock.invocationCallOrder[0]).toBeLessThan(
@@ -84,7 +83,9 @@ describe('handlelogout gotofade', () => {
   })
 
   it('voids local gadgets when the primary logs out', () => {
-    jest.mocked(memorylistlocalplayersfor).mockReturnValue(['pid_endgamelocal1'])
+    jest
+      .mocked(memorylistlocalplayersfor)
+      .mockReturnValue(['pid_endgamelocal1'])
 
     handlelogout(vm, {
       player: 'pid_endgame',

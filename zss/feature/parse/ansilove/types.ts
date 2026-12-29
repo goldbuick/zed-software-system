@@ -38,25 +38,6 @@ export type FileObj = {
   sauce?: Sauce
 }
 
-export type Font = {
-  getData: (
-    charCode: number,
-    palette: Uint8Array[],
-    fg: number,
-    bg: number,
-  ) => Uint8Array
-  get24BitData: (charCode: number, fg: Uint8Array, bg: Uint8Array) => Uint8Array
-  height: number
-  width: number
-}
-
-export type FontPreset = {
-  width: number
-  height: number
-  data: string
-  amigaFont: boolean
-}
-
 export type ScreenData = {
   columns: number
   rows: number
@@ -73,16 +54,12 @@ export type ScreenData = {
   trimColumns: () => void
   getData: () => Uint8Array
   palette?: Uint8Array[]
-  font?: Font
 }
 
 export type RenderOptions = {
   icecolors?: number
   bits?: '8' | '9' | 'ced' | 'workbench'
   columns?: number
-  font?: string
-  thumbnail?: number
-  '2x'?: number
   imagedata?: number
   rows?: number
   '2J'?: number

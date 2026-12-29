@@ -16,7 +16,7 @@ When changing `#synth` voices, osc/algo params, or native `synthsource` / `algov
 4. **Algo `osc1`–`osc4`** — Basic / pulse / pwm only (`parsealgowaveconfig`). Reject am/fm/fat (DSP cannot run those as algo ops).
 5. **Fat unison** — One phase accumulator (`φ * detune_mul` per voice). Do **not** call `Oscillator::Process()` once per unison voice on a shared osc (advances phase ~`count`× per sample).
 6. **Wiring `env`** — If DSP starts multiplying by `voiceenv`, install the voice’s product default ADSR on type switch (e.g. bells `0.01/3/0.3/6`).
-7. **Docs** — Update `zss/feature/synth/docs/` (Blume hardlinks `docs-site/content/synth/`). Rebuild: `yarn task run ops:daisy:build` + hard-refresh.
+7. **Docs** — Update `zss/feature/synth/docs/` (Blume hardlinks `docs-site/content/synth/`). Rebuild: `yarn task run daisy:build` + hard-refresh.
 
 ## Related
 

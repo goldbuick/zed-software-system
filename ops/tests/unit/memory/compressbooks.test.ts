@@ -1,5 +1,5 @@
 import { compress } from '@bokuweb/zstd-wasm'
-import JSZip from 'jszip'
+import { zipSync } from 'fflate'
 import {
   FORMAT_OBJECT,
   formatobject,
@@ -322,11 +322,8 @@ describe('memoryserializesnapshot', () => {
     const bin = packformat(wire)
     expect(ispresent(bin)).toBe(true)
     const squash = compress(bin!, 15)
-    const zip = new JSZip()
-    zip.file(book.id, squash, { date: FIXED_DATE })
-    const legacy = base64tobase64url(
-      await zip.generateAsync({ type: 'base64' }),
-    )
+    const zip = zipSync({ [book.id]: squash }, { mtime: FIXED_DATE })
+    const legacy = base64tobase64url(Buffer.from(zip).toString('base64'))
     expect(legacy.startsWith('UEs')).toBe(true)
 
     const { books } = await memorydeserializesnapshot(legacy)

@@ -61,7 +61,7 @@ Start OTP login and reserve a namespace for the email.
 | `email` | yes | Lowercased/trimmed |
 | `namespace` | yes | `[a-z0-9-]`, 1–63 chars; reserved: `www`, `api`, `mail`, `ftp` |
 
-**200** `{ "success": true }` — OTP emailed. Subject: `{code} — finish login to {namespace} on zed.cafe`. HTML: **clickable PNG terminal card** (`cid:zns-card`, rasterized from the same 40-column layout as before) linking to `{JOIN_ORIGIN}/?zns-code=…`, plus a bulletproof **Open in zed.cafe** button and monospace command line. Plain-text body unchanged: `#zns {code}` + deep link. Preview locally: `yarn task run ops:zns:email:preview`. Sender display name: `zed.cafe`.
+**200** `{ "success": true }` — OTP emailed. Subject: `{code} — finish login to {namespace} on zed.cafe`. HTML: **clickable PNG terminal card** (`cid:zns-card`, rasterized from the same 40-column layout as before) linking to `{JOIN_ORIGIN}/?zns-code=…`, plus a bulletproof **Open in zed.cafe** button and monospace command line. Plain-text body unchanged: `#zns {code}` + deep link. Preview locally: `yarn task run ci:zns:email:preview`. Sender display name: `zed.cafe`.
 
 **403** namespace owned by another account, or email already bound to a different namespace.
 
@@ -176,13 +176,13 @@ To delete leftover `docs` text keys after login to the `docs` namespace:
 3. Run:
 
 ```bash
-yarn task run ops:zns:docs:publish --dry-run
-yarn task run ops:zns:docs:publish
+yarn task run zns:docs:publish --dry-run
+yarn task run zns:docs:publish
 ```
 
 The task does not write refscroll markdown. Optional `ZNS_APEX` overrides the default `https://at.zed.cafe`. First list/index/read on the new worker also purges leftover text.
 
-VGA font asset is generated via `yarn task run ops:zns:vga:sync` (runs automatically before `ops:deploy:cloudflare:zns`).
+VGA font asset is generated via `yarn task run zns:vga:sync` (runs automatically before `zns:deploy`).
 
 ---
 
@@ -298,7 +298,7 @@ Cross-peer messages (OFFER, ANSWER, CANDIDATE, etc.) relay DO-to-DO. Same peer i
 
 ## Local tooling
 
-- **ZNS worker preview:** `yarn task run ops:zns:landing:dev` (syncs VGA font, then starts wrangler on port 8787).
+- **ZNS worker preview:** `yarn task run zns:landing:dev` (syncs VGA font, then starts wrangler on port 8787).
   - Apex landing: [http://127.0.0.1:8787/](http://127.0.0.1:8787/) or [http://at.zed.cafe:8787/](http://at.zed.cafe:8787/) with hosts below.
   - Tenant index: [http://docs.at.zed.cafe:8787/](http://docs.at.zed.cafe:8787/) — KV-published `peer` and `bytes` keys only.
   - Tenant key reads: add to `/etc/hosts`:
@@ -307,7 +307,7 @@ Cross-peer messages (OFFER, ANSWER, CANDIDATE, etc.) relay DO-to-DO. Same peer i
     ```
     then open paths under `http://docs.at.zed.cafe:8787/{key}` after publishing bytes or peer via `POST /api/set`.
   - Edits to [`net-zns-worker.js`](net-zns-worker.js) hot-reload; refresh the browser.
-- **VGA font sync only:** `yarn task run ops:zns:vga:sync`
+- **VGA font sync only:** `yarn task run zns:vga:sync`
 
 ---
 
@@ -335,20 +335,20 @@ Universal SSL for `*.zed.cafe` does **not** cover `foo.at.zed.cafe`. Provision a
 Standard ZNS production deploy (worker + verification):
 
 ```bash
-yarn task run ops:deploy:cloudflare:zns:verify
+yarn task run zns:deploy:verify
 ```
 
-This runs `ops:deploy:cloudflare:zns` then `ops:zns:tenant:verify` (DNS + HTTPS).
+This runs `zns:deploy` then `ci:zns:tenant:verify` (DNS + HTTPS).
 
 | Task | Purpose |
 |------|---------|
-| `ops:zns:tenant:dns:check` | Fast DNS-only check (`dig` on `docs.at` and `wil.at`) |
-| `ops:zns:tenant:smoke` | HTTPS-only check on tenant index `/` |
-| `ops:zns:tenant:verify` | Full production suite (DNS + apex + tenant index + leftover docs slug 404) |
+| `ci:zns:tenant:dns:check` | Fast DNS-only check (`dig` on `docs.at` and `wil.at`) |
+| `zns:tenant:smoke` | HTTPS-only check on tenant index `/` |
+| `ci:zns:tenant:verify` | Full production suite (DNS + apex + tenant index + leftover docs slug 404) |
 
-Verifier task: `yarn task run ops:zns:tenant:verify` ([`tasks/groups/ops/deploy.ts`](../../tasks/groups/ops/deploy.ts)).
+Verifier task: `yarn task run ci:zns:tenant:verify` ([`tasks/groups/ops/deploy.ts`](../../tasks/groups/ops/deploy.ts)).
 
-Checks performed by `ops:zns:tenant:verify`:
+Checks performed by `ci:zns:tenant:verify`:
 
 1. `docs.at.zed.cafe` and `wil.at.zed.cafe` resolve (proves `*.at` wildcard, not a one-off record)
 2. `docs.zed.cafe` does **not** resolve (wrong hostname pattern)
@@ -409,22 +409,22 @@ Run from repo root.
 From repo root:
 
 ```bash
-yarn task run ops:deploy:cloudflare:zns:verify
+yarn task run zns:deploy:verify
 ```
 
 Deploy workers individually (without verify):
 
 ```bash
-yarn task run ops:deploy:cloudflare:zns
-yarn task run ops:deploy:cloudflare:bytes
-yarn task run ops:deploy:cloudflare:brick
-yarn task run ops:deploy:cloudflare:terminal
+yarn task run zns:deploy
+yarn task run workers:deploy:bytes
+yarn task run workers:deploy:brick
+yarn task run workers:deploy:terminal
 ```
 
 Post-deploy verification only:
 
 ```bash
-yarn task run ops:zns:tenant:verify
+yarn task run ci:zns:tenant:verify
 ```
 
 Equivalent raw Wrangler commands (also from repo root):

@@ -11,13 +11,11 @@ import { SEND_META } from 'zss/words/send'
 import { NAME, PT, WORD } from 'zss/words/types'
 
 import { READ_LAYER, memorylistelement, memoryreadelement } from './boardaccess'
-import {
-  memorycodehaslabel,
-  memoryelementdrawreadid,
-} from './boarddrawtickqueue'
+import { memoryelementdrawreadid } from './boarddrawtickqueue'
 import { memoryboardelementisobject } from './boardelement'
 import { memorysafedeleteelement } from './boardlifecycle'
 import { memoryreadelementkind, memoryreadelementstat } from './boards'
+import { memorycodehaslabel } from './codehaslabel'
 import {
   memorybootobjectchip,
   memorychipispresent,

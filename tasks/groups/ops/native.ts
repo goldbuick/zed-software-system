@@ -66,9 +66,9 @@ function walkcppdir(dir: string, files: string[], skip?: Set<string>) {
 type CLANG_FORMAT_SCOPE = 'daisy' | 'native' | 'mediapipe'
 
 const CLANG_FORMAT_FIX_TASK: Record<CLANG_FORMAT_SCOPE, string> = {
-  daisy: 'ops:daisy:lint:fix',
-  native: 'ops:native:lint:fix',
-  mediapipe: 'mediapipe:lint:fix',
+  daisy: 'daisy:lint:fix',
+  native: 'ci:native:lint:fix',
+  mediapipe: 'ci:mediapipe:lint:fix',
 }
 
 function collectcppfiles(root: string, scope: CLANG_FORMAT_SCOPE): string[] {
@@ -228,12 +228,12 @@ export function runclangformat(
 }
 
 export const OPS_NATIVE_TASKS: TaskDef[] = [
-  def('ops:native:lint', {
+  def('ci:native:lint', {
     description: 'clang-format check on synth native C++',
     tags: ['ci'],
     run: handler((ctx) => runclangformat(ctx, 'check', 'native')),
   }),
-  def('ops:native:lint:fix', {
+  def('ci:native:lint:fix', {
     description: 'Apply clang-format to synth native C++',
     run: handler((ctx) => runclangformat(ctx, 'fix', 'native')),
   }),

@@ -245,7 +245,7 @@ export function ScreenUILayout() {
         })}
         {inputblocked && (
           // Local 511 -> world -1 with this group at -512: in front of the board
-          // (-512), behind the tape / sidebar (0) and scroll / editor (900+).
+          // (-512), behind the sidebar (0), tape (2), editor (3) and scroll (900).
           <Rect
             blocking
             visible={false}
@@ -254,12 +254,13 @@ export function ScreenUILayout() {
             z={511}
           />
         )}
-        {/* Board frame only so the strip does not cover the portrait dock/sidebar. */}
+        {/* Board frame only so the strip does not cover the portrait dock/sidebar.
+            Local 510 -> world -2: in front of the board, behind sidebar and tape. */}
         <group
           position={[
             frame.x * RUNTIME.DRAW_CHAR_WIDTH(),
             frame.y * RUNTIME.DRAW_CHAR_HEIGHT(),
-            520,
+            510,
           ]}
         >
           <ScreenUITickerText width={frame.width} height={frame.height} />

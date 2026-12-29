@@ -86,7 +86,7 @@ export function handlepublishmem(device: DEVICE, message: MESSAGE): void {
           const [, key, content] = message.data
           if (isstring(key) && isstring(content)) {
             workstatus(device, message.player, `publishing ${key}`)
-            await itchiopublish(key, content)
+            itchiopublish(key, content)
             write(
               device,
               message.player,

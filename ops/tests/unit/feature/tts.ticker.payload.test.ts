@@ -41,7 +41,7 @@ describe('tts client ticker payload', () => {
     ttsclearqueue()
   })
 
-  it('ttsplay emits bytes with tickerkey and tickertext', async () => {
+  it('ttsplay emits bytes with tickerkey and prefix', async () => {
     const bytes = new ArrayBuffer(4)
     jest.mocked(ttsrequest).mockImplementation(() => {
       workerhandler?.({ target: 'tts:request', data: bytes })
@@ -52,7 +52,7 @@ describe('tts client ticker payload', () => {
       'default',
       'Halt.',
       'guard1',
-      '$CYAN guard:$WHITE Halt.',
+      '$CYAN guard:$WHITE ',
     )
     expect(synthaudiobytes).toHaveBeenCalledWith(
       expect.anything(),
@@ -60,11 +60,12 @@ describe('tts client ticker payload', () => {
       'board1',
       bytes,
       'guard1',
-      '$CYAN guard:$WHITE Halt.',
+      '$CYAN guard:$WHITE ',
+      'Halt.',
     )
   })
 
-  it('ttsqueue emits bytes with tickerkey and tickertext', async () => {
+  it('ttsqueue emits bytes with tickerkey and prefix', async () => {
     const bytes = new ArrayBuffer(4)
     jest.mocked(ttsrequest).mockImplementation(() => {
       workerhandler?.({ target: 'tts:request', data: bytes })
@@ -75,7 +76,7 @@ describe('tts client ticker payload', () => {
       'default',
       'Halt.',
       'guard1',
-      '$CYAN guard:$WHITE Halt.',
+      '$CYAN guard:$WHITE ',
     )
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(synthaudiobytes).toHaveBeenCalledWith(
@@ -84,7 +85,8 @@ describe('tts client ticker payload', () => {
       'board1',
       bytes,
       'guard1',
-      '$CYAN guard:$WHITE Halt.',
+      '$CYAN guard:$WHITE ',
+      'Halt.',
     )
   })
 })

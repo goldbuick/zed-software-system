@@ -15,7 +15,6 @@ Worker HTTP APIs: [`ops/infra/README.md`](../../../ops/infra/README.md).
 | `museumofzztsearch` | `field`, `text`, `offset` | Search Museum of ZZT files |
 | `museumofzztrandom` | — | Get random file from Museum of ZZT |
 | `museumofzztscreenshoturl` | `content` | Screenshot URL for content |
-| `museumofzztdownload` | `player`, `content` | Download ZZT file |
 | `znslogin` | `email`, `namespace` | Start ZNS OTP login (namespace normalized to lowercase) |
 | `znslogincode` | `email`, `code` | Confirm OTP (returns `token`) |
 | `znslist` | `email`, `token` | List keys/values |

@@ -13,11 +13,13 @@ For the player-facing TTS commands, see [TTS voices](/feature/tts-voices).
 | [`client.ts`](../tts/client.ts) | Main-thread playback, queue, worker RPC (`ttsqueue`, `restorettsenginefromstorage`, …) |
 | [`inference.ts`](../tts/inference.ts) | Worker: `requestinfo`, `requestaudiobytes` |
 | [`engine.ts`](../tts/engine.ts) | `TTS_ENGINE`, `normalizettsengine` |
-| [`pipertts.ts`](../tts/pipertts.ts), [`supertonictts.ts`](../tts/supertonictts.ts), [`ttsfish.ts`](../tts/ttsfish.ts) | Engine implementations (Supertonic = v3 / `Supertone/supertonic-3` via onnxruntime-web) |
+| [`pipertts.ts`](../tts/pipertts.ts), [`supertonictts.ts`](../tts/supertonictts.ts), [`ttsfish.ts`](../tts/ttsfish.ts) | Engine implementations (Supertonic = v3 / `Supertone/supertonic-3` via `onnxruntime-web/wasm`) |
 | [`fishaudio.ts`](../tts/fishaudio.ts) | Fish API (worker-only via `ttsfish`) |
 | [`modelcache.ts`](../tts/modelcache.ts), [`utils.ts`](../tts/utils.ts), [`textcleaner.ts`](../tts/textcleaner.ts), [`phonemizerparser.ts`](../tts/phonemizerparser.ts) | Shared helpers |
 
 `cleantextfortts` (in `textcleaner.ts`) strips http(s)/ftp URLs, emoji, and non-Latin noise before synthesis. All engines apply it in `requestaudiobytes` (Fish included); Piper/Supertonic also re-clean via `TextSplitterStream`.
+
+`phonemizerparser.ts` loads `phonemizer` on first use, so only Piper downloads it.
 
 ## Dependencies (client)
 

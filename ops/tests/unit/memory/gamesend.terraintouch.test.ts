@@ -139,11 +139,11 @@ describe('terrain :touch delivery', () => {
     expect(tickers).toEqual([
       {
         id: String(idx),
+        prefix: expect.stringContaining('$CYAN'),
         text: expect.stringContaining('A path is cleared through the forest.'),
         tickertime: book.timestamp,
       },
     ])
-    expect(tickers[0].text).toContain('$CYAN')
   })
 
   it('runs :touch on solid terrain without clearing when no #die', () => {
@@ -197,11 +197,11 @@ describe('terrain :touch delivery', () => {
     expect(tickers).toEqual([
       {
         id: String(idx),
+        prefix: expect.stringContaining('$CYAN'),
         text: expect.stringContaining('Fake wall - secret passage!'),
         tickertime: book.timestamp,
       },
     ])
-    expect(tickers[0].text).toContain('$CYAN')
   })
 
   it('runs :touch on swimable terrain bump without moving the player', () => {
@@ -234,6 +234,7 @@ describe('terrain :touch delivery', () => {
     expect(tickers).toEqual([
       {
         id: String(idx),
+        prefix: expect.stringContaining('$CYAN'),
         text: expect.stringContaining('Your way is blocked by water.'),
         tickertime: book.timestamp,
       },

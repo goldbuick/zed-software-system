@@ -287,11 +287,13 @@ export type SYNTH_STATE = {
 }
 
 /**
- * Strip entry for the under-board ticker list: text, recency, and key.
+ * Strip entry for the under-board ticker list: prefix, text, recency, and key.
  * `id` is the object id, or the board terrain index as a decimal string.
+ * `prefix` is the speaker icon and name; `text` is the message alone.
  */
 export type TICKER = {
   id: string
+  prefix: string
   text: string
   tickertime: number
 }

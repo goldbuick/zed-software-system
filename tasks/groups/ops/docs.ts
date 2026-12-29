@@ -177,7 +177,7 @@ function rundoclinks(ctx: TaskContext): number {
 }
 
 export const OPS_DOCS_TASKS: TaskDef[] = [
-  def('ops:docs:check-links', {
+  def('ci:docs:check-links', {
     description: 'Check relative links in tracked markdown files',
     tags: ['ci'],
     run: handler(rundoclinks),

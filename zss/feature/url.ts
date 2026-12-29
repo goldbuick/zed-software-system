@@ -1,4 +1,3 @@
-import { workstatus } from 'zss/device/api'
 import { SOFTWARE } from 'zss/device/session'
 import { brickproxiedurl } from 'zss/feature/brickurl'
 import {
@@ -13,8 +12,6 @@ import { write } from 'zss/feature/writeui'
 import { isvalidznsnamespacelabel } from 'zss/feature/znsloginparams'
 import { zsstextline } from 'zss/feature/zsstextui'
 import { NAME } from 'zss/words/types'
-
-import { parsewebfile } from './parse/file'
 
 // bytes api
 
@@ -75,18 +72,6 @@ export async function museumofzztrandom(): Promise<MOSTLY_ZZT_META[]> {
 export function museumofzztscreenshoturl(content: string) {
   const target = `${MUSEUMOFZZT_URL_BASE}/static/${content}`
   return brickproxiedurl(target)
-}
-
-export async function museumofzztdownload(
-  player: string,
-  content: string,
-): Promise<void> {
-  workstatus(SOFTWARE, player, 'zzt fetch')
-  const target = `${MUSEUMOFZZT_URL_BASE}/zgames/${content}`
-  const response = await fetch(brickproxiedurl(target))
-  const zipdata = await response.arrayBuffer()
-  const file = new File([zipdata], content)
-  await parsewebfile(player, file)
 }
 
 // zns api (https://at.zed.cafe)

@@ -6,7 +6,7 @@ ZSS scripting language compiler (Chevrotain lexer, parser, AST, JavaScript).
 
 | Path | Role |
 |------|------|
-| [`lexer.ts`](lexer.ts), [`parser.ts`](parser.ts), [`visitor.ts`](visitor.ts), [`transformer.ts`](transformer.ts), [`generator.ts`](generator.ts) | Compile pipeline and source maps |
+| [`lexer.ts`](lexer.ts), [`parser.ts`](parser.ts), [`visitor.ts`](visitor.ts), [`transformer.ts`](transformer.ts), [`generator.ts`](generator.ts) | Compile pipeline |
 | [`langcompileclient.ts`](langcompileclient.ts) | Runtime `compilescript()` wrapper used by chip boot |
 | [`zztlineclass.ts`](zztlineclass.ts) | ZZT line classification helpers (zztoop tooling) |
 | [`docs/`](docs/) | Compiler pipeline documentation |
@@ -28,7 +28,7 @@ if (result.code) {
 ## Tests
 
 ```bash
-yarn task run ops:fixtures:lang:regression:test
+yarn task run ci:lang:regression:test
 yarn jest --config ops/jest.config.ts ops/tests/unit/feature/lang/ --no-coverage
 ```
 

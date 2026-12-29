@@ -17,7 +17,7 @@ title: inspectionbatch.ts
 - `./bookoperations` — memoryreadelementdisplay
 - `./inspection` — memoryinspect*
 - `./inspectionstyle` — memoryinspectstyle, memoryinspectstylemenu
-- `./playermanagement` — memoryreadplayerboard
+- `./playerboard` — memoryreadplayerboard
 
 ## Key Exports
 

@@ -13,7 +13,7 @@ The compilation pipeline has four stages:
 1. **Lexer** — Tokenizes source text (labels, commands, text, literals, operators, etc.)
 2. **Parser** — Builds a Concrete Syntax Tree (CST) from tokens via Chevrotain
 3. **Visitor** — Transforms CST into an Abstract Syntax Tree (AST) of `CodeNode`s
-4. **Transformer** — Converts AST into JavaScript with source maps
+4. **Transformer** — Converts AST into JavaScript
 
 The main entry point is `compile()` in `generator.ts`, which orchestrates the full pipeline and returns executable code or errors.
 
@@ -47,6 +47,5 @@ source text
 ## Dependencies
 
 - **chevrotain** — Lexer and parser framework
-- **source-map** — Source map generation for stack traces
 - **zss/chip** — CHIP type for execution context
 - **zss/words/textformat** — Template string tokenization (`$name` interpolation)

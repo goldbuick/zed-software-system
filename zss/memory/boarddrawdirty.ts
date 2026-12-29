@@ -6,11 +6,9 @@ import { PERF_SPATIAL_INDEX } from 'zss/config'
 import { indextox, indextoy, pttoindex } from 'zss/mapping/2d'
 import { MAYBE, ispresent } from 'zss/mapping/types'
 
-import {
-  memorycodehasdrawdisplay,
-  memoryelementdrawreadid,
-} from './boarddrawtickqueue'
+import { memoryelementdrawreadid } from './boarddrawtickqueue'
 import { memoryreadelementkind, memoryreadelementstat } from './boards'
+import { memorycodehasdrawdisplay } from './codehaslabel'
 import { BOARD, BOARD_ELEMENT, BOARD_HEIGHT, BOARD_WIDTH } from './types'
 
 function isactiveobject(object: BOARD_ELEMENT, timestamp: number) {

@@ -542,16 +542,16 @@ export async function analyzezztoopcorpus(argv: string[]): Promise<number> {
 }
 
 export const OPS_FIXTURES_LANG_TASKS: TaskDef[] = [
-  def('ops:fixtures:lang:book:oracle:extract', {
+  def('content:lang:book:oracle:extract', {
     description: 'Extract book JSON into lang integration oracle files',
     run: handler(runlangbookoracleextract),
   }),
-  def('ops:fixtures:lang:regression:test', {
+  def('ci:lang:regression:test', {
     description: 'TypeScript lang parser regression tests',
     tags: ['ci'],
     run: handler(runlangregression),
   }),
-  def('ops:fixtures:lang:zztoop:corpus:analyze', {
+  def('content:lang:zztoop:corpus:analyze', {
     description:
       'Analyze Museum ZZT corpus with the vanilla zss/feature/zztoop parser; write ops/fixtures/lang/zztoop/failure-report.json. Flags: raw-only, write-fixtures, limit N, full',
     tags: ['slow'],

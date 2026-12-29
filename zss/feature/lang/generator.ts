@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-implied-eval */
 import { CstNode, IToken } from 'chevrotain'
-import { SourceMapGenerator } from 'source-map'
 import { CHIP } from 'zss/chip'
 import { DEBUG_SHOW_CODE } from 'zss/config'
 
@@ -17,7 +16,6 @@ export type GeneratorBuild = {
   cst?: CstNode
   ast?: CodeNode
   labels?: Record<string, number[]>
-  map?: SourceMapGenerator
   code?: GeneratorFunc
   source?: string
 }

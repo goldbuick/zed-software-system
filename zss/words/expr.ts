@@ -12,8 +12,8 @@ import {
   memorylistelement,
   memoryreadelement,
 } from 'zss/memory/boardaccess'
+import { memorycheckmoveboardobject } from 'zss/memory/boardblocked'
 import { memoryelementmatchesstrgrouponboard } from 'zss/memory/boardlifecycle'
-import { memorycheckmoveboardobject } from 'zss/memory/boardmovement'
 import { memoryreadboardbyevaldir } from 'zss/memory/boards'
 import { memoryreadelementdisplay } from 'zss/memory/bookoperations'
 import { memoryruncodepage } from 'zss/memory/runcodepagehook'

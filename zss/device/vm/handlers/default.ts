@@ -33,10 +33,8 @@ import { memoryfindany } from 'zss/memory/inspectionfind'
 import type { FINDANY_CONFIG } from 'zss/memory/inspectionfind'
 import { memorymakeitcommand } from 'zss/memory/inspectionmakeit'
 import { memoryinspectremixcommand } from 'zss/memory/inspectionremix'
-import {
-  memoryreadbookplayerboards,
-  memoryreadplayerboard,
-} from 'zss/memory/playermanagement'
+import { memoryreadplayerboard } from 'zss/memory/playerboard'
+import { memoryreadbookplayerboards } from 'zss/memory/playermanagement'
 import { memorymessagechip } from 'zss/memory/runtime'
 import { memoryreadmainbook } from 'zss/memory/session'
 import { memoryadminmenu } from 'zss/memory/utilities'

@@ -21,6 +21,7 @@ The sim VM calls `memorytickmain` directly from [`handleticktock`](../../device/
 - `./boardaccess` — memoryreadobject
 - `./boarddrawdirty` — memoryupdatedrawdirty
 - `./boarddrawtickqueue` — memoryqueuedrawdisplay, memoryqueueobjecttick, memorynextobjecttick
+- `./codehaslabel` — memorycodehasdrawdisplay
 - `./boards` — memoryinitboard, memoryreadelementstat
 - `./bookoperations` — memoryreadcodepage
 - `./books` — memoryensuremainbook
@@ -28,7 +29,7 @@ The sim VM calls `memorytickmain` directly from [`handleticktock`](../../device/
 - `./codepages` — memorypickcodepage
 - `./flags` — memoryreadflags
 - `./loader` — memoryloaderarg
-- `./playermanagement` — memoryreadplayerboard
+- `./playerboard` — memoryreadplayerboard
 - `./session` — memoryreadmainbook, memoryreadloaders, memoryreadoperator
 - `./synthstate` — memorymergesynthvoice, memorymergesynthvoicefx, memoryreadsynthplay
 

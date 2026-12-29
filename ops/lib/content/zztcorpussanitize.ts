@@ -1,7 +1,7 @@
 /**
  * Slur detection/redaction for Museum ZZT .zss corpus scripts.
  * Words come from the hashed table in zss/feature/slurfilterdigests.ts
- * (built by `yarn task run ops:slurfilter:build`); no word list lives here.
+ * (built by `yarn task run content:slurfilter:build`); no word list lives here.
  */
 import {
   type SLUR_FILTER_TIER,

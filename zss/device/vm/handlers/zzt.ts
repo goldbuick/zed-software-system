@@ -1,17 +1,33 @@
 import type { DEVICE } from 'zss/device'
+import { workstatus } from 'zss/device/api'
 import { doasync } from 'zss/device/doasync'
+import { SOFTWARE } from 'zss/device/session'
 import type { MESSAGE } from 'zss/device/types'
 import {
   writezztcontentlinks,
   writezztcontentwait,
 } from 'zss/device/vm/helpers'
+import { brickproxiedurl } from 'zss/feature/brickurl'
+import { parsewebfile } from 'zss/feature/parse/file'
 import {
   MOSTLY_ZZT_META,
-  museumofzztdownload,
+  MUSEUMOFZZT_URL_BASE,
   museumofzztrandom,
   museumofzztsearch,
 } from 'zss/feature/url'
 import { isarray } from 'zss/mapping/types'
+
+async function museumofzztdownload(
+  player: string,
+  content: string,
+): Promise<void> {
+  workstatus(SOFTWARE, player, 'zzt fetch')
+  const target = `${MUSEUMOFZZT_URL_BASE}/zgames/${content}`
+  const response = await fetch(brickproxiedurl(target))
+  const zipdata = await response.arrayBuffer()
+  const file = new File([zipdata], content)
+  await parsewebfile(player, file)
+}
 
 export function handlezztsearch(vm: DEVICE, message: MESSAGE): void {
   doasync(vm, message.player, async () => {

@@ -58,11 +58,23 @@ describe('drawdisplay create queue', () => {
     expect(board.drawpendingids?.has('sid_star')).toBe(true)
   })
 
-  it('does not queue when code has no :drawdisplay', () => {
+  it('does not queue when the object has no code', () => {
     const board = makeboard()
-    const object = makeobject('sid_plain', '@plain\n:think\n#end')
+    const object = makeobject('sid_empty', '')
     memoryqueuedrawdisplay(board, object)
     expect(board.drawpendingids).toBeUndefined()
+  })
+
+  it('drain skips queued objects without :drawdisplay', () => {
+    const object = makeobject('sid_plain', '@plain\n:think\n#end')
+    const board = makeboard({ [object.id ?? '']: object })
+    memoryqueuedrawdisplay(board, object)
+    expect(board.drawpendingids?.has('sid_plain')).toBe(true)
+
+    memorydraindrawpending({ timestamp: 1 } as BOOK, board)
+
+    expect(board.drawpendingids).toBeUndefined()
+    expect(once).not.toHaveBeenCalled()
   })
 
   it('drain runs once and clears pending', () => {

@@ -2,11 +2,10 @@
 title: transformer.ts
 ---
 
-**Purpose**: Transforms AST (`CodeNode`) into JavaScript with source maps. Emits code that calls `api.*` methods (command, text, hyperlink, iseq, opplus, etc.) and uses `switch`/`case` + `jump` for line-based control flow.
+**Purpose**: Transforms AST (`CodeNode`) into JavaScript. Emits code that calls `api.*` methods (command, text, hyperlink, iseq, opplus, etc.) and uses `switch`/`case` + `jump` for line-based control flow.
 
 ## Dependencies
 
-- `source-map` — SourceNode, CodeWithSourceMap
 - `zss/mapping/types` — MAYBE, ispresent
 - `zss/words/textformat` — tokenize, MaybeFlag / BraceFlag (template strings)
 - `zss/words/types` — NAME
@@ -18,7 +17,8 @@ title: transformer.ts
 |--------|-------------|
 | `transformast(ast)` | Main entry; returns GenContextAndCode |
 | `createlineindexes(ast)` | Assigns lineindex to nodes; populates labels |
-| `write(ast, chunks)` | Creates SourceNode for source mapping |
+| `write(chunks)` | Creates a CodeChunks builder |
+| `CodeChunks` | Mutable list of generated JS fragments |
 | `context` | GenContext (labels, lineindex, linelookup, isfirststat) |
 | `GENERATED_FILENAME` | `'zss.js'` |
 | `GenContext` | Type for generation context |
@@ -79,4 +79,4 @@ try {
 - Straight-line fusion applies to program lines and to consecutive fusible lines inside jump-based `#if` / `#else` bodies and loop / `#waitfor` bodies
 - Labels use `linelookup` to resolve `GOTO` targets
 - `break`/`continue` resolve to loop/done via `writelookup`
-- `GENERATED_FILENAME` used for source map; errors get line/column from map
+- `GENERATED_FILENAME` is emitted as `//# sourceURL`; errors get line/column from the stack trace

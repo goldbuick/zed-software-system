@@ -2,7 +2,7 @@ import { def, shell } from '../../helpers'
 import type { TaskDef } from '../../types'
 
 export const OPS_INFRA_TASKS: TaskDef[] = [
-  def('ops:infra:lint', {
+  def('ci:workers:lint', {
     description: 'ESLint Cloudflare worker sources (ops/infra/net-*-worker.js)',
     tags: ['ci'],
     run: shell(

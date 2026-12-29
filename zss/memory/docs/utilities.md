@@ -23,7 +23,7 @@ Serialize and deserialize bytes live in [`memorysnapshotio.ts`](zss/memory/memor
 - `zss/words/types` — COLOR
 - `./boardaccess` — memoryreadelement
 - `./bookoperations` — memoryreadelementdisplay, memoryreadflags
-- `./playermanagement` — memoryreadplayerboard
+- `./playerboard` — memoryreadplayerboard
 - `./session` — memoryisoperator, memoryreadmainbook, memoryreadoperator, memoryreadtopic, memorywritehalt
 - `./types` — BOOK, MEMORY_LABEL
 

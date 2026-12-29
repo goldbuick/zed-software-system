@@ -7,6 +7,10 @@ import { scrollwritemarkdownlines } from 'zss/feature/parse/markdownscroll'
 import { scrollwritelines } from 'zss/gadget/data/scrollwritelines'
 import { memoryadminmenu } from 'zss/memory/utilities'
 import { romread } from 'zss/rom'
+jest.mock('zss/memory/playerboard', () => ({
+  memoryreadplayerboard: jest.fn(),
+}))
+
 jest.mock('zss/config', () => ({
   RUNTIME: {
     YIELD_AT_COUNT: 512,
@@ -63,7 +67,6 @@ jest.mock('zss/memory/session', () => ({
 }))
 
 jest.mock('zss/memory/playermanagement', () => ({
-  memoryreadplayerboard: jest.fn(),
   memoryreadbookplayerboards: jest.fn(() => []),
   memorymoveplayertoboard: jest.fn(),
 }))

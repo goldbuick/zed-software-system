@@ -15,6 +15,7 @@ title: boardmovement.ts
 - `zss/words/reader` — READ_CONTEXT
 - `zss/words/types` — COLLISION, PT
 - `./boardaccess` — memoryboardelementindex, memoryreadobject, memoryreadobjectatpt, memoryreadterrain
+- `./boardblocked` — memorycheckblockedboardobject
 - `./boardelement` — memoryboardelementisobject
 - `./boardlifecycle` — memorydeleteboardobject, memorysafedeleteelement
 - `./boards` — memorycheckelementpushable, memoryreadelementstat
@@ -28,9 +29,9 @@ title: boardmovement.ts
 
 | Export | Description |
 |--------|-------------|
-| `memorycheckblockedboardobject` | Returns blocking element or edge phantom |
-| `memorycheckmoveboardobject` | True if dest is blocked |
 | `memorycleanupboard` | Remove objects marked removed > 5s |
 | `memorymoveboardobject` | Move object by x/y; return blocked or undefined |
 | `memorymoveobject` | Full move with push chain and send (touch/partytouch/shot); soft-deletes `@isbreakable` ISBULLET on block |
 | `BOOK_RUN_ARGS` | Tick/draw run arg type |
+
+Read-only blocked checks live in [`boardblocked.ts`](../boardblocked.ts): `memorycheckblockedboardobject` returns the blocking element or an edge phantom, and `memorycheckmoveboardobject` returns true if the destination is blocked.

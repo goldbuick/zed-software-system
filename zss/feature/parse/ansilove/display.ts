@@ -61,20 +61,6 @@ export function validateoptions(options?: RenderOptions): RenderOptions {
     typeof options.columns === 'number' && options.columns > 0
       ? options.columns
       : 160
-  validatedOptions.font =
-    typeof options.font === 'string' && options.font ? options.font : '80x25'
-  validatedOptions.thumbnail =
-    typeof options.thumbnail === 'number' &&
-    options.thumbnail >= 0 &&
-    options.thumbnail <= 3
-      ? options.thumbnail
-      : 0
-  validatedOptions['2x'] =
-    typeof options['2x'] === 'number' &&
-    options['2x'] >= 0 &&
-    options['2x'] <= 1
-      ? options['2x']
-      : 0
   validatedOptions.imagedata =
     typeof options.imagedata === 'number' &&
     options.imagedata >= 0 &&

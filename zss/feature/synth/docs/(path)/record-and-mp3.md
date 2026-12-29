@@ -35,4 +35,4 @@ Converts a Web Audio `AudioBuffer` to MP3 using lamejs.
 6. Flush encoder
 7. Concatenate all chunks to Uint8Array
 
-**Dependency:** `@breezystack/lamejs`
+**Dependency:** `@breezystack/lamejs` (loaded on demand when exporting)

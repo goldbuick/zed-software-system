@@ -174,30 +174,30 @@ function runauditexportcatalogs(ctx: TaskContext): number {
 }
 
 export const OPS_TEST_TASKS: TaskDef[] = [
-  def('ops:lint:imports', {
+  def('ci:lint:imports', {
     description:
       'Guard zss/ and cafe/ for no ../ imports, re-exports, or known barrel files',
     tags: ['ci'],
     run: handler(runlintimports),
   }),
-  def('ops:lint', {
+  def('ci:lint', {
     description:
       'Import guards, then parallel depcruise + ESLint + tsc --noEmit; --fix runs eslint --fix only',
     tags: ['ci'],
     run: handler(runapplint),
   }),
-  def('ops:test', {
+  def('ci:test', {
     description: 'Run Jest test suite',
     tags: ['ci'],
     run: exec(['yarn', 'jest', '--config', 'ops/jest.config.ts', '--verbose']),
   }),
-  def('ops:test:coverage', {
+  def('ci:test:coverage', {
     description: 'Jest with coverage on selected VM/gadget modules',
     run: shell(
       "yarn jest --config ops/jest.config.ts --coverage --collectCoverageFrom='zss/device/vm/gadgetsynctick.ts' --collectCoverageFrom='zss/device/vm/handlers/scroll.ts' --collectCoverageFrom='zss/device/vm/handlers/ticktock.ts' --collectCoverageFrom='zss/device/gadgetclient.ts'",
     ),
   }),
-  def('ops:audit:deadcode', {
+  def('ci:audit:deadcode', {
     description: 'Knip dead-code audit (files, exports, dependencies)',
     run: exec([
       'knip',
@@ -206,11 +206,11 @@ export const OPS_TEST_TASKS: TaskDef[] = [
       '--no-exit-code',
     ]),
   }),
-  def('ops:audit:export-catalogs', {
+  def('ci:audit:export-catalogs', {
     description: 'Audit export catalogs',
     run: handler(runauditexportcatalogs),
   }),
-  def('ops:sloc', {
+  def('ci:sloc', {
     description: 'Source lines of code count for zss/',
     run: shell("npx sloc -e .js -e '__tests__|\\.test\\.(ts|tsx)$' zss"),
   }),
