@@ -2,6 +2,7 @@ import {
   issignalrecoverableerrortype,
   netterminalhandshaketimeoutaction,
   netterminalinstallmediapipeleavekeepalive,
+  netterminalopenlog,
   netterminalreconnectverifyaction,
   netterminalshoulddialjoinhost,
   netterminalshouldkeepaliveremoteleave,
@@ -90,6 +91,21 @@ describe('netterminal keep-alive recovery policy', () => {
         everopened: false,
       }),
     ).toBe('recreate')
+  })
+
+  it('logs only the first open and recovery from a reported outage', () => {
+    expect(
+      netterminalopenlog({ everopened: false, outagereported: false }),
+    ).toBe('first')
+    expect(
+      netterminalopenlog({ everopened: false, outagereported: true }),
+    ).toBe('first')
+    expect(
+      netterminalopenlog({ everopened: true, outagereported: false }),
+    ).toBe('quiet')
+    expect(netterminalopenlog({ everopened: true, outagereported: true })).toBe(
+      'reconnected',
+    )
   })
 
   it('does not redial the host while the join link is open or pending', () => {

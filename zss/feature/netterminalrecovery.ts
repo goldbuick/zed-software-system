@@ -67,6 +67,19 @@ export function netterminalhandshaketimeoutaction(opts: {
   return netterminalreconnectverifyaction(opts)
 }
 
+export type NETTERMINAL_OPEN_LOG = 'first' | 'reconnected' | 'quiet'
+
+/** What the tape shows when the clique Peer opens. */
+export function netterminalopenlog(opts: {
+  everopened: boolean
+  outagereported: boolean
+}): NETTERMINAL_OPEN_LOG {
+  if (!opts.everopened) {
+    return 'first'
+  }
+  return opts.outagereported ? 'reconnected' : 'quiet'
+}
+
 export function netterminalshoulddialjoinhost(opts: {
   joindone: boolean
   hostconnopen: boolean

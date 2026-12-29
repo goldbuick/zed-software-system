@@ -3,6 +3,7 @@
  * PeerJS id runs the list; every other tab connects to it as a client.
  */
 import Peer, { DataConnection } from 'peerjs'
+import { debugingest } from 'zss/debugingest'
 import { apierror, apilog, apitoast, vmsessionlist } from 'zss/device/api'
 import { registerreadplayer } from 'zss/device/registerplayer'
 import { SOFTWARE } from 'zss/device/session'
@@ -63,6 +64,10 @@ const clients = new Map<string, DataConnection>()
 
 function player() {
   return registerreadplayer()
+}
+
+function trace(message: string) {
+  debugingest('sessionlist/service.ts', message, {}, 'sessionlist')
 }
 
 function rowfromentry(entry: SESSIONLIST_ENTRY) {
@@ -289,7 +294,7 @@ function acceptclient(conn: DataConnection, current: number) {
     }
   })
   conn.on('error', (err) => {
-    apilog(SOFTWARE, player(), `session list: client ${conn.peer} ${err.type}`)
+    trace(`client ${conn.peer} ${err.type}`)
   })
 }
 
@@ -297,7 +302,6 @@ function connectclient() {
   const current = ++serial
   teardownpeer()
   role = 'client'
-  didlistsessions = false
   const client = new Peer(peerserveroptions())
   peer = client
   steptimer = setTimeout(() => {
@@ -305,7 +309,7 @@ function connectclient() {
     if (current !== serial) {
       return
     }
-    apierror(SOFTWARE, player(), 'session list', 'connect timed out')
+    trace('connect timed out')
     scheduleretry('connect timeout')
   }, SESSIONLIST_STEP_TIMEOUT_MS)
 
@@ -321,7 +325,7 @@ function connectclient() {
       }
       clearsteptimer()
       retryattempt = 0
-      apilog(SOFTWARE, player(), 'session list: connected')
+      trace('connected')
       send(conn, { type: 'sessionlist:query' })
       if (hostingtopic) {
         send(conn, registermessage())
@@ -352,14 +356,14 @@ function connectclient() {
         return
       }
       listerconnection = undefined
-      apilog(SOFTWARE, player(), 'session list: lister left')
+      trace('lister left')
       scheduleretry('lister closed')
     })
     conn.on('error', (err) => {
       if (current !== serial) {
         return
       }
-      apierror(SOFTWARE, player(), 'session list', `lister link ${err.type}`)
+      trace(`lister link ${err.type}`)
     })
   })
 
@@ -367,7 +371,7 @@ function connectclient() {
     if (current !== serial) {
       return
     }
-    apierror(SOFTWARE, player(), 'session list', `client ${err.type}`)
+    trace(`client ${err.type}`)
     scheduleretry(err.type)
   })
 }
@@ -384,7 +388,7 @@ function claim() {
     if (current !== serial) {
       return
     }
-    apierror(SOFTWARE, player(), 'session list', 'claim timed out')
+    trace('claim timed out')
     scheduleretry('claim timeout')
   }, SESSIONLIST_STEP_TIMEOUT_MS)
 
@@ -395,7 +399,7 @@ function claim() {
     clearsteptimer()
     retryattempt = 0
     role = 'lister'
-    apilog(SOFTWARE, player(), 'session list: hosting')
+    trace('hosting')
     listerupsertself()
     listerpublish()
     startheartbeat()
@@ -413,7 +417,7 @@ function claim() {
     if (current !== serial) {
       return
     }
-    apierror(SOFTWARE, player(), 'session list', 'lost signaling')
+    trace('lost signaling')
     scheduleretry('signaling lost')
   })
 
@@ -425,7 +429,7 @@ function claim() {
       connectclient()
       return
     }
-    apierror(SOFTWARE, player(), 'session list', `lister ${err.type}`)
+    trace(`lister ${err.type}`)
     scheduleretry(err.type)
   })
 }
@@ -449,6 +453,7 @@ export function sessionlistsettoken(next: string) {
   }
   token = next
   retryattempt = 0
+  didlistsessions = false
   clearretrytimer()
   clearheartbeat()
   claim()
@@ -511,6 +516,7 @@ export function sessionlisthalt() {
   token = ''
   role = 'idle'
   retryattempt = 0
+  didlistsessions = false
   hostingtopic = ''
   hostingplayers = 0
   hostingname = ''
